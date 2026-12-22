@@ -57,7 +57,7 @@ A partir da fatia vertical, o mapa tem 2 estúdios, e só um está ao vivo por v
 
 ### Ações do jogador
 
-O controle usa movimento e três botões, para que qualquer pessoa jogue em menos de um minuto.
+O controle usa movimento e três botões, para que qualquer pessoa jogue em menos de um minuto. Os menus também funcionam só com o controle, e as dicas na tela mostram a tecla ou o botão do último aparelho usado.
 
 | Ação | Entrada | Regra |
 | --- | --- | --- |

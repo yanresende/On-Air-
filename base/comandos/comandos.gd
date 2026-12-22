@@ -2,6 +2,19 @@ extends RefCounted
 ## Transforma teclado e controle em ações do jogo.
 
 const ZONA_MORTA: float = 0.2
+## O analógico precisa andar isto para contar como uso: um controle parado oscila um pouco.
+const USO_DO_ANALOGICO: float = 0.5
+## Como cada ação aparece na tela: a tecla e o botão do controle.
+const NOMES: Dictionary[StringName, Array] = {
+	&"usar": ["F", "X"],
+	&"confirmar": ["Enter", "Start"],
+	&"trocar_fase": ["T", "RB"],
+	&"convidar": ["C", "LB"],
+	&"opcoes": ["Esc", "Back"],
+}
+
+## Se a última coisa usada foi um controle. Uma só para o jogo todo, porque a tela é uma só.
+static var no_controle: bool = false
 
 
 func _init() -> void:
@@ -19,6 +32,31 @@ func _init() -> void:
 	_registrar("confirmar", [KEY_ENTER, KEY_KP_ENTER], JOY_BUTTON_START)
 	_registrar("trocar_fase", [KEY_T], JOY_BUTTON_RIGHT_SHOULDER)
 	_registrar("opcoes", [KEY_ESCAPE], JOY_BUTTON_BACK)
+	_registrar("convidar", [KEY_C], JOY_BUTTON_LEFT_SHOULDER)
+	_registrar("voltar", [], JOY_BUTTON_B)
+	# A Godot já move o foco dos menus com o controle, mas não aperta os botões.
+	_registrar("ui_accept", [], JOY_BUTTON_A)
+
+
+## O nome da tecla ou do botão, conforme o que a pessoa está usando.
+static func nome(acao: StringName) -> String:
+	return NOMES[acao][1 if no_controle else 0]
+
+
+static func voltar_ao_teclado() -> void:
+	no_controle = false
+
+
+## Chamar com cada evento de entrada. Verdadeiro se a pessoa trocou de aparelho.
+static func observar(evento: InputEvent) -> bool:
+	var antes: bool = no_controle
+	if evento is InputEventJoypadButton and evento.is_pressed():
+		no_controle = true
+	elif evento is InputEventJoypadMotion and absf((evento as InputEventJoypadMotion).axis_value) >= USO_DO_ANALOGICO:
+		no_controle = true
+	elif (evento is InputEventKey or evento is InputEventMouseButton) and evento.is_pressed():
+		no_controle = false
+	return no_controle != antes
 
 
 ## Direção pedida pelo jogador, com comprimento de 0 a 1.
@@ -53,6 +91,15 @@ func apertou_trocar_fase() -> bool:
 
 func apertou_opcoes() -> bool:
 	return Input.is_action_just_pressed("opcoes")
+
+
+func apertou_convidar() -> bool:
+	return Input.is_action_just_pressed("convidar")
+
+
+## Só no controle. No teclado, Esc já faz isso.
+func apertou_voltar() -> bool:
+	return Input.is_action_just_pressed("voltar")
 
 
 func _registrar(acao: StringName, teclas: Array[Key], botao: JoyButton) -> void:

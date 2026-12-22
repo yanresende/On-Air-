@@ -136,6 +136,8 @@ func _ready() -> void:
 	_opcoes.quer_sair_da_sala.connect(_sair_da_sala)
 	for botao: Node in $Interface.find_children("*", "Button", true, false):
 		(botao as Button).pressed.connect(_sons.tocar.bind(&"botao"))
+	Input.joy_connection_changed.connect(_ao_mudar_controles)
+	_nomear_botoes()
 	_montar_fundo()
 	_mostrar_menu("")
 
@@ -162,6 +164,23 @@ func _ajustar_janela(tela_cheia: bool) -> void:
 	janela.move_to_center()
 	if tela_cheia:
 		janela.mode = Window.MODE_FULLSCREEN
+
+
+func _input(evento: InputEvent) -> void:
+	if Comandos.observar(evento):
+		_nomear_botoes()
+
+
+## Sem nenhum controle ligado, as dicas voltam a ser do teclado.
+func _ao_mudar_controles(_controle: int, _ligado: bool) -> void:
+	if Input.get_connected_joypads().is_empty():
+		Comandos.voltar_ao_teclado()
+		_nomear_botoes()
+
+
+func _nomear_botoes() -> void:
+	_abrir_opcoes.text = "%s: OPÇÕES" % Comandos.nome(&"opcoes").to_upper()
+	_convidar.text = "%s: CONVIDAR AMIGO" % Comandos.nome(&"convidar").to_upper()
 
 
 func _unhandled_key_input(evento: InputEvent) -> void:
@@ -210,11 +229,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_rede.atualizar(delta)
-	if _comandos.apertou_opcoes():
-		if _opcoes.visible:
-			_opcoes.fechar()
-		elif _partida != null:
-			_mostrar_opcoes()
+	_atender_botoes_de_tela()
 	if _partida != null:
 		_partida.avancar_tela(delta)
 		var fracao: float = 1.0 if _pausada() else Engine.get_physics_interpolation_fraction()
@@ -249,6 +264,41 @@ func _process(delta: float) -> void:
 		_tocar_sons(tempo)
 
 
+## Voltar, abrir as opções e convidar, sem precisar do mouse.
+func _atender_botoes_de_tela() -> void:
+	var opcoes: bool = _comandos.apertou_opcoes()
+	var voltar: bool = _comandos.apertou_voltar()
+	if _opcoes.visible:
+		if opcoes or voltar:
+			_opcoes.fechar()
+	elif _partida == null:
+		if (opcoes or voltar) and _pagina_de_endereco.visible and not _voltar.disabled:
+			_mostrar_pagina(false)
+	elif _escolhendo_amigo():
+		if opcoes or voltar or _comandos.apertou_convidar():
+			_painel_de_amigos.hide()
+	elif opcoes:
+		_mostrar_opcoes()
+	elif _comandos.apertou_convidar() and _convidar.visible:
+		_escolher_amigo()
+
+
+## Enquanto isso, os comandos são da lista, e o personagem fica parado.
+func _escolhendo_amigo() -> bool:
+	var foco: Control = get_viewport().gui_get_focus_owner()
+	return _painel_de_amigos.visible and foco != null and _lista_de_amigos.is_ancestor_of(foco)
+
+
+func _escolher_amigo() -> void:
+	# Abre de novo, para mostrar quem ficou online depois.
+	_painel_de_amigos.hide()
+	_alternar_amigos()
+	for amigo: Node in _lista_de_amigos.get_children():
+		if amigo is Button and not amigo.is_queued_for_deletion():
+			(amigo as Button).grab_focus()
+			return
+
+
 ## Só para quem joga sozinho: com outras pessoas, as opções não param a partida.
 func _pausada() -> bool:
 	return _rede.sozinho and _opcoes.visible
@@ -256,8 +306,8 @@ func _pausada() -> bool:
 
 func _physics_process(delta: float) -> void:
 	if _partida != null and not _pausada():
-		# Com as opções abertas a partida continua, mas as teclas são da tela de opções.
-		var jogando: bool = not _opcoes.visible
+		# Com as opções ou os amigos na tela a partida continua, mas as teclas são dessa tela.
+		var jogando: bool = not _opcoes.visible and not _escolhendo_amigo()
 		var direcao: Vector2 = _comandos.direcao() if jogando else Vector2.ZERO
 		var na_mao: int = _mundo.objeto_na_mao(_rede.meu_id())
 		_arremesso.passo(delta, direcao, jogando and _comandos.apertou_pegar_ou_soltar(),
@@ -311,8 +361,9 @@ func _alternar_amigos() -> void:
 		botao.text = amigos[conta]
 		_com_letra_comum(botao)
 		botao.clip_text = true
-		# Sem foco, para Espaço continuar pegando o item em vez de apertar o botão.
-		botao.focus_mode = Control.FOCUS_NONE
+		# Clicar não dá foco, para Espaço continuar pegando o item em vez de apertar o botão.
+		botao.focus_mode = Control.FOCUS_ALL
+		botao.gui_input.connect(_largar_foco_do_clique.bind(botao))
 		botao.pressed.connect(_convidar_amigo.bind(conta, amigos[conta], botao))
 		_lista_de_amigos.add_child(botao)
 
@@ -323,10 +374,14 @@ func _com_letra_comum(botao: Button) -> void:
 	botao.add_theme_font_size_override("font_size", TAMANHO_DA_LETRA_DOS_AMIGOS)
 
 
+func _largar_foco_do_clique(evento: InputEvent, botao: Button) -> void:
+	if evento is InputEventMouseButton:
+		botao.release_focus()
+
+
 func _convidar_amigo(conta: int, nome: String, botao: Button) -> void:
 	if _rede.convidar(conta):
 		botao.text = "Enviado: %s" % nome
-		botao.disabled = true
 	else:
 		botao.text = "Tente de novo: %s" % nome
 
@@ -464,7 +519,8 @@ func _aviso_do_quadro(no_quadro: Array[int], atuando: Array[int]) -> String:
 		return "ACABOU O FÔLEGO! SAIA!"
 	if eu in atuando:
 		return "VOCÊ ESTÁ ATUANDO!"
-	return "VOCÊ ESTÁ NO QUADRO! SEGURE F" if _posso_usar(_predio.palcos[_turno.estudio_ao_vivo()]) else "VOCÊ ESTÁ NO QUADRO!"
+	return ("VOCÊ ESTÁ NO QUADRO! SEGURE %s" % Comandos.nome(&"usar")
+			if _posso_usar(_predio.palcos[_turno.estudio_ao_vivo()]) else "VOCÊ ESTÁ NO QUADRO!")
 
 
 func _posso_usar(area: Rect2) -> bool:
@@ -564,7 +620,7 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 	if posicoes.has(eu) and _predio.oficina.has_point(_mundo.posicoes[eu]):
 		var na_mao: int = _mundo.objeto_na_mao(eu)
 		var quebrado: bool = na_mao != Mundo.NENHUM and _mundo.objetos[na_mao].quebrado
-		dica = "Segure F e solte no verde" if quebrado else "Traga um objeto quebrado"
+		dica = "Segure %s e solte no verde" % Comandos.nome(&"usar") if quebrado else "Traga um objeto quebrado"
 	_oficina.mostrar(progresso, dica, posicoes.get(eu, Vector2.ZERO), _arremesso.mira(), delta)
 
 

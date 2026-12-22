@@ -273,7 +273,7 @@ L1 a L3 vêm antes do equilíbrio, para a D6 já ajustar todos os modos.
 
 **Yan confere:** uma partida sozinho em cada fase. Dá trabalho, mas dá para ganhar 2 estrelas nas duas primeiras.
 
-### [ ] L2. Controle completo
+### [x] L2. Controle completo
 - As dicas na tela mostram o botão do controle ou a tecla, conforme o que a pessoa usou por último.
 - Menus, opções e convite de amigos funcionam só com o controle.
 

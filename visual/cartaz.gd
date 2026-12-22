@@ -2,6 +2,7 @@ extends "res://visual/desenho.gd"
 ## O cartaz no meio da tela quando o programa não está no ar: espera, controles e resultado.
 ## Embaixo, uma vaga por jogador, com quem já está pronto.
 
+const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
@@ -12,7 +13,7 @@ const ENTRE_VAGAS: float = 138.0
 const ESPACO_DAS_VAGAS: Rect2 = Rect2(207, 204, 546, 54)
 const DICA_SOZINHO: Array[String] = [
 	"Você é o diretor: o roteiro diz o que pôr em cada marca e que roupa vestir.",
-	"Monte também o próximo programa antes de ele entrar no ar. Esc pausa a partida.",
+	"Monte também o próximo programa antes de ele entrar no ar. {opcoes} pausa a partida.",
 ]
 const FAIXA: Rect2 = Rect2(207, 264, 546, 20)
 ## Ação, tecla e botão do controle.
@@ -23,14 +24,14 @@ const CONTROLES: Array[Array] = [
 	["Q", "Y", "sinalizar um objeto ou lugar para a equipe"],
 ]
 const PASSOS_DO_CONVITE: Array[String] = [
-	"Clique em um amigo na lista à direita. Ela só mostra quem está online na Steam.",
+	"Aperte {convidar} e escolha um amigo na lista à direita. Só aparece quem está online.",
 	"Seu amigo abre o jogo e aceita o convite no menu.",
-	"Quando todos chegarem, cada um aperta Enter e o programa começa.",
+	"Quando todos chegarem, cada um aperta {confirmar} e o programa começa.",
 ]
 const PASSOS_POR_ENDERECO: Array[String] = [
 	"Seu amigo abre o jogo e escolhe JOGAR POR ENDEREÇO.",
 	"Ele digita o endereço deste PC e entra.",
-	"Quando todos chegarem, cada um aperta Enter e o programa começa.",
+	"Quando todos chegarem, cada um aperta {confirmar} e o programa começa.",
 ]
 
 var _turno: Turno
@@ -97,7 +98,7 @@ func _desenhar_espera() -> void:
 		var numero: Rect2 = Rect2(215, y - 6.0, 15, 15)
 		_caixa(numero, CONTORNO)
 		_letras(numero.position + Vector2(5, 4), str(i + 1), AMARELO)
-		_texto(Vector2(238, y + 6.0), passos[i], 13, CONTORNO)
+		_texto(Vector2(238, y + 6.0), _com_nomes(passos[i]), 13, CONTORNO)
 		y += 21.0
 
 
@@ -105,7 +106,7 @@ func _desenhar_espera() -> void:
 func _desenhar_dica_de_quem_joga_sozinho() -> void:
 	_caixa(ESPACO_DAS_VAGAS, CARTAO_EM_ESPERA)
 	for i: int in DICA_SOZINHO.size():
-		_texto_no_meio(ESPACO_DAS_VAGAS, ESPACO_DAS_VAGAS.position.y + 23.0 + i * 18.0, DICA_SOZINHO[i], 12, CONTORNO)
+		_texto_no_meio(ESPACO_DAS_VAGAS, ESPACO_DAS_VAGAS.position.y + 23.0 + i * 18.0, _com_nomes(DICA_SOZINHO[i]), 12, CONTORNO)
 
 
 func _desenhar_controles() -> void:
@@ -171,12 +172,21 @@ func _desenhar_faixa() -> void:
 			texto = "VOCÊ ESTÁ PRONTO. FALTA O RESTO DA EQUIPE"
 		else:
 			texto = {
-				Turno.Fase.INICIO: "APERTE ENTER PARA COMEÇAR" if _turno.sozinho else "APERTE ENTER QUANDO ESTIVER PRONTO",
-				Turno.Fase.RESULTADO: "APERTE ENTER PARA JOGAR DE NOVO",
-			}.get(_turno.fase, "APERTE ENTER PARA COMEÇAR OUTRA PARTIDA")
+				Turno.Fase.INICIO: "APERTE {confirmar} PARA COMEÇAR" if _turno.sozinho else "APERTE {confirmar} QUANDO ESTIVER PRONTO",
+				Turno.Fase.RESULTADO: "APERTE {confirmar} PARA JOGAR DE NOVO",
+			}.get(_turno.fase, "APERTE {confirmar} PARA COMEÇAR OUTRA PARTIDA")
+			texto = texto.format({ "confirmar": Comandos.nome(&"confirmar").to_upper() })
 			cor = AMARELO
 	_caixa(FAIXA, cor)
 	_letras(Vector2(_meio(FAIXA, texto), FAIXA.position.y + 7), texto, CONTORNO)
+
+
+## Troca {acao} pela tecla ou pelo botão que a pessoa está usando.
+func _com_nomes(texto: String) -> String:
+	var nomes: Dictionary = {}
+	for acao: StringName in Comandos.NOMES:
+		nomes[String(acao)] = Comandos.nome(acao)
+	return texto.format(nomes)
 
 
 func _estrela(centro: Vector2, raio: float, cor: Color) -> void:

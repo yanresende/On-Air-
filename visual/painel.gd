@@ -2,6 +2,7 @@ extends "res://visual/desenho.gd"
 ## No topo, a audiência, o tempo e a grade de programação. Embaixo dela, quem dirige e, só para o
 ## diretor, o roteiro. No palco, a próxima parada da câmera. Só desenha o que este jogador sabe.
 
+const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
@@ -106,7 +107,7 @@ func _desenhar_fase() -> void:
 	if Fases.todas.size() == 1:
 		recado = "FORA DO AR"
 	elif _sou_anfitriao:
-		recado = "T OU RB: TROCAR DE FASE"
+		recado = "%s: TROCAR DE FASE" % Comandos.nome(&"trocar_fase")
 	_letras(Vector2(_meio(AREA, recado), 61), recado, FRACO)
 
 

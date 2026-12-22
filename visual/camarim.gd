@@ -1,6 +1,7 @@
 extends Node2D
 ## Embaixo do camarim: o que o apresentador veste agora e o progresso da troca.
 
+const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
 const Figurinos: GDScript = preload("res://dados/figurinos.gd")
@@ -30,7 +31,7 @@ func _draw() -> void:
 		draw_rect(Rect2(barra.position, Vector2(barra.size.x * progresso, barra.size.y)), COR)
 		draw_rect(barra, Color.WHITE, false, 1.5)
 	elif _perto:
-		_texto(area.end.y + 23.0, "Segure F para trocar", 12, COR)
+		_texto(area.end.y + 23.0, "Segure %s para trocar" % Comandos.nome(&"usar"), 12, COR)
 
 
 func _texto(y: float, texto: String, tamanho: int, cor: Color) -> void:
