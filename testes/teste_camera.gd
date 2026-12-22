@@ -23,13 +23,13 @@ func teste_cobre_uma_marca_por_vez_e_nao_salta() -> void:
 		parada = parada + 1 if quadro.get_center() == anterior else 0
 		anterior = quadro.get_center()
 		var cobertas: int = 0
-		for marca: int in Estudio.MARCAS:
-			if quadro.has_point(Estudio.MARCAS[marca]):
+		for marca: int in Estudio.quadros:
+			if parada > 0 and quadro.has_point(Estudio.quadros[marca]):
 				cobertas += 1
-			if parada == 60 and quadro.get_center() == Estudio.MARCAS[marca]:
+			if parada == 60 and quadro.get_center() == Estudio.quadros[marca]:
 				visitas[marca] += 1
 		inteiras = maxi(inteiras, cobertas)
-	verificar_igual(inteiras, 1, "máximo de marcas no quadro ao mesmo tempo")
+	verificar_igual(inteiras, 1, "máximo de marcas no quadro com a câmera parada")
 	# A suavização chega a 1,5 vez a velocidade média.
 	verificar(maior <= Ajustes.VELOCIDADE_DA_CAMERA * 1.5 * Partida.PASSO + 0.01, "maior passo: %s" % maior)
 	verificar(visitas.values().min() >= 3, "passa por todas as marcas: %s" % visitas)
@@ -66,13 +66,28 @@ func teste_mesma_semente_mesmo_programa() -> void:
 
 func teste_quem_esta_no_quadro() -> void:
 	var camera: Camera = _nova_camera()
-	var borda: float = Estudio.MARCAS[2].x + Ajustes.QUADRO_DA_CAMERA.x / 2.0
-	var y: float = Estudio.MARCAS[2].y
+	var quadro: Rect2 = camera.quadro(0.0)
+	var corpo: Rect2 = Ajustes.CORPO_DO_JOGADOR
+	var ao_lado: float = quadro.end.x - corpo.position.x
+	var na_frente: float = quadro.end.y - corpo.position.y
 	var posicoes: Dictionary[int, Vector2] = {
-		1: Vector2(borda + 23, y), 2: Vector2(borda + 25, y), 3: Estudio.MARCAS[2], 4: Vector2(600, 500),
+		1: Vector2(ao_lado - 1, quadro.end.y), 2: Vector2(ao_lado + 1, quadro.end.y), 3: quadro.get_center(),
+		4: Vector2(600, 500), 5: Vector2(quadro.get_center().x, na_frente - 1),
+		6: Vector2(quadro.get_center().x, na_frente + 1),
 	}
-	verificar_igual(camera.jogadores_no_quadro(0.0, posicoes, 48.0), [1, 3] as Array[int],
+	verificar_igual(camera.jogadores_no_quadro(0.0, posicoes, corpo), [1, 3, 5] as Array[int],
 			"basta uma parte do corpo")
+
+
+## Senão, daria para mexer na marca que está no ar sem risco.
+func teste_da_borda_do_quadro_nao_se_alcanca_a_marca() -> void:
+	var camera: Camera = _nova_camera()
+	var marca: Vector2 = Estudio.marcas[Estudio.MARCA_INICIAL_DA_CAMERA]
+	for grau: int in 360:
+		var jogador: Vector2 = marca + Vector2.from_angle(deg_to_rad(grau)) * maxf(Ajustes.ALCANCE, Ajustes.RAIO_DO_ENCAIXE)
+		if Estudio.chao.has_point(jogador):
+			verificar_igual(camera.jogadores_no_quadro(0.0, { 1: jogador } as Dictionary[int, Vector2],
+					Ajustes.CORPO_DO_JOGADOR).size(), 1, "aparece vindo de %d graus" % grau)
 
 
 func teste_as_duas_telas_mostram_juntas() -> void:
@@ -112,7 +127,7 @@ func teste_trajetos_invalidos_sao_ignorados() -> void:
 
 
 func _nova_camera() -> Camera:
-	return Camera.new(Estudio.MARCAS, Ajustes.QUADRO_DA_CAMERA, Estudio.MARCA_INICIAL_DA_CAMERA)
+	return Camera.new(Estudio.quadros, Ajustes.QUADRO_DA_CAMERA, Estudio.MARCA_INICIAL_DA_CAMERA)
 
 
 func _dirigir(camera: Camera, semente: int) -> void:

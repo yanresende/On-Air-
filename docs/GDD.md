@@ -44,7 +44,7 @@ Cada turno é uma transmissão ao vivo de cerca de 4 minutos, dividida em 4 bloc
 
 A partir da fatia vertical, o mapa tem 2 estúdios, e só um está ao vivo por vez. Enquanto um programa vai ao ar, a equipe monta o próximo no outro estúdio. Quando o bloco acaba, o próximo entra no ar mesmo sem estar pronto, e a audiência cai pelo que falta.
 
-1. O diretor do bloco recebe o roteiro: quais objetos, em quais marcas, e com qual figurino.
+1. O diretor do bloco recebe o roteiro: quais objetos, em quais marcas, e com qual figurino. Os objetos são sorteados entre as marcas, menos a bancada, que só cabe na marca 2.
 2. Ele conta aos outros o que buscar enquanto trabalha também.
 3. A equipe pega os objetos no depósito e veste o apresentador no camarim.
 4. Todos montam as marcas que a câmera não está mostrando.
@@ -77,6 +77,8 @@ O controle usa movimento e três botões, para que qualquer pessoa jogue em meno
 
 O quadro da câmera cobre uma marca por vez e se move pelo palco. Todos veem onde ele está agora, mas só o diretor vê para onde ele vai. O apresentador acompanha a câmera, então o figurino dele está sempre no quadro.
 
+O quadro é maior que o alcance dos jogadores: ninguém pega nem solta um objeto na marca que está no ar sem aparecer nele.
+
 | No quadro | Efeito na audiência |
 | --- | --- |
 | Objeto e figurino certos | Sobe |
@@ -95,7 +97,7 @@ Atuar cria a escolha principal: um jogador entra em cena para cobrir uma marca v
 
 Cada jogador tem a própria tela, então o jogo pode mostrar informações diferentes a cada um. Isso não funciona no mesmo sofá e torna a conversa necessária.
 
-- **Roteiro privado:** só o diretor vê o que montar, as silhuetas do que falta, o progresso da montagem e a próxima posição da câmera. Ele também carrega objetos, e o papel troca a cada bloco.
+- **Roteiro privado:** só o diretor vê o que montar, as silhuetas do que falta, o progresso da montagem e a próxima posição da câmera. O programa do bloco todos sabem, porque o cenário mostra. Ele também carrega objetos, e o papel troca a cada bloco.
 - **Sinalização:** quem está sem microfone ainda consegue pedir um objeto ou apontar um lugar.
 - **Voz:** o protótipo usa Discord; voz dentro do jogo fica para depois.
 

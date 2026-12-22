@@ -15,5 +15,5 @@ func teste_cena_principal_tem_menu_e_sala() -> void:
 		return
 	var principal: Node = cena.instantiate()
 	verificar(principal.has_node("Interface/Menu"), "deve ter o menu")
-	verificar(principal.has_node("Sala/Chao"), "deve ter a sala com chão")
+	verificar(principal.has_node("Sala/Mapa"), "deve ter a sala com o mapa")
 	principal.free()

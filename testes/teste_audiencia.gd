@@ -107,8 +107,8 @@ func teste_montar_tudo_leva_a_audiencia_ao_alto() -> void:
 	_ligar_audiencia()
 	_andar_com_turno(10)
 	_vestir_certo()
-	for marca: int in Estudio.MARCAS:
-		_mundos[1].objetos[_turnos[1].roteiro[marca]].posicao = Estudio.MARCAS[marca]
+	for marca: int in Estudio.marcas:
+		_mundos[1].objetos[_turnos[1].roteiro[marca]].posicao = Estudio.marcas[marca]
 	_andar_com_turno(50 * 60)
 	verificar(_turnos[CONVIDADO].audiencia > 95.0, "audiência no alto: %s" % _turnos[CONVIDADO].audiencia)
 
@@ -120,7 +120,7 @@ func teste_convidado_no_quadro_e_flagrado_nas_duas_telas() -> void:
 	var anotar: Callable = func(jogador: int) -> void: vistos.append(jogador)
 	for turno: Turno in _turnos.values():
 		turno.flagrante.connect(anotar)
-	_mundos[1].posicoes[CONVIDADO] = Estudio.MARCAS[Estudio.MARCA_INICIAL_DA_CAMERA]
+	_mundos[1].posicoes[CONVIDADO] = Estudio.marcas[Estudio.MARCA_INICIAL_DA_CAMERA]
 	_andar_com_turno(60)
 	for turno: Turno in _turnos.values():
 		turno.flagrante.disconnect(anotar)
@@ -163,7 +163,7 @@ func _perto(valor: float, esperado: float, texto: String) -> void:
 func _ligar_audiencia() -> void:
 	_ligar_turnos(4, 2, 0.02)
 	for mundo: Mundo in _mundos.values():
-		mundo.encaixes = Estudio.MARCAS
+		mundo.encaixes = Estudio.marcas
 		for id: int in Objetos.TODOS:
 			mundo.adicionar_objeto(id, LONGE)
 	for id: int in _mundos[1].posicoes:
@@ -171,7 +171,7 @@ func _ligar_audiencia() -> void:
 
 
 func _por_na_marca(objeto: int) -> void:
-	_mundos[1].objetos[objeto].posicao = Estudio.MARCAS[Estudio.MARCA_INICIAL_DA_CAMERA]
+	_mundos[1].objetos[objeto].posicao = Estudio.marcas[Estudio.MARCA_INICIAL_DA_CAMERA]
 
 
 func _mesma_situacao(esperada: Audiencia.Situacao) -> void:

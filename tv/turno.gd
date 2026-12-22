@@ -55,9 +55,10 @@ var audiencia: float = 0.0
 var situacao: int = Audiencia.Situacao.CAMERA_EM_MOVIMENTO
 ## O que o apresentador veste.
 var figurino: int = NENHUM
+## O programa do bloco. Todos sabem, porque o cenário mostra.
+var programa: int = NENHUM
 var _folegos: Dictionary[int, float] = {}
 ## Só no diretor. Vazio ou zero para os outros.
-var programa: int = NENHUM
 var roteiro: Dictionary[int, int] = {}
 var proxima_marca: int = NENHUM
 
@@ -79,7 +80,7 @@ var _jogadores_mudaram: bool = false
 var _vaga_do_diretor: int = -1
 var _blocos: Array[Roteiro.Bloco] = []
 var _marca_avisada: int = NENHUM
-var _tamanho_do_jogador: float
+var _corpo_do_jogador: Rect2
 var _regra_da_audiencia: Audiencia
 var _audiencia_enviada_em: float = 0.0
 var _folego_enviado_em: float = 0.0
@@ -99,14 +100,14 @@ func _init(meu_id: int, camera: Camera) -> void:
 
 ## Só no anfitrião. A câmera já deve estar sendo dirigida.
 func conduzir(semente: int, programas: Dictionary[int, Dictionary], marcas: Array[int], quantos_blocos: int,
-		segundos_por_bloco: float, tamanho_do_jogador: float) -> void:
+		segundos_por_bloco: float, corpo_do_jogador: Rect2) -> void:
 	_sorteio = RandomNumberGenerator.new()
 	_sorteio.seed = semente
 	_programas = programas
 	_marcas = marcas
 	_quantos_blocos = quantos_blocos
 	_segundos_por_bloco = segundos_por_bloco
-	_tamanho_do_jogador = tamanho_do_jogador
+	_corpo_do_jogador = corpo_do_jogador
 	_camera.trajeto_decidido.connect(_enviar_trajeto)
 	_camarim.figurino = Figurinos.TODOS.keys()[_sorteio.randi_range(0, Figurinos.TODOS.size() - 1)]
 	_camarim.trocou.connect(_enviar_figurino)
@@ -173,19 +174,18 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 func receber(evento: Array) -> void:
 	if _formato(evento, Evento.TRAJETO, [TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_FLOAT]):
 		_camera.receber(evento.slice(1))
-	elif _formato(evento, Evento.BLOCO, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_FLOAT]):
+	elif _formato(evento, Evento.BLOCO, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_INT]):
 		bloco = evento[1]
 		total = evento[2]
 		diretor = evento[3]
 		fim = evento[4]
-		programa = NENHUM
+		programa = evento[5]
 		roteiro = {}
 		proxima_marca = NENHUM
-	elif _formato(evento, Evento.ROTEIRO, [TYPE_INT, TYPE_PACKED_INT32_ARRAY]):
-		var pares: PackedInt32Array = evento[2]
+	elif _formato(evento, Evento.ROTEIRO, [TYPE_PACKED_INT32_ARRAY]):
+		var pares: PackedInt32Array = evento[1]
 		if pares.size() % 2 != 0:
 			return
-		programa = evento[1]
 		roteiro = {}
 		for i: int in range(0, pares.size(), 2):
 			roteiro[pares[i]] = pares[i + 1]
@@ -271,7 +271,7 @@ func _apresentar(id: int) -> void:
 	_enviar(id, [Evento.FIGURINO, _camarim.figurino])
 	if not _camera.trajeto_atual().is_empty():
 		_enviar(id, [Evento.TRAJETO] + _camera.trajeto_atual())
-	_enviar(id, [Evento.BLOCO, bloco, total, diretor, fim])
+	_enviar(id, [Evento.BLOCO, bloco, total, diretor, fim, programa])
 	_enviar(id, [Evento.AUDIENCIA, audiencia, situacao])
 	_enviar(id, [Evento.RESULTADO, media, estrelas])
 	for jogador: int in _folegos:
@@ -322,7 +322,7 @@ func _atender_sinal(jogador: int, pedido: Array, tempo: float, mundo: Mundo) -> 
 
 ## Muda para uma fase em que o programa não está no ar.
 func _mudar_fase(nova: Fase) -> void:
-	_enviar(TODOS, [Evento.BLOCO, 0, _quantos_blocos, NENHUM, 0.0])
+	_enviar(TODOS, [Evento.BLOCO, 0, _quantos_blocos, NENHUM, 0.0, NENHUM])
 	_enviar(TODOS, [Evento.FASE, nova, PackedInt32Array()])
 
 
@@ -345,11 +345,12 @@ func _comecar_turno(tempo: float) -> void:
 
 func _comecar_bloco(numero: int, tempo: float) -> void:
 	var novo_diretor: int = _escolher_diretor()
-	_enviar(TODOS, [Evento.BLOCO, numero, _quantos_blocos, novo_diretor, tempo + _segundos_por_bloco])
+	_enviar(TODOS, [Evento.BLOCO, numero, _quantos_blocos, novo_diretor, tempo + _segundos_por_bloco,
+			_blocos[numero - 1].programa])
 	var pares: PackedInt32Array = []
 	for marca: int in _blocos[numero - 1].objetos:
 		pares.append_array([marca, _blocos[numero - 1].objetos[marca]])
-	_enviar(novo_diretor, [Evento.ROTEIRO, _blocos[numero - 1].programa, pares])
+	_enviar(novo_diretor, [Evento.ROTEIRO, pares])
 	_marca_avisada = NENHUM
 
 
@@ -369,7 +370,7 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 		else:
 			na_marca = Audiencia.Situacao.OBJETO_CERTO
 	_regra_da_audiencia.passo(delta, na_marca,
-			_camera.jogadores_no_quadro(tempo, mundo.posicoes, _tamanho_do_jogador), atuando)
+			_camera.jogadores_no_quadro(tempo, mundo.posicoes, _corpo_do_jogador), atuando)
 	_audiencia_somada += _regra_da_audiencia.valor * delta
 	_segundos_somados += delta
 	_enviar_folegos(tempo)

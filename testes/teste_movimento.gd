@@ -3,6 +3,23 @@ extends "res://testes/caso_com_rede.gd"
 const Estudio: GDScript = preload("res://dados/estudio.gd")
 
 
+func teste_parede_nao_deixa_passar_mas_deixa_deslizar() -> void:
+	var mundo: Mundo = _novo_mundo()
+	mundo.paredes = [Rect2(400, 200, 100, 100)] as Array[Rect2]
+	mundo.arremesso_maximo = 400.0
+	mundo.adicionar(1)
+	mundo.posicoes[1] = Vector2(300, 250)
+	for i: int in 40:
+		mundo.mover(1, Vector2(1, 0.2), Partida.PASSO)
+	verificar(mundo.posicoes[1].x < 400.0 and mundo.posicoes[1].x > 390.0, "parou na parede: %s" % mundo.posicoes[1])
+	verificar(mundo.posicoes[1].y > 270.0, "e deslizou")
+	mundo.posicoes[1] = Vector2(300, 250)
+	mundo.adicionar_objeto(1, Vector2(300, 250))
+	mundo.pegar(1, 1)
+	mundo.arremessar(1, 1, Vector2(150, 0))
+	verificar_igual(mundo.objetos[1].voo.destino, Vector2(450, 300), "o objeto cai na frente da parede")
+
+
 func teste_parede_segura_o_jogador() -> void:
 	var mundo: Mundo = _novo_mundo()
 	mundo.adicionar(1)
@@ -23,7 +40,7 @@ func teste_direcao_exagerada_ou_invalida_nao_acelera() -> void:
 
 
 func teste_jogadores_entram_em_pontos_diferentes() -> void:
-	var mundo: Mundo = Mundo.new(VELOCIDADE, ALCANCE, Estudio.CHAO, Estudio.PONTOS_DE_ENTRADA)
+	var mundo: Mundo = Mundo.new(VELOCIDADE, ALCANCE, Estudio.chao, Estudio.pontos_de_entrada)
 	mundo.adicionar(1)
 	mundo.adicionar(2)
 	verificar(mundo.posicoes[1] != mundo.posicoes[2], "não começam um sobre o outro")

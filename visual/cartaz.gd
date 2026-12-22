@@ -1,10 +1,10 @@
 extends Node2D
-## O cartaz sobre o palco quando o programa não está no ar: espera, controles e resultado.
+## O cartaz no meio da tela quando o programa não está no ar: espera, controles e resultado.
 
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
-const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
+const AREA: Rect2 = Rect2(195, 45, 570, 180)
 const FUNDO: Color = Color(0.07, 0.07, 0.11)
 const AMARELO: Color = Color(1.0, 0.85, 0.3)
 const VERDE: Color = Color(0.45, 0.9, 0.5)
@@ -32,7 +32,7 @@ func mostrar(turno: Turno, meu_id: int, quem_saiu: String) -> void:
 func _draw() -> void:
 	if _turno == null or _turno.fase == Turno.Fase.NO_AR:
 		return
-	var area: Rect2 = DadosDoEstudio.PALCO.grow_individual(0, 4.5, 0, 30)
+	var area: Rect2 = AREA.grow_individual(0, 4.5, 0, 30)
 	draw_rect(area, FUNDO)
 	draw_rect(area, AMARELO, false, 2.25)
 	match _turno.fase:
@@ -81,7 +81,7 @@ func _desenhar_prontos(convite: String) -> void:
 	else:
 		_texto(217.5, convite, 19, VERDE)
 	# Um quadrado por jogador: cheio se está pronto, só o contorno se ainda não.
-	var x: float = DadosDoEstudio.PALCO.get_center().x - _turno.quantos_jogadores() * 15.0
+	var x: float = AREA.get_center().x - _turno.quantos_jogadores() * 15.0
 	for vaga: int in _turno.vagas.size():
 		var id: int = _turno.vagas[vaga]
 		if id == Turno.NENHUM:
@@ -100,5 +100,5 @@ func _estrela(centro: Vector2, raio: float, cor: Color) -> void:
 
 
 func _texto(y: float, texto: String, tamanho: int, cor: Color = Color.WHITE) -> void:
-	draw_string(ThemeDB.fallback_font, Vector2(DadosDoEstudio.PALCO.position.x, y), texto,
-			HORIZONTAL_ALIGNMENT_CENTER, DadosDoEstudio.PALCO.size.x, tamanho, cor)
+	draw_string(ThemeDB.fallback_font, Vector2(AREA.position.x, y), texto,
+			HORIZONTAL_ALIGNMENT_CENTER, AREA.size.x, tamanho, cor)

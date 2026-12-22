@@ -1,14 +1,15 @@
 extends RefCounted
-## A cor de cada vaga da sala. O nome é como o jogo chama o jogador na tela.
+## A aparência de cada vaga da sala. O nome é como o jogo chama o jogador na tela, e "sprite" é
+## o começo do nome dos arquivos em arte/sprites/personagens.
 
 const TODOS: Array[Dictionary] = [
-	{ "nome": "Laranja", "cor": Color(1.0, 0.55, 0.15) },
-	{ "nome": "Azul", "cor": Color(0.2, 0.85, 0.9) },
-	{ "nome": "Rosa", "cor": Color(1.0, 0.4, 0.75) },
-	{ "nome": "Verde", "cor": Color(0.65, 0.95, 0.25) },
+	{ "nome": "Vermelho", "cor": Color("#ff5a5a"), "sprite": "jogador1_vermelho" },
+	{ "nome": "Azul", "cor": Color("#5aa5f0"), "sprite": "jogador2_azul" },
+	{ "nome": "Amarelo", "cor": Color("#ffc93c"), "sprite": "jogador3_amarelo" },
+	{ "nome": "Verde", "cor": Color("#6fd35f"), "sprite": "jogador4_verde" },
 ]
 ## Enquanto a vaga de quem acabou de chegar não é conhecida.
-const SEM_VAGA: Dictionary = { "nome": "Outro jogador", "cor": Color(0.7, 0.7, 0.7) }
+const SEM_VAGA: Dictionary = { "nome": "Outro jogador", "cor": Color(0.7, 0.7, 0.7), "sprite": "jogador1_vermelho" }
 
 
 ## "vaga" começa em zero, ou é negativa se não se sabe.

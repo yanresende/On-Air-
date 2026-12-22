@@ -48,19 +48,19 @@ func teste_dois_no_camarim_nao_trocam_duas_vezes() -> void:
 func teste_figurino_vale_na_audiencia_e_aparece_nas_duas_telas() -> void:
 	_ligar_turnos(4, 2, 0.02)
 	for mundo: Mundo in _mundos.values():
-		mundo.encaixes = Estudio.MARCAS
-		mundo.areas_de_uso = Estudio.AREAS_DE_USO
+		mundo.encaixes = Estudio.marcas
+		mundo.areas_de_uso = Estudio.areas_de_uso
 		for id: int in Objetos.TODOS:
 			mundo.adicionar_objeto(id, LONGE)
 	_mundos[1].posicoes[1] = LONGE
-	_mundos[1].posicoes[CONVIDADO] = Estudio.CAMARIM.get_center()
+	_mundos[1].posicoes[CONVIDADO] = Estudio.camarim.get_center()
 	# Começa com a roupa errada e o objeto certo.
 	_andar_com_turno(1)
 	_vestir_certo()
 	_turnos[1]._camarim.figurino = _turnos[1]._camarim.proximo(_turnos[1]._camarim.figurino)
 	_turnos[1]._enviar_figurino(_turnos[1]._camarim.figurino)
 	var errado: int = _turnos[1].figurino
-	_mundos[1].objetos[_turnos[1].roteiro[2]].posicao = Estudio.MARCAS[2]
+	_mundos[1].objetos[_turnos[1].roteiro[2]].posicao = Estudio.marcas[2]
 	_andar_com_turno(30)
 	for id: int in _turnos:
 		verificar_igual(_turnos[id].figurino, errado, "roupa na tela de %d" % id)

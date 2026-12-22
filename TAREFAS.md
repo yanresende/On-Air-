@@ -167,7 +167,7 @@ Refazer a arte depois custa caro. Só seguir com o estilo fechado.
 
 **Yan confere:** uma partida igual à de antes.
 
-### [ ] E3. Mapa de 2 estúdios
+### [x] E3. Mapa de 2 estúdios
 - Mapa montado a partir de `arte/layout.json`, com os sprites dos jogadores e dos móveis.
 - Só o estúdio 1 funciona. Os móveis ainda não bloqueiam a passagem.
 - Cores dos jogadores: vermelho, azul, amarelo e verde. A bancada fica sempre na marca 2.

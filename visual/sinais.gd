@@ -41,15 +41,15 @@ func _draw() -> void:
 		var id: int = sinal["id"]
 		match sinal["tipo"]:
 			Mundo.Alvo.AREA:
-				var area: Rect2 = DadosDoEstudio.AREAS_DE_USO[id]
+				var area: Rect2 = DadosDoEstudio.areas_de_uso[id]
 				draw_rect(area.grow(2.25 + pulso * 3.75), cor, false, 4.5)
 				_texto(area.get_center() + Vector2(0, area.size.y / 2.0 - 10.5), DadosDoEstudio.NOMES_DAS_AREAS[id], cor)
 			Mundo.Alvo.OBJETO:
 				# Acompanha o objeto, mesmo se alguém o levar.
 				var objeto: Mundo.Objeto = _objetos[id]
-				var centro: Vector2 = objeto.posicao
+				var centro: Vector2 = objeto.posicao + Vector2(0, -16)
 				if _jogadores.has(objeto.dono):
-					centro = _jogadores[objeto.dono] + Vector2(0, -33)
+					centro = _jogadores[objeto.dono] + Vector2(0, -56)
 				_anel(centro, pulso, DadosDosObjetos.TODOS[id]["nome"], cor)
 			Mundo.Alvo.ENCAIXE:
 				_anel(sinal["lugar"], pulso, "Marca %d" % id, cor)

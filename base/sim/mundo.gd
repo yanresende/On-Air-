@@ -72,6 +72,8 @@ var objetos: Dictionary[int, Objeto] = {}
 ## Lugares do chão que puxam para si um objeto solto por perto. Cada um cabe um objeto.
 var encaixes: Dictionary[int, Vector2] = {}
 var raio_do_encaixe: float = 0.0
+## Onde ninguém pisa e nenhum objeto cai.
+var paredes: Array[Rect2] = []
 ## Onde segurar o botão de usar faz alguma coisa. O que cada área faz é regra do jogo.
 var areas_de_uso: Dictionary[int, Rect2] = {}
 ## Quem está com o botão de usar apertado, em qualquer lugar.
@@ -99,7 +101,7 @@ var _area: Rect2
 var _entradas: Array[Vector2]
 
 
-## "area" é onde o centro de um jogador pode estar.
+## "area" é onde a posição de um jogador pode estar.
 func _init(velocidade: float, alcance: float, area: Rect2, entradas: Array[Vector2]) -> void:
 	_velocidade = velocidade
 	_alcance = alcance
@@ -203,7 +205,8 @@ func arremessar(jogador: int, id_objeto: int, vetor: Vector2) -> void:
 			or uso_de(jogador) != NENHUM or not vetor.is_finite()):
 		return
 	var de: Vector2 = posicoes[jogador]
-	var para: Vector2 = (de + vetor.limit_length(arremesso_maximo)).clamp(_area.position, _area.end)
+	var para: Vector2 = _na_frente_da_parede(
+			(de + vetor.limit_length(arremesso_maximo)).clamp(_area.position, _area.end))
 	var objeto: Objeto = objetos[id_objeto]
 	objeto.dono = NENHUM
 	objeto.posicao = de
@@ -305,7 +308,12 @@ func mover_a(velocidade: float, id: int, direcao: Vector2, delta: float) -> void
 	if not posicoes.has(id) or not direcao.is_finite():
 		return
 	var destino: Vector2 = posicoes[id] + direcao.limit_length(1.0) * velocidade * delta
-	posicoes[id] = destino.clamp(_area.position, _area.end)
+	destino = destino.clamp(_area.position, _area.end)
+	# Um eixo de cada vez, para deslizar ao longo da parede.
+	if _parede_em(Vector2(destino.x, posicoes[id].y)) == -1:
+		posicoes[id].x = destino.x
+	if _parede_em(Vector2(posicoes[id].x, destino.y)) == -1:
+		posicoes[id].y = destino.y
 
 
 ## De 0 a 1 na barra, ou negativo se o jogador não está consertando.
@@ -359,6 +367,20 @@ func _avancar_voo(id: int, delta: float) -> void:
 		if sorteio.randf() < chance_de_quebrar:
 			objeto.quebrado = true
 		objeto_mudou.emit(id)
+
+
+## O índice da parede que cobre o lugar, ou -1.
+func _parede_em(lugar: Vector2) -> int:
+	for i: int in paredes.size():
+		if paredes[i].has_point(lugar):
+			return i
+	return -1
+
+
+## Um objeto jogado em uma parede cai na frente dela, onde dá para ver.
+func _na_frente_da_parede(lugar: Vector2) -> Vector2:
+	var parede: int = _parede_em(lugar)
+	return Vector2(lugar.x, paredes[parede].end.y) if parede != -1 else lugar
 
 
 ## Um objeto deixado neste lugar fica ali ou no encaixe livre mais próximo.

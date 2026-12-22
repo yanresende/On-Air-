@@ -1,53 +1,89 @@
 extends Node2D
-## Desenha cada objeto com uma silhueta própria: no chão, ou acima de quem o segura.
+## Os objetos: no chão, no ar ou acima de quem os carrega. Os quebrados têm uma rachadura provisória.
 
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Dados: GDScript = preload("res://dados/objetos.gd")
-const Formas: GDScript = preload("res://visual/formas.gd")
-const NA_MAO: Vector2 = Vector2(0, -33)
-const NA_MAO_GRANDE: Vector2 = Vector2(0, -42)
-const ALTURA_DO_VOO: float = 52.5
-const ESCURO: Color = Color(0.12, 0.12, 0.15)
+## Onde fica a base do objeto na mão, a partir dos pés de quem carrega.
+const NA_MAO: Vector2 = Vector2(0, -40)
+const ALTURA_DO_VOO: float = 52.0
+const CONTORNO: Color = Color("#2b1e34")
+const SOMBRA: Color = Color(0.17, 0.12, 0.2, 0.35)
+const COR_DO_QUEBRADO: Color = Color(0.72, 0.66, 0.72)
 
 var _objetos: Dictionary[int, Mundo.Objeto] = {}
-var _jogadores: Dictionary[int, Vector2] = {}
 var _destaque: int = Mundo.NENHUM
+## Objeto -> quanto o desenho sobe em relação ao lugar dele.
+var _alturas: Dictionary[int, float] = {}
+var _nos: Dictionary[int, Node2D] = {}
+var _texturas: Dictionary[int, Texture2D] = {}
+
+## Por cima de tudo, para o nome não ficar atrás de nada.
+@onready var _nome: Node2D = $Nome
 
 
-## "destaque" é o objeto que o jogador pegaria agora: ganha um contorno e o nome.
+func _ready() -> void:
+	for id: int in Dados.TODOS:
+		_texturas[id] = load(Dados.TODOS[id]["sprite"])
+		_nos[id] = Node2D.new()
+		_nos[id].draw.connect(_desenhar.bind(id))
+		add_child(_nos[id])
+	_nome.draw.connect(_desenhar_nome)
+
+
+## "destaque" é o objeto que o jogador pegaria agora: ganha uma moldura e o nome.
 func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, Vector2], destaque: int) -> void:
 	_objetos = objetos
-	_jogadores = jogadores
 	_destaque = destaque
-	queue_redraw()
+	for id: int in _objetos:
+		var objeto: Mundo.Objeto = _objetos[id]
+		var lugar: Vector2 = objeto.posicao
+		_alturas[id] = 0.0
+		if objeto.voo != null:
+			_alturas[id] = roundf(sin(objeto.voo.parte() * PI) * ALTURA_DO_VOO + 15.0)
+		elif jogadores.has(objeto.dono):
+			# Um pouco à frente, para aparecer por cima de quem carrega.
+			lugar = jogadores[objeto.dono].round() + Vector2(0, 0.1)
+			_alturas[id] = -NA_MAO.y
+		else:
+			lugar = lugar.round()
+		_nos[id].position = lugar
+		_nos[id].queue_redraw()
+	_nome.queue_redraw()
 
 
-func _draw() -> void:
-	# Os do chão primeiro, para o que está na mão ficar por cima.
-	for na_mao: bool in [false, true]:
-		for id: int in _objetos:
-			var objeto: Mundo.Objeto = _objetos[id]
-			if _jogadores.has(objeto.dono) != na_mao:
-				continue
-			var centro: Vector2 = objeto.posicao
-			if objeto.voo != null:
-				# A sombra fica no chão, e o objeto sobe e desce.
-				draw_circle(centro, 10.5, Color(0, 0, 0, 0.35))
-				centro.y -= sin(objeto.voo.parte() * PI) * ALTURA_DO_VOO + 15.0
-			if na_mao:
-				centro = _jogadores[objeto.dono] + (NA_MAO_GRANDE if objeto.grande else NA_MAO)
-			Formas.desenhar(self, Dados.TODOS[id]["forma"], centro)
-			if objeto.quebrado:
-				Formas.rachadura(self, centro)
-	if _destaque != Mundo.NENHUM:
-		_destacar(_objetos[_destaque], Dados.TODOS[_destaque]["nome"])
-
-
-func _destacar(objeto: Mundo.Objeto, nome: String) -> void:
-	var raio: float = 37.5 if objeto.grande else 24.0
-	draw_arc(objeto.posicao, raio, 0.0, TAU, 40, Color.WHITE, 2.25)
+func _desenhar(id: int) -> void:
+	if not _objetos.has(id):
+		return
+	var no: Node2D = _nos[id]
+	var objeto: Mundo.Objeto = _objetos[id]
+	var tamanho: Vector2 = _texturas[id].get_size()
+	var area: Rect2 = Rect2(Vector2(-floorf(tamanho.x / 2.0), -tamanho.y - _alturas[id]), tamanho)
+	if objeto.dono == Mundo.NENHUM:
+		no.draw_set_transform(Vector2(0, -2), 0.0, Vector2(1.0, 6.0 / tamanho.x))
+		no.draw_circle(Vector2.ZERO, tamanho.x / 2.0 + 2.0, SOMBRA)
+		no.draw_set_transform(Vector2.ZERO)
+	no.draw_texture(_texturas[id], area.position, COR_DO_QUEBRADO if objeto.quebrado else Color.WHITE)
 	if objeto.quebrado:
+		_desenhar_rachadura(no, area)
+	if id == _destaque:
+		no.draw_rect(area.grow(3.0), Color.WHITE, false, 2.0)
+
+
+func _desenhar_rachadura(no: Node2D, area: Rect2) -> void:
+	var risco: PackedVector2Array = []
+	for ponto: Vector2 in [Vector2(0.15, 0.1), Vector2(0.45, 0.35), Vector2(0.35, 0.5), Vector2(0.7, 0.65),
+			Vector2(0.6, 0.78), Vector2(0.9, 0.95)]:
+		risco.append(area.position + area.size * ponto)
+	no.draw_polyline(risco, Color.WHITE, 5.0)
+	no.draw_polyline(risco, Color("#c8102e"), 2.5)
+
+
+func _desenhar_nome() -> void:
+	if _destaque == Mundo.NENHUM or not _objetos.has(_destaque):
+		return
+	var nome: String = Dados.TODOS[_destaque]["nome"]
+	if _objetos[_destaque].quebrado:
 		nome += " (quebrou)"
-	var lugar: Vector2 = objeto.posicao + Vector2(-75, -raio - 6)
-	draw_string_outline(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 150, 13, 4, ESCURO)
-	draw_string(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 150, 13, Color.WHITE)
+	var lugar: Vector2 = _nos[_destaque].position + Vector2(-75, -_texturas[_destaque].get_height() - 8)
+	_nome.draw_string_outline(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 150, 13, 4, CONTORNO)
+	_nome.draw_string(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 150, 13, Color.WHITE)

@@ -1,8 +1,8 @@
 extends RefCounted
 ## As roupas do apresentador, na ordem em que o camarim troca.
-## "forma" diz ao visual como desenhar.
+## "sprite" é o apresentador vestido.
 
 const TODOS: Dictionary[int, Dictionary] = {
-	1: { "nome": "Avental", "forma": "avental" },
-	2: { "nome": "Terno", "forma": "terno" },
+	1: { "nome": "Avental", "sprite": "res://arte/sprites/personagens/chef.png" },
+	2: { "nome": "Terno", "sprite": "res://arte/sprites/personagens/ancora_a.png" },
 }

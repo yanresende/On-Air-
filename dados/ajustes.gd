@@ -5,16 +5,18 @@ extends RefCounted
 const VELOCIDADE_DO_JOGADOR: float = 240.0
 ## Quanto da velocidade sobra ao carregar um objeto grande.
 const VELOCIDADE_COM_OBJETO_GRANDE: float = 0.6
-const TAMANHO_DO_JOGADOR: float = 36.0
-## Distância máxima, do centro do jogador ao centro do objeto, para pegar.
-const ALCANCE: float = 52.5
+## O que a câmera vê de um jogador, a partir do meio dos pés dele.
+const CORPO_DO_JOGADOR: Rect2 = Rect2(-14, -41, 28, 41)
+## Distância máxima, dos pés do jogador à base do objeto, para pegar. Esta e a do encaixe são
+## curtas para não dar para mexer na marca que está no ar sem aparecer no quadro.
+const ALCANCE: float = 44.0
 ## Soltar a até esta distância de uma marca livre encaixa o objeto nela.
-const RAIO_DO_ENCAIXE: float = 60.0
+const RAIO_DO_ENCAIXE: float = 44.0
 
 ## Cabe uma marca por vez.
-const QUADRO_DA_CAMERA: Vector2 = Vector2(165, 165)
+const QUADRO_DA_CAMERA: Vector2 = Vector2(100, 86)
 ## Velocidade média, em pixels por segundo. No meio do caminho é mais rápida.
-const VELOCIDADE_DA_CAMERA: float = 150.0
+const VELOCIDADE_DA_CAMERA: float = 85.0
 ## Segundos parada em cada marca, sorteados entre os dois.
 const CAMERA_PARADA_MINIMA: float = 5.0
 const CAMERA_PARADA_MAXIMA: float = 8.0

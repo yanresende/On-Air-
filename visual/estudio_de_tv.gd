@@ -16,8 +16,6 @@ const PAINEL_VAZIO: Texture2D = preload("res://arte/sprites/estudio/painel_vazio
 const PISO_VAZIO: Texture2D = preload("res://arte/sprites/estudio/piso_vazio.png")
 
 const NENHUM: int = 0
-## A base de um objeto encaixado fica um pouco abaixo do meio da marca.
-const BASE_NA_MARCA: Vector2 = Vector2(0, 10)
 
 const CONTORNO: Color = Color("#2b1e34")
 const BRANCO: Color = Color("#fffaf0")
@@ -45,13 +43,15 @@ const MEIO_DO_FEIXE: float = 34.0
 		_redesenhar()
 @export var estado: Estado = Estado.LIVRE:
 	set(valor):
-		estado = valor
-		_redesenhar()
+		if estado != valor:
+			estado = valor
+			_redesenhar()
 ## O id em programas.gd, ou NENHUM. Um estúdio livre não mostra o programa.
 @export var programa: int = NENHUM:
 	set(valor):
-		programa = valor
-		_redesenhar()
+		if programa != valor:
+			programa = valor
+			_redesenhar()
 ## De 0 a 1: quanto do painel e do piso já foi trocado. Só vale montando.
 @export_range(0.0, 1.0) var cenario: float = 0.0:
 	set(valor):
@@ -71,12 +71,20 @@ const MEIO_DO_FEIXE: float = 34.0
 ## Onde a câmera está, a partir do canto do palco.
 @export var camera_x: float = 144.0:
 	set(valor):
-		camera_x = valor
-		_redesenhar()
+		if camera_x != valor:
+			camera_x = valor
+			_redesenhar()
+## A marca que receberia o objeto se o jogador soltasse agora, ou NENHUM.
+@export var destaque: int = NENHUM:
+	set(valor):
+		if destaque != valor:
+			destaque = valor
+			_redesenhar()
 
 var _painel: Vector2 = Layout.tamanho("painel")
 var _palco: Rect2 = Rect2(Vector2(0, Layout.medida("palco_y_no_modulo")), Layout.tamanho("palco"))
 var _marcas: Dictionary[int, Vector2] = Layout.marcas()
+var _bases: Dictionary[int, Vector2] = Layout.bases_das_marcas()
 ## Marca -> objeto que falta nela.
 var _faltam: Dictionary[int, int] = {}
 ## Caminho -> textura. O desenho só guarda o número da textura: sem isto, ela some da memória.
@@ -86,6 +94,8 @@ var _texturas: Dictionary[String, Texture2D] = {}
 @onready var _silhuetas: Node2D = $Silhuetas
 @onready var _luz: Node2D = $Luz
 @onready var _frente: Node2D = $Frente
+## Separada, para um jogador poder passar na frente dela.
+@onready var _camera: Sprite2D = $Camera
 
 
 func _ready() -> void:
@@ -97,7 +107,7 @@ func _ready() -> void:
 
 ## O lugar da base de um objeto encaixado na marca, a partir da posição do estúdio.
 func base_da_marca(marca: int) -> Vector2:
-	return _palco.position + _marcas[marca] + BASE_NA_MARCA
+	return _bases[marca]
 
 
 ## Mostra a silhueta dos objetos que faltam, por marca. Vazio esconde todas.
@@ -129,6 +139,9 @@ func _redesenhar() -> void:
 	if is_node_ready():
 		for parte: Node2D in [_fundo, _luz, _frente]:
 			parte.queue_redraw()
+		_camera.texture = CAMERA_AO_VIVO if estado == Estado.AO_VIVO else CAMERA_EM_ESPERA
+		_camera.offset = Vector2(-_camera.texture.get_width() / 2, -_camera.texture.get_height())
+		_camera.position = Vector2(roundf(camera_x), _palco.position.y + Layout.medida("trilho_camera_y_no_palco") + 6)
 
 
 func _textura(caminho: String) -> Texture2D:
@@ -168,6 +181,10 @@ func _trocar_parte(caminho: String, lugar: Vector2, quanto: float) -> void:
 func _desenhar_marca(marca: int) -> void:
 	var centro: Vector2 = _palco.position + _marcas[marca]
 	var tinta: Color = Color(BRANCO, 0.85)
+	if marca == destaque:
+		_fundo.draw_set_transform(centro, 0.0, Vector2(1.0, 0.7))
+		_fundo.draw_circle(Vector2.ZERO, 24.0, Color(FITA, 0.6))
+		_fundo.draw_set_transform(Vector2.ZERO)
 	_elipse(_fundo, centro, Vector2(20, 14), tinta)
 	_texto(_fundo, centro + Vector2(26, 10), str(marca), tinta)
 
@@ -214,9 +231,6 @@ func _desenhar_frente() -> void:
 		_desenhar_luminaria(x)
 	if estado == Estado.AO_VIVO:
 		_desenhar_moldura()
-	var camera: Texture2D = CAMERA_AO_VIVO if estado == Estado.AO_VIVO else CAMERA_EM_ESPERA
-	_frente.draw_texture(camera, Vector2(roundf(camera_x) - camera.get_width() / 2,
-			_palco.position.y + Layout.medida("trilho_camera_y_no_palco") + 6 - camera.get_height()))
 	_desenhar_placa()
 
 
@@ -239,7 +253,7 @@ func _desenhar_luminaria(x: float) -> void:
 ## A moldura cobre mais acima da marca do que abaixo, para caber quem está em pé.
 func _desenhar_moldura() -> void:
 	var tamanho: Vector2 = Layout.tamanho("moldura_ao_vivo")
-	var area: Rect2 = Rect2(Vector2(roundf(camera_x) - tamanho.x / 2.0, _palco.position.y - 3.0), tamanho)
+	var area: Rect2 = Rect2(Vector2(roundf(camera_x) - tamanho.x / 2.0, _palco.position.y + Layout.TOPO_DA_MOLDURA), tamanho)
 	_cantos(area, 24.0, 6.0, CONTORNO)
 	_cantos(area.grow(-1.0), 22.0, 4.0, VERMELHO)
 

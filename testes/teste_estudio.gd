@@ -12,17 +12,17 @@ const MARCA: Vector2 = Vector2(500, 120)
 func teste_dados_batem_com_o_gdd() -> void:
 	var grandes: Array[String] = []
 	for id: int in Objetos.TODOS:
-		verificar(Estudio.DEPOSITO.has_point(Estudio.LUGAR_DOS_OBJETOS[id]),
+		verificar(Estudio.deposito.has_point(Estudio.lugar_dos_objetos[id]),
 				"%s começa no depósito" % Objetos.TODOS[id]["nome"])
 		if Objetos.TODOS[id]["grande"]:
 			grandes.append(Objetos.TODOS[id]["nome"])
 	verificar_igual(Objetos.TODOS.size(), 6, "seis objetos")
 	verificar_igual(grandes, ["Fogão", "Bancada"] as Array[String], "objetos grandes")
-	verificar_igual(Estudio.MARCAS.size(), 3, "três marcas")
-	for marca: Vector2 in Estudio.MARCAS.values():
-		verificar(Estudio.PALCO.has_point(marca), "marca no palco")
-	for area: Rect2 in [Estudio.PALCO, Estudio.DEPOSITO, Estudio.OFICINA, Estudio.CAMARIM]:
-		verificar(Estudio.CHAO.encloses(area), "área dentro da sala")
+	verificar_igual(Estudio.marcas.size(), 3, "três marcas")
+	for marca: Vector2 in Estudio.marcas.values():
+		verificar(Estudio.palco.has_point(marca), "marca no palco")
+	for area: Rect2 in [Estudio.palco, Estudio.deposito, Estudio.oficina, Estudio.camarim]:
+		verificar(Estudio.chao.encloses(area), "área dentro da sala")
 
 
 func teste_objeto_grande_deixa_mais_lento() -> void:
@@ -102,8 +102,8 @@ func teste_caminho_do_deposito_nao_e_longo() -> void:
 		var velocidade: float = Ajustes.VELOCIDADE_DO_JOGADOR
 		if Objetos.TODOS[id]["grande"]:
 			velocidade *= Ajustes.VELOCIDADE_COM_OBJETO_GRANDE
-		for marca: Vector2 in Estudio.MARCAS.values():
-			var segundos: float = Estudio.LUGAR_DOS_OBJETOS[id].distance_to(marca) / velocidade
+		for marca: Vector2 in Estudio.marcas.values():
+			var segundos: float = Estudio.lugar_dos_objetos[id].distance_to(marca) / velocidade
 			verificar(segundos < 5.0, "%s até a marca em %.1f s" % [Objetos.TODOS[id]["nome"], segundos])
 
 

@@ -65,9 +65,9 @@ func teste_sinal_aparece_para_os_dois() -> void:
 	_ouvir_sinais()
 	# [onde está, o que sinaliza]
 	for caso: Array in [
-		[Estudio.LUGAR_DOS_OBJETOS[2], [Mundo.Alvo.OBJETO, 2]],
-		[Estudio.MARCAS[3], [Mundo.Alvo.ENCAIXE, 3]],
-		[Estudio.CAMARIM.get_center(), [Mundo.Alvo.AREA, Estudio.USO_CAMARIM]],
+		[Estudio.lugar_dos_objetos[2], [Mundo.Alvo.OBJETO, 2]],
+		[Estudio.marcas[3], [Mundo.Alvo.ENCAIXE, 3]],
+		[Estudio.camarim.get_center(), [Mundo.Alvo.AREA, Estudio.USO_CAMARIM]],
 		[Vector2(420, 300), [Mundo.Alvo.LUGAR, 0]],
 	]:
 		_mundos[1].posicoes[CONVIDADO] = caso[0]
@@ -103,11 +103,11 @@ func teste_sinais_falsos_ou_em_excesso_sao_recusados() -> void:
 
 func _preparar_mundos() -> void:
 	for mundo: Mundo in _mundos.values():
-		mundo.encaixes = Estudio.MARCAS
+		mundo.encaixes = Estudio.marcas
 		mundo.raio_do_encaixe = Ajustes.RAIO_DO_ENCAIXE
-		mundo.areas_de_uso = Estudio.AREAS_DE_USO
+		mundo.areas_de_uso = Estudio.areas_de_uso
 		for id: int in Objetos.TODOS:
-			mundo.adicionar_objeto(id, Estudio.LUGAR_DOS_OBJETOS[id])
+			mundo.adicionar_objeto(id, Estudio.lugar_dos_objetos[id])
 	for id: int in _mundos[1].posicoes:
 		_mundos[1].posicoes[id] = Vector2(420, 300)
 
@@ -119,7 +119,7 @@ func _montar_o_palco() -> void:
 		_mundos[1].objetos[id].posicao = Vector2(97, 450)
 	var certos: Dictionary[int, int] = _turnos[1]._blocos[_turnos[1].bloco - 1].objetos
 	for marca: int in certos:
-		_mundos[1].objetos[certos[marca]].posicao = Estudio.MARCAS[marca]
+		_mundos[1].objetos[certos[marca]].posicao = Estudio.marcas[marca]
 
 
 func _ouvir_sinais() -> void:

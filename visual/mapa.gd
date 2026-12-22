@@ -1,0 +1,70 @@
+extends Node2D
+## O prédio: chão, parede, estúdios e móveis, nos lugares de arte/layout.json.
+## Os estúdios e os móveis entram na mesma ordem de profundidade dos jogadores.
+
+const Dados: GDScript = preload("res://dados/estudio.gd")
+const Layout: GDScript = preload("res://dados/layout.gd")
+const EstudioDeTv: GDScript = preload("res://visual/estudio_de_tv.gd")
+const CENA_DO_ESTUDIO: PackedScene = preload("res://visual/estudio_de_tv.tscn")
+const TELA: Vector2 = Vector2(960, 540)
+const LADRILHO: int = 32
+const CHAO: Array[Color] = [Color("#5d6a8c"), Color("#586488")]
+const REJUNTE: Color = Color("#4f5a7c")
+const PAREDE: Color = Color("#3b3160")
+const PAREDE_ESCURA: Color = Color("#322952")
+const PAREDE_CLARA: Color = Color("#453a6e")
+const CONTORNO: Color = Color("#2b1e34")
+const FIM_DA_PAREDE: float = 85.0
+## Estúdio -> o caminho pintado no chão, da mesa do diretor até ele.
+const SETAS: Dictionary[int, Array] = {
+	1: [Vector2(400, 271), Vector2(400, 222), Vector2(318, 222)],
+	2: [Vector2(561, 299), Vector2(561, 440), Vector2(643, 440)],
+}
+
+## Número -> estúdio.
+var estudios: Dictionary[int, EstudioDeTv] = {}
+
+
+func _ready() -> void:
+	for numero: int in Dados.estudios:
+		var estudio: EstudioDeTv = CENA_DO_ESTUDIO.instantiate()
+		estudio.numero = numero
+		estudio.position = Dados.estudios[numero]
+		add_child(estudio)
+		estudios[numero] = estudio
+	for movel: Dictionary in Layout.moveis(Dados.FASE):
+		var sprite: Sprite2D = Sprite2D.new()
+		sprite.texture = load(Layout.SPRITES % movel["sprite"])
+		sprite.centered = false
+		sprite.offset = Vector2(-sprite.texture.get_width() / 2, -sprite.texture.get_height())
+		sprite.position = movel["base"]
+		add_child(sprite)
+
+
+func _draw() -> void:
+	for y: int in range(0, int(TELA.y), LADRILHO):
+		for x: int in range(0, int(TELA.x), LADRILHO):
+			@warning_ignore("integer_division")
+			draw_rect(Rect2(x, y, LADRILHO, LADRILHO), CHAO[(x / LADRILHO + y / LADRILHO) % 2])
+			draw_rect(Rect2(x, y, LADRILHO, 1), REJUNTE)
+			draw_rect(Rect2(x, y, 1, LADRILHO), REJUNTE)
+	draw_rect(Rect2(0, 0, TELA.x, FIM_DA_PAREDE), PAREDE)
+	for x: int in range(0, int(TELA.x), LADRILHO):
+		draw_rect(Rect2(x, 0, 1, 74), PAREDE_ESCURA)
+		draw_rect(Rect2(x + 1, 0, 1, 74), PAREDE_CLARA)
+	draw_rect(Rect2(0, 40, TELA.x, 2), PAREDE_ESCURA)
+	draw_rect(Rect2(0, 74, TELA.x, 1), Color("#5a4a86"))
+	draw_rect(Rect2(0, 75, TELA.x, 5), Color("#2b2348"))
+	draw_rect(Rect2(0, 80, TELA.x, FIM_DA_PAREDE - 80), CONTORNO)
+	for numero: int in SETAS:
+		_desenhar_seta(SETAS[numero], Layout.cor_do_estudio(numero))
+
+
+func _desenhar_seta(caminho: Array, cor: Color) -> void:
+	for i: int in caminho.size() - 1:
+		var trecho: Rect2 = Rect2(caminho[i], Vector2.ZERO).expand(caminho[i + 1]).grow(2.0)
+		draw_rect(trecho, cor)
+	var ponta: Vector2 = caminho[-1]
+	var frente: Vector2 = (ponta - caminho[-2]).normalized()
+	var lado: Vector2 = frente.orthogonal() * 8.0
+	draw_colored_polygon(PackedVector2Array([ponta + frente * 11.0, ponta + lado, ponta - lado]), cor)

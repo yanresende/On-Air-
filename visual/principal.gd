@@ -16,8 +16,9 @@ const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const DadosDosProgramas: GDScript = preload("res://dados/programas.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Cartaz: GDScript = preload("res://visual/cartaz.gd")
-const DesenhoDaCamera: GDScript = preload("res://visual/camera.gd")
-const Estudio: GDScript = preload("res://visual/estudio.gd")
+const Apresentador: GDScript = preload("res://visual/apresentador.gd")
+const EstudioDeTv: GDScript = preload("res://visual/estudio_de_tv.gd")
+const Mapa: GDScript = preload("res://visual/mapa.gd")
 const DesenhoDaAudiencia: GDScript = preload("res://visual/audiencia.gd")
 const DesenhoDoCamarim: GDScript = preload("res://visual/camarim.gd")
 const DesenhoDaOficina: GDScript = preload("res://visual/oficina.gd")
@@ -55,10 +56,10 @@ var _marca_anterior: int = 0
 var _situacao_anterior: int = 0
 
 @onready var _sala: Node2D = $Sala
-@onready var _estudio: Estudio = $Sala/Estudio
+@onready var _mapa: Mapa = $Sala/Mapa
 @onready var _jogadores: Jogadores = $Sala/Jogadores
 @onready var _objetos: Objetos = $Sala/Objetos
-@onready var _desenho_da_camera: DesenhoDaCamera = $Sala/Camera
+@onready var _apresentador: Apresentador = $Sala/Apresentador
 @onready var _painel: Painel = $Sala/Painel
 @onready var _audiencia: DesenhoDaAudiencia = $Sala/Audiencia
 @onready var _desenho_do_camarim: DesenhoDoCamarim = $Sala/Camarim
@@ -139,10 +140,10 @@ func _process(delta: float) -> void:
 		var fracao: float = Engine.get_physics_interpolation_fraction()
 		var tempo: float = _partida.tempo(fracao)
 		var posicoes: Dictionary[int, Vector2] = _partida.posicoes_na_tela(fracao)
-		var no_quadro: Array[int] = _camera.jogadores_no_quadro(tempo, posicoes, Ajustes.TAMANHO_DO_JOGADOR)
+		var no_quadro: Array[int] = _camera.jogadores_no_quadro(tempo, posicoes, Ajustes.CORPO_DO_JOGADOR)
 		if _turno.bloco == 0 or _turno.fora_do_ar():
 			no_quadro = []
-		_estudio.mostrar(_partida.encaixe_ao_alcance())
+		_mostrar_estudio(tempo, delta)
 		var atuando: Array[int] = []
 		var folegos: Dictionary[int, float] = {}
 		var usos: Dictionary[int, int] = _partida.usos()
@@ -150,16 +151,19 @@ func _process(delta: float) -> void:
 			folegos[id] = _turno.folego(id) / Ajustes.FOLEGO_DA_ATUACAO
 			if usos.get(id, Mundo.NENHUM) == DadosDoEstudio.USO_PALCO:
 				atuando.append(id)
+		var carregando: Array[int] = []
+		for objeto: Mundo.Objeto in _partida.objetos().values():
+			if objeto.dono != Mundo.NENHUM:
+				carregando.append(objeto.dono)
 		var vagas: Dictionary[int, int] = {}
 		for id: int in posicoes:
 			vagas[id] = _turno.vaga_de(id)
-		_jogadores.mostrar(posicoes, vagas, _rede.meu_id(), no_quadro, atuando, folegos, delta)
+		_jogadores.mostrar(posicoes, vagas, _rede.meu_id(), no_quadro, atuando, carregando, folegos, delta)
 		_objetos.mostrar(_partida.objetos(), posicoes, _partida.objeto_ao_alcance())
-		_desenho_da_camera.mostrar(_camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando), _turno.figurino)
-		_desenho_do_camarim.mostrar(_turno, _posso_usar(DadosDoEstudio.CAMARIM))
+		_desenho_do_camarim.mostrar(_turno, _posso_usar(DadosDoEstudio.camarim))
 		_mostrar_oficina(posicoes, usos, delta)
-		_painel.mostrar(_turno, tempo, _rede.meu_id())
-		_audiencia.mostrar(_turno, _camera.quadro(tempo), delta)
+		_painel.mostrar(_turno, tempo, _rede.meu_id(), delta)
+		_audiencia.mostrar(_turno, _camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando), delta)
 		_cartaz.mostrar(_turno, _rede.meu_id(), _quem_saiu)
 		_sinais.mostrar(_partida.objetos(), posicoes, delta)
 		_tocar_sons(tempo)
@@ -245,7 +249,7 @@ func _comecar_partida() -> void:
 	_arremesso = Arremesso.new(Ajustes.SEGUNDOS_ATE_MIRAR, Ajustes.SEGUNDOS_DE_MIRA,
 			Ajustes.ARREMESSO_MINIMO, Ajustes.ARREMESSO_MAXIMO)
 	_partida = Partida.new(_rede.meu_id(), _mundo, _rede.enviar)
-	_camera = Camera.new(DadosDoEstudio.MARCAS, Ajustes.QUADRO_DA_CAMERA, DadosDoEstudio.MARCA_INICIAL_DA_CAMERA)
+	_camera = Camera.new(DadosDoEstudio.quadros, Ajustes.QUADRO_DA_CAMERA, DadosDoEstudio.MARCA_INICIAL_DA_CAMERA)
 	_turno = Turno.new(_rede.meu_id(), _camera)
 	_turno.flagrante.connect(_mostrar_flagrante)
 	_turno.sinalizado.connect(_mostrar_sinal)
@@ -255,8 +259,8 @@ func _comecar_partida() -> void:
 	if _rede.sou_anfitriao():
 		_camera.dirigir(randi(), Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
 				Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
-		_turno.conduzir(randi(), DadosDosProgramas.TODOS, DadosDoEstudio.MARCAS.keys(), Ajustes.BLOCOS_POR_TURNO,
-				Ajustes.SEGUNDOS_POR_BLOCO, Ajustes.TAMANHO_DO_JOGADOR)
+		_turno.conduzir(randi(), DadosDosProgramas.TODOS, DadosDoEstudio.marcas.keys(), Ajustes.BLOCOS_POR_TURNO,
+				Ajustes.SEGUNDOS_POR_BLOCO, Ajustes.CORPO_DO_JOGADOR)
 		_turno.evento_a_enviar.connect(_partida.enviar_evento)
 		_partida.evento_pedido.connect(_turno.receber_pedido)
 	else:
@@ -269,6 +273,34 @@ func _comecar_partida() -> void:
 	_convidar.visible = _rede.pode_convidar()
 
 
+## Só o diretor recebe o roteiro, então só ele vê o que falta em cada marca.
+func _mostrar_estudio(tempo: float, delta: float) -> void:
+	var estudio: EstudioDeTv = _mapa.estudios[DadosDoEstudio.ESTUDIO_NO_AR]
+	var centro: float = _camera.quadro(tempo).get_center().x
+	estudio.programa = _turno.programa
+	estudio.estado = EstudioDeTv.Estado.AO_VIVO if _turno.bloco > 0 else EstudioDeTv.Estado.LIVRE
+	estudio.camera_x = centro - estudio.position.x
+	estudio.destaque = _partida.encaixe_ao_alcance()
+	# Na tela, e não na simulação, porque o que se acabou de soltar já aparece no lugar.
+	var no_lugar: Dictionary[int, int] = {}
+	var objetos: Dictionary[int, Mundo.Objeto] = _partida.objetos()
+	var mais_perto: int = DadosDoEstudio.MARCA_INICIAL_DA_CAMERA
+	for marca: int in DadosDoEstudio.marcas:
+		if absf(DadosDoEstudio.marcas[marca].x - centro) < absf(DadosDoEstudio.marcas[mais_perto].x - centro):
+			mais_perto = marca
+		for id: int in objetos:
+			if (objetos[id].dono == Mundo.NENHUM and objetos[id].voo == null
+					and objetos[id].posicao == DadosDoEstudio.marcas[marca]):
+				no_lugar[marca] = id
+	var faltam: Dictionary[int, int] = {}
+	for marca: int in _turno.roteiro:
+		if no_lugar.get(marca, Mundo.NENHUM) != _turno.roteiro[marca]:
+			faltam[marca] = _turno.roteiro[marca]
+	estudio.mostrar_o_que_falta(faltam)
+	_apresentador.mostrar(Vector2(centro, DadosDoEstudio.marcas[mais_perto].y), _turno.figurino,
+			no_lugar.has(mais_perto) and objetos[no_lugar[mais_perto]].grande, delta)
+
+
 func _aviso_do_quadro(no_quadro: Array[int], atuando: Array[int]) -> String:
 	var eu: int = _rede.meu_id()
 	if eu not in no_quadro:
@@ -277,7 +309,7 @@ func _aviso_do_quadro(no_quadro: Array[int], atuando: Array[int]) -> String:
 		return "ACABOU O FÔLEGO! SAIA!"
 	if eu in atuando:
 		return "VOCÊ ESTÁ ATUANDO!"
-	return "VOCÊ ESTÁ NO QUADRO! SEGURE F" if _posso_usar(DadosDoEstudio.PALCO) else "VOCÊ ESTÁ NO QUADRO!"
+	return "VOCÊ ESTÁ NO QUADRO! SEGURE F" if _posso_usar(DadosDoEstudio.palco) else "VOCÊ ESTÁ NO QUADRO!"
 
 
 func _posso_usar(area: Rect2) -> bool:
@@ -337,7 +369,7 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 		# Só cabe uma barra: a de quem começou antes.
 		progresso = minf(_consertos_dos_outros.values().max() / Ajustes.SEGUNDOS_DO_CONSERTO, Ajustes.ZONA_DO_CONSERTO.y)
 	var dica: String = ""
-	if posicoes.has(eu) and DadosDoEstudio.OFICINA.has_point(_mundo.posicoes[eu]):
+	if posicoes.has(eu) and DadosDoEstudio.oficina.has_point(_mundo.posicoes[eu]):
 		var na_mao: int = _mundo.objeto_na_mao(eu)
 		var quebrado: bool = na_mao != Mundo.NENHUM and _mundo.objetos[na_mao].quebrado
 		dica = "Segure F e solte no verde" if quebrado else "Traga um objeto quebrado"
@@ -345,12 +377,14 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 
 
 func _montar_mundo() -> Mundo:
-	var area: Rect2 = DadosDoEstudio.CHAO.grow(-Ajustes.TAMANHO_DO_JOGADOR / 2.0)
+	var meio_corpo: float = Ajustes.CORPO_DO_JOGADOR.size.x / 2.0
+	var area: Rect2 = DadosDoEstudio.chao.grow_individual(-meio_corpo, 0.0, -meio_corpo, 0.0)
 	var mundo: Mundo = Mundo.new(Ajustes.VELOCIDADE_DO_JOGADOR, Ajustes.ALCANCE, area,
-			DadosDoEstudio.PONTOS_DE_ENTRADA)
+			DadosDoEstudio.pontos_de_entrada)
 	mundo.fator_com_objeto_grande = Ajustes.VELOCIDADE_COM_OBJETO_GRANDE
-	mundo.encaixes = DadosDoEstudio.MARCAS
-	mundo.areas_de_uso = DadosDoEstudio.AREAS_DE_USO
+	mundo.paredes = DadosDoEstudio.paredes
+	mundo.encaixes = DadosDoEstudio.marcas
+	mundo.areas_de_uso = DadosDoEstudio.areas_de_uso
 	mundo.areas_de_conserto = [DadosDoEstudio.USO_OFICINA]
 	mundo.segundos_do_conserto = Ajustes.SEGUNDOS_DO_CONSERTO
 	mundo.zona_do_conserto = Ajustes.ZONA_DO_CONSERTO
@@ -361,7 +395,7 @@ func _montar_mundo() -> Mundo:
 	mundo.sorteio.seed = randi()
 	mundo.raio_do_encaixe = Ajustes.RAIO_DO_ENCAIXE
 	for id: int in DadosDosObjetos.TODOS:
-		mundo.adicionar_objeto(id, DadosDoEstudio.LUGAR_DOS_OBJETOS[id], DadosDosObjetos.TODOS[id]["grande"])
+		mundo.adicionar_objeto(id, DadosDoEstudio.lugar_dos_objetos[id], DadosDosObjetos.TODOS[id]["grande"])
 	return mundo
 
 

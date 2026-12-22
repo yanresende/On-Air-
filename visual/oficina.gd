@@ -35,9 +35,9 @@ func mostrar_resultado(certo: bool, passou: bool) -> void:
 
 
 func _draw() -> void:
-	var area: Rect2 = DadosDoEstudio.OFICINA
+	var area: Rect2 = DadosDoEstudio.oficina
 	if _progresso >= 0.0:
-		var barra: Rect2 = Rect2(area.position + Vector2(15, 45), Vector2(150, 19.5))
+		var barra: Rect2 = Rect2(Vector2(area.position.x, area.end.y + 18.0), Vector2(area.size.x, 13))
 		var zona: Vector2 = Ajustes.ZONA_DO_CONSERTO
 		draw_rect(barra, Color(0.08, 0.08, 0.12))
 		draw_rect(Rect2(barra.position + Vector2(barra.size.x * zona.x, 0),
@@ -46,14 +46,16 @@ func _draw() -> void:
 		var x: float = barra.position.x + barra.size.x * _progresso
 		draw_line(Vector2(x, barra.position.y - 4.5), Vector2(x, barra.end.y + 4.5), Color.WHITE, 3.75)
 	if _falta_do_resultado > 0.0:
-		_texto(area.position.y + 36, _resultado, 13, _cor_do_resultado)
+		_texto(area.end.y + 13, _resultado, 13, _cor_do_resultado)
 	elif _dica != "":
-		_texto(area.position.y + 36, _dica, 11, AMARELO)
+		_texto(area.end.y + 13, _dica, 11, AMARELO)
 	if _mira != Vector2.ZERO:
 		draw_dashed_line(_de, _de + _mira, AMARELO, 3.0, 9.0)
 		draw_arc(_de + _mira, 15, 0.0, TAU, 32, AMARELO, 3.0)
 
 
 func _texto(y: float, texto: String, tamanho: int, cor: Color) -> void:
-	draw_string(ThemeDB.fallback_font, Vector2(DadosDoEstudio.OFICINA.position.x, y), texto,
-			HORIZONTAL_ALIGNMENT_CENTER, DadosDoEstudio.OFICINA.size.x, tamanho, cor)
+	draw_string_outline(ThemeDB.fallback_font, Vector2(DadosDoEstudio.oficina.position.x - 25, y), texto,
+			HORIZONTAL_ALIGNMENT_CENTER, DadosDoEstudio.oficina.size.x + 50, tamanho, 4, Color("#2b1e34"))
+	draw_string(ThemeDB.fallback_font, Vector2(DadosDoEstudio.oficina.position.x - 25, y), texto,
+			HORIZONTAL_ALIGNMENT_CENTER, DadosDoEstudio.oficina.size.x + 50, tamanho, cor)

@@ -1,8 +1,12 @@
 extends RefCounted
-## Lê as medidas e as cores de arte/layout.json.
+## Lê as medidas, as cores e as posições de arte/layout.json.
 
 const ARQUIVO: String = "res://arte/layout.json"
 const SPRITES: String = "res://arte/sprites/%s.png"
+## A base de um objeto encaixado fica um pouco abaixo do meio da marca.
+const BASE_NA_MARCA: Vector2 = Vector2(0, 10)
+## A moldura da câmera começa um pouco acima do palco, para caber quem está em pé.
+const TOPO_DA_MOLDURA: float = -3.0
 
 static var _dados: Dictionary = {}
 
@@ -26,6 +30,37 @@ static func marcas() -> Dictionary[int, Vector2]:
 	return lugares
 
 
+## Onde fica a base do objeto encaixado em cada marca, a partir do canto do estúdio.
+static func bases_das_marcas() -> Dictionary[int, Vector2]:
+	return _mover(marcas(), Vector2(0, medida("palco_y_no_modulo")) + BASE_NA_MARCA)
+
+
+## O meio do que a câmera mostra em cada marca, a partir do canto do estúdio.
+static func centros_da_moldura() -> Dictionary[int, Vector2]:
+	var y: float = medida("palco_y_no_modulo") + TOPO_DA_MOLDURA + tamanho("moldura_ao_vivo").y / 2.0
+	return _mover(marcas(), Vector2(0, y - medida("marca_camera_y")))
+
+
+## Número do estúdio -> canto do painel de fundo dele.
+static func estudios(fase: String) -> Dictionary[int, Vector2]:
+	var lugares: Dictionary[int, Vector2] = {}
+	for estudio: Dictionary in _ler()["fases"][fase]["estudios"]:
+		lugares[int(estudio["numero"])] = Vector2(estudio["x"], estudio["y"])
+	return lugares
+
+
+## Os móveis da fase: { "sprite", "base" }. A base é o meio do pé do móvel.
+static func moveis(fase: String) -> Array[Dictionary]:
+	var lista: Array[Dictionary] = []
+	for movel: Dictionary in _ler()["fases"][fase]["bastidor"]:
+		lista.append({ "sprite": movel["sprite"], "base": Vector2(movel["x"], movel["y"]) })
+	return lista
+
+
+static func largura_do_sprite(sprite: String) -> float:
+	return _ler()["tamanhos"][sprite][0]
+
+
 static func cor_do_estudio(numero: int) -> Color:
 	return Color(_ler()["cores_estudio"][str(numero)])
 
@@ -33,6 +68,12 @@ static func cor_do_estudio(numero: int) -> Color:
 ## "parte" é "painel" ou "piso".
 static func sprite_do_programa(arte: String, parte: String) -> String:
 	return SPRITES % _ler()["programas"][arte][parte]
+
+
+static func _mover(lugares: Dictionary[int, Vector2], quanto: Vector2) -> Dictionary[int, Vector2]:
+	for id: int in lugares:
+		lugares[id] += quanto
+	return lugares
 
 
 static func _ler() -> Dictionary:

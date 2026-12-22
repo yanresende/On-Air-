@@ -1,4 +1,4 @@
-"""Desenha o que ainda falta na pasta arte/: a panela, o bolo e a fonte em pixel art.
+"""Desenha o que ainda falta na pasta arte/: a panela, o bolo, o fogão sem panela e a fonte.
 
 python visual/provisorio/gerar.py   (precisa do Pillow)
 """
@@ -45,6 +45,21 @@ def bolo():
     d.rectangle((14, 2, 17, 9), fill=CONTORNO)
     d.rectangle((15, 3, 16, 9), fill="#ffd84d")
     d.rectangle((15, 0, 16, 2), fill="#fb8b24")
+    return im
+
+
+def fogao():
+    """O fogão de arte/, sem a panela em cima: a boca da direita é espelhada na esquerda."""
+    im = Image.open(os.path.join(PASTA, "../../arte/sprites/cenario/fogao.png")).convert("RGBA")
+    contorno = im.getpixel((30, 12))
+    for x in range(36):
+        for y in range(12):
+            im.putpixel((x, y), (0, 0, 0, 0))
+        if 2 <= x <= 33:
+            im.putpixel((x, 12), contorno)
+    for y in range(13, 29):
+        for x in range(2, 20):
+            im.putpixel((x, y), im.getpixel((35 - x if x < 16 else 33, y)))
     return im
 
 
@@ -119,4 +134,5 @@ def fonte():
 if __name__ == "__main__":
     panela().save(os.path.join(PASTA, "panela.png"))
     bolo().save(os.path.join(PASTA, "bolo.png"))
+    fogao().save(os.path.join(PASTA, "fogao.png"))
     fonte()

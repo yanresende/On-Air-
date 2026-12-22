@@ -93,12 +93,12 @@ func marca_parada(tempo: float) -> int:
 	return _trajeto[1] if tempo >= _trajeto[2] + _trajeto[3] else 0
 
 
-## Quem tem qualquer parte do corpo dentro do quadro.
-func jogadores_no_quadro(tempo: float, posicoes: Dictionary[int, Vector2], tamanho: float) -> Array[int]:
+## Quem tem qualquer parte do corpo dentro do quadro. "corpo" é a partir da posição do jogador.
+func jogadores_no_quadro(tempo: float, posicoes: Dictionary[int, Vector2], corpo: Rect2) -> Array[int]:
 	var ids: Array[int] = []
 	var area: Rect2 = quadro(tempo)
 	for id: int in posicoes:
-		if area.intersects(Rect2(posicoes[id] - Vector2.ONE * tamanho / 2.0, Vector2.ONE * tamanho)):
+		if area.intersects(Rect2(posicoes[id] + corpo.position, corpo.size)):
 			ids.append(id)
 	return ids
 

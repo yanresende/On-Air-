@@ -3,7 +3,7 @@ extends "res://testes/caso_com_turno.gd"
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const DELTA: float = 1.0 / 60.0
 const NINGUEM: Array[int] = []
-const NO_PALCO: Vector2 = Vector2(480, 97.5)
+const NO_PALCO: Vector2 = Vector2(152, 144)
 const FORA_DO_PALCO: Vector2 = Vector2(480, 300)
 const VAZIA: Audiencia.Situacao = Audiencia.Situacao.MARCA_VAZIA
 
@@ -94,7 +94,7 @@ func teste_nas_duas_telas_com_rede_ruim() -> void:
 
 
 func _preparar(mundo: Mundo) -> Mundo:
-	mundo.areas_de_uso = Estudio.AREAS_DE_USO
-	mundo.encaixes = Estudio.MARCAS
+	mundo.areas_de_uso = Estudio.areas_de_uso
+	mundo.encaixes = Estudio.marcas
 	mundo.adicionar_objeto(1, NO_PALCO + Vector2(0, 30))
 	return mundo

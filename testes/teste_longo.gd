@@ -15,9 +15,9 @@ func teste_dez_minutos_terminam_iguais() -> void:
 	_acoes.seed = 2026
 	for mundo: Mundo in _mundos.values():
 		mundo.fator_com_objeto_grande = 0.6
-		mundo.encaixes = Estudio.MARCAS
+		mundo.encaixes = Estudio.marcas
 		mundo.raio_do_encaixe = 80.0
-		mundo.areas_de_uso = Estudio.AREAS_DE_USO
+		mundo.areas_de_uso = Estudio.areas_de_uso
 		mundo.areas_de_conserto = [Estudio.USO_OFICINA]
 		mundo.segundos_do_conserto = 1.6
 		mundo.zona_do_conserto = Vector2(0.4, 0.8)
@@ -27,7 +27,7 @@ func teste_dez_minutos_terminam_iguais() -> void:
 		mundo.chance_de_quebrar = 0.5
 		for id: int in Objetos.TODOS:
 			# Metade do mapa, para os dois se encontrarem mais.
-			mundo.adicionar_objeto(id, Estudio.LUGAR_DOS_OBJETOS[id] * 0.9, Objetos.TODOS[id]["grande"])
+			mundo.adicionar_objeto(id, Estudio.lugar_dos_objetos[id] * 0.9, Objetos.TODOS[id]["grande"])
 	# Com esta semente, uma atualização antiga chega logo depois de um conserto do convidado.
 	_mundos[1].sorteio.seed = 6
 	var anfitriao: Mundo = _mundos[1]
@@ -38,7 +38,7 @@ func teste_dez_minutos_terminam_iguais() -> void:
 	var encaixados: Array[int] = [0]
 	var contar: Callable = func(id: int) -> void:
 		vezes[anfitriao.objetos[id].dono] += 1
-		if anfitriao.objetos[id].dono == Mundo.NENHUM and anfitriao.objetos[id].posicao in Estudio.MARCAS.values():
+		if anfitriao.objetos[id].dono == Mundo.NENHUM and anfitriao.objetos[id].posicao in Estudio.marcas.values():
 			encaixados[0] += 1
 	anfitriao.objeto_mudou.connect(contar)
 	var consertos: Array[int] = [0]
@@ -60,6 +60,9 @@ func teste_dez_minutos_terminam_iguais() -> void:
 		if convidado.objeto_na_mao(CONVIDADO) != tinha and not apertou:
 			# A mão mudou sem apertar o botão: o anfitrião recusou.
 			recusas += 1
+			desde_a_recusa = 0
+		elif tinha != Mundo.NENHUM and apertou and anfitriao.objeto_na_mao(CONVIDADO) != tinha:
+			# Largou antes de o anfitrião confirmar que pegou: a recusa, se vier, não aparece na mão.
 			desde_a_recusa = 0
 		var andou: float = antes.distance_to(convidado.posicoes[CONVIDADO])
 		maior = maxf(maior, andou)
@@ -104,7 +107,7 @@ func _escolher_acoes() -> void:
 			var mundo: Mundo = _mundos[id]
 			var destino: Vector2 = mundo.objetos[_acoes.randi_range(1, 6)].posicao
 			if mundo.objeto_na_mao(id) != Mundo.NENHUM:
-				destino = Estudio.MARCAS[_acoes.randi_range(1, 3)]
+				destino = Estudio.marcas[_acoes.randi_range(1, 3)]
 			_direcoes[id] = [
 				(destino - mundo.posicoes[id]).normalized(),
 				(destino - mundo.posicoes[id]).normalized(),
@@ -114,8 +117,8 @@ func _escolher_acoes() -> void:
 		var na_mao: int = _mundos[id].objeto_na_mao(id)
 		if na_mao != Mundo.NENHUM and _mundos[id].objetos[na_mao].quebrado and _acoes.randf() < 0.98:
 			# Quase sempre leva o quebrado até a oficina e tenta consertar.
-			_direcoes[id] = (Estudio.OFICINA.get_center() - _mundos[id].posicoes[id]).normalized()
-			if Estudio.OFICINA.has_point(_mundos[id].posicoes[id]) and _acoes.randf() < 0.03:
+			_direcoes[id] = (Estudio.oficina.get_center() - _mundos[id].posicoes[id]).normalized()
+			if Estudio.oficina.has_point(_mundos[id].posicoes[id]) and _acoes.randf() < 0.03:
 				_alternar_uso(id)
 			continue
 		if _acoes.randf() < 0.05:

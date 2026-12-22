@@ -19,15 +19,18 @@ static func criar(programas: Dictionary[int, Dictionary], marcas: Array[int], qu
 		var bloco: Bloco = Bloco.new()
 		bloco.programa = ordem[i % ordem.size()]
 		var anterior: Array = montagens.get(bloco.programa, [])
+		var fixos: Dictionary = programas[bloco.programa].get("fixos", {})
+		var livres: Array[int] = marcas.filter(func(marca: int) -> bool: return not fixos.has(marca))
 		var objetos: Array[int] = []
-		objetos.assign(programas[bloco.programa]["objetos"])
+		objetos.assign(programas[bloco.programa]["objetos"].filter(
+				func(objeto: int) -> bool: return objeto not in fixos.values()))
 		_embaralhar(objetos, sorteio)
 		if objetos == anterior:
-			# Girar uma posição muda todas as marcas.
+			# Girar uma posição muda todas as marcas livres.
 			objetos.push_back(objetos.pop_front())
 		montagens[bloco.programa] = objetos
-		for posicao: int in marcas.size():
-			bloco.objetos[marcas[posicao]] = objetos[posicao]
+		for marca: int in marcas:
+			bloco.objetos[marca] = fixos[marca] if fixos.has(marca) else objetos[livres.find(marca)]
 		blocos.append(bloco)
 	return blocos
 
