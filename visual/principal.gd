@@ -26,6 +26,7 @@ const Jogadores: GDScript = preload("res://visual/jogadores.gd")
 const Objetos: GDScript = preload("res://visual/objetos.gd")
 const Painel: GDScript = preload("res://visual/painel.gd")
 const Sinais: GDScript = preload("res://visual/sinais.gd")
+const Escuta: GDScript = preload("res://visual/escuta.gd")
 const Sons: GDScript = preload("res://visual/sons.gd")
 const TelaDeOpcoes: GDScript = preload("res://visual/opcoes.gd")
 ## O jogo só é ampliado por números inteiros. A janela começa com a maior escala que cabe, até esta.
@@ -55,6 +56,10 @@ var _quantos_antes: int = 0
 var _bloco_anterior: int = 0
 var _marca_anterior: int = 0
 var _situacao_anterior: int = 0
+var _falta_anterior: int = 0
+var _figurino_anterior: int = 0
+var _fase_anterior: int = 0
+var _escuta: Escuta
 
 @onready var _sala: Node2D = $Sala
 @onready var _mapa: Mapa = $Sala/Mapa
@@ -116,6 +121,8 @@ func _ready() -> void:
 	_fechar_o_jogo.pressed.connect(func() -> void: get_tree().quit())
 	_opcoes.fechou.connect(_ao_fechar_opcoes)
 	_opcoes.quer_sair_da_sala.connect(_sair_da_sala)
+	for botao: Node in $Interface.find_children("*", "Button", true, false):
+		(botao as Button).pressed.connect(_sons.tocar.bind(&"botao"))
 	_montar_fundo()
 	_mostrar_menu("")
 
@@ -315,6 +322,7 @@ func _mostrar_menu(mensagem: String) -> void:
 	_situacao.hide()
 	_convidar.hide()
 	_abrir_opcoes.hide()
+	_sons.tocar_musica(Sons.Musica.CALMA)
 	_painel_de_amigos.hide()
 	_opcoes.hide()
 	_fundo.show()
@@ -337,7 +345,10 @@ func _comecar_partida() -> void:
 	_turno.sinalizado.connect(_mostrar_sinal)
 	_sinais.limpar()
 	_quem_saiu = ""
+	_escuta = Escuta.new()
 	_bloco_anterior = 0
+	_figurino_anterior = 0
+	_fase_anterior = 0
 	if _rede.sou_anfitriao():
 		_camera.dirigir(randi(), Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
 				Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
@@ -439,7 +450,7 @@ func _posso_usar(area: Rect2) -> bool:
 
 func _mostrar_flagrante(jogador: int) -> void:
 	_audiencia.mostrar_flagrante("Você ficou" if jogador == _rede.meu_id() else "%s ficou" % _nome_de(jogador))
-	_sons.tocar(Sons.ERRO)
+	_sons.tocar(&"erro")
 
 
 func _nome_de(jogador: int) -> String:
@@ -448,31 +459,58 @@ func _nome_de(jogador: int) -> String:
 
 func _mostrar_sinal(jogador: int, tipo: int, id: int, lugar: Vector2) -> void:
 	_sinais.adicionar(jogador, _turno.vaga_de(jogador), tipo, id, lugar)
-	_sons.tocar(Sons.SINAL)
+	_sons.tocar(&"sinal")
 
 
 func _tocar_sons(tempo: float) -> void:
+	for som: StringName in _escuta.passo(_partida.objetos(), DadosDoEstudio.marcas.values()):
+		_sons.tocar(som)
 	var marca: int = _camera.marca_parada(tempo)
+	var falta: int = ceili(_turno.fim - tempo) if _turno.bloco > 0 else 0
 	if _turno.bloco != _bloco_anterior:
-		if _bloco_anterior > 0:
-			_sons.tocar(Sons.FIM_DE_BLOCO)
+		_sons.tocar(&"comeco" if _bloco_anterior == 0 else &"fim_de_bloco")
 	elif _turno.bloco > 0:
 		if _marca_anterior != Mundo.NENHUM and marca == Mundo.NENHUM:
-			_sons.tocar(Sons.CAMERA)
+			_sons.tocar(&"camera")
+		if falta != _falta_anterior and falta > 0 and falta <= Ajustes.SEGUNDOS_DA_CONTAGEM:
+			_sons.tocar(&"contagem")
 		if _turno.situacao != _situacao_anterior:
 			if _turno.fora_do_ar():
-				_sons.tocar(Sons.FORA_DO_AR)
+				_sons.tocar(&"fora_do_ar")
 			elif _turno.situacao in ERROS_NA_MARCA:
-				# Mais baixo que o de ser pego no quadro, porque acontece mais.
-				_sons.tocar(Sons.ERRO, -18.0)
+				_sons.tocar(&"aviso")
+	if _turno.figurino != _figurino_anterior and _figurino_anterior != 0 and _turno.bloco > 0:
+		_sons.tocar(&"trocar_roupa")
+	if _turno.fase == Turno.Fase.RESULTADO and _fase_anterior == Turno.Fase.NO_AR:
+		_tocar_estrelas(_turno.estrelas)
 	_bloco_anterior = _turno.bloco
 	_marca_anterior = marca
 	_situacao_anterior = _turno.situacao
+	_falta_anterior = falta
+	_figurino_anterior = _turno.figurino
+	_fase_anterior = _turno.fase
+	_sons.tocar_musica(_musica_de_agora(falta))
+
+
+func _musica_de_agora(falta: int) -> Sons.Musica:
+	if _turno.bloco == 0:
+		return Sons.Musica.CALMA
+	if _turno.fora_do_ar():
+		return Sons.Musica.MUDA
+	return Sons.Musica.PRESSA if falta <= Ajustes.SEGUNDOS_A_SEGUIR else Sons.Musica.NO_AR
+
+
+## Uma depois da outra, quando o som do fim do bloco termina.
+func _tocar_estrelas(quantas: int) -> void:
+	for i: int in quantas:
+		get_tree().create_timer(1.1 + i * 0.4).timeout.connect(_sons.tocar.bind(&"estrela"))
 
 
 func _mostrar_conserto(jogador: int, certo: bool, passou: bool) -> void:
 	if jogador == _rede.meu_id():
 		_oficina.mostrar_resultado(certo, passou)
+		if not certo:
+			_sons.tocar(&"conserto_errado")
 
 
 func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, int], delta: float) -> void:

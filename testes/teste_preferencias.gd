@@ -11,10 +11,12 @@ func teste_guarda_e_le_de_novo() -> void:
 	verificar_igual(preferencias.volume, Preferencias.VOLUME_INICIAL, "volume inicial")
 	verificar_igual(preferencias.tela_cheia, false, "começa em janela")
 	preferencias.volume = 0.3
+	preferencias.musica = 0.0
 	preferencias.tela_cheia = true
 	preferencias.salvar()
 	var de_novo: Preferencias = Preferencias.new(ARQUIVO)
 	verificar_igual(de_novo.volume, 0.3, "volume guardado")
+	verificar_igual(de_novo.musica, 0.0, "música desligada")
 	verificar_igual(de_novo.tela_cheia, true, "tela cheia guardada")
 	_apagar()
 

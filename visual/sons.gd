@@ -1,44 +1,100 @@
 extends Node
-## Sons provisórios, criados por código: apenas bipes, até existir arte e som de verdade.
+## Os efeitos e a música. Os arquivos ficam em visual/sons e são criados por visual/sons/gerar.py.
 
-const AMOSTRAS_POR_SEGUNDO: int = 22050
+## CALMA no menu e na sala, NO_AR durante o bloco, PRESSA no fim dele e MUDA com o programa fora do ar.
+enum Musica { CALMA, NO_AR, PRESSA, MUDA }
 
-## Cada nota é [frequência em Hz, duração em segundos].
-const CAMERA: Array[Array] = [[880.0, 0.05], [1175.0, 0.07]]
-const ERRO: Array[Array] = [[196.0, 0.12], [147.0, 0.2]]
-const FORA_DO_AR: Array[Array] = [[330.0, 0.15], [247.0, 0.15], [165.0, 0.4]]
-const FIM_DE_BLOCO: Array[Array] = [[523.0, 0.12], [659.0, 0.12], [784.0, 0.25]]
-const SINAL: Array[Array] = [[1320.0, 0.06], [0.0, 0.03], [1320.0, 0.06]]
+const PASTA: String = "res://visual/sons/"
+const EFEITOS: Array[StringName] = [&"pegar", &"soltar", &"encaixar", &"arremessar", &"quebrar", &"consertar",
+		&"conserto_errado", &"trocar_roupa", &"camera", &"erro", &"aviso", &"fim_de_bloco", &"fora_do_ar", &"sinal",
+		&"contagem", &"comeco", &"estrela", &"botao"]
+## Os que tocam muito mudam um pouco de tom a cada vez, para não cansar.
+const COM_VARIACAO: Array[StringName] = [&"pegar", &"soltar", &"encaixar", &"arremessar", &"camera"]
+const FORMATOS_DA_MUSICA: Array[String] = ["mp3", "ogg", "wav"]
+const VOLUMES_DA_MUSICA: Dictionary[int, float] = { Musica.CALMA: 0.35, Musica.NO_AR: 0.6, Musica.PRESSA: 0.7,
+		Musica.MUDA: 0.0 }
+## Quanto a música acelera se não houver uma versão própria para o fim do bloco.
+const ACELERACAO: float = 1.12
+const SEGUNDOS_DA_PASSAGEM: float = 0.6
 
-var _tocadores: Dictionary[Array, AudioStreamPlayer] = {}
+var _tocadores: Dictionary[StringName, AudioStreamPlayer] = {}
+var _musica: AudioStreamPlayer
+## null se a música só tem uma versão.
+var _pressa: AudioStreamPlayer
+var _modo: int = Musica.CALMA
 
 
 func _ready() -> void:
-	for notas: Array in [CAMERA, ERRO, FORA_DO_AR, FIM_DE_BLOCO, SINAL]:
+	for nome: StringName in EFEITOS:
 		var tocador: AudioStreamPlayer = AudioStreamPlayer.new()
-		tocador.stream = _criar(notas)
+		tocador.stream = load(PASTA + nome + ".wav")
+		tocador.max_polyphony = 3
 		add_child(tocador)
-		_tocadores[notas] = tocador
+		_tocadores[nome] = tocador
+	var arquivos: Array[String] = arquivos_da_musica(ResourceLoader.exists)
+	_musica = _criar_musica(arquivos[0])
+	_musica.play()
+	if arquivos[1] != "":
+		_pressa = _criar_musica(arquivos[1])
 
 
-func tocar(notas: Array, volume_db: float = -8.0) -> void:
-	_tocadores[notas].volume_db = volume_db
-	_tocadores[notas].play()
+func tocar(nome: StringName, volume_db: float = 0.0) -> void:
+	_tocadores[nome].volume_db = volume_db
+	_tocadores[nome].pitch_scale = randf_range(0.94, 1.06) if nome in COM_VARIACAO else 1.0
+	_tocadores[nome].play()
 
 
-static func _criar(notas: Array) -> AudioStreamWAV:
-	var dados: PackedByteArray = []
-	for nota: Array in notas:
-		var quantas: int = roundi(nota[1] * AMOSTRAS_POR_SEGUNDO)
-		var inicio: int = dados.size()
-		dados.resize(inicio + quantas * 2)
-		for i: int in quantas:
-			var onda: float = sin(TAU * nota[0] * i / AMOSTRAS_POR_SEGUNDO)
-			# Começa e termina em silêncio, para não estalar.
-			var volume: float = minf(minf(i / 100.0, (quantas - i) / 400.0), 1.0)
-			dados.encode_s16(inicio + i * 2, roundi(onda * volume * 12000.0))
-	var som: AudioStreamWAV = AudioStreamWAV.new()
-	som.format = AudioStreamWAV.FORMAT_16_BITS
-	som.mix_rate = AMOSTRAS_POR_SEGUNDO
-	som.data = dados
-	return som
+func tocar_musica(modo: Musica) -> void:
+	if modo == _modo:
+		return
+	_modo = modo
+	if modo == Musica.PRESSA and _pressa != null:
+		_pressa.play()
+
+
+func _process(delta: float) -> void:
+	var com_pressa: bool = _modo == Musica.PRESSA
+	var volume: float = VOLUMES_DA_MUSICA[_modo]
+	if _pressa == null:
+		_musica.pitch_scale = ACELERACAO if com_pressa else 1.0
+		_aproximar(_musica, volume, delta)
+		return
+	_aproximar(_musica, 0.0 if com_pressa else volume, delta)
+	_aproximar(_pressa, volume if com_pressa else 0.0, delta)
+	if not com_pressa and _pressa.playing and _pressa.volume_linear <= 0.0:
+		_pressa.stop()
+
+
+## O caminho da música normal e o da acelerada, ou vazio. "existe" diz se um arquivo está no jogo.
+## A versão acelerada provisória não serve para uma música nova.
+static func arquivos_da_musica(existe: Callable) -> Array[String]:
+	var achados: Array[String] = ["", ""]
+	var nomes: Array[String] = ["musica", "musica_pressa"]
+	for i: int in 2:
+		for formato: String in FORMATOS_DA_MUSICA:
+			var caminho: String = "%s%s.%s" % [PASTA, nomes[i], formato]
+			if existe.call(caminho):
+				achados[i] = caminho
+				break
+	if not achados[0].ends_with(".wav") and achados[1].ends_with(".wav"):
+		achados[1] = ""
+	return achados
+
+
+func _aproximar(tocador: AudioStreamPlayer, volume: float, delta: float) -> void:
+	tocador.volume_linear = move_toward(tocador.volume_linear, volume, delta / SEGUNDOS_DA_PASSAGEM)
+
+
+func _criar_musica(caminho: String) -> AudioStreamPlayer:
+	var tocador: AudioStreamPlayer = AudioStreamPlayer.new()
+	var som: AudioStream = load(caminho)
+	if som is AudioStreamWAV:
+		som.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		som.loop_end = roundi(som.get_length() * som.mix_rate)
+	else:
+		som.set("loop", true)
+	tocador.stream = som
+	tocador.bus = &"Musica"
+	tocador.volume_linear = 0.0
+	add_child(tocador)
+	return tocador

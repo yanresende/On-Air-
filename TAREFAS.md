@@ -200,7 +200,7 @@ Refazer a arte depois custa caro. Só seguir com o estilo fechado.
 
 **Yan confere:** uma pessoa nova cria a sala, convida e começa sem ajuda.
 
-### [ ] F6. Som e música
+### [x] F6. Som e música
 - Sons finais no lugar dos bipes, e uma música que acompanha a pressa do bloco.
 
 **Yan confere:** de olhos fechados, dá para distinguir erro, troca de câmera e fim de bloco.

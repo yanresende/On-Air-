@@ -1,5 +1,5 @@
 extends Control
-## Volume e tela cheia. Abre no menu e, com Esc, no meio da partida, que não para.
+## Volumes e tela cheia. Abre no menu e, com Esc, no meio da partida, que não para.
 
 signal fechou
 signal quer_sair_da_sala
@@ -10,6 +10,8 @@ var _preferencias: Preferencias = Preferencias.new()
 
 @onready var _rotulo_do_volume: Label = $Cartao/Coluna/RotuloDoVolume
 @onready var _volume: HSlider = $Cartao/Coluna/Volume
+@onready var _rotulo_da_musica: Label = $Cartao/Coluna/RotuloDaMusica
+@onready var _musica: HSlider = $Cartao/Coluna/Musica
 @onready var _tela_cheia: Button = $Cartao/Coluna/TelaCheia
 @onready var _sair_da_sala: Button = $Cartao/Coluna/SairDaSala
 @onready var _voltar: Button = $Cartao/Coluna/Voltar
@@ -18,8 +20,10 @@ var _preferencias: Preferencias = Preferencias.new()
 func _ready() -> void:
 	hide()
 	_volume.value = _preferencias.volume * 100.0
-	_mostrar_volume()
+	_musica.value = _preferencias.musica * 100.0
+	_mostrar_volumes()
 	_volume.value_changed.connect(_mudar_volume)
+	_musica.value_changed.connect(_mudar_musica)
 	_tela_cheia.pressed.connect(alternar_tela_cheia)
 	_sair_da_sala.pressed.connect(func() -> void: quer_sair_da_sala.emit())
 	_voltar.pressed.connect(fechar)
@@ -53,13 +57,25 @@ func alternar_tela_cheia() -> void:
 func _mudar_volume(valor: float) -> void:
 	_preferencias.volume = valor / 100.0
 	_preferencias.salvar()
-	_mostrar_volume()
+	_mostrar_volumes()
 
 
-func _mostrar_volume() -> void:
+func _mudar_musica(valor: float) -> void:
+	_preferencias.musica = valor / 100.0
+	_preferencias.salvar()
+	_mostrar_volumes()
+
+
+func _mostrar_volumes() -> void:
 	_rotulo_do_volume.text = "VOLUME: %d%%" % roundi(_preferencias.volume * 100.0)
-	AudioServer.set_bus_mute(0, _preferencias.volume == 0.0)
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(_preferencias.volume, 0.01)))
+	_rotulo_da_musica.text = "MÚSICA: %d%%" % roundi(_preferencias.musica * 100.0)
+	_ajustar(0, _preferencias.volume)
+	_ajustar(AudioServer.get_bus_index(&"Musica"), _preferencias.musica)
+
+
+func _ajustar(canal: int, volume: float) -> void:
+	AudioServer.set_bus_mute(canal, volume == 0.0)
+	AudioServer.set_bus_volume_db(canal, linear_to_db(maxf(volume, 0.01)))
 
 
 func _mostrar_tela_cheia() -> void:

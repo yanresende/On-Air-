@@ -28,6 +28,8 @@ const BLOCOS_POR_TURNO: int = 4
 const SEGUNDOS_POR_BLOCO: float = 60.0
 ## Quanto antes de entrar no ar o próximo estúdio mostra a contagem para todos.
 const SEGUNDOS_A_SEGUIR: float = 15.0
+## Os últimos segundos do bloco, com um toque em cada um.
+const SEGUNDOS_DA_CONTAGEM: int = 5
 ## Audiência média para ganhar duas e três estrelas. Uma é garantida.
 const MEDIA_PARA_DUAS_ESTRELAS: float = 40.0
 const MEDIA_PARA_TRES_ESTRELAS: float = 65.0

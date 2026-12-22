@@ -208,6 +208,15 @@ custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 step = 10.0
 
+[node name="RotuloDaMusica" type="Label" parent="Interface/Opcoes/Cartao/Coluna"]
+layout_mode = 2
+theme_type_variation = &"Letras"
+
+[node name="Musica" type="HSlider" parent="Interface/Opcoes/Cartao/Coluna"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+step = 10.0
+
 [node name="TelaCheia" type="Button" parent="Interface/Opcoes/Cartao/Coluna"]
 layout_mode = 2
 text = "TELA CHEIA"
