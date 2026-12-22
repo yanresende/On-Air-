@@ -145,7 +145,7 @@ O mesmo estúdio e os mesmos 2 programas, com arte, som e interface finais, para
 
 **Yan confere:** 4 janelas no mesmo PC, depois uma partida com 3 ou 4 pessoas de casas diferentes. Ninguém fica sem ter o que fazer.
 
-### [ ] F2. Teste de estilo
+### [x] F2. Teste de estilo
 - Uma cena parada com um pedaço do palco, um jogador, o apresentador e 2 objetos, em pixel art.
 - Define tamanho dos sprites, paleta e inclinação da câmera antes de produzir o resto.
 

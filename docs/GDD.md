@@ -158,6 +158,16 @@ A alternativa era 2.5D, com personagens em sprite dentro de um cenário 3D. O 2D
 | Destaque em vídeo e na loja | Depende muito do estilo | Mais fácil de chamar atenção |
 | Risco para equipe pequena | Menor | Maior |
 
+### Estilo aprovado
+
+A cena `visual/teste_de_estilo.tscn` é a referência.
+
+- **Escala:** 1 pixel de arte vale 4 na tela de 1280 x 720. O jogador tem 20 x 26 pixels de arte.
+- **Personagens:** cabeça grande, corpo pequeno e contorno escuro e quente, nunca preto puro.
+- **Cor do jogador:** no boné e na camisa.
+- **Contraste:** palco quente e claro, bastidores frios e escuros.
+- **Produção:** a arte é própria, desenhada por código em `visual/arte/gerar_arte.py`, que guarda a paleta.
+
 ### Regras para qualquer estilo
 
 - O quadro da câmera é o elemento mais visível da tela, com borda clara e luz vermelha.
@@ -292,7 +302,8 @@ O Claude Code faz a programação, então o tamanho do jogo depende mais de test
 | Rede | Implementa e simula atraso em duas janelas | Joga com outra pessoa, de outra casa |
 | Diversão | Ajusta regras e números | Joga, observa os testes e decide o que muda |
 | Conteúdo | Cria programas e objetos como arquivos de dados | Escolhe as ideias e corta as fracas |
-| Arte e som | Coloca os arquivos no jogo e monta as animações | Define o estilo e consegue ou aprova os arquivos |
+| Arte | Desenha por código, coloca no jogo e monta as animações | Define o estilo e aprova |
+| Som | Coloca os arquivos no jogo | Define o estilo e consegue ou aprova os arquivos |
 
 ### Regras para o Claude Code
 
