@@ -131,7 +131,64 @@ Chamar pelo menos 5 duplas que não viram o jogo. Explicar só os controles.
 
 Se falhar, mudar regras e testar de novo, ainda com formas coloridas. Arte só depois de passar.
 
+O Yan liberou a Parte 3 em 22/12/2026: quem jogou gostou. Os itens acima ficam desmarcados até haver anotações de cada dupla.
+
+## Parte 3: fatia vertical
+
+O mesmo estúdio e os mesmos 2 programas, com arte, som e interface finais, para 2 a 4 jogadores. Nenhum programa ou estúdio novo.
+
+### [ ] F1. De 2 a 4 jogadores
+- Sala para até 4. A partida começa quando todos que estão na sala confirmam, a partir de 2.
+- Uma cor por jogador. O diretor passa por todos em ordem.
+- Se alguém sair, a partida acaba para todos, como hoje.
+- Ainda com formas coloridas.
+
+**Yan confere:** 4 janelas no mesmo PC, depois uma partida com 3 ou 4 pessoas de casas diferentes. Ninguém fica sem ter o que fazer.
+
+### [ ] F2. Teste de estilo
+- Uma cena parada com um pedaço do palco, um jogador, o apresentador e 2 objetos, em pixel art.
+- Define tamanho dos sprites, paleta e inclinação da câmera antes de produzir o resto.
+
+**Yan confere:** olhar a cena em tela cheia e escolher o estilo. Dá para reconhecer cada coisa sem ler texto.
+
+### PARE: aprovação do estilo
+Refazer a arte depois custa caro. Só seguir com o estilo fechado.
+
+### [ ] F3. Estúdio e objetos
+- Palco, depósito, camarim, oficina, e os 6 objetos, inteiros e quebrados.
+- O quadro da câmera continua sendo o elemento mais visível da tela.
+
+**Yan confere:** jogar uma partida e achar tudo tão rápido quanto com as formas coloridas.
+
+### [ ] F4. Personagens
+- 4 jogadores com visuais diferentes: parado, andando, carregando, atuando e usando estação.
+- Apresentador em camadas, com avental e terno.
+
+**Yan confere:** saber quem é quem e o que cada um está fazendo, sem ler nada.
+
+### [ ] F5. Interface
+- Menu, espera, roteiro, audiência e resultado no estilo aprovado.
+- Volume e tela cheia.
+
+**Yan confere:** uma pessoa nova cria a sala, convida e começa sem ajuda.
+
+### [ ] F6. Som e música
+- Sons finais no lugar dos bipes, e uma música que acompanha a pressa do bloco.
+
+**Yan confere:** de olhos fechados, dá para distinguir erro, troca de câmera e fim de bloco.
+
+### [ ] F7. Jogo exportado
+- Um executável de verdade para Windows, sem a pasta do projeto dentro.
+
+**Yan confere:** um amigo abre o jogo em outro PC e joga uma partida.
+
+### PARE: aprovação da fatia vertical
+- [ ] O estilo visual está fechado
+- [ ] Sabemos quanto tempo custou a arte e o som desta fase
+- [ ] Duplas e grupos de 3 ou 4 terminam uma partida e querem outra
+
 ## Anotações dos testes
 
 | Data | Quem jogou | O que funcionou | O que mudar |
 | --- | --- | --- | --- |
+| 22/12/2026 | A preencher pelo Yan | Gostaram do jogo | A preencher pelo Yan |
