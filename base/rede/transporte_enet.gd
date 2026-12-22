@@ -10,3 +10,10 @@ static func criar(porta: int, maximo_de_convidados: int) -> MultiplayerPeer:
 static func entrar(ip: String, porta: int) -> MultiplayerPeer:
 	var par: ENetMultiplayerPeer = ENetMultiplayerPeer.new()
 	return par if par.create_client(ip, porta) == OK else null
+
+
+## Quanto esperar por um jogador que parou de responder antes de considerar que ele caiu.
+static func limitar_silencio(par: MultiplayerPeer, id: int, milissegundos: int) -> void:
+	var conexao: ENetPacketPeer = (par as ENetMultiplayerPeer).get_peer(id)
+	if conexao != null:
+		conexao.set_timeout(0, milissegundos, milissegundos)

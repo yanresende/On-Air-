@@ -4,6 +4,8 @@ extends RefCounted
 
 signal entrou
 signal jogadores_mudaram(ids: Array[int])
+## Outro jogador saiu ou caiu, e a sala continua. Vem antes de jogadores_mudaram.
+signal jogador_saiu(id: int)
 ## A tentativa falhou ou a sala acabou. A mensagem pode ser mostrada ao jogador.
 signal saiu(mensagem: String)
 ## "de" é o id de quem enviou, informado pela conexão.
@@ -15,7 +17,11 @@ const TransporteEnet: GDScript = preload("res://base/rede/transporte_enet.gd")
 const PORTA_PADRAO: int = 24680
 const MAXIMO_DE_JOGADORES: int = 2
 const ESPERA_MAXIMA: float = 5.0
+const ANFITRIAO: int = 1
 
+## Tempo sem resposta até considerar que o outro caiu. Na prática leva entre uma e duas
+## vezes isso, porque a ENet só confere o limite ao tentar enviar de novo.
+var silencio_maximo_ms: int = 5000
 var estado: Estado = Estado.FORA
 
 var _api: SceneMultiplayer
@@ -25,8 +31,8 @@ var _endereco: String = ""
 
 func _init(api: SceneMultiplayer) -> void:
 	_api = api
-	_api.peer_connected.connect(_ao_mudar_jogadores)
-	_api.peer_disconnected.connect(_ao_mudar_jogadores)
+	_api.peer_connected.connect(_ao_chegar)
+	_api.peer_disconnected.connect(_ao_sair_outro)
 	_api.connected_to_server.connect(_ao_entrar)
 	_api.connection_failed.connect(_ao_falhar)
 	_api.server_disconnected.connect(_ao_perder_anfitriao)
@@ -113,8 +119,18 @@ func _ao_entrar() -> void:
 	jogadores_mudaram.emit(jogadores())
 
 
-func _ao_mudar_jogadores(_id: int) -> void:
+func _ao_chegar(id: int) -> void:
+	# O convidado só tem ligação direta com o anfitrião.
+	if _api.is_server() or id == ANFITRIAO:
+		TransporteEnet.limitar_silencio(_api.multiplayer_peer, id, silencio_maximo_ms)
 	if estado == Estado.DENTRO:
+		jogadores_mudaram.emit(jogadores())
+
+
+func _ao_sair_outro(id: int) -> void:
+	# Sem o anfitrião a sala acaba: _ao_perder_anfitriao cuida disso.
+	if estado == Estado.DENTRO and id != ANFITRIAO:
+		jogador_saiu.emit(id)
 		jogadores_mudaram.emit(jogadores())
 
 
@@ -130,7 +146,7 @@ func _ao_perder_anfitriao() -> void:
 	if estado != Estado.DENTRO:
 		return
 	sair()
-	saiu.emit("A conexão com o anfitrião terminou.")
+	saiu.emit("O anfitrião saiu ou a conexão caiu. A sala foi encerrada.")
 
 
 func _ao_receber(de: int, bytes: PackedByteArray) -> void:

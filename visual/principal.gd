@@ -25,12 +25,14 @@ var _partida: Partida
 @onready var _entrar: Button = $Interface/Menu/Coluna/Entrar
 @onready var _mensagem: Label = $Interface/Menu/Coluna/Mensagem
 @onready var _situacao: Label = $Interface/Situacao
+@onready var _aviso: Label = $Interface/Aviso
 
 
 func _ready() -> void:
 	_rede = SalaDeRede.new(multiplayer)
 	_rede.entrou.connect(_comecar_partida)
 	_rede.jogadores_mudaram.connect(_mostrar_jogadores)
+	_rede.jogador_saiu.connect(_avisar_saida)
 	_rede.mensagem_recebida.connect(_receber)
 	_rede.saiu.connect(_mostrar_menu)
 	_criar.pressed.connect(_rede.criar)
@@ -76,6 +78,7 @@ func _mostrar_menu(mensagem: String) -> void:
 	_partida = null
 	_sala.hide()
 	_situacao.hide()
+	_aviso.hide()
 	_menu.show()
 	_mensagem.text = mensagem
 	_travar_menu(false)
@@ -97,10 +100,17 @@ func _comecar_partida() -> void:
 
 func _mostrar_jogadores(ids: Array[int]) -> void:
 	_partida.atualizar_jogadores(ids)
+	if ids.size() == SalaDeRede.MAXIMO_DE_JOGADORES:
+		_aviso.hide()
 	_situacao.text = "%s  |  Jogadores conectados: %d de %d" % [
 		"Você é o anfitrião" if _rede.sou_anfitriao() else "Você é o convidado",
 		ids.size(), SalaDeRede.MAXIMO_DE_JOGADORES,
 	]
+
+
+func _avisar_saida(_id: int) -> void:
+	_aviso.text = "O outro jogador saiu ou a conexão dele caiu. A sala continua aberta."
+	_aviso.show()
 
 
 func _travar_menu(travado: bool) -> void:

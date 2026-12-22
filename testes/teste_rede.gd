@@ -1,12 +1,6 @@
-extends "res://testes/caso_de_teste.gd"
-## Usa conexões ENet de verdade, em uma porta diferente da do jogo.
+extends "res://testes/caso_com_enet.gd"
 
-const SalaDeRede: GDScript = preload("res://base/rede/sala_de_rede.gd")
 const Opcoes: GDScript = preload("res://base/rede/opcoes.gd")
-const PORTA: int = 24681
-
-var _apis: Array[SceneMultiplayer] = []
-var _mensagens: Array[String] = []
 
 
 func teste_dois_jogadores_se_conectam() -> void:
@@ -85,25 +79,3 @@ func teste_opcoes_da_linha_de_comando() -> void:
 	var entrar: Opcoes = Opcoes.ler(["--entrar=10.0.0.5"])
 	verificar(entrar.entrar, "--entrar=")
 	verificar_igual(entrar.endereco, "10.0.0.5", "endereço")
-
-
-func _nova() -> SalaDeRede:
-	var api: SceneMultiplayer = SceneMultiplayer.new()
-	api.root_path = ^"/root"
-	_apis.append(api)
-	var sala: SalaDeRede = SalaDeRede.new(api)
-	sala.saiu.connect(func(mensagem: String) -> void: _mensagens.append(mensagem))
-	return sala
-
-
-func _esperar(pronto: Callable, limite_ms: int = 3000) -> void:
-	var fim: int = Time.get_ticks_msec() + limite_ms
-	while not pronto.call() and Time.get_ticks_msec() < fim:
-		for api: SceneMultiplayer in _apis:
-			api.poll()
-		OS.delay_msec(5)
-
-
-func _fechar(salas: Array[SalaDeRede]) -> void:
-	for sala: SalaDeRede in salas:
-		sala.sair()

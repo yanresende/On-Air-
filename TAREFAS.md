@@ -34,7 +34,7 @@ Uma sala vazia, dois quadrados e um item. Nada de TV ainda.
 
 **Yan confere:** tentar pegar o item nas duas janelas ao mesmo tempo. Ele nunca duplica nem some.
 
-### [ ] T5. Queda de conexão
+### [x] T5. Queda de conexão
 - Se o convidado sair, o item que ele segurava cai no chão, e o anfitrião recebe um aviso.
 - Se o anfitrião sair, o convidado volta ao menu com um aviso.
 
