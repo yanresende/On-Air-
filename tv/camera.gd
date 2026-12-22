@@ -17,6 +17,7 @@ var _parada_minima: float
 var _parada_maxima: float
 var _antecedencia: float
 var _proxima_saida: float = -1.0
+var _proxima_marca: int = 0
 
 
 func _init(marcas: Dictionary[int, Vector2], quadro: Vector2, marca_inicial: int) -> void:
@@ -42,16 +43,22 @@ func passo(tempo: float) -> void:
 		return
 	if _proxima_saida < 0.0:
 		_proxima_saida = tempo + _sortear_parada()
+		_proxima_marca = _sortear_marca()
+	elif _proxima_marca == _marca_atual() and tempo >= _trajeto[2] + _trajeto[3]:
+		_proxima_marca = _sortear_marca()
 	if tempo < _proxima_saida - _antecedencia:
 		return
-	var origem: int = _marca_inicial if _trajeto.is_empty() else _trajeto[1]
-	var opcoes: Array[int] = _marcas.keys()
-	opcoes.erase(origem)
-	var destino: int = opcoes[_sorteio.randi_range(0, opcoes.size() - 1)]
-	var duracao: float = _marcas[origem].distance_to(_marcas[destino]) / _velocidade
-	_trajeto = [origem, destino, _proxima_saida, duracao]
+	var origem: int = _marca_atual()
+	var duracao: float = _marcas[origem].distance_to(_marcas[_proxima_marca]) / _velocidade
+	_trajeto = [origem, _proxima_marca, _proxima_saida, duracao]
 	_proxima_saida += duracao + _sortear_parada()
 	trajeto_decidido.emit(_trajeto)
+
+
+## Segredo do diretor. Escolhida quando a câmera chega a uma marca, e vale até ela
+## chegar à seguinte. Zero em quem não dirige a câmera.
+func proxima_marca() -> int:
+	return _proxima_marca
 
 
 ## Um trajeto enviado pelo anfitrião.
@@ -85,6 +92,17 @@ func jogadores_no_quadro(tempo: float, posicoes: Dictionary[int, Vector2], taman
 		if area.intersects(Rect2(posicoes[id] - Vector2.ONE * tamanho / 2.0, Vector2.ONE * tamanho)):
 			ids.append(id)
 	return ids
+
+
+## Onde a câmera está ou, se já tem um trajeto, onde ele termina.
+func _marca_atual() -> int:
+	return _marca_inicial if _trajeto.is_empty() else _trajeto[1]
+
+
+func _sortear_marca() -> int:
+	var opcoes: Array[int] = _marcas.keys()
+	opcoes.erase(_marca_atual())
+	return opcoes[_sorteio.randi_range(0, opcoes.size() - 1)]
 
 
 func _sortear_parada() -> float:

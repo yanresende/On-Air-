@@ -90,7 +90,7 @@ func teste_quem_entra_no_meio_ve_a_camera_certa() -> void:
 	# A entrada: um convidado sem nada, e o anfitrião manda onde a câmera está.
 	_cameras[CONVIDADO] = _nova_camera()
 	_partidas[CONVIDADO].evento_recebido.connect(_cameras[CONVIDADO].receber)
-	_partidas[1].enviar_a_todos(_cameras[1].trajeto_atual())
+	_enviar_trajeto(_cameras[1].trajeto_atual())
 	_andar_com_camera(10)
 	verificar_igual(_cameras[CONVIDADO].trajeto_atual(), _cameras[1].trajeto_atual(), "mesmo trajeto")
 
@@ -125,8 +125,12 @@ func _ligar_cameras(atraso: int, variacao: int, perda: float) -> void:
 	for id: int in _partidas:
 		_cameras[id] = _nova_camera()
 	_dirigir(_cameras[1], 7)
-	_cameras[1].trajeto_decidido.connect(_partidas[1].enviar_a_todos)
+	_cameras[1].trajeto_decidido.connect(_enviar_trajeto)
 	_partidas[CONVIDADO].evento_recebido.connect(_cameras[CONVIDADO].receber)
+
+
+func _enviar_trajeto(trajeto: Array) -> void:
+	_partidas[1].enviar_evento(Partida.TODOS, trajeto)
 
 
 ## Devolve, a cada passo, a distância entre a câmera de uma tela e a da outra.

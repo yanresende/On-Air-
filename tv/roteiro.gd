@@ -1,0 +1,41 @@
+extends RefCounted
+## Sorteia o que deve estar em cada marca, bloco a bloco.
+
+
+class Bloco:
+	var programa: int
+	## Marca -> objeto.
+	var objetos: Dictionary[int, int] = {}
+
+
+## Os programas se alternam a cada bloco. Quando um volta, a montagem é diferente da anterior.
+static func criar(programas: Dictionary[int, Dictionary], marcas: Array[int], quantos: int,
+		sorteio: RandomNumberGenerator) -> Array[Bloco]:
+	var ordem: Array[int] = programas.keys()
+	_embaralhar(ordem, sorteio)
+	var blocos: Array[Bloco] = []
+	var montagens: Dictionary[int, Array] = {}
+	for i: int in quantos:
+		var bloco: Bloco = Bloco.new()
+		bloco.programa = ordem[i % ordem.size()]
+		var anterior: Array = montagens.get(bloco.programa, [])
+		var objetos: Array[int] = []
+		objetos.assign(programas[bloco.programa]["objetos"])
+		_embaralhar(objetos, sorteio)
+		if objetos == anterior:
+			# Girar uma posição muda todas as marcas.
+			objetos.push_back(objetos.pop_front())
+		montagens[bloco.programa] = objetos
+		for posicao: int in marcas.size():
+			bloco.objetos[marcas[posicao]] = objetos[posicao]
+		blocos.append(bloco)
+	return blocos
+
+
+## O shuffle() da Godot não aceita a semente da partida.
+static func _embaralhar(lista: Array[int], sorteio: RandomNumberGenerator) -> void:
+	for i: int in range(lista.size() - 1, 0, -1):
+		var outro: int = sorteio.randi_range(0, i)
+		var valor: int = lista[i]
+		lista[i] = lista[outro]
+		lista[outro] = valor

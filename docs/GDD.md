@@ -40,7 +40,7 @@ O jogo mais parecido é [Stagehands!](https://www.indiedb.com/games/stagehands/p
 
 ## Loop e mecânicas
 
-Cada turno é um programa ao vivo de cerca de 4 minutos, dividido em 4 blocos de 1 minuto. O palco tem 3 marcas no chão, e o roteiro diz o que deve estar em cada uma.
+Cada turno é uma transmissão ao vivo de cerca de 4 minutos, dividida em 4 blocos de 1 minuto. Os programas se alternam a cada bloco. O palco tem 3 marcas no chão, e o roteiro diz o que deve estar em cada uma.
 
 1. O diretor do bloco recebe o roteiro: quais objetos, em quais marcas, e com qual figurino.
 2. Ele conta aos outros o que buscar enquanto trabalha também.

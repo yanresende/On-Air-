@@ -21,3 +21,8 @@ const CAMERA_PARADA_MAXIMA: float = 8.0
 ## Quantos segundos antes de sair o trajeto é enviado. Precisa cobrir o atraso da rede,
 ## mas ser curto: só o diretor pode saber cedo para onde a câmera vai.
 const ANTECEDENCIA_DO_TRAJETO: float = 0.5
+
+const BLOCOS_POR_TURNO: int = 4
+const SEGUNDOS_POR_BLOCO: float = 60.0
+## Pausa entre o fim de um turno e o começo do próximo.
+const SEGUNDOS_DE_INTERVALO: float = 10.0

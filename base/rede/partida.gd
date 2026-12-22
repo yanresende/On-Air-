@@ -14,6 +14,8 @@ enum Mensagem { DIRECOES, ESTADO, PEDIDO, OBJETOS, EVENTO }
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Interpolador: GDScript = preload("res://base/rede/interpolador.gd")
 
+## No lugar do id de um jogador, em enviar_evento().
+const TODOS: int = 0
 const PASSO: float = 1.0 / 60.0
 const ANFITRIAO: int = 1
 const PASSOS_ENTRE_ESTADOS: int = 2
@@ -156,10 +158,11 @@ func tempo(fracao: float = 1.0) -> float:
 	return (passos - 1.0 + fracao) * PASSO
 
 
-## Só o anfitrião. Chega a todos os convidados, na ordem e sem se perder.
-func enviar_a_todos(dados: Array) -> void:
+## Só o anfitrião. Chega a um convidado ou a TODOS eles, na ordem e sem se perder.
+func enviar_evento(para: int, dados: Array) -> void:
 	for id: int in _convidados:
-		_enviar.call(id, [Mensagem.EVENTO, dados], true)
+		if para == id or para == TODOS:
+			_enviar.call(id, [Mensagem.EVENTO, dados], true)
 
 
 ## Só para desenhar. Um objeto com dono aparece na mão dele.

@@ -81,7 +81,7 @@ Formas coloridas, 1 estúdio, 2 jogadores, 2 programas.
 
 **Yan confere:** as duas janelas mostram a câmera no mesmo lugar. Dá para entender quando se está no quadro.
 
-### [ ] P3. Roteiro e diretor
+### [x] P3. Roteiro e diretor
 - 4 blocos de 1 minuto, com o que deve estar em cada marca e o figurino.
 - Só o diretor recebe o roteiro e a próxima posição da câmera. O papel troca a cada bloco.
 - Teste automático: a mensagem do roteiro nunca chega a quem não é diretor.
