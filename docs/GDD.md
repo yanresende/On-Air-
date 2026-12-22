@@ -1,0 +1,320 @@
+# GDD do novo jogo (nome provisório)
+
+Dec 22, 2026 · @Yan
+
+## Visão geral
+
+Um co-op online caótico para PC em que a equipe de bastidores troca cenário, figurino e objetos de um programa de TV ao vivo sem ser pega pela câmera. O que a câmera mostra precisa estar certo; fora dela, vale tudo.
+
+| Item | Definição |
+| --- | --- |
+| Gênero | Co-op online caótico de tarefas |
+| Plataforma | PC (Steam e itch.io) |
+| Jogadores | Online desde o protótipo: 2 no protótipo, até 4 no jogo completo |
+| Sessão | Turnos de cerca de 4 minutos |
+| Referências | Overcooked e General Practice |
+| Equipe | Yan dirige e testa; Claude Code programa |
+
+### O que pegar das referências
+
+- **Overcooked:** tarefas simples que ficam difíceis pela pressa, pelo espaço apertado e pela coordenação.
+- **General Practice:** equipamentos com interações próprias e humor quando algo dá errado.
+
+General Practice já ocupa o tema médico: [a página na Steam](https://store.steampowered.com/app/3833730) lista até 4 jogadores, co-op local, online ou misto e mais de 50 mapas. O jogo ainda não saiu, mas tem demo grátis. Por isso este GDD usa outro tema e uma mecânica central própria.
+
+O jogo mais parecido é [Stagehands!](https://www.indiedb.com/games/stagehands/presskit), co-op de bastidores de teatro para PC e Switch, em que os jogadores montam o palco, evitam os holofotes e até substituem atores. [Chaos on Set!](https://byubel.itch.io/chaos-on-set) faz algo próximo em um set de filmagem. O diferencial aqui precisa vir da câmera que se move e avalia o quadro, do roteiro que só o diretor vê e da troca de programas.
+
+### Pilares
+
+1. **Falar é obrigatório.** Toda mecânica deve dar motivo para um jogador avisar ou pedir algo ao outro.
+2. **Errar é engraçado.** O erro cria uma situação nova, não uma tela de derrota.
+3. **Escolha sob pressão.** Sempre há mais de uma saída, e nenhuma é perfeita.
+
+### Temas de reserva
+
+| Tema | Ideia | Mecânica central |
+| --- | --- | --- |
+| Museu depois da meia-noite | As obras fogem e precisam voltar ao lugar antes da ronda | Congelar quando a lanterna do vigia passa |
+| Lacaios do vilão | Preparar o covil antes de o herói chegar | Armadilhas que reagem entre si |
+| Humano de mentira | Alienígenas pilotam um corpo humano falso | Combinar estações ao mesmo tempo |
+
+## Loop e mecânicas
+
+Cada turno é um programa ao vivo de cerca de 4 minutos, dividido em 4 blocos de 1 minuto. O palco tem 3 marcas no chão, e o roteiro diz o que deve estar em cada uma.
+
+1. O diretor do bloco recebe o roteiro: quais objetos, em quais marcas, e com qual figurino.
+2. Ele conta aos outros o que buscar enquanto trabalha também.
+3. A equipe pega os objetos no depósito e veste o apresentador no camarim.
+4. Todos montam as marcas que a câmera não está mostrando.
+5. A câmera chega a uma marca e avalia tudo que está no quadro.
+6. A audiência sobe ou desce. No bloco seguinte, outro jogador vira diretor.
+
+### Ações do jogador
+
+O controle usa movimento e três botões, para que qualquer pessoa jogue em menos de um minuto.
+
+| Ação | Entrada | Regra |
+| --- | --- | --- |
+| Mover | Direcional | Carregar um objeto grande deixa o jogador mais lento |
+| Pegar / soltar | Botão 1 | Um item por vez |
+| Usar estação | Botão 2 | Segurar ou acertar o tempo, conforme a estação |
+| Atuar | Segurar botão 2 no palco | O jogador finge ser parte do programa |
+| Arremessar | Segurar botão 1 | Só objetos pequenos; se cair no chão, pode quebrar |
+| Sinalizar | Botão 3 | Destaca um objeto, lugar ou estação na tela de todos |
+
+### Estações
+
+| Estação | O que faz | Tipo de interação |
+| --- | --- | --- |
+| Depósito | Guarda os objetos de todos os programas, misturados | Pegar e devolver |
+| Camarim | Troca o figurino do apresentador | Segurar o botão; soltar antes perde o progresso |
+| Oficina | Conserta objeto quebrado | Parar no ponto certo; passar do ponto quebra de novo |
+| Palco | Recebe os objetos nas 3 marcas | Soltar o objeto sobre a marca |
+
+### Mecânica central: a câmera
+
+O quadro da câmera cobre uma marca por vez e se move pelo palco. Todos veem onde ele está agora, mas só o diretor vê para onde ele vai.
+
+| No quadro | Efeito na audiência |
+| --- | --- |
+| Objeto e figurino certos | Sobe |
+| Marca vazia ou objeto errado | Cai aos poucos |
+| Jogador parado, correndo ou carregando algo | Cai de uma vez |
+| Jogador atuando | Segura a audiência por até 3 segundos; depois cai |
+
+Atuar cria a escolha principal: um jogador entra em cena para cobrir uma marca vazia, mas a equipe perde duas mãos enquanto ele está lá.
+
+### O que o online permite
+
+Cada jogador tem a própria tela, então o jogo pode mostrar informações diferentes a cada um. Isso não funciona no mesmo sofá e torna a conversa necessária.
+
+- **Roteiro privado:** só o diretor vê o que montar e a próxima posição da câmera. Ele também carrega objetos, e o papel troca a cada bloco.
+- **Sinalização:** quem está sem microfone ainda consegue pedir um objeto ou apontar um lugar.
+- **Voz:** o protótipo usa Discord; voz dentro do jogo fica para depois.
+
+### Pontuação e falha
+
+- A audiência é a pontuação e fica sempre visível.
+- Se ela chega a zero, o programa sai do ar por 5 segundos e volta com a audiência baixa.
+- O turno termina com 1 a 3 estrelas, conforme a audiência média. Não há game over no meio do programa.
+
+## Protótipo de validação
+
+O protótipo responde a uma pergunta: montar o palco fugindo da câmera é divertido com 2 pessoas jogando online, cada uma na sua casa? Tudo que não ajuda a responder isso fica de fora.
+
+| Programa | Objetos | Figurino |
+| --- | --- | --- |
+| Culinária | Fogão (grande), panela, bolo | Avental |
+| Telejornal | Bancada (grande), microfone, mapa do tempo | Terno |
+
+| Entra | Fica para depois |
+| --- | --- |
+| 2 jogadores online, cada um no seu PC | 3 e 4 jogadores, co-op local |
+| Criar sala e entrar por convite ou endereço | Busca de partidas e lista de salas |
+| Aviso e fim de partida se alguém cair | Reconexão e troca de anfitrião |
+| 1 estúdio de uma tela, com 3 marcas | Outros estúdios e eventos inesperados |
+| 2 programas: culinária e telejornal | Novela, infantil, reality |
+| 6 objetos e 2 figurinos | Objetos que exigem duas pessoas |
+| Câmera, roteiro do diretor e atuação | Melhorias e progressão, voz no jogo |
+| Audiência e tempo na tela | Menus, história, personalização |
+| Formas coloridas e sons provisórios | Arte final, animação e música |
+
+### Como saber se está divertido
+
+Teste com pelo menos 5 duplas que não acompanharam o desenvolvimento, sem explicar nada além dos controles. Cada pessoa joga da própria casa, com chamada de voz. As metas abaixo são um ponto de partida para calibrar.
+
+- [ ] 4 de 5 duplas pedem outra partida sem ninguém sugerir
+- [ ] As duplas entendem o ciclo antes do fim do primeiro turno
+- [ ] Alguém entra em cena de propósito em quase todo turno
+- [ ] Os jogadores falam entre si o tempo todo e riem dos erros
+- [ ] Ninguém fica parado por mais de 10 segundos sem ter o que fazer
+
+O teste de diversão só vale se a rede não atrapalhar. Antes de chamar as duplas:
+
+- [ ] Uma partida inteira termina sem queda nem diferença entre as duas telas
+- [ ] Com 150 ms de atraso simulado, andar e pegar itens ainda parece imediato
+- [ ] Dois jogadores pegando o mesmo objeto nunca duplicam nem somem com ele
+
+Se as metas falharem, o próximo passo é mudar regras e testar de novo, ainda com formas coloridas. A arte só começa depois que o teste passar.
+
+## Visual
+
+O jogo será em pixel art 2D, com câmera de cima levemente inclinada. O protótipo usa formas coloridas no lugar da arte.
+
+A alternativa era 2.5D, com personagens em sprite dentro de um cenário 3D. O 2D dá menos trabalho e deixa a tela mais fácil de ler.
+
+| Critério | Pixel art 2D | 2.5D |
+| --- | --- | --- |
+| Leitura da tela com 4 jogadores | Muito boa, tudo no mesmo plano | Boa, mas paredes e móveis podem cobrir itens |
+| Trabalho de arte | Sprites e tiles | Sprites, modelos, texturas e luz |
+| Profundidade e iluminação | Simuladas à mão | Vêm da própria cena 3D |
+| Destaque em vídeo e na loja | Depende muito do estilo | Mais fácil de chamar atenção |
+| Risco para equipe pequena | Menor | Maior |
+
+### Regras para qualquer estilo
+
+- O quadro da câmera é o elemento mais visível da tela, com borda clara e luz vermelha.
+- Cada objeto é reconhecível pela silhueta, sem ler texto nem depender só da cor.
+- Cada jogador tem uma cor forte que não aparece no cenário.
+- O palco é colorido e arrumado; os bastidores são escuros e bagunçados.
+- O apresentador é montado em camadas, para trocar o figurino sem redesenhar o personagem. Os personagens jogáveis têm visuais diferentes, mas o mesmo tamanho e os mesmos movimentos, para reaproveitar as animações.
+
+## Engine e arquitetura
+
+O jogo será feito em Godot, com GDScript. A engine é gratuita, forte em 2D e já traz um sistema de multiplayer. A versão estável mais recente é a [4.8, de 10 de dezembro de 2026](https://phoronix.com/news/Godot-4.8-Released).
+
+| Critério | Godot | Unity |
+| --- | --- | --- |
+| Custo | Grátis, licença MIT, sem limite de receita | Grátis até US$ 200 mil por ano; depois, cerca de US$ 2.310 por pessoa ao ano |
+| 2D | Recurso central da engine | Sólido, sobre uma base 3D |
+| Online | Multiplayer embutido; Steam pelo [GodotSteam](https://codeberg.org/godotsteam/godotsteam) | Mais ferramentas e serviços de rede prontos |
+| Linguagem | GDScript ou C# | C# |
+
+Custos e comparação de 2D: [guia da Cubix, agosto de 2026](https://www.cubix.co/blog/unity-vs-godot-a-game-developers-guide/). GDScript entra no lugar de C# por ter mais exemplos de multiplayer e um ciclo de teste mais rápido.
+
+O plugin GodotSteam é [publicado para Godot 4.4 ou superior](https://codeberg.org/godotsteam/godotsteam/releases). O projeto começa na 4.8, e o teste de rede confirma se os dois funcionam juntos. Se houver problema, a alternativa é a 4.7.
+
+### Separar regras de apresentação
+
+O jogo deve funcionar sem saber como é desenhado nem de onde vem o comando. Isso permite que o anfitrião rode as regras para todos e que a arte mude sem mexer na rede.
+
+| Módulo | Responsabilidade | Não deve conhecer |
+| --- | --- | --- |
+| Comandos | Transformar teclado e controle em ações | Regras do jogo |
+| Rede | Levar ações ao anfitrião e o estado de volta aos jogadores | Regras do jogo, sprites |
+| Simulação | Objetos, estações, câmera, roteiro, audiência; roda no anfitrião | Sprites, sons, interface, tipo de conexão |
+| Dados | Programas, objetos, figurinos e estúdios em arquivos | Código de cena |
+| Apresentação | Sprites, animação, som, interface | Como as regras são calculadas |
+
+A simulação avisa a apresentação por eventos, como “objeto colocado” ou “programa saiu do ar”.
+
+### Base reaproveitável
+
+A base não conhece câmera, roteiro nem audiência. Assim, uma troca de tema mantém a parte mais cara do código.
+
+| Parte | Se o tema mudar |
+| --- | --- |
+| Salas, convite, sincronização e queda de jogador | Fica igual |
+| Mover, pegar, soltar, arremessar e sinalizar | Fica igual |
+| Estações de segurar e de acertar o tempo | Mudam nome, arte e resultado |
+| Informação que só um jogador vê | Muda o conteúdo |
+| Turno, relógio e estrelas | Mudam os números |
+| Câmera, roteiro, audiência e atuação | Refaz; no Museu, a câmera vira a lanterna |
+| Arte, sons e fases | Refaz |
+
+### Online
+
+Um dos jogadores é o anfitrião: o jogo dele decide tudo, e os outros enviam ações e recebem o resultado. Isso dispensa servidor pago e basta para um co-op, onde trapaça pesa pouco.
+
+| Situação | Como tratar o atraso |
+| --- | --- |
+| Andar | O personagem responde na hora na tela do próprio jogador; o anfitrião corrige se preciso |
+| Pegar e soltar | Mostra na hora e desfaz se o anfitrião recusar |
+| Dois pegam o mesmo objeto | Vale o primeiro pedido que chegou ao anfitrião |
+| Movimento da câmera | O anfitrião envia o trajeto antes, e todos o exibem pelo mesmo relógio |
+| Ser pego no quadro | Margem de 0,2 segundo a favor do jogador |
+| Acertar o ponto na oficina | Vale o tempo visto na tela de quem consertou |
+| Arremesso | O anfitrião calcula a trajetória; os outros só a exibem |
+| Audiência e relógio | Só o anfitrião calcula |
+| Roteiro | Enviado só ao diretor do bloco |
+
+### Conexão entre jogadores
+
+A conexão fica atrás do módulo de rede para poder ser trocada sem mexer nas regras.
+
+1. **No dia a dia:** duas janelas no mesmo PC, com atraso e perda de pacotes simulados.
+2. **Testes entre casas:** convite pela Steam, usando o GodotSteam. O AppID público de teste (480) serve para começar, mas há [relatos de salas que não aparecem](https://forum.godotengine.org/t/godotsteam-lobbies-not-visible/127733).
+3. **Plano B:** conexão direta por endereço, com uma porta aberta no roteador do anfitrião.
+
+O convite pela Steam exige que todos usem a Steam. Uma versão no itch.io precisa de outra forma de conexão.
+
+## Etapas até o jogo completo
+
+Cada etapa só começa quando a anterior cumpre sua condição de saída.
+
+Antes de tudo vem um **teste de rede**: dois quadrados que andam e passam um item entre si, em duas casas. Ele prova a parte técnica mais arriscada antes de existir jogo em cima dela.
+
+1. **Protótipo:** um mapa, 2 jogadores online, formas coloridas. Sai quando as metas de rede e de diversão forem cumpridas.
+2. **Fatia vertical:** uma fase com arte, som e interface finais, para 2 a 4 jogadores online. Sai quando o estilo visual estiver fechado e o custo de produzir uma fase for conhecido.
+3. **Demo:** de 3 a 5 fases, publicadas na Steam; no itch.io também, se houver conexão sem Steam. Sai quando jogadores de fora terminarem a demo e pedirem mais.
+4. **Produção:** restante dos programas e estúdios, e melhorias. Sai quando o conteúdo estiver completo.
+5. **Polimento e lançamento:** balanceamento, acessibilidade, tradução e correções.
+
+### Teste de rede em detalhe
+
+O teste usa uma sala vazia, dois quadrados e um item. Não tem câmera, estações, audiência nem arte, então serve para qualquer tema.
+
+1. Criar o projeto na Godot 4.8 e rodar duas janelas do jogo no mesmo PC.
+2. Criar e entrar em uma sala por endereço, com a conexão ENet da própria Godot.
+3. Mover os quadrados: o seu responde na hora, e o do outro jogador se move de forma suave.
+4. Pegar, soltar e passar o item: o jogador pede, e o anfitrião decide.
+5. Tratar a saída de um jogador: o item que ele segurava cai no chão e o outro recebe um aviso.
+6. Repetir tudo com 150 ms de atraso e 2% de perda de pacotes simulados.
+7. Trocar a ENet pelo convite da Steam e jogar entre duas casas, com duas contas.
+
+O teste está aprovado quando:
+
+- [ ] As duas telas mostram o item no mesmo lugar depois de 10 minutos de jogo
+- [ ] Os dois tentam pegar o item juntos 20 vezes, e ele nunca duplica nem some
+- [ ] Trocar ENet por Steam não exige mudar o código de movimento nem o do item
+- [ ] Uma pessoa de fora consegue entrar pelo convite sem ajuda
+
+## Escopo e forma de trabalho
+
+O Claude Code faz a programação, então o tamanho do jogo depende mais de testar, ajustar e produzir arte do que de escrever código. O protótipo continua pequeno para mostrar rápido se a ideia diverte. Os números do jogo completo são uma meta, revista depois da fatia vertical.
+
+| Item | Protótipo | Meta do jogo completo |
+| --- | --- | --- |
+| Estúdios | 1 | 4 |
+| Programas | 2 | 10 |
+| Objetos | 6 | 50 |
+| Jogadores | 2 | 4 |
+
+### Pode entrar depois do protótipo
+
+- Modo solo e co-op no mesmo PC
+- Busca de partidas com desconhecidos
+- Voz dentro do jogo
+- História e cenas animadas
+
+### Quem faz o quê
+
+| Trabalho | Claude Code | Yan |
+| --- | --- | --- |
+| Programação | Escreve o código e os testes automáticos | Define a tarefa e confere no jogo |
+| Rede | Implementa e simula atraso em duas janelas | Joga com outra pessoa, de outra casa |
+| Diversão | Ajusta regras e números | Joga, observa os testes e decide o que muda |
+| Conteúdo | Cria programas e objetos como arquivos de dados | Escolhe as ideias e corta as fracas |
+| Arte e som | Coloca os arquivos no jogo e monta as animações | Define o estilo e consegue ou aprova os arquivos |
+
+### Regras para o Claude Code
+
+1. O GDD é a referência. Se uma regra do jogo mudar, o GDD muda primeiro.
+2. Uma tarefa pequena por vez, que dê para testar jogando.
+3. A simulação tem testes automáticos que rodam sem abrir o jogo.
+4. Toda mecânica nova é testada com dois jogadores e atraso simulado antes da próxima.
+5. A base reaproveitável não pode usar nada das regras da TV.
+6. Cada tarefa pronta vira um commit, para voltar atrás com facilidade.
+
+## Riscos
+
+| Risco | Como reduzir |
+| --- | --- |
+| O online atrasar o protótipo | Fazer o teste de rede primeiro e manter só 2 jogadores e 1 estúdio |
+| Atraso de rede parecer jogo ruim | Cumprir as metas de rede antes de testar a diversão |
+| Bugs que só aparecem com duas máquinas | Testar toda mecânica nova em duas janelas, com atraso simulado |
+| Não ter com quem jogar | Convite fácil para amigos; decidir cedo se haverá modo solo ou busca de partidas |
+| O diretor só falar e não jogar | Ele carrega objetos como os outros, e o papel troca a cada bloco |
+| Ser pego pela câmera parecer injusto | Quadro sempre visível, trajeto suave e margem a favor do jogador |
+| Atuar virar sempre a melhor opção | Limite de 3 segundos e perda de duas mãos; ajustar a cada teste |
+| Os programas parecerem iguais | Cada programa novo muda uma regra, não só os objetos |
+| Mudar de tema no meio do caminho | Manter a base separada das regras da TV |
+| O código crescer mais rápido do que os testes com gente | Só começar uma mecânica nova depois de jogar e aprovar a anterior |
+
+## Decisões em aberto
+
+Antes do protótipo, vale jogar ou assistir a uma partida de Stagehands! para confirmar o que já foi feito.
+
+- [ ] Lojas: só Steam ou também itch.io, que exige outra forma de conexão
+- [ ] O que entra depois do protótipo: modo solo, co-op no mesmo PC, busca de partidas, voz ou história
+- [ ] Nome do jogo

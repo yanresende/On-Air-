@@ -1,0 +1,133 @@
+# Tarefas
+
+Uma por vez, na ordem. Cada tarefa só é marcada depois que o Yan conferir jogando.
+
+## Parte 1: teste de rede
+
+Uma sala vazia, dois quadrados e um item. Nada de TV ainda.
+
+### [x] T1. Projeto e testes
+- Projeto na Godot 4.8 com as pastas do `CLAUDE.md`, `.gitignore` e uma sala vazia.
+- `testes/rodar_testes.gd` funcionando, com um teste simples.
+- Um teste que falha se algo em `base/` usar `tv/`, `dados/` ou `visual/`.
+
+**Yan confere:** o projeto abre e mostra a sala. O comando de testes passa.
+
+### [ ] T2. Criar e entrar em sala
+- Tela com "Criar sala", campo de endereço e "Entrar".
+- Opções `--anfitriao` e `--entrar=` para abrir direto.
+- Conexão ENet, isolada em `base/rede/`.
+- Mensagem clara quando não conseguir conectar.
+
+**Yan confere:** duas janelas no mesmo PC mostram 2 jogadores conectados.
+
+### [ ] T3. Andar
+- Teclado e controle.
+- O próprio quadrado responde na hora. O do outro se move sem saltos.
+- O anfitrião corrige posições inválidas.
+
+**Yan confere:** andar nas duas janelas parece imediato, e as posições batem.
+
+### [ ] T4. Pegar, soltar e passar o item
+- O jogador pede, e o anfitrião decide.
+- Testes automáticos: dois pedidos no mesmo passo, pedido de longe, pedido com a mão ocupada.
+
+**Yan confere:** tentar pegar o item nas duas janelas ao mesmo tempo. Ele nunca duplica nem some.
+
+### [ ] T5. Queda de conexão
+- Se o convidado sair, o item que ele segurava cai no chão, e o anfitrião recebe um aviso.
+- Se o anfitrião sair, o convidado volta ao menu com um aviso.
+
+**Yan confere:** fechar uma janela de cada vez, segurando o item.
+
+### [ ] T6. Rede ruim simulada
+- Opções `--atraso` e `--perda` dentro de `base/rede/`.
+- Teste automático de 10 minutos simulados com ações aleatórias: no fim, os dois lados têm o mesmo estado.
+
+**Yan confere:** com `--atraso=150 --perda=2`, andar e pegar ainda parecem imediatos.
+
+### [ ] T7. Convite pela Steam
+- GodotSteam com criar sala, convidar amigo e entrar pelo convite.
+- AppID de teste 480. Se as salas não aparecerem, avisar o Yan e registrar o que foi tentado.
+- Nenhuma mudança no código de movimento nem no do item.
+
+**Yan confere:** jogar 10 minutos com outra pessoa, em outra casa, com outra conta Steam.
+
+### PARE: aprovação da rede
+- [ ] As duas telas mostram o item no mesmo lugar depois de 10 minutos
+- [ ] 20 tentativas de pegar juntos, sem duplicar nem sumir
+- [ ] ENet e Steam funcionam com o mesmo código de jogo
+- [ ] Uma pessoa de fora entrou pelo convite sem ajuda
+
+## Parte 2: protótipo
+
+Formas coloridas, 1 estúdio, 2 jogadores, 2 programas.
+
+### [ ] P1. Estúdio e objetos
+- Mapa de uma tela com palco (3 marcas), depósito, camarim e oficina.
+- Os 6 objetos do GDD, lidos de `dados/`. Objeto grande deixa o jogador mais lento.
+- Soltar sobre uma marca encaixa o objeto nela.
+
+**Yan confere:** montar as 3 marcas a dois. O caminho do depósito ao palco não é longo demais.
+
+### [ ] P2. Câmera
+- O quadro cobre uma marca por vez e se move com suavidade.
+- O anfitrião envia o trajeto antes, e as duas telas o mostram juntas.
+- Ainda sem pontos: só destacar quem está no quadro.
+
+**Yan confere:** as duas janelas mostram a câmera no mesmo lugar. Dá para entender quando se está no quadro.
+
+### [ ] P3. Roteiro e diretor
+- 4 blocos de 1 minuto, com o que deve estar em cada marca e o figurino.
+- Só o diretor recebe o roteiro e a próxima posição da câmera. O papel troca a cada bloco.
+- Teste automático: a mensagem do roteiro nunca chega a quem não é diretor.
+
+**Yan confere:** jogar com alguém em chamada. A conversa é necessária para montar o palco.
+
+### [ ] P4. Audiência
+- Sobe com tudo certo. Cai aos poucos com marca vazia ou errada. Cai de uma vez com jogador no quadro.
+- Margem de 0,2 segundo a favor do jogador.
+- Em zero, o programa sai do ar por 5 segundos e volta.
+- Testes automáticos para cada caso.
+
+**Yan confere:** cada mudança na audiência tem um motivo visível na tela.
+
+### [ ] P5. Atuar
+- Segurar o botão 2 no palco segura a audiência por até 3 segundos.
+
+**Yan confere:** em algum momento valeu a pena entrar em cena, e em outro não valeu.
+
+### [ ] P6. Camarim
+- Segurar o botão troca o figurino do apresentador. Soltar antes perde o progresso.
+
+**Yan confere:** errar o figurino acontece e dá para corrigir.
+
+### [ ] P7. Arremessar e consertar
+- Arremesso de objetos pequenos, com trajetória calculada pelo anfitrião.
+- Objeto que cai pode quebrar. A oficina conserta com acerto de tempo.
+
+**Yan confere:** arremessar é útil e arriscado. Com atraso de 150 ms, o acerto na oficina parece justo.
+
+### [ ] P8. Partida completa
+- Início, 4 blocos alternando culinária e telejornal, resultado com 1 a 3 estrelas e "jogar de novo".
+- Botão de sinalizar.
+- Se alguém cair, avisar e encerrar a partida.
+- Sons provisórios para troca de câmera, erro e fim de bloco.
+
+**Yan confere:** 3 partidas seguidas, de casas diferentes, sem travar.
+
+### PARE: teste de diversão
+Chamar pelo menos 5 duplas que não viram o jogo. Explicar só os controles.
+
+- [ ] 4 de 5 duplas pedem outra partida sem ninguém sugerir
+- [ ] As duplas entendem o ciclo antes do fim do primeiro turno
+- [ ] Alguém entra em cena de propósito em quase todo turno
+- [ ] Os jogadores falam o tempo todo e riem dos erros
+- [ ] Ninguém fica parado por mais de 10 segundos sem ter o que fazer
+
+Se falhar, mudar regras e testar de novo, ainda com formas coloridas. Arte só depois de passar.
+
+## Anotações dos testes
+
+| Data | Quem jogou | O que funcionou | O que mudar |
+| --- | --- | --- | --- |
