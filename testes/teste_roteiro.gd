@@ -55,7 +55,7 @@ func teste_segredos_nunca_chegam_a_quem_nao_e_diretor() -> void:
 				verificar(evento[3] - envio["tempo"] <= Ajustes.ANTECEDENCIA_DO_TRAJETO + 0.001,
 						"o trajeto só vai a todos quando a câmera está saindo")
 			Turno.Evento.AUDIENCIA, Turno.Evento.FLAGRANTE, Turno.Evento.FOLEGO, Turno.Evento.FIGURINO, \
-					Turno.Evento.FASE, Turno.Evento.RESULTADO:
+					Turno.Evento.FASE, Turno.Evento.RESULTADO, Turno.Evento.VAGAS:
 				publicos += 1
 				verificar(evento.size() <= 3, "a audiência não leva mais nada")
 			_:

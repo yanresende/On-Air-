@@ -15,8 +15,8 @@ signal pedido_a_enviar(pedido: Array)
 
 ## ROTEIRO e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
 enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO, FASE, RESULTADO,
-		SINAL }
-## INTERROMPIDA: alguém saiu com o programa no ar.
+		SINAL, VAGAS }
+## INTERROMPIDA: alguém saiu com o programa no ar. Quem ficou pode começar outro.
 enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
 ## O que um jogador pede. PRONTO vale para começar e para jogar de novo.
 enum Pedido { PRONTO, SINAL }
@@ -32,10 +32,14 @@ const Roteiro: GDScript = preload("res://tv/roteiro.gd")
 const TODOS: int = 0
 const NENHUM: int = 0
 const JOGADORES_PARA_COMECAR: int = 2
+## Quando todos confirmam em uma destas, o programa começa.
+const FASES_DE_CONFIRMAR: Array[int] = [Fase.INICIO, Fase.RESULTADO, Fase.INTERROMPIDA]
 const MAIOR_PASSO: float = 0.1
 const SEGUNDOS_ENTRE_AUDIENCIAS: float = 0.2
 
 var fase: int = Fase.ESPERANDO
+## Quem ocupa cada vaga da sala, ou NENHUM. A vaga define a cor, e não muda se outro sair.
+var vagas: PackedInt32Array = []
 ## Quem já confirmou que quer começar.
 var prontos: PackedInt32Array = []
 ## Do último programa que terminou.
@@ -67,8 +71,12 @@ var _programas: Dictionary[int, Dictionary]
 var _marcas: Array[int]
 var _quantos_blocos: int
 var _segundos_por_bloco: float
+## Em ordem de vaga.
 var _jogadores: Array[int] = []
+## Quem está conectado. O próximo passo acerta as vagas.
+var _na_sala: Array[int] = []
 var _jogadores_mudaram: bool = false
+var _vaga_do_diretor: int = -1
 var _blocos: Array[Roteiro.Bloco] = []
 var _marca_avisada: int = NENHUM
 var _tamanho_do_jogador: float
@@ -119,13 +127,20 @@ func receber_pedido(de: int, pedido: Array) -> void:
 		_pedidos[Vector2i(de, pedido[0])] = pedido
 
 
-## Quando alguém entra ou sai, o programa para.
+## Se alguém sai com o programa no ar, ele acaba. Quem chega no meio já entra jogando.
 func atualizar_jogadores(ids: Array[int]) -> void:
-	var em_ordem: Array[int] = ids.duplicate()
-	em_ordem.sort()
-	if em_ordem != _jogadores:
-		_jogadores = em_ordem
-		_jogadores_mudaram = true
+	_na_sala = ids.duplicate()
+	_na_sala.sort()
+	_jogadores_mudaram = true
+
+
+## A vaga de um jogador, a partir de zero, ou -1.
+func vaga_de(jogador: int) -> int:
+	return vagas.find(jogador) if jogador != NENHUM else -1
+
+
+func quantos_jogadores() -> int:
+	return vagas.size() - vagas.count(NENHUM)
 
 
 ## "usos" diz que área cada jogador está usando. Quem só recebe os eventos avança apenas o
@@ -140,14 +155,7 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 	_camera.passo(tempo)
 	if _jogadores_mudaram:
 		_jogadores_mudaram = false
-		_enviar_figurino(_camarim.figurino)
-		# Quem acabou de entrar não sabe onde a câmera está.
-		if not _camera.trajeto_atual().is_empty():
-			_enviar_trajeto(_camera.trajeto_atual())
-		if _jogadores.size() >= JOGADORES_PARA_COMECAR:
-			_mudar_fase(Fase.INICIO)
-		else:
-			_mudar_fase(Fase.INTERROMPIDA if fase == Fase.NO_AR else Fase.ESPERANDO)
+		_acertar_vagas()
 	elif fase == Fase.NO_AR and tempo >= fim:
 		if bloco == _quantos_blocos:
 			_mostrar_resultado()
@@ -200,6 +208,8 @@ func receber(evento: Array) -> void:
 		estrelas = evento[2]
 	elif _formato(evento, Evento.SINAL, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR2]):
 		sinalizado.emit(evento[1], evento[2], evento[3], evento[4])
+	elif _formato(evento, Evento.VAGAS, [TYPE_PACKED_INT32_ARRAY]):
+		vagas = evento[1]
 
 
 ## Quantos segundos o jogador ainda consegue atuar no quadro.
@@ -223,6 +233,63 @@ func _pedir(pedido: Array) -> void:
 		pedido_a_enviar.emit(pedido)
 
 
+func _acertar_vagas() -> void:
+	var novas: PackedInt32Array = vagas.duplicate()
+	var alguem_saiu: bool = false
+	for vaga: int in novas.size():
+		if novas[vaga] != NENHUM and novas[vaga] not in _na_sala:
+			novas[vaga] = NENHUM
+			alguem_saiu = true
+	var chegaram: Array[int] = []
+	for id: int in _na_sala:
+		if id in novas:
+			continue
+		chegaram.append(id)
+		if novas.has(NENHUM):
+			novas[novas.find(NENHUM)] = id
+		else:
+			novas.append(id)
+	if not alguem_saiu and chegaram.is_empty():
+		return
+	_jogadores.assign(Array(novas).filter(func(id: int) -> bool: return id != NENHUM))
+	_enviar(TODOS, [Evento.VAGAS, novas])
+	if _jogadores.size() < JOGADORES_PARA_COMECAR:
+		_mudar_fase(Fase.INTERROMPIDA if fase in [Fase.NO_AR, Fase.INTERROMPIDA] else Fase.ESPERANDO)
+	elif alguem_saiu and fase == Fase.NO_AR:
+		_mudar_fase(Fase.INTERROMPIDA)
+	elif fase == Fase.ESPERANDO or (fase == Fase.INTERROMPIDA and not chegaram.is_empty()):
+		_mudar_fase(Fase.INICIO)
+	elif alguem_saiu:
+		var ainda_prontos: Array = Array(prontos).filter(func(id: int) -> bool: return id in _jogadores)
+		_enviar(TODOS, [Evento.FASE, fase, PackedInt32Array(ainda_prontos)])
+	for id: int in chegaram:
+		_apresentar(id)
+
+
+## Conta a quem chegou tudo o que é público. O roteiro só vai se ele virar diretor.
+func _apresentar(id: int) -> void:
+	_enviar(id, [Evento.FIGURINO, _camarim.figurino])
+	if not _camera.trajeto_atual().is_empty():
+		_enviar(id, [Evento.TRAJETO] + _camera.trajeto_atual())
+	_enviar(id, [Evento.BLOCO, bloco, total, diretor, fim])
+	_enviar(id, [Evento.AUDIENCIA, audiencia, situacao])
+	_enviar(id, [Evento.RESULTADO, media, estrelas])
+	for jogador: int in _folegos:
+		_enviar(id, [Evento.FOLEGO, jogador, _folegos[jogador]])
+	_enviar(id, [Evento.FASE, fase, prontos])
+
+
+## O próximo na ordem das vagas. Continua de uma partida para a outra: com três jogadores
+## e quatro blocos, não é sempre o mesmo que dirige duas vezes.
+func _escolher_diretor() -> int:
+	for i: int in range(1, vagas.size() + 1):
+		var vaga: int = posmod(_vaga_do_diretor + i, vagas.size())
+		if vagas[vaga] != NENHUM:
+			_vaga_do_diretor = vaga
+			break
+	return vagas[_vaga_do_diretor]
+
+
 func _atender_pedidos(tempo: float, mundo: Mundo) -> void:
 	for chave: Vector2i in _pedidos:
 		var jogador: int = chave.x
@@ -230,13 +297,17 @@ func _atender_pedidos(tempo: float, mundo: Mundo) -> void:
 			continue
 		if chave.y == Pedido.SINAL:
 			_atender_sinal(jogador, _pedidos[chave], tempo, mundo)
-		elif fase in [Fase.INICIO, Fase.RESULTADO] and jogador not in prontos:
+		elif _da_para_confirmar() and jogador not in prontos:
 			var agora: PackedInt32Array = prontos.duplicate()
 			agora.append(jogador)
 			_enviar(TODOS, [Evento.FASE, fase, agora])
 	_pedidos.clear()
-	if fase in [Fase.INICIO, Fase.RESULTADO] and prontos.size() == _jogadores.size():
+	if _da_para_confirmar() and prontos.size() == _jogadores.size():
 		_comecar_turno(tempo)
+
+
+func _da_para_confirmar() -> bool:
+	return fase in FASES_DE_CONFIRMAR and _jogadores.size() >= JOGADORES_PARA_COMECAR
 
 
 func _atender_sinal(jogador: int, pedido: Array, tempo: float, mundo: Mundo) -> void:
@@ -273,7 +344,7 @@ func _comecar_turno(tempo: float) -> void:
 
 
 func _comecar_bloco(numero: int, tempo: float) -> void:
-	var novo_diretor: int = _jogadores[(numero - 1) % _jogadores.size()]
+	var novo_diretor: int = _escolher_diretor()
 	_enviar(TODOS, [Evento.BLOCO, numero, _quantos_blocos, novo_diretor, tempo + _segundos_por_bloco])
 	var pares: PackedInt32Array = []
 	for marca: int in _blocos[numero - 1].objetos:

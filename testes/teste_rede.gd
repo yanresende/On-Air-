@@ -32,20 +32,26 @@ func teste_mensagem_chega_com_o_remetente() -> void:
 	_fechar([convidado, anfitriao])
 
 
-func teste_terceiro_jogador_nao_entra() -> void:
-	var anfitriao: SalaDeRede = _nova()
-	var convidado: SalaDeRede = _nova()
-	var terceiro: SalaDeRede = _nova()
-	anfitriao.criar(PORTA)
-	convidado.entrar("127.0.0.1", PORTA)
-	_esperar(func() -> bool: return convidado.jogadores().size() == 2)
-	terceiro.entrar("127.0.0.1", PORTA)
-	_esperar(func() -> bool: return terceiro.estado == SalaDeRede.Estado.DENTRO, 500)
-	terceiro.atualizar(SalaDeRede.ESPERA_MAXIMA)
-	verificar_igual(terceiro.estado, SalaDeRede.Estado.FORA, "o terceiro fica de fora")
-	verificar_igual(_mensagens.size(), 1, "o terceiro recebe uma mensagem")
-	verificar_igual(anfitriao.jogadores().size(), 2, "a sala continua com dois")
-	_fechar([terceiro, convidado, anfitriao])
+func teste_sala_cheia_nao_aceita_mais_ninguem() -> void:
+	var salas: Array[SalaDeRede] = [_nova()]
+	salas[0].criar(PORTA)
+	for vaga: int in range(1, SalaDeRede.MAXIMO_DE_JOGADORES):
+		salas.append(_nova())
+		salas[vaga].entrar("127.0.0.1", PORTA)
+	_esperar(func() -> bool: return salas.all(
+			func(sala: SalaDeRede) -> bool: return sala.jogadores().size() == SalaDeRede.MAXIMO_DE_JOGADORES))
+	for sala: SalaDeRede in salas:
+		verificar_igual(sala.jogadores(), salas[0].jogadores(), "todos veem os mesmos jogadores")
+	var sobrando: SalaDeRede = _nova()
+	sobrando.entrar("127.0.0.1", PORTA)
+	_esperar(func() -> bool: return sobrando.estado == SalaDeRede.Estado.DENTRO, 500)
+	sobrando.atualizar(SalaDeRede.ESPERA_MAXIMA)
+	verificar_igual(sobrando.estado, SalaDeRede.Estado.FORA, "quem sobra fica de fora")
+	verificar_igual(_mensagens.size(), 1, "e recebe uma mensagem")
+	verificar_igual(salas[0].jogadores().size(), SalaDeRede.MAXIMO_DE_JOGADORES, "a sala continua cheia")
+	salas.append(sobrando)
+	salas.reverse()
+	_fechar(salas)
 
 
 func teste_sala_que_nao_existe_avisa_e_permite_tentar_de_novo() -> void:

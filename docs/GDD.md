@@ -47,7 +47,7 @@ Cada turno é uma transmissão ao vivo de cerca de 4 minutos, dividida em 4 bloc
 3. A equipe pega os objetos no depósito e veste o apresentador no camarim.
 4. Todos montam as marcas que a câmera não está mostrando.
 5. A câmera chega a uma marca e avalia tudo que está no quadro.
-6. A audiência sobe ou desce. No bloco seguinte, outro jogador vira diretor.
+6. A audiência sobe ou desce. No bloco seguinte, outro jogador vira diretor, em ordem. A ordem continua de uma partida para a outra.
 
 ### Ações do jogador
 
@@ -103,6 +103,7 @@ Cada jogador tem a própria tela, então o jogo pode mostrar informações difer
 - Se ela chega a zero, o programa sai do ar por 5 segundos e volta com a audiência baixa.
 - O turno termina com 1 a 3 estrelas, conforme a audiência média: 1 é garantida, 2 a partir de 40 e 3 a partir de 65. Não há game over no meio do programa.
 - A partida só começa, ou recomeça, quando todos confirmam que estão prontos. Os objetos e o figurino ficam como estavam na partida anterior.
+- Se alguém sai no meio, a partida acaba para todos, e quem ficou pode começar outra. Quem chega no meio entra jogando.
 
 ## Protótipo de validação
 

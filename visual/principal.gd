@@ -14,6 +14,7 @@ const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const DadosDosProgramas: GDScript = preload("res://dados/programas.gd")
+const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Cartaz: GDScript = preload("res://visual/cartaz.gd")
 const DesenhoDaCamera: GDScript = preload("res://visual/camera.gd")
 const Estudio: GDScript = preload("res://visual/estudio.gd")
@@ -34,14 +35,15 @@ var _comandos: Comandos = Comandos.new()
 ## Existe só enquanto o jogador está em uma sala.
 var _partida: Partida
 var _arremesso: Arremesso
-## Há quanto tempo o outro jogador conserta, para mostrar a barra dele.
-var _conserto_do_outro: float = 0.0
+## Há quanto tempo cada um dos outros conserta, para mostrar a barra.
+var _consertos_dos_outros: Dictionary[int, float] = {}
 var _mundo: Mundo
 var _camera: Camera
 var _turno: Turno
 var _texto_da_rede_ruim: String = ""
 var _convite: int = 0
-var _alguem_saiu: bool = false
+var _quem_saiu: String = ""
+var _quantos_antes: int = 0
 # Como estava no quadro anterior, para saber quando tocar cada som.
 var _bloco_anterior: int = 0
 var _marca_anterior: int = 0
@@ -126,14 +128,17 @@ func _process(delta: float) -> void:
 			folegos[id] = _turno.folego(id) / Ajustes.FOLEGO_DA_ATUACAO
 			if usos.get(id, Mundo.NENHUM) == DadosDoEstudio.USO_PALCO:
 				atuando.append(id)
-		_jogadores.mostrar(posicoes, _rede.meu_id(), no_quadro, atuando, folegos, delta)
+		var vagas: Dictionary[int, int] = {}
+		for id: int in posicoes:
+			vagas[id] = _turno.vaga_de(id)
+		_jogadores.mostrar(posicoes, vagas, _rede.meu_id(), no_quadro, atuando, folegos, delta)
 		_objetos.mostrar(_partida.objetos(), posicoes, _partida.objeto_ao_alcance())
 		_desenho_da_camera.mostrar(_camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando), _turno.figurino)
 		_desenho_do_camarim.mostrar(_turno, _posso_usar(DadosDoEstudio.CAMARIM))
 		_mostrar_oficina(posicoes, usos, delta)
 		_painel.mostrar(_turno, tempo, _rede.meu_id())
 		_audiencia.mostrar(_turno, _camera.quadro(tempo), delta)
-		_cartaz.mostrar(_turno, _rede.meu_id(), _alguem_saiu)
+		_cartaz.mostrar(_turno, _rede.meu_id(), _quem_saiu)
 		_sinais.mostrar(_partida.objetos(), posicoes, delta)
 		_tocar_sons(tempo)
 
@@ -221,7 +226,7 @@ func _comecar_partida() -> void:
 	_turno.flagrante.connect(_mostrar_flagrante)
 	_turno.sinalizado.connect(_mostrar_sinal)
 	_sinais.limpar()
-	_alguem_saiu = false
+	_quem_saiu = ""
 	_bloco_anterior = 0
 	if _rede.sou_anfitriao():
 		_camera.dirigir(randi(), Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
@@ -258,12 +263,16 @@ func _posso_usar(area: Rect2) -> bool:
 
 
 func _mostrar_flagrante(jogador: int) -> void:
-	_audiencia.mostrar_flagrante(jogador == _rede.meu_id())
+	_audiencia.mostrar_flagrante("Você ficou" if jogador == _rede.meu_id() else "%s ficou" % _nome_de(jogador))
 	_sons.tocar(Sons.ERRO)
 
 
+func _nome_de(jogador: int) -> String:
+	return Cores.da_vaga(_turno.vaga_de(jogador))["nome"]
+
+
 func _mostrar_sinal(jogador: int, tipo: int, id: int, lugar: Vector2) -> void:
-	_sinais.adicionar(jogador, tipo, id, lugar)
+	_sinais.adicionar(jogador, _turno.vaga_de(jogador), tipo, id, lugar)
 	_sons.tocar(Sons.SINAL)
 
 
@@ -294,12 +303,15 @@ func _mostrar_conserto(jogador: int, certo: bool, passou: bool) -> void:
 func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, int], delta: float) -> void:
 	var eu: int = _rede.meu_id()
 	var progresso: float = _mundo.progresso_do_conserto(eu)
-	var outro_conserta: bool = false
 	for id: int in usos:
-		outro_conserta = outro_conserta or (id != eu and usos[id] == DadosDoEstudio.USO_OFICINA)
-	_conserto_do_outro = _conserto_do_outro + delta if outro_conserta else 0.0
-	if progresso < 0.0 and outro_conserta:
-		progresso = minf(_conserto_do_outro / Ajustes.SEGUNDOS_DO_CONSERTO, Ajustes.ZONA_DO_CONSERTO.y)
+		if id != eu and usos[id] == DadosDoEstudio.USO_OFICINA:
+			_consertos_dos_outros[id] = _consertos_dos_outros.get(id, 0.0) + delta
+	for id: int in _consertos_dos_outros.keys():
+		if usos.get(id, Mundo.NENHUM) != DadosDoEstudio.USO_OFICINA:
+			_consertos_dos_outros.erase(id)
+	if progresso < 0.0 and not _consertos_dos_outros.is_empty():
+		# Só cabe uma barra: a de quem começou antes.
+		progresso = minf(_consertos_dos_outros.values().max() / Ajustes.SEGUNDOS_DO_CONSERTO, Ajustes.ZONA_DO_CONSERTO.y)
 	var dica: String = ""
 	if posicoes.has(eu) and DadosDoEstudio.OFICINA.has_point(_mundo.posicoes[eu]):
 		var na_mao: int = _mundo.objeto_na_mao(eu)
@@ -330,12 +342,14 @@ func _montar_mundo() -> Mundo:
 
 
 func _mostrar_jogadores(ids: Array[int]) -> void:
+	if ids.size() > _quantos_antes:
+		_quem_saiu = ""
+	_quantos_antes = ids.size()
 	_partida.atualizar_jogadores(ids)
 	_turno.atualizar_jogadores(ids)
 	var cheia: bool = ids.size() == SalaDeRede.MAXIMO_DE_JOGADORES
 	_convidar.visible = _rede.pode_convidar() and not cheia
 	if cheia:
-		_alguem_saiu = false
 		_painel_de_amigos.hide()
 	_situacao.text = "%s  |  Jogadores conectados: %d de %d" % [
 		"Você é o anfitrião" if _rede.sou_anfitriao() else "Você é o convidado",
@@ -343,8 +357,8 @@ func _mostrar_jogadores(ids: Array[int]) -> void:
 	] + _texto_da_rede_ruim
 
 
-func _avisar_saida(_id: int) -> void:
-	_alguem_saiu = true
+func _avisar_saida(id: int) -> void:
+	_quem_saiu = _nome_de(id)
 
 
 func _travar_menu(travado: bool) -> void:

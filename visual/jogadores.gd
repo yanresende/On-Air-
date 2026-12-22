@@ -3,14 +3,14 @@ extends Node2D
 ## e quem está no quadro da câmera ganha uma moldura vermelha.
 
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
-const COR_DO_ANFITRIAO: Color = Color(1.0, 0.55, 0.15)
-const COR_DO_CONVIDADO: Color = Color(0.2, 0.85, 0.9)
+const Cores: GDScript = preload("res://dados/jogadores.gd")
 const COR_NO_QUADRO: Color = Color(1.0, 0.2, 0.2)
 const COR_ATUANDO: Color = Color(1.0, 0.85, 0.3)
-const ANFITRIAO: int = 1
 
 var _posicoes: Dictionary[int, Vector2] = {}
 var _meu_id: int = 0
+## Jogador -> vaga na sala.
+var _vagas: Dictionary[int, int] = {}
 var _no_quadro: Array[int] = []
 var _atuando: Array[int] = []
 ## Jogador -> parte do fôlego que resta, de 0 a 1.
@@ -18,13 +18,14 @@ var _folegos: Dictionary[int, float] = {}
 var _relogio: float = 0.0
 
 
-func mostrar(posicoes: Dictionary[int, Vector2], meu_id: int, no_quadro: Array[int], atuando: Array[int],
+func mostrar(posicoes: Dictionary[int, Vector2], vagas: Dictionary[int, int], meu_id: int, no_quadro: Array[int], atuando: Array[int],
 		folegos: Dictionary[int, float], delta: float) -> void:
 	_atuando = atuando
 	_folegos = folegos
 	_relogio += delta
 	_no_quadro = no_quadro
 	_posicoes = posicoes
+	_vagas = vagas
 	_meu_id = meu_id
 	queue_redraw()
 
@@ -38,7 +39,7 @@ func _draw() -> void:
 			_desenhar_bracos(quadrado.get_center())
 		if id in _no_quadro:
 			draw_rect(quadrado.grow(9.0), COR_ATUANDO if seguro else COR_NO_QUADRO)
-		draw_rect(quadrado, COR_DO_ANFITRIAO if id == ANFITRIAO else COR_DO_CONVIDADO)
+		draw_rect(quadrado, Cores.da_vaga(_vagas[id])["cor"])
 		if id == _meu_id:
 			draw_rect(quadrado.grow(-2.0), Color.WHITE, false, 4.0)
 		if id in _atuando:

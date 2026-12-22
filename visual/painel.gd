@@ -8,6 +8,7 @@ const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const Figurinos: GDScript = preload("res://dados/figurinos.gd")
+const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
 const ANDAMENTO: Rect2 = Rect2(48, 60, 204, 240)
 const ROTEIRO: Rect2 = Rect2(1028, 60, 204, 240)
@@ -56,7 +57,9 @@ func _desenhar_andamento() -> void:
 		draw_rect(Rect2(ANDAMENTO.position + Vector2(0, 130), Vector2(ANDAMENTO.size.x, 80)), COR_DO_DIRETOR)
 		_texto(ANDAMENTO, 164, "VOCÊ É O\nDIRETOR", 24, Color(0.1, 0.1, 0.1))
 	else:
-		_texto(ANDAMENTO, 160, "O diretor é o\noutro jogador", 20)
+		var quem: Dictionary = Cores.da_vaga(_turno.vaga_de(_turno.diretor))
+		_texto(ANDAMENTO, 156, "O diretor é", 18, FRACO)
+		_texto(ANDAMENTO, 190, quem["nome"], 28, quem["cor"])
 
 
 func _desenhar_roteiro() -> void:

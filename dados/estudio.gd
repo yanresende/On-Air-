@@ -23,7 +23,8 @@ const MARCAS: Dictionary[int, Vector2] = {
 	3: Vector2(870, 190),
 }
 
-const PONTOS_DE_ENTRADA: Array[Vector2] = [Vector2(560, 380), Vector2(720, 380)]
+const PONTOS_DE_ENTRADA: Array[Vector2] = [Vector2(560, 380), Vector2(720, 380),
+		Vector2(400, 380), Vector2(880, 380)]
 
 ## Onde cada objeto começa no depósito. Os programas ficam misturados de propósito.
 const LUGAR_DOS_OBJETOS: Dictionary[int, Vector2] = {

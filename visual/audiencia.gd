@@ -38,9 +38,10 @@ func mostrar(turno: Turno, quadro: Rect2, delta: float) -> void:
 	queue_redraw()
 
 
-func mostrar_flagrante(fui_eu: bool) -> void:
+## "quem" é o nome de quem apareceu.
+func mostrar_flagrante(quem: String) -> void:
 	_falta_do_flagrante = SEGUNDOS_DO_FLAGRANTE
-	_texto_do_flagrante = "–%d  %s no quadro!" % [Ajustes.QUEDA_POR_JOGADOR, "Você ficou" if fui_eu else "O outro jogador ficou"]
+	_texto_do_flagrante = "–%d  %s no quadro!" % [Ajustes.QUEDA_POR_JOGADOR, quem]
 
 
 func _draw() -> void:

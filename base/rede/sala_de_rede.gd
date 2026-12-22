@@ -21,7 +21,7 @@ const TransporteEnet: GDScript = preload("res://base/rede/transporte_enet.gd")
 const TransporteSteam: GDScript = preload("res://base/rede/transporte_steam.gd")
 const RedeRuim: GDScript = preload("res://base/rede/rede_ruim.gd")
 const PORTA_PADRAO: int = 24680
-const MAXIMO_DE_JOGADORES: int = 2
+const MAXIMO_DE_JOGADORES: int = 4
 const ESPERA_MAXIMA: float = 5.0
 ## A Steam primeiro responde pela sala e depois acha um caminho entre as duas casas.
 const ESPERA_MAXIMA_DA_STEAM: float = 25.0

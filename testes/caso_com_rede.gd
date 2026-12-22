@@ -10,6 +10,8 @@ const AREA: Rect2 = Rect2(0, 0, 1000, 600)
 const VELOCIDADE: float = 300.0
 const ALCANCE: float = 70.0
 
+## Quem joga. O 1 é o anfitrião; os outros, convidados.
+var _ids: Array[int] = [1, CONVIDADO]
 var _sorteio: RandomNumberGenerator = RandomNumberGenerator.new()
 var _passo_atual: int = 0
 var _correio: Array[Dictionary] = []
@@ -37,10 +39,10 @@ func _ligar(atraso: int, variacao: int, perda: float) -> void:
 	_atraso = atraso
 	_variacao = variacao
 	_perda = perda
-	for id: int in [1, CONVIDADO]:
+	for id: int in _ids:
 		_mundos[id] = _novo_mundo()
 		_partidas[id] = Partida.new(id, _mundos[id], _postar.bind(id))
-	_partidas[1].atualizar_jogadores([1, CONVIDADO])
+	_partidas[1].atualizar_jogadores(_ids)
 
 
 func _postar(para: int, mensagem: Array, confiavel: bool, de: int) -> void:

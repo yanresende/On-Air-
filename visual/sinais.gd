@@ -5,17 +5,18 @@ const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
-const Jogadores: GDScript = preload("res://visual/jogadores.gd")
+const Cores: GDScript = preload("res://dados/jogadores.gd")
 const ESCURO: Color = Color(0.05, 0.05, 0.08)
 
-## Jogador -> { "tipo", "id", "lugar", "falta" }. Um sinal por jogador.
+## Jogador -> { "tipo", "id", "lugar", "falta", "cor" }. Um sinal por jogador.
 var _sinais: Dictionary[int, Dictionary] = {}
 var _objetos: Dictionary[int, Mundo.Objeto] = {}
 var _jogadores: Dictionary[int, Vector2] = {}
 
 
-func adicionar(jogador: int, tipo: int, id: int, lugar: Vector2) -> void:
-	_sinais[jogador] = { "tipo": tipo, "id": id, "lugar": lugar, "falta": Ajustes.SEGUNDOS_DO_SINAL }
+func adicionar(jogador: int, vaga: int, tipo: int, id: int, lugar: Vector2) -> void:
+	_sinais[jogador] = { "tipo": tipo, "id": id, "lugar": lugar, "falta": Ajustes.SEGUNDOS_DO_SINAL,
+			"cor": Cores.da_vaga(vaga)["cor"] }
 
 
 func limpar() -> void:
@@ -35,7 +36,7 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 func _draw() -> void:
 	for jogador: int in _sinais:
 		var sinal: Dictionary = _sinais[jogador]
-		var cor: Color = Jogadores.COR_DO_ANFITRIAO if jogador == Jogadores.ANFITRIAO else Jogadores.COR_DO_CONVIDADO
+		var cor: Color = sinal["cor"]
 		var pulso: float = absf(sin(sinal["falta"] * 5.0))
 		var id: int = sinal["id"]
 		match sinal["tipo"]:

@@ -137,7 +137,7 @@ O Yan liberou a Parte 3 em 22/12/2026: quem jogou gostou. Os itens acima ficam d
 
 O mesmo estúdio e os mesmos 2 programas, com arte, som e interface finais, para 2 a 4 jogadores. Nenhum programa ou estúdio novo.
 
-### [ ] F1. De 2 a 4 jogadores
+### [x] F1. De 2 a 4 jogadores
 - Sala para até 4. A partida começa quando todos que estão na sala confirmam, a partir de 2.
 - Uma cor por jogador. O diretor passa por todos em ordem.
 - Se alguém sair, a partida acaba para todos, como hoje.

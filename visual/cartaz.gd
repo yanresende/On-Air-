@@ -4,6 +4,7 @@ extends Node2D
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
+const Cores: GDScript = preload("res://dados/jogadores.gd")
 const FUNDO: Color = Color(0.07, 0.07, 0.11)
 const AMARELO: Color = Color(1.0, 0.85, 0.3)
 const VERDE: Color = Color(0.45, 0.9, 0.5)
@@ -12,18 +13,19 @@ const CONTROLES: Array[Array] = [
 	["Setas ou WASD", "andar"],
 	["Espaço", "pegar e soltar; segurar arremessa objeto pequeno"],
 	["F (segurar)", "atuar no palco, trocar a roupa, consertar"],
-	["Q", "sinalizar um objeto ou lugar para o outro"],
+	["Q", "sinalizar um objeto ou lugar para a equipe"],
 ]
 
 var _turno: Turno
 var _meu_id: int = 0
-var _alguem_saiu: bool = false
+## O nome de quem saiu por último, ou vazio.
+var _quem_saiu: String = ""
 
 
-func mostrar(turno: Turno, meu_id: int, alguem_saiu: bool) -> void:
+func mostrar(turno: Turno, meu_id: int, quem_saiu: String) -> void:
 	_turno = turno
 	_meu_id = meu_id
-	_alguem_saiu = alguem_saiu
+	_quem_saiu = quem_saiu
 	queue_redraw()
 
 
@@ -36,6 +38,8 @@ func _draw() -> void:
 	match _turno.fase:
 		Turno.Fase.ESPERANDO, Turno.Fase.INTERROMPIDA:
 			_desenhar_espera()
+			if _turno.quantos_jogadores() >= Turno.JOGADORES_PARA_COMECAR:
+				_desenhar_prontos("Enter: começar outra partida")
 		Turno.Fase.INICIO:
 			_desenhar_controles()
 			_desenhar_prontos("Enter: estou pronto")
@@ -48,9 +52,9 @@ func _desenhar_espera() -> void:
 	if _turno.fase == Turno.Fase.INTERROMPIDA:
 		_texto(130, "PARTIDA ENCERRADA", 40, AMARELO)
 	else:
-		_texto(130, "Esperando o outro jogador", 34, AMARELO)
-	if _alguem_saiu:
-		_texto(180, "O outro jogador saiu ou a conexão dele caiu.", 22)
+		_texto(130, "Esperando mais jogadores", 34, AMARELO)
+	if _quem_saiu != "":
+		_texto(180, "%s saiu ou a conexão caiu." % _quem_saiu, 22)
 		_texto(215, "A sala continua aberta para alguém entrar.", 20, FRACO)
 
 
@@ -72,14 +76,20 @@ func _desenhar_resultado() -> void:
 
 
 func _desenhar_prontos(convite: String) -> void:
-	var eu: bool = _meu_id in _turno.prontos
-	var outro: bool = _turno.prontos.size() > int(eu)
-	if eu:
-		_texto(292, "Você está pronto. Esperando o outro jogador...", 24, VERDE)
+	if _meu_id in _turno.prontos:
+		_texto(290, "Você está pronto. Falta o resto da equipe...", 24, VERDE)
 	else:
-		_texto(292, convite, 26, VERDE)
-		if outro:
-			_texto(322, "O outro jogador já está pronto!", 18, AMARELO)
+		_texto(290, convite, 26, VERDE)
+	# Um quadrado por jogador: cheio se está pronto, só o contorno se ainda não.
+	var x: float = DadosDoEstudio.PALCO.get_center().x - _turno.quantos_jogadores() * 20.0
+	for vaga: int in _turno.vagas.size():
+		var id: int = _turno.vagas[vaga]
+		if id == Turno.NENHUM:
+			continue
+		var quadrado: Rect2 = Rect2(x + 9.0, 306, 22, 22)
+		var cor: Color = Cores.da_vaga(vaga)["cor"]
+		draw_rect(quadrado, cor, id in _turno.prontos, -1.0 if id in _turno.prontos else 3.0)
+		x += 40.0
 
 
 func _estrela(centro: Vector2, raio: float, cor: Color) -> void:
