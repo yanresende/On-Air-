@@ -71,6 +71,7 @@ godot --headless --path . --script res://testes/rodar_testes.gd # testes
 godot --path . -- --anfitriao                                   # janela 1
 godot --path . -- --entrar=127.0.0.1                            # janela 2
 godot --path . -- --entrar=127.0.0.1 --atraso=150 --perda=2     # com rede ruim
+godot --headless --path . --export-release Windows "exportado/On Air/OnAir.exe"  # executável (precisa dos modelos de exportação)
 ```
 
 (*) Na primeira importação depois de clonar, a Godot 4.8 trava ao fechar por causa do GodotSteam. É só importar de novo.

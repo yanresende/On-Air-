@@ -205,7 +205,7 @@ Refazer a arte depois custa caro. Só seguir com o estilo fechado.
 
 **Yan confere:** de olhos fechados, dá para distinguir erro, troca de câmera e fim de bloco.
 
-### [ ] F7. Jogo exportado
+### [x] F7. Jogo exportado
 - Um executável de verdade para Windows, sem a pasta do projeto dentro.
 
 **Yan confere:** um amigo abre o jogo em outro PC e joga uma partida.
