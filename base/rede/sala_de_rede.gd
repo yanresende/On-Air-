@@ -2,6 +2,8 @@ extends RefCounted
 ## Cria uma sala ou entra em uma, e avisa quem está conectado.
 ## O resto do jogo usa só esta classe e não sabe qual é o tipo de conexão.
 
+## Começou a tentar criar ou entrar. Termina em "entrou" ou "saiu".
+signal tentando
 signal entrou
 signal jogadores_mudaram(ids: Array[int])
 ## Outro jogador saiu ou caiu, e a sala continua. Vem antes de jogadores_mudaram.
@@ -10,14 +12,21 @@ signal jogador_saiu(id: int)
 signal saiu(mensagem: String)
 ## "de" é o id de quem enviou, informado pela conexão.
 signal mensagem_recebida(de: int, mensagem: Array)
+## Um amigo da Steam convidou. Para aceitar, chamar entrar_pela_steam(convite).
+signal convite_recebido(nome: String, convite: int)
 
 enum Estado { FORA, CONECTANDO, DENTRO }
 
 const TransporteEnet: GDScript = preload("res://base/rede/transporte_enet.gd")
+const TransporteSteam: GDScript = preload("res://base/rede/transporte_steam.gd")
 const RedeRuim: GDScript = preload("res://base/rede/rede_ruim.gd")
 const PORTA_PADRAO: int = 24680
 const MAXIMO_DE_JOGADORES: int = 2
 const ESPERA_MAXIMA: float = 5.0
+## A Steam primeiro responde pela sala e depois acha um caminho entre as duas casas.
+const ESPERA_MAXIMA_DA_STEAM: float = 25.0
+## Quem conecta pode aparecer aqui um pouco antes de a Steam avisar que entrou na sala.
+const PRAZO_PARA_ESTAR_NA_SALA: float = 5.0
 const ANFITRIAO: int = 1
 
 ## Tempo sem resposta até considerar que o outro caiu. Na prática leva entre uma e duas
@@ -26,14 +35,23 @@ var silencio_maximo_ms: int = 5000
 var estado: Estado = Estado.FORA
 
 var _api: SceneMultiplayer
+var _steam: TransporteSteam
 var _espera: float = 0.0
-var _endereco: String = ""
+var _limite_da_espera: float = ESPERA_MAXIMA
+var _mensagem_de_falha: String = ""
+## Só no anfitrião pela Steam: há quanto tempo cada um está conectado sem estar na sala.
+var _sem_convite: Dictionary[int, float] = {}
 ## Só existe quando a rede ruim simulada está ligada.
 var _rede_ruim: RedeRuim
 
 
-func _init(api: SceneMultiplayer) -> void:
+func _init(api: SceneMultiplayer, steam: TransporteSteam = null) -> void:
 	_api = api
+	_steam = steam if steam != null else TransporteSteam.new()
+	_steam.conectou.connect(_ao_conectar_pela_steam)
+	_steam.falhou.connect(_ao_falhar_a_steam)
+	_steam.convite_recebido.connect(convite_recebido.emit)
+	_steam.convite_aceito.connect(entrar_pela_steam)
 	_api.peer_connected.connect(_ao_chegar)
 	_api.peer_disconnected.connect(_ao_sair_outro)
 	_api.connected_to_server.connect(_ao_entrar)
@@ -62,43 +80,83 @@ func criar(porta: int = PORTA_PADRAO) -> void:
 func entrar(endereco: String, porta: int = PORTA_PADRAO) -> void:
 	if estado != Estado.FORA:
 		return
-	_endereco = endereco.strip_edges()
-	if _endereco == "":
+	var limpo: String = endereco.strip_edges()
+	if limpo == "":
 		saiu.emit("Digite o endereço da sala.")
 		return
-	var ip: String = _endereco
+	var ip: String = limpo
 	if not ip.is_valid_ip_address():
-		ip = IP.resolve_hostname(_endereco, IP.TYPE_IPV4)
+		ip = IP.resolve_hostname(limpo, IP.TYPE_IPV4)
 	if ip == "":
-		saiu.emit("O endereço \"%s\" não foi encontrado. Confira se digitou certo." % _endereco)
+		saiu.emit("O endereço \"%s\" não foi encontrado. Confira se digitou certo." % limpo)
 		return
 	var par: MultiplayerPeer = TransporteEnet.entrar(ip, porta)
 	if par == null:
-		saiu.emit("Não foi possível iniciar a conexão com %s." % _endereco)
+		saiu.emit("Não foi possível iniciar a conexão com %s." % limpo)
 		return
-	_espera = 0.0
-	estado = Estado.CONECTANDO
+	_tentar(ESPERA_MAXIMA,
+			"Não foi possível entrar em %s. Confira o endereço, se a sala está aberta e se ainda há vaga."
+			% limpo)
 	_api.multiplayer_peer = par
+
+
+## Liga a Steam para receber convites. Falso se ela não está aberta.
+func iniciar_steam() -> bool:
+	return _steam.iniciar()
+
+
+func criar_pela_steam() -> void:
+	if estado != Estado.FORA:
+		return
+	_tentar(ESPERA_MAXIMA_DA_STEAM, "A Steam demorou demais para criar a sala. Tente de novo.")
+	_steam.criar(MAXIMO_DE_JOGADORES)
+
+
+## Aceitar um convite dentro de uma sala troca de sala.
+func entrar_pela_steam(convite: int) -> void:
+	if estado != Estado.FORA:
+		sair()
+		saiu.emit("")
+	_tentar(ESPERA_MAXIMA_DA_STEAM, "Não foi possível conectar com o anfitrião pela Steam. Peça outro convite.")
+	_steam.entrar(convite)
+
+
+## Só dá para convidar em uma sala criada pela Steam.
+func pode_convidar() -> bool:
+	return sou_anfitriao() and _steam.em_sala()
+
+
+## Amigos online: conta -> nome.
+func amigos() -> Dictionary[int, String]:
+	return _steam.amigos()
+
+
+func convidar(conta: int) -> bool:
+	return _steam.convidar(conta)
 
 
 ## Chamar a cada quadro: entrega as mensagens atrasadas de propósito e desiste de
 ## entrar se ninguém responder a tempo.
 func atualizar(delta: float) -> void:
+	_steam.atualizar()
 	if _rede_ruim != null:
 		_rede_ruim.avancar(delta)
+	_conferir_convidados(delta)
 	if estado != Estado.CONECTANDO:
 		return
 	_espera += delta
-	if _espera >= ESPERA_MAXIMA:
+	if _espera >= _limite_da_espera:
 		_ao_falhar()
 
 
 func sair() -> void:
 	estado = Estado.FORA
+	_sem_convite.clear()
 	if _rede_ruim != null:
 		_rede_ruim.esvaziar()
 	_api.multiplayer_peer.close()
 	_api.multiplayer_peer = OfflineMultiplayerPeer.new()
+	_steam.sair()
 
 
 func meu_id() -> int:
@@ -137,6 +195,25 @@ func jogadores() -> Array[int]:
 	return ids
 
 
+func _tentar(limite: float, mensagem_de_falha: String) -> void:
+	_espera = 0.0
+	_limite_da_espera = limite
+	_mensagem_de_falha = mensagem_de_falha
+	estado = Estado.CONECTANDO
+	tentando.emit()
+
+
+func _ao_conectar_pela_steam(par: MultiplayerPeer, anfitriao: bool) -> void:
+	_api.multiplayer_peer = par
+	if anfitriao:
+		_ao_entrar()
+
+
+func _ao_falhar_a_steam(mensagem: String) -> void:
+	_mensagem_de_falha = mensagem
+	_ao_falhar()
+
+
 func _ao_entrar() -> void:
 	estado = Estado.DENTRO
 	entrou.emit()
@@ -144,6 +221,8 @@ func _ao_entrar() -> void:
 
 
 func _ao_chegar(id: int) -> void:
+	if pode_convidar():
+		_sem_convite[id] = 0.0
 	# O convidado só tem ligação direta com o anfitrião.
 	if _api.is_server() or id == ANFITRIAO:
 		TransporteEnet.limitar_silencio(_api.multiplayer_peer, id, silencio_maximo_ms)
@@ -151,7 +230,18 @@ func _ao_chegar(id: int) -> void:
 		jogadores_mudaram.emit(jogadores())
 
 
+func _conferir_convidados(delta: float) -> void:
+	for id: int in _sem_convite.keys():
+		_sem_convite[id] += delta
+		if _steam.pertence_a_sala(_api.multiplayer_peer, id):
+			_sem_convite.erase(id)
+		elif _sem_convite[id] >= PRAZO_PARA_ESTAR_NA_SALA:
+			_sem_convite.erase(id)
+			_api.disconnect_peer(id)
+
+
 func _ao_sair_outro(id: int) -> void:
+	_sem_convite.erase(id)
 	# Sem o anfitrião a sala acaba: _ao_perder_anfitriao cuida disso.
 	if estado == Estado.DENTRO and id != ANFITRIAO:
 		jogador_saiu.emit(id)
@@ -162,8 +252,7 @@ func _ao_falhar() -> void:
 	if estado != Estado.CONECTANDO:
 		return
 	sair()
-	saiu.emit("Não foi possível entrar em %s. Confira o endereço, se a sala está aberta e se ainda há vaga."
-			% _endereco)
+	saiu.emit(_mensagem_de_falha)
 
 
 func _ao_perder_anfitriao() -> void:

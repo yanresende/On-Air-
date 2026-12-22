@@ -51,9 +51,13 @@ Uma sala vazia, dois quadrados e um item. Nada de TV ainda.
 - AppID de teste 480. Se as salas não aparecerem, avisar o Yan e registrar o que foi tentado.
 - Nenhuma mudança no código de movimento nem no do item.
 
+**Pendente (22/12/2026):** o código está pronto e criar a sala pela Steam funciona. Falta entrar pelo convite com outra conta. O Yan decidiu testar depois e seguir para a P1. Fazer no máximo antes da P8.
+
 **Yan confere:** jogar 10 minutos com outra pessoa, em outra casa, com outra conta Steam.
 
 ### PARE: aprovação da rede
+Adiado pelo Yan junto com o teste da T7.
+
 - [ ] As duas telas mostram o item no mesmo lugar depois de 10 minutos
 - [ ] 20 tentativas de pegar juntos, sem duplicar nem sumir
 - [ ] ENet e Steam funcionam com o mesmo código de jogo

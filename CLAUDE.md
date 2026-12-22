@@ -64,12 +64,14 @@ docs/        GDD
 Use o caminho do executável da Godot se `godot` não estiver no PATH.
 
 ```bash
-godot --headless --path . --import                              # após clonar ou criar classes
+godot --headless --path . --import                              # após clonar ou criar classes (*)
 godot --headless --path . --script res://testes/rodar_testes.gd # testes
 godot --path . -- --anfitriao                                   # janela 1
 godot --path . -- --entrar=127.0.0.1                            # janela 2
 godot --path . -- --entrar=127.0.0.1 --atraso=150 --perda=2     # com rede ruim
 ```
+
+(*) Na primeira importação depois de clonar, a Godot 4.8 trava ao fechar por causa do GodotSteam. É só importar de novo.
 
 Os testes e as opções depois de `--` são criados nas tarefas T1, T2 e T6. `--atraso` é o tempo de ida e volta em ms. `--perda` é a porcentagem de mensagens não confiáveis descartadas.
 

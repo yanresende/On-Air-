@@ -29,10 +29,25 @@ theme_override_font_sizes/font_size = 48
 text = "On Air!"
 horizontal_alignment = 1
 
+[node name="Aceitar" type="Button" parent="Interface/Menu/Coluna"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 1, 0.6, 1)
+theme_override_font_sizes/font_size = 24
+
+[node name="CriarSteam" type="Button" parent="Interface/Menu/Coluna"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Criar sala pela Steam"
+
+[node name="Separador" type="HSeparator" parent="Interface/Menu/Coluna"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
 [node name="Criar" type="Button" parent="Interface/Menu/Coluna"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
-text = "Criar sala"
+text = "Criar sala por endereço"
 
 [node name="Rotulo" type="Label" parent="Interface/Menu/Coluna"]
 layout_mode = 2
@@ -74,3 +89,27 @@ offset_bottom = 100.0
 theme_override_colors/font_color = Color(1, 0.8, 0.4, 1)
 theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
+
+[node name="Convidar" type="Button" parent="Interface"]
+visible = false
+offset_left = 1040.0
+offset_top = 3.0
+offset_right = 1240.0
+offset_bottom = 37.0
+focus_mode = 0
+text = "Convidar amigo"
+
+[node name="Amigos" type="PanelContainer" parent="Interface"]
+visible = false
+offset_left = 880.0
+offset_top = 44.0
+offset_right = 1240.0
+offset_bottom = 444.0
+
+[node name="Rolagem" type="ScrollContainer" parent="Interface/Amigos"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Lista" type="VBoxContainer" parent="Interface/Amigos/Rolagem"]
+layout_mode = 2
+size_flags_horizontal = 3

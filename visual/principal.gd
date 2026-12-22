@@ -16,29 +16,40 @@ var _comandos: Comandos = Comandos.new()
 ## Existe só enquanto o jogador está em uma sala.
 var _partida: Partida
 var _texto_da_rede_ruim: String = ""
+var _convite: int = 0
 
 @onready var _sala: Node2D = $Sala
 @onready var _jogadores: Jogadores = $Sala/Jogadores
 @onready var _objetos: Objetos = $Sala/Objetos
 @onready var _menu: Control = $Interface/Menu
+@onready var _aceitar: Button = $Interface/Menu/Coluna/Aceitar
+@onready var _criar_steam: Button = $Interface/Menu/Coluna/CriarSteam
 @onready var _criar: Button = $Interface/Menu/Coluna/Criar
 @onready var _endereco: LineEdit = $Interface/Menu/Coluna/Endereco
 @onready var _entrar: Button = $Interface/Menu/Coluna/Entrar
 @onready var _mensagem: Label = $Interface/Menu/Coluna/Mensagem
 @onready var _situacao: Label = $Interface/Situacao
 @onready var _aviso: Label = $Interface/Aviso
+@onready var _convidar: Button = $Interface/Convidar
+@onready var _painel_de_amigos: Control = $Interface/Amigos
+@onready var _lista_de_amigos: VBoxContainer = $Interface/Amigos/Rolagem/Lista
 
 
 func _ready() -> void:
 	_rede = SalaDeRede.new(multiplayer)
+	_rede.tentando.connect(_mostrar_tentativa)
 	_rede.entrou.connect(_comecar_partida)
+	_rede.convite_recebido.connect(_mostrar_convite)
 	_rede.jogadores_mudaram.connect(_mostrar_jogadores)
 	_rede.jogador_saiu.connect(_avisar_saida)
 	_rede.mensagem_recebida.connect(_receber)
 	_rede.saiu.connect(_mostrar_menu)
+	_aceitar.pressed.connect(func() -> void: _rede.entrar_pela_steam(_convite))
+	_criar_steam.pressed.connect(_rede.criar_pela_steam)
 	_criar.pressed.connect(_rede.criar)
-	_entrar.pressed.connect(_pedir_para_entrar)
-	_endereco.text_submitted.connect(func(_texto: String) -> void: _pedir_para_entrar())
+	_entrar.pressed.connect(func() -> void: _rede.entrar(_endereco.text))
+	_endereco.text_submitted.connect(_rede.entrar)
+	_convidar.pressed.connect(_alternar_amigos)
 	_mostrar_menu("")
 
 	var opcoes: Opcoes = Opcoes.ler(OS.get_cmdline_user_args())
@@ -49,7 +60,15 @@ func _ready() -> void:
 		_rede.criar()
 	elif opcoes.entrar:
 		_endereco.text = opcoes.endereco
-		_pedir_para_entrar()
+		_rede.entrar(opcoes.endereco)
+	else:
+		# Sem a Steam aberta o jogo segue por endereço; o botão da Steam explica o motivo.
+		_rede.iniciar_steam()
+
+
+## Sair da sala antes de fechar avisa o outro jogador na hora.
+func _exit_tree() -> void:
+	_rede.sair()
 
 
 func _process(delta: float) -> void:
@@ -72,10 +91,42 @@ func _receber(de: int, mensagem: Array) -> void:
 		_partida.receber(de, mensagem)
 
 
-func _pedir_para_entrar() -> void:
+func _mostrar_tentativa() -> void:
 	_mensagem.text = "Conectando..."
 	_travar_menu(true)
-	_rede.entrar(_endereco.text)
+
+
+func _mostrar_convite(nome: String, convite: int) -> void:
+	_convite = convite
+	_aceitar.text = "Entrar na sala de %s" % nome
+	_aceitar.show()
+
+
+func _alternar_amigos() -> void:
+	_painel_de_amigos.visible = not _painel_de_amigos.visible
+	for antigo: Node in _lista_de_amigos.get_children():
+		antigo.queue_free()
+	if not _painel_de_amigos.visible:
+		return
+	var amigos: Dictionary[int, String] = _rede.amigos()
+	if amigos.is_empty():
+		var vazio: Label = Label.new()
+		vazio.text = "Nenhum amigo online na Steam."
+		_lista_de_amigos.add_child(vazio)
+	for conta: int in amigos:
+		var botao: Button = Button.new()
+		botao.text = amigos[conta]
+		# Sem foco, para Espaço continuar pegando o item em vez de apertar o botão.
+		botao.focus_mode = Control.FOCUS_NONE
+		botao.pressed.connect(_convidar_amigo.bind(conta, amigos[conta], botao))
+		_lista_de_amigos.add_child(botao)
+
+
+func _convidar_amigo(conta: int, nome: String, botao: Button) -> void:
+	if _rede.convidar(conta):
+		botao.text = "%s  (convite enviado)" % nome
+	else:
+		botao.text = "%s  (a Steam não enviou; tente de novo)" % nome
 
 
 func _mostrar_menu(mensagem: String) -> void:
@@ -83,10 +134,12 @@ func _mostrar_menu(mensagem: String) -> void:
 	_sala.hide()
 	_situacao.hide()
 	_aviso.hide()
+	_convidar.hide()
+	_painel_de_amigos.hide()
 	_menu.show()
 	_mensagem.text = mensagem
 	_travar_menu(false)
-	_criar.grab_focus()
+	_criar_steam.grab_focus()
 
 
 func _comecar_partida() -> void:
@@ -100,12 +153,17 @@ func _comecar_partida() -> void:
 	_menu.hide()
 	_sala.show()
 	_situacao.show()
+	_aceitar.hide()
+	_convidar.visible = _rede.pode_convidar()
 
 
 func _mostrar_jogadores(ids: Array[int]) -> void:
 	_partida.atualizar_jogadores(ids)
-	if ids.size() == SalaDeRede.MAXIMO_DE_JOGADORES:
+	var cheia: bool = ids.size() == SalaDeRede.MAXIMO_DE_JOGADORES
+	_convidar.visible = _rede.pode_convidar() and not cheia
+	if cheia:
 		_aviso.hide()
+		_painel_de_amigos.hide()
 	_situacao.text = "%s  |  Jogadores conectados: %d de %d" % [
 		"Você é o anfitrião" if _rede.sou_anfitriao() else "Você é o convidado",
 		ids.size(), SalaDeRede.MAXIMO_DE_JOGADORES,
@@ -118,6 +176,8 @@ func _avisar_saida(_id: int) -> void:
 
 
 func _travar_menu(travado: bool) -> void:
+	_aceitar.disabled = travado
+	_criar_steam.disabled = travado
 	_criar.disabled = travado
 	_entrar.disabled = travado
 	_endereco.editable = not travado
