@@ -202,6 +202,8 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 			na_marca = Audiencia.Situacao.MARCA_VAZIA
 		elif objeto != _blocos[bloco - 1].objetos[marca]:
 			na_marca = Audiencia.Situacao.OBJETO_ERRADO
+		elif mundo.objetos[objeto].quebrado:
+			na_marca = Audiencia.Situacao.OBJETO_QUEBRADO
 		elif _camarim.figurino != _programas[_blocos[bloco - 1].programa]["figurino"]:
 			na_marca = Audiencia.Situacao.FIGURINO_ERRADO
 		else:

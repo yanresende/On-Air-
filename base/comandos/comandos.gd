@@ -27,6 +27,10 @@ func apertou_pegar_ou_soltar() -> bool:
 	return Input.is_action_just_pressed("pegar_ou_soltar")
 
 
+func segurando_pegar() -> bool:
+	return Input.is_action_pressed("pegar_ou_soltar")
+
+
 func segurando_usar() -> bool:
 	return Input.is_action_pressed("usar")
 

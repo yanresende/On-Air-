@@ -59,7 +59,7 @@ O controle usa movimento e três botões, para que qualquer pessoa jogue em meno
 | Pegar / soltar | Botão 1 | Um item por vez |
 | Usar estação | Botão 2 | Segurar ou acertar o tempo, conforme a estação |
 | Atuar | Segurar botão 2 no palco | O jogador finge ser parte do programa |
-| Arremessar | Segurar botão 1 | Só objetos pequenos; se cair no chão, pode quebrar |
+| Arremessar | Segurar botão 1 | Só objetos pequenos; se cair, pode quebrar, mesmo encaixando em uma marca. Quem está de mãos livres agarra no ar, e aí não quebra |
 | Sinalizar | Botão 3 | Destaca um objeto, lugar ou estação na tela de todos |
 
 ### Estações
@@ -68,7 +68,7 @@ O controle usa movimento e três botões, para que qualquer pessoa jogue em meno
 | --- | --- | --- |
 | Depósito | Guarda os objetos de todos os programas, misturados | Pegar e devolver |
 | Camarim | Troca o figurino do apresentador | Segurar o botão; soltar antes perde o progresso. Um jogador por vez |
-| Oficina | Conserta objeto quebrado | Parar no ponto certo; passar do ponto quebra de novo |
+| Oficina | Conserta objeto quebrado | Parar no ponto certo; errar deixa o objeto quebrado, e dá para tentar de novo. Ele continua quebrado nos blocos e turnos seguintes até ser consertado |
 | Palco | Recebe os objetos nas 3 marcas | Soltar o objeto sobre a marca |
 
 ### Mecânica central: a câmera
@@ -78,7 +78,7 @@ O quadro da câmera cobre uma marca por vez e se move pelo palco. Todos veem ond
 | No quadro | Efeito na audiência |
 | --- | --- |
 | Objeto e figurino certos | Sobe |
-| Marca vazia, objeto errado ou figurino errado | Cai aos poucos |
+| Marca vazia, objeto errado, objeto quebrado ou figurino errado | Cai aos poucos |
 | Jogador parado, correndo ou carregando algo | Cai de uma vez, e de novo a cada 2 segundos se ele continuar; o objeto certo não conta enquanto isso |
 | Jogador atuando | Segura a audiência por até 3 segundos; depois cai |
 

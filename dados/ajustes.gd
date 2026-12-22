@@ -46,3 +46,18 @@ const RECUPERACAO_DO_FOLEGO: float = 1.0
 
 ## Quanto tempo segurar o botão para trocar o figurino.
 const SEGUNDOS_PARA_TROCAR_FIGURINO: float = 2.5
+
+## Segurar o botão 1 por mais que isto prepara um arremesso; menos, só solta o objeto.
+const SEGUNDOS_ATE_MIRAR: float = 0.2
+## Quanto tempo de mira leva do arremesso mais curto ao mais longo, em pixels.
+const SEGUNDOS_DE_MIRA: float = 0.8
+const ARREMESSO_MINIMO: float = 120.0
+const ARREMESSO_MAXIMO: float = 420.0
+const VELOCIDADE_DO_ARREMESSO: float = 600.0
+## Quem está de mãos livres a esta distância do objeto no ar o agarra.
+const RAIO_DE_CAPTURA: float = 50.0
+## De 0 a 1, a cada vez que um arremesso cai no chão.
+const CHANCE_DE_QUEBRAR: float = 0.5
+## Quanto tempo o marcador da oficina leva para cruzar a barra, e a parte dela que conserta.
+const SEGUNDOS_DO_CONSERTO: float = 1.6
+const ZONA_DO_CONSERTO: Vector2 = Vector2(0.6, 0.8)

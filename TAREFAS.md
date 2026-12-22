@@ -106,7 +106,7 @@ Formas coloridas, 1 estúdio, 2 jogadores, 2 programas.
 
 **Yan confere:** errar o figurino acontece e dá para corrigir.
 
-### [ ] P7. Arremessar e consertar
+### [x] P7. Arremessar e consertar
 - Arremesso de objetos pequenos, com trajetória calculada pelo anfitrião.
 - Objeto que cai pode quebrar. A oficina conserta com acerto de tempo.
 

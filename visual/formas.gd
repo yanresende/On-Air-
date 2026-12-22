@@ -60,3 +60,11 @@ static func apresentador(tela: CanvasItem, c: Vector2, figurino: String) -> void
 		tela.draw_circle(c + Vector2(7, -55), 8, Color(0.97, 0.97, 0.97))
 	else:
 		_caixa(tela, c + Vector2(0, -46), Vector2(24, 7), Color(0.3, 0.18, 0.1))
+
+
+## Por cima de um objeto quebrado.
+static func rachadura(tela: CanvasItem, c: Vector2) -> void:
+	var risco: PackedVector2Array = [c + Vector2(-20, -20), c + Vector2(-4, -7), c + Vector2(-9, 3), c + Vector2(8, 8),
+			c + Vector2(3, 14), c + Vector2(20, 22)]
+	tela.draw_polyline(risco, Color.WHITE, 9.0)
+	tela.draw_polyline(risco, Color(0.75, 0.05, 0.05), 5.0)

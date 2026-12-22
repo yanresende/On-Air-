@@ -10,7 +10,9 @@ const CAMARIM: Rect2 = Rect2(960, 480, 260, 180)
 ## Lugares em que o botão de usar funciona.
 const USO_PALCO: int = 1
 const USO_CAMARIM: int = 2
-const AREAS_DE_USO: Dictionary[int, Rect2] = { USO_PALCO: PALCO, USO_CAMARIM: CAMARIM }
+const USO_OFICINA: int = 3
+const AREAS_DE_USO: Dictionary[int, Rect2] = { USO_PALCO: PALCO, USO_CAMARIM: CAMARIM,
+		USO_OFICINA: OFICINA }
 
 ## As marcas do palco, da esquerda para a direita. O número é o que aparece no chão.
 const MARCAS: Dictionary[int, Vector2] = {

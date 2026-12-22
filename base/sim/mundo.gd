@@ -1,13 +1,43 @@
 extends RefCounted
 ## Regras dos jogadores e dos objetos na sala. Roda sem abrir o jogo.
 
-## Um objeto foi pego ou solto.
+## Um objeto foi pego, solto, arremessado, quebrado ou consertado.
 signal objeto_mudou(id: int)
+## O jogador largou o botão ou passou do ponto. "passou" só faz sentido se não deu certo.
+signal conserto_terminou(jogador: int, certo: bool, passou: bool)
 
-enum Tipo { PEGAR, SOLTAR }
+enum Tipo { PEGAR, SOLTAR, ARREMESSAR }
 
 ## No lugar do id de um jogador ou de um objeto.
 const NENHUM: int = 0
+## Evita que a soma de muitos passos pequenos atrase um limite em um passo.
+const FOLGA: float = 0.0001
+const PASSOU: float = -1.0
+
+
+## O caminho de um objeto arremessado.
+class Voo:
+	var origem: Vector2
+	var destino: Vector2
+	var duracao: float
+	var decorrido: float = 0.0
+	## Quem arremessou não agarra o próprio objeto.
+	var quem: int = NENHUM
+
+	func _init(de: Vector2, para: Vector2, velocidade: float) -> void:
+		origem = de
+		destino = para
+		duracao = maxf(de.distance_to(para) / velocidade, 0.05)
+
+	## Quanto do caminho já foi, de 0 a 1.
+	func parte() -> float:
+		return clampf(decorrido / duracao, 0.0, 1.0)
+
+	func posicao() -> Vector2:
+		return origem.lerp(destino, parte())
+
+	func mesmo_caminho(outro: Voo) -> bool:
+		return origem.is_equal_approx(outro.origem) and destino.is_equal_approx(outro.destino)
 
 
 class Objeto:
@@ -16,15 +46,21 @@ class Objeto:
 	var dono: int = NENHUM
 	## Deixa mais lento quem carrega.
 	var grande: bool = false
+	var quebrado: bool = false
+	## null se não está no ar.
+	var voo: Voo = null
 
 
 class Pedido:
 	var tipo: Tipo
 	var objeto: int
+	## Só para arremessar: para onde, a partir do jogador.
+	var vetor: Vector2
 
-	func _init(novo_tipo: Tipo, novo_objeto: int) -> void:
+	func _init(novo_tipo: Tipo, novo_objeto: int, novo_vetor: Vector2 = Vector2.ZERO) -> void:
 		tipo = novo_tipo
 		objeto = novo_objeto
+		vetor = novo_vetor
 
 
 var posicoes: Dictionary[int, Vector2] = {}
@@ -36,9 +72,23 @@ var raio_do_encaixe: float = 0.0
 var areas_de_uso: Dictionary[int, Rect2] = {}
 ## Quem está com o botão de usar apertado, em qualquer lugar.
 var segurando: Dictionary[int, bool] = {}
+## Áreas de uso que pedem um objeto quebrado na mão, em vez de mãos livres.
+var areas_de_conserto: Array[int] = []
+## Quanto tempo o marcador leva para cruzar a barra, e entre que partes dela conserta.
+var segundos_do_conserto: float = 1.0
+var zona_do_conserto: Vector2 = Vector2.ZERO
+var arremesso_maximo: float = 0.0
+var velocidade_do_arremesso: float = 1.0
+var raio_de_captura: float = 0.0
+var chance_de_quebrar: float = 0.0
+var sorteio: RandomNumberGenerator = RandomNumberGenerator.new()
+## Só o anfitrião decide quem agarra um objeto no ar e o que acontece quando ele cai.
+var decide_voos: bool = true
 ## Quanto da velocidade sobra ao carregar um objeto grande.
 var fator_com_objeto_grande: float = 1.0
 
+## Há quanto tempo cada jogador conserta. PASSOU depois de passar do ponto.
+var _consertos: Dictionary[int, float] = {}
 var _velocidade: float
 var _alcance: float
 var _area: Rect2
@@ -72,6 +122,7 @@ func remover(id: int) -> void:
 	soltar(id, objeto_na_mao(id))
 	posicoes.erase(id)
 	segurando.erase(id)
+	_consertos.erase(id)
 
 
 func adicionar_objeto(id: int, posicao: Vector2, grande: bool = false) -> void:
@@ -89,10 +140,14 @@ func passo(delta: float, acoes: Dictionary[int, Array]) -> void:
 		for acao: Variant in acoes[id]:
 			if acao is bool:
 				segurando[id] = acao
+				_avancar_conserto(id, delta)
 			elif acao is Vector2:
 				mover(id, acao, delta)
 			elif acao is Pedido:
 				atender(id, acao)
+	for id: int in objetos:
+		if objetos[id].voo != null:
+			_avancar_voo(id, delta)
 
 
 func atender(jogador: int, pedido: Pedido) -> void:
@@ -101,15 +156,21 @@ func atender(jogador: int, pedido: Pedido) -> void:
 			pegar(jogador, pedido.objeto)
 		Tipo.SOLTAR:
 			soltar(jogador, pedido.objeto)
+		Tipo.ARREMESSAR:
+			arremessar(jogador, pedido.objeto, pedido.vetor)
 
 
-## A área que o jogador está usando, ou NENHUM. Precisa estar com as mãos livres.
-## Enquanto usa, ele não anda nem pega objetos.
+## A área que o jogador está usando, ou NENHUM. Precisa estar com as mãos livres ou, nas
+## áreas de conserto, com um objeto quebrado. Enquanto usa, ele não anda nem mexe em objetos.
 func uso_de(jogador: int) -> int:
-	if not segurando.get(jogador, false) or not posicoes.has(jogador) or objeto_na_mao(jogador) != NENHUM:
+	if not segurando.get(jogador, false) or not posicoes.has(jogador):
 		return NENHUM
+	var na_mao: int = objeto_na_mao(jogador)
 	for id: int in areas_de_uso:
-		if areas_de_uso[id].has_point(posicoes[jogador]):
+		var pronto: bool = na_mao == NENHUM
+		if id in areas_de_conserto:
+			pronto = na_mao != NENHUM and objetos[na_mao].quebrado
+		if pronto and areas_de_uso[id].has_point(posicoes[jogador]):
 			return id
 	return NENHUM
 
@@ -127,18 +188,36 @@ func pegar(jogador: int, id_objeto: int) -> void:
 func soltar(jogador: int, id_objeto: int) -> void:
 	if id_objeto == NENHUM or objeto_na_mao(jogador) != id_objeto:
 		return
-	var encaixe: int = encaixe_ao_alcance(jogador)
-	objetos[id_objeto].posicao = encaixes[encaixe] if encaixe != NENHUM else posicoes[jogador]
+	objetos[id_objeto].posicao = _onde_fica(posicoes[jogador])
 	objetos[id_objeto].dono = NENHUM
+	objeto_mudou.emit(id_objeto)
+
+
+## Só objetos pequenos. "vetor" é para onde, a partir do jogador.
+func arremessar(jogador: int, id_objeto: int, vetor: Vector2) -> void:
+	if (id_objeto == NENHUM or objeto_na_mao(jogador) != id_objeto or objetos[id_objeto].grande
+			or uso_de(jogador) != NENHUM or not vetor.is_finite()):
+		return
+	var de: Vector2 = posicoes[jogador]
+	var para: Vector2 = (de + vetor.limit_length(arremesso_maximo)).clamp(_area.position, _area.end)
+	var objeto: Objeto = objetos[id_objeto]
+	objeto.dono = NENHUM
+	objeto.posicao = de
+	objeto.voo = Voo.new(de, para, velocidade_do_arremesso)
+	objeto.voo.quem = jogador
 	objeto_mudou.emit(id_objeto)
 
 
 ## O encaixe livre mais próximo em que o jogador soltaria um objeto agora, ou NENHUM.
 func encaixe_ao_alcance(jogador: int) -> int:
+	return encaixe_perto(posicoes[jogador])
+
+
+func encaixe_perto(lugar: Vector2) -> int:
 	var melhor: int = NENHUM
 	var menor: float = raio_do_encaixe
 	for id: int in encaixes:
-		var distancia: float = posicoes[jogador].distance_to(encaixes[id])
+		var distancia: float = lugar.distance_to(encaixes[id])
 		if distancia <= menor and objeto_no_encaixe(id) == NENHUM:
 			menor = distancia
 			melhor = id
@@ -147,7 +226,7 @@ func encaixe_ao_alcance(jogador: int) -> int:
 
 func objeto_no_encaixe(encaixe: int) -> int:
 	for id: int in objetos:
-		if objetos[id].dono == NENHUM and objetos[id].posicao == encaixes[encaixe]:
+		if objetos[id].dono == NENHUM and objetos[id].voo == null and objetos[id].posicao == encaixes[encaixe]:
 			return id
 	return NENHUM
 
@@ -192,9 +271,68 @@ func mover_a(velocidade: float, id: int, direcao: Vector2, delta: float) -> void
 	posicoes[id] = destino.clamp(_area.position, _area.end)
 
 
+## De 0 a 1 na barra, ou negativo se o jogador não está consertando.
+func progresso_do_conserto(jogador: int) -> float:
+	if not _consertos.has(jogador):
+		return -1.0
+	if _consertos[jogador] == PASSOU:
+		return zona_do_conserto.y
+	return _consertos[jogador] / segundos_do_conserto
+
+
+## O tempo é contado nos passos do próprio jogador, não no relógio do anfitrião. Assim o
+## ponto em que ele largou o botão é o mesmo nos dois lados, com qualquer atraso.
+func _avancar_conserto(jogador: int, delta: float) -> void:
+	if uso_de(jogador) in areas_de_conserto:
+		if _consertos.get(jogador, 0.0) == PASSOU:
+			return
+		_consertos[jogador] = _consertos.get(jogador, 0.0) + delta
+		if _consertos[jogador] > zona_do_conserto.y * segundos_do_conserto + FOLGA:
+			_consertos[jogador] = PASSOU
+			conserto_terminou.emit(jogador, false, true)
+	elif _consertos.has(jogador):
+		var tempo: float = _consertos[jogador]
+		_consertos.erase(jogador)
+		var na_mao: int = objeto_na_mao(jogador)
+		if tempo == PASSOU or na_mao == NENHUM:
+			return
+		var certo: bool = tempo >= zona_do_conserto.x * segundos_do_conserto - FOLGA
+		if certo:
+			objetos[na_mao].quebrado = false
+			objeto_mudou.emit(na_mao)
+		conserto_terminou.emit(jogador, certo, false)
+
+
+func _avancar_voo(id: int, delta: float) -> void:
+	var objeto: Objeto = objetos[id]
+	objeto.voo.decorrido += delta
+	objeto.posicao = objeto.voo.posicao()
+	if not decide_voos:
+		return
+	for jogador: int in posicoes:
+		if (jogador != objeto.voo.quem and objeto_na_mao(jogador) == NENHUM and uso_de(jogador) == NENHUM
+				and posicoes[jogador].distance_to(objeto.posicao) <= raio_de_captura):
+			objeto.voo = null
+			objeto.dono = jogador
+			objeto_mudou.emit(id)
+			return
+	if objeto.voo.parte() >= 1.0:
+		objeto.posicao = _onde_fica(objeto.voo.destino)
+		objeto.voo = null
+		if sorteio.randf() < chance_de_quebrar:
+			objeto.quebrado = true
+		objeto_mudou.emit(id)
+
+
+## Um objeto deixado neste lugar fica ali ou no encaixe livre mais próximo.
+func _onde_fica(lugar: Vector2) -> Vector2:
+	var encaixe: int = encaixe_perto(lugar)
+	return encaixes[encaixe] if encaixe != NENHUM else lugar
+
+
 func _alcanca(jogador: int, id_objeto: int) -> bool:
 	return (objetos.has(id_objeto) and objetos[id_objeto].dono == NENHUM
-			and _distancia(jogador, id_objeto) <= _alcance)
+			and objetos[id_objeto].voo == null and _distancia(jogador, id_objeto) <= _alcance)
 
 
 func _distancia(jogador: int, id_objeto: int) -> float:

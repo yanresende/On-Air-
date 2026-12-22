@@ -33,6 +33,8 @@ const ESPERA_DO_PEDIDO: int = 30
 ## Diferença de relógio, em passos, a partir da qual é melhor saltar do que ajustar aos poucos.
 const DIFERENCA_MAXIMA_DO_RELOGIO: float = 18.0
 const AJUSTE_DO_RELOGIO: float = 0.1
+## No lugar da hora em que um voo começou.
+const SEM_VOO: float = -1000.0
 
 
 ## Um pedido de pegar ou soltar que ainda não foi atendido ou respondido.
@@ -110,6 +112,9 @@ func _init(meu_id: int, mundo: Mundo, enviar: Callable) -> void:
 		_mundo.adicionar(_meu_id)
 		_posicao_anterior = _mundo.posicoes[_meu_id]
 		_mundo.objeto_mudou.connect(_ao_mudar_objeto)
+		_mundo.conserto_terminou.connect(_ao_terminar_conserto)
+	else:
+		_mundo.decide_voos = false
 
 
 ## Só o anfitrião decide quem está no mundo. O convidado descobre pelo estado.
@@ -129,15 +134,16 @@ func atualizar_jogadores(ids: Array[int]) -> void:
 
 
 ## Um passo fixo, de duração PASSO, com o que o jogador desta tela pediu.
-func passo(direcao: Vector2, pegar_ou_soltar: bool = false, segurando_usar: bool = false) -> void:
+func passo(direcao: Vector2, pegar_ou_soltar: bool = false, segurando_usar: bool = false,
+		arremesso: Vector2 = Vector2.ZERO) -> void:
 	if not _mundo.posicoes.has(_meu_id):
 		return
 	_numero += 1
 	_posicao_anterior = _mundo.posicoes[_meu_id]
 	if _sou_anfitriao():
-		_passo_do_anfitriao(direcao, pegar_ou_soltar, segurando_usar)
+		_passo_do_anfitriao(direcao, pegar_ou_soltar, segurando_usar, arremesso)
 	else:
-		_passo_do_convidado(direcao, pegar_ou_soltar, segurando_usar)
+		_passo_do_convidado(direcao, pegar_ou_soltar, segurando_usar, arremesso)
 
 
 ## Avança a animação dos outros jogadores. Chamar a cada quadro.
@@ -206,16 +212,18 @@ func receber(de: int, mensagem: Array) -> void:
 		if _formato(mensagem, Mensagem.DIRECOES, [TYPE_INT, TYPE_PACKED_VECTOR2_ARRAY,
 				TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_INT32_ARRAY]):
 			_receber_direcoes(_convidados[de], mensagem[1], mensagem[2], mensagem[3], mensagem[4])
-		elif _formato(mensagem, Mensagem.PEDIDO, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT]):
-			_receber_pedido(_convidados[de], mensagem[1], mensagem[2], mensagem[3], mensagem[4])
+		elif _formato(mensagem, Mensagem.PEDIDO, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR2]):
+			_receber_pedido(_convidados[de], mensagem[1], mensagem[2], mensagem[3], mensagem[4], mensagem[5])
 	elif de == ANFITRIAO:
 		if _formato(mensagem, Mensagem.ESTADO,
 				[TYPE_INT, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT64_ARRAY, TYPE_PACKED_VECTOR2_ARRAY,
 				TYPE_PACKED_INT32_ARRAY]):
 			_receber_estado(mensagem[1], mensagem[2], mensagem[3], mensagem[4], mensagem[5])
 		elif _formato(mensagem, Mensagem.OBJETOS,
-				[TYPE_INT, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_VECTOR2_ARRAY]):
-			_receber_objetos(mensagem[1], mensagem[2], mensagem[3], mensagem[4])
+				[TYPE_INT, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_VECTOR2_ARRAY,
+				TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_VECTOR2_ARRAY, TYPE_PACKED_FLOAT64_ARRAY]):
+			_receber_objetos(mensagem[1], mensagem[2], mensagem[3], mensagem[4], mensagem[5], mensagem[6],
+					mensagem[7])
 		elif _formato(mensagem, Mensagem.EVENTO, [TYPE_ARRAY]):
 			evento_recebido.emit(mensagem[1])
 
@@ -226,7 +234,8 @@ func _sou_anfitriao() -> bool:
 
 ## Os convidados vêm antes do anfitrião: os pedidos deles já tinham chegado quando
 ## o passo começou.
-func _passo_do_anfitriao(direcao: Vector2, pegar_ou_soltar: bool, segurando_usar: bool) -> void:
+func _passo_do_anfitriao(direcao: Vector2, pegar_ou_soltar: bool, segurando_usar: bool,
+		arremesso: Vector2) -> void:
 	var acoes: Dictionary[int, Array] = {}
 	for id: int in _convidados:
 		var convidado: Convidado = _convidados[id]
@@ -245,9 +254,9 @@ func _passo_do_anfitriao(direcao: Vector2, pegar_ou_soltar: bool, segurando_usar
 			feito.espera += 1
 		acoes[id] = lista
 	acoes[_meu_id] = [segurando_usar, direcao]
-	if pegar_ou_soltar and not _vai_usar(segurando_usar):
+	if (pegar_ou_soltar or arremesso != Vector2.ZERO) and not _vai_usar(segurando_usar):
 		# Se um convidado pegar o mesmo objeto neste passo, o mundo recusa este pedido.
-		var pedido: Mundo.Pedido = _novo_pedido()
+		var pedido: Mundo.Pedido = _novo_pedido(arremesso)
 		if pedido != null:
 			acoes[_meu_id].append(pedido)
 	_mundo.passo(PASSO, acoes)
@@ -285,12 +294,26 @@ func _enviar_estado() -> void:
 func _enviar_objetos(para: int) -> void:
 	var ids: PackedInt32Array = []
 	var donos: PackedInt32Array = []
+	# No ar, a posição enviada é a de onde o objeto saiu.
 	var posicoes: PackedVector2Array = []
+	var quebrados: PackedByteArray = []
+	var destinos: PackedVector2Array = []
+	var inicios: PackedFloat64Array = []
 	for id: int in _mundo.objetos:
+		var objeto: Mundo.Objeto = _mundo.objetos[id]
 		ids.append(id)
-		donos.append(_mundo.objetos[id].dono)
-		posicoes.append(_mundo.objetos[id].posicao)
-	_enviar.call(para, [Mensagem.OBJETOS, _convidados[para].pedido_respondido, ids, donos, posicoes], true)
+		donos.append(objeto.dono)
+		quebrados.append(1 if objeto.quebrado else 0)
+		posicoes.append(objeto.voo.origem if objeto.voo != null else objeto.posicao)
+		destinos.append(objeto.voo.destino if objeto.voo != null else Vector2.ZERO)
+		inicios.append(tempo() - objeto.voo.decorrido if objeto.voo != null else SEM_VOO)
+	_enviar.call(para, [Mensagem.OBJETOS, _convidados[para].pedido_respondido, ids, donos, posicoes, quebrados,
+			destinos, inicios], true)
+
+
+## Avisa mesmo quando não deu certo, caso o convidado tenha visto outro resultado.
+func _ao_terminar_conserto(_jogador: int, _certo: bool, _passou: bool) -> void:
+	_ao_mudar_objeto(Mundo.NENHUM)
 
 
 func _ao_mudar_objeto(_id: int) -> void:
@@ -311,7 +334,8 @@ func _juntar_pedidos_prontos(convidado: Convidado, lista: Array) -> void:
 		convidado.falta_responder = true
 
 
-func _receber_pedido(convidado: Convidado, numero: int, numero_do_passo: int, tipo: int, objeto: int) -> void:
+func _receber_pedido(convidado: Convidado, numero: int, numero_do_passo: int, tipo: int, objeto: int,
+		vetor: Vector2) -> void:
 	if (numero <= convidado.ultimo_pedido or convidado.pedidos.size() >= FILA_MAXIMA
 			or tipo not in Mundo.Tipo.values()):
 		return
@@ -319,7 +343,7 @@ func _receber_pedido(convidado: Convidado, numero: int, numero_do_passo: int, ti
 	var feito: PedidoFeito = PedidoFeito.new()
 	feito.numero = numero
 	feito.passo = numero_do_passo
-	feito.pedido = Mundo.Pedido.new(tipo as Mundo.Tipo, objeto)
+	feito.pedido = Mundo.Pedido.new(tipo as Mundo.Tipo, objeto, vetor)
 	convidado.pedidos.append(feito)
 
 
@@ -345,15 +369,18 @@ func _receber_direcoes(convidado: Convidado, ultimo_numero: int, direcoes: Packe
 
 
 ## O que o botão de pegar ou soltar significa agora, ou null se não há o que fazer.
-func _novo_pedido() -> Mundo.Pedido:
+func _novo_pedido(arremesso: Vector2) -> Mundo.Pedido:
 	var na_mao: int = _mundo.objeto_na_mao(_meu_id)
+	if arremesso != Vector2.ZERO:
+		return Mundo.Pedido.new(Mundo.Tipo.ARREMESSAR, na_mao, arremesso) if na_mao != Mundo.NENHUM else null
 	if na_mao != Mundo.NENHUM:
 		return Mundo.Pedido.new(Mundo.Tipo.SOLTAR, na_mao)
 	var perto: int = _mundo.objeto_ao_alcance(_meu_id)
 	return Mundo.Pedido.new(Mundo.Tipo.PEGAR, perto) if perto != Mundo.NENHUM else null
 
 
-func _passo_do_convidado(direcao: Vector2, pegar_ou_soltar: bool, segurando_usar: bool) -> void:
+func _passo_do_convidado(direcao: Vector2, pegar_ou_soltar: bool, segurando_usar: bool,
+		arremesso: Vector2) -> void:
 	_passo_do_anfitriao_agora += 1.0
 	_mundo.segurando[_meu_id] = segurando_usar
 	_pendentes.append(direcao)
@@ -364,7 +391,7 @@ func _passo_do_convidado(direcao: Vector2, pegar_ou_soltar: bool, segurando_usar
 	if _pendentes.size() > MAXIMO_PENDENTE:
 		_pendentes.pop_front()
 		_velocidades_pendentes.pop_front()
-	_mundo.passo(PASSO, { _meu_id: [direcao] } as Dictionary[int, Array])
+	_mundo.passo(PASSO, { _meu_id: [segurando_usar, direcao] } as Dictionary[int, Array])
 	var direcoes: PackedVector2Array = PackedVector2Array(_pendentes.slice(-DIRECOES_POR_ENVIO))
 	# Cada pedido sem resposta vai como um par: número e passo.
 	var pedidos: PackedInt32Array = []
@@ -372,13 +399,13 @@ func _passo_do_convidado(direcao: Vector2, pegar_ou_soltar: bool, segurando_usar
 		pedidos.append_array([feito.numero, feito.passo])
 	_enviar.call(ANFITRIAO, [Mensagem.DIRECOES, _numero,
 			direcoes, _usos_pendentes.slice(-direcoes.size()), pedidos], false)
-	if pegar_ou_soltar and _mundo.uso_de(_meu_id) == Mundo.NENHUM:
-		_pedir_ao_anfitriao()
+	if (pegar_ou_soltar or arremesso != Vector2.ZERO) and _mundo.uso_de(_meu_id) == Mundo.NENHUM:
+		_pedir_ao_anfitriao(arremesso)
 
 
 ## Mostra o resultado na hora e guarda o pedido até o anfitrião responder.
-func _pedir_ao_anfitriao() -> void:
-	var pedido: Mundo.Pedido = _novo_pedido()
+func _pedir_ao_anfitriao(arremesso: Vector2) -> void:
+	var pedido: Mundo.Pedido = _novo_pedido(arremesso)
 	if pedido == null:
 		return
 	_numero_do_pedido += 1
@@ -389,19 +416,31 @@ func _pedir_ao_anfitriao() -> void:
 	feito.posicao = _mundo.posicoes[_meu_id]
 	_pedidos_sem_resposta.append(feito)
 	_mundo.atender(_meu_id, pedido)
-	_enviar.call(ANFITRIAO, [Mensagem.PEDIDO, feito.numero, feito.passo, pedido.tipo, pedido.objeto], true)
+	_enviar.call(ANFITRIAO, [Mensagem.PEDIDO, feito.numero, feito.passo, pedido.tipo, pedido.objeto,
+			pedido.vetor], true)
 
 
 ## Adota o que o anfitrião decidiu e refaz por cima só os pedidos que ele ainda não viu.
 ## Um pedido recusado some aqui.
 func _receber_objetos(pedido_respondido: int, ids: PackedInt32Array, donos: PackedInt32Array,
-		posicoes: PackedVector2Array) -> void:
-	if ids.size() != donos.size() or ids.size() != posicoes.size():
-		return
+		posicoes: PackedVector2Array, quebrados: PackedByteArray, destinos: PackedVector2Array,
+		inicios: PackedFloat64Array) -> void:
+	for tamanho: int in [donos.size(), posicoes.size(), quebrados.size(), destinos.size(), inicios.size()]:
+		if tamanho != ids.size():
+			return
+	var voos_antes: Dictionary[int, Mundo.Voo] = {}
 	for i: int in ids.size():
 		if _mundo.objetos.has(ids[i]):
-			_mundo.objetos[ids[i]].posicao = posicoes[i]
-			_mundo.objetos[ids[i]].dono = donos[i]
+			var objeto: Mundo.Objeto = _mundo.objetos[ids[i]]
+			if objeto.voo != null:
+				voos_antes[ids[i]] = objeto.voo
+			objeto.posicao = posicoes[i]
+			objeto.dono = donos[i]
+			objeto.quebrado = quebrados[i] != 0
+			objeto.voo = null
+			if inicios[i] != SEM_VOO:
+				objeto.voo = Mundo.Voo.new(posicoes[i], destinos[i], _mundo.velocidade_do_arremesso)
+				objeto.voo.decorrido = maxf(tempo() - inicios[i], 0.0)
 
 	while not _pedidos_sem_resposta.is_empty() and _pedidos_sem_resposta[0].numero <= pedido_respondido:
 		_pedidos_sem_resposta.pop_front()
@@ -414,6 +453,14 @@ func _receber_objetos(pedido_respondido: int, ids: PackedInt32Array, donos: Pack
 		_mundo.atender(_meu_id, feito.pedido)
 		_mundo.posicoes[_meu_id] = agora
 		_mundo.segurando[_meu_id] = segurando
+	# Quem arremessou viu o voo começar antes: não volta atrás.
+	for id: int in voos_antes:
+		var voo: Mundo.Voo = _mundo.objetos[id].voo
+		if voo != null and voo.mesmo_caminho(voos_antes[id]):
+			voo.decorrido = maxf(voo.decorrido, voos_antes[id].decorrido)
+	for id: int in _mundo.objetos:
+		if _mundo.objetos[id].voo != null:
+			_mundo.objetos[id].posicao = _mundo.objetos[id].voo.posicao()
 
 
 func _receber_estado(numero: int, ids: PackedInt32Array, numeros: PackedInt64Array,

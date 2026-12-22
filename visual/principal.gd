@@ -5,6 +5,7 @@ const SalaDeRede: GDScript = preload("res://base/rede/sala_de_rede.gd")
 const Opcoes: GDScript = preload("res://base/rede/opcoes.gd")
 const Partida: GDScript = preload("res://base/rede/partida.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
+const Arremesso: GDScript = preload("res://base/comandos/arremesso.gd")
 const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Camera: GDScript = preload("res://tv/camera.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
@@ -16,6 +17,7 @@ const DesenhoDaCamera: GDScript = preload("res://visual/camera.gd")
 const Estudio: GDScript = preload("res://visual/estudio.gd")
 const DesenhoDaAudiencia: GDScript = preload("res://visual/audiencia.gd")
 const DesenhoDoCamarim: GDScript = preload("res://visual/camarim.gd")
+const DesenhoDaOficina: GDScript = preload("res://visual/oficina.gd")
 const Jogadores: GDScript = preload("res://visual/jogadores.gd")
 const Objetos: GDScript = preload("res://visual/objetos.gd")
 const Painel: GDScript = preload("res://visual/painel.gd")
@@ -24,6 +26,9 @@ var _rede: SalaDeRede
 var _comandos: Comandos = Comandos.new()
 ## Existe só enquanto o jogador está em uma sala.
 var _partida: Partida
+var _arremesso: Arremesso
+## Há quanto tempo o outro jogador conserta, para mostrar a barra dele.
+var _conserto_do_outro: float = 0.0
 var _mundo: Mundo
 var _camera: Camera
 var _turno: Turno
@@ -38,6 +43,7 @@ var _convite: int = 0
 @onready var _painel: Painel = $Sala/Painel
 @onready var _audiencia: DesenhoDaAudiencia = $Sala/Audiencia
 @onready var _desenho_do_camarim: DesenhoDoCamarim = $Sala/Camarim
+@onready var _oficina: DesenhoDaOficina = $Sala/Oficina
 @onready var _menu: Control = $Interface/Menu
 @onready var _aceitar: Button = $Interface/Menu/Coluna/Aceitar
 @onready var _criar_steam: Button = $Interface/Menu/Coluna/CriarSteam
@@ -110,13 +116,18 @@ func _process(delta: float) -> void:
 		_objetos.mostrar(_partida.objetos(), posicoes, _partida.objeto_ao_alcance())
 		_desenho_da_camera.mostrar(_camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando), _turno.figurino)
 		_desenho_do_camarim.mostrar(_turno, _posso_usar(DadosDoEstudio.CAMARIM))
+		_mostrar_oficina(posicoes, usos, delta)
 		_painel.mostrar(_turno, tempo, _rede.meu_id())
 		_audiencia.mostrar(_turno, _camera.quadro(tempo), delta)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _partida != null:
-		_partida.passo(_comandos.direcao(), _comandos.apertou_pegar_ou_soltar(), _comandos.segurando_usar())
+		var direcao: Vector2 = _comandos.direcao()
+		var na_mao: int = _mundo.objeto_na_mao(_rede.meu_id())
+		_arremesso.passo(delta, direcao, _comandos.apertou_pegar_ou_soltar(), _comandos.segurando_pegar(),
+				na_mao != Mundo.NENHUM and not _mundo.objetos[na_mao].grande)
+		_partida.passo(direcao, _arremesso.pegar_ou_soltar, _comandos.segurando_usar(), _arremesso.arremesso)
 		_turno.passo(_partida.tempo(), _mundo, _partida.usos())
 
 
@@ -181,6 +192,9 @@ func _mostrar_menu(mensagem: String) -> void:
 
 func _comecar_partida() -> void:
 	_mundo = _montar_mundo()
+	_mundo.conserto_terminou.connect(_mostrar_conserto)
+	_arremesso = Arremesso.new(Ajustes.SEGUNDOS_ATE_MIRAR, Ajustes.SEGUNDOS_DE_MIRA,
+			Ajustes.ARREMESSO_MINIMO, Ajustes.ARREMESSO_MAXIMO)
 	_partida = Partida.new(_rede.meu_id(), _mundo, _rede.enviar)
 	_camera = Camera.new(DadosDoEstudio.MARCAS, Ajustes.QUADRO_DA_CAMERA, DadosDoEstudio.MARCA_INICIAL_DA_CAMERA)
 	_turno = Turno.new(_rede.meu_id(), _camera)
@@ -221,6 +235,28 @@ func _mostrar_flagrante(jogador: int) -> void:
 	_audiencia.mostrar_flagrante(jogador == _rede.meu_id())
 
 
+func _mostrar_conserto(jogador: int, certo: bool, passou: bool) -> void:
+	if jogador == _rede.meu_id():
+		_oficina.mostrar_resultado(certo, passou)
+
+
+func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, int], delta: float) -> void:
+	var eu: int = _rede.meu_id()
+	var progresso: float = _mundo.progresso_do_conserto(eu)
+	var outro_conserta: bool = false
+	for id: int in usos:
+		outro_conserta = outro_conserta or (id != eu and usos[id] == DadosDoEstudio.USO_OFICINA)
+	_conserto_do_outro = _conserto_do_outro + delta if outro_conserta else 0.0
+	if progresso < 0.0 and outro_conserta:
+		progresso = minf(_conserto_do_outro / Ajustes.SEGUNDOS_DO_CONSERTO, Ajustes.ZONA_DO_CONSERTO.y)
+	var dica: String = ""
+	if posicoes.has(eu) and DadosDoEstudio.OFICINA.has_point(_mundo.posicoes[eu]):
+		var na_mao: int = _mundo.objeto_na_mao(eu)
+		var quebrado: bool = na_mao != Mundo.NENHUM and _mundo.objetos[na_mao].quebrado
+		dica = "Segure F e solte no verde" if quebrado else "Traga um objeto quebrado"
+	_oficina.mostrar(progresso, dica, posicoes.get(eu, Vector2.ZERO), _arremesso.mira(), delta)
+
+
 func _montar_mundo() -> Mundo:
 	var area: Rect2 = DadosDoEstudio.CHAO.grow(-Ajustes.TAMANHO_DO_JOGADOR / 2.0)
 	var mundo: Mundo = Mundo.new(Ajustes.VELOCIDADE_DO_JOGADOR, Ajustes.ALCANCE, area,
@@ -228,6 +264,14 @@ func _montar_mundo() -> Mundo:
 	mundo.fator_com_objeto_grande = Ajustes.VELOCIDADE_COM_OBJETO_GRANDE
 	mundo.encaixes = DadosDoEstudio.MARCAS
 	mundo.areas_de_uso = DadosDoEstudio.AREAS_DE_USO
+	mundo.areas_de_conserto = [DadosDoEstudio.USO_OFICINA]
+	mundo.segundos_do_conserto = Ajustes.SEGUNDOS_DO_CONSERTO
+	mundo.zona_do_conserto = Ajustes.ZONA_DO_CONSERTO
+	mundo.arremesso_maximo = Ajustes.ARREMESSO_MAXIMO
+	mundo.velocidade_do_arremesso = Ajustes.VELOCIDADE_DO_ARREMESSO
+	mundo.raio_de_captura = Ajustes.RAIO_DE_CAPTURA
+	mundo.chance_de_quebrar = Ajustes.CHANCE_DE_QUEBRAR
+	mundo.sorteio.seed = randi()
 	mundo.raio_do_encaixe = Ajustes.RAIO_DO_ENCAIXE
 	for id: int in DadosDosObjetos.TODOS:
 		mundo.adicionar_objeto(id, DadosDoEstudio.LUGAR_DOS_OBJETOS[id], DadosDosObjetos.TODOS[id]["grande"])

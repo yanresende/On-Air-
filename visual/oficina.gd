@@ -1,0 +1,59 @@
+extends Node2D
+## A barra de conserto da oficina, a mira do arremesso e o resultado do conserto.
+
+const Mundo: GDScript = preload("res://base/sim/mundo.gd")
+const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
+const Ajustes: GDScript = preload("res://dados/ajustes.gd")
+const VERDE: Color = Color(0.3, 0.85, 0.4)
+const VERMELHO: Color = Color(1.0, 0.45, 0.4)
+const AMARELO: Color = Color(1.0, 0.85, 0.3)
+const SEGUNDOS_DO_RESULTADO: float = 1.4
+
+## Progresso de 0 a 1, ou negativo se ninguém está consertando.
+var _progresso: float = -1.0
+var _dica: String = ""
+var _de: Vector2 = Vector2.ZERO
+var _mira: Vector2 = Vector2.ZERO
+var _resultado: String = ""
+var _cor_do_resultado: Color = VERDE
+var _falta_do_resultado: float = 0.0
+
+
+func mostrar(progresso: float, dica: String, de: Vector2, mira: Vector2, delta: float) -> void:
+	_progresso = progresso
+	_dica = dica
+	_de = de
+	_mira = mira
+	_falta_do_resultado = maxf(_falta_do_resultado - delta, 0.0)
+	queue_redraw()
+
+
+func mostrar_resultado(certo: bool, passou: bool) -> void:
+	_resultado = "Consertado!" if certo else ("Passou! Quebrou de novo" if passou else "Cedo demais!")
+	_cor_do_resultado = VERDE if certo else VERMELHO
+	_falta_do_resultado = SEGUNDOS_DO_RESULTADO
+
+
+func _draw() -> void:
+	var area: Rect2 = DadosDoEstudio.OFICINA
+	if _progresso >= 0.0:
+		var barra: Rect2 = Rect2(area.position + Vector2(20, 60), Vector2(200, 26))
+		var zona: Vector2 = Ajustes.ZONA_DO_CONSERTO
+		draw_rect(barra, Color(0.08, 0.08, 0.12))
+		draw_rect(Rect2(barra.position + Vector2(barra.size.x * zona.x, 0),
+				Vector2(barra.size.x * (zona.y - zona.x), barra.size.y)), VERDE)
+		draw_rect(barra, Color.WHITE, false, 2.0)
+		var x: float = barra.position.x + barra.size.x * _progresso
+		draw_line(Vector2(x, barra.position.y - 6), Vector2(x, barra.end.y + 6), Color.WHITE, 5.0)
+	if _falta_do_resultado > 0.0:
+		_texto(area.position.y + 48, _resultado, 18, _cor_do_resultado)
+	elif _dica != "":
+		_texto(area.position.y + 48, _dica, 15, AMARELO)
+	if _mira != Vector2.ZERO:
+		draw_dashed_line(_de, _de + _mira, AMARELO, 4.0, 12.0)
+		draw_arc(_de + _mira, 20, 0.0, TAU, 32, AMARELO, 4.0)
+
+
+func _texto(y: float, texto: String, tamanho: int, cor: Color) -> void:
+	draw_string(ThemeDB.fallback_font, Vector2(DadosDoEstudio.OFICINA.position.x, y), texto,
+			HORIZONTAL_ALIGNMENT_CENTER, DadosDoEstudio.OFICINA.size.x, tamanho, cor)

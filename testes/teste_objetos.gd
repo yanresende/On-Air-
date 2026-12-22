@@ -129,17 +129,18 @@ func teste_anfitriao_recusa_pedidos_falsos() -> void:
 	_mundos[1].posicoes[CONVIDADO] = Vector2.ZERO
 	var tipo: int = Partida.Mensagem.PEDIDO
 	var falsos: Array[Array] = [
-		[tipo, 1, 0, Mundo.Tipo.PEGAR, ITEM],
-		[tipo, 2, 999999, Mundo.Tipo.PEGAR, ITEM],
-		[tipo, 3, 0, Mundo.Tipo.PEGAR, 55],
-		[tipo, 4, 0, Mundo.Tipo.SOLTAR, ITEM],
-		[tipo, 5, 0, 9, ITEM],
-		[tipo, 6, 0, Mundo.Tipo.PEGAR],
-		[tipo, "7", 0, Mundo.Tipo.PEGAR, ITEM],
+		[tipo, 1, 0, Mundo.Tipo.PEGAR, ITEM, Vector2.ZERO],
+		[tipo, 2, 999999, Mundo.Tipo.PEGAR, ITEM, Vector2.ZERO],
+		[tipo, 3, 0, Mundo.Tipo.PEGAR, 55, Vector2.ZERO],
+		[tipo, 4, 0, Mundo.Tipo.SOLTAR, ITEM, Vector2.ZERO],
+		[tipo, 5, 0, 9, ITEM, Vector2.ZERO],
+		[tipo, 6, 0, Mundo.Tipo.PEGAR, Vector2.ZERO],
+		[tipo, 6, 0, Mundo.Tipo.ARREMESSAR, ITEM, Vector2(100, 0)],
+		[tipo, "7", 0, Mundo.Tipo.PEGAR, ITEM, Vector2.ZERO],
 	]
 	for mensagem: Array in falsos:
 		_partidas[1].receber(CONVIDADO, mensagem)
-	_partidas[1].receber(77, [tipo, 1, 0, Mundo.Tipo.PEGAR, ITEM])
+	_partidas[1].receber(77, [tipo, 1, 0, Mundo.Tipo.PEGAR, ITEM, Vector2.ZERO])
 	for i: int in Partida.ESPERA_DO_PEDIDO + 5:
 		_partidas[1].passo(Vector2.ZERO)
 	verificar_igual(_dono(1), Mundo.NENHUM, "ninguém pegou")

@@ -22,6 +22,8 @@ var _partidas: Dictionary[int, Partida] = {}
 var _apertando: Array[int] = []
 ## Quem está segurando o botão de usar.
 var _usando: Array[int] = []
+## Quem arremessa no próximo passo, e para onde.
+var _arremessando: Dictionary[int, Vector2] = {}
 var _ultima_confiavel: Dictionary[int, int] = {}
 
 
@@ -63,9 +65,11 @@ func _andar(passos: int, mexendo: bool) -> void:
 		for carta: Dictionary in prontas:
 			_partidas[carta["para"]].receber(carta["de"], carta["mensagem"])
 		for id: int in _partidas:
-			_partidas[id].passo(_direcao(id) if mexendo else Vector2.ZERO, id in _apertando, id in _usando)
+			_partidas[id].passo(_direcao(id) if mexendo else Vector2.ZERO, id in _apertando, id in _usando,
+					_arremessando.get(id, Vector2.ZERO))
 			_partidas[id].avancar_tela(Partida.PASSO)
 		_apertando.clear()
+		_arremessando.clear()
 
 
 ## Muda a cada 20 passos, diferente para cada jogador.

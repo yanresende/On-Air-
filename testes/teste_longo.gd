@@ -18,6 +18,13 @@ func teste_dez_minutos_terminam_iguais() -> void:
 		mundo.encaixes = Estudio.MARCAS
 		mundo.raio_do_encaixe = 80.0
 		mundo.areas_de_uso = Estudio.AREAS_DE_USO
+		mundo.areas_de_conserto = [Estudio.USO_OFICINA]
+		mundo.segundos_do_conserto = 1.6
+		mundo.zona_do_conserto = Vector2(0.4, 0.8)
+		mundo.arremesso_maximo = 420.0
+		mundo.velocidade_do_arremesso = 600.0
+		mundo.raio_de_captura = 50.0
+		mundo.chance_de_quebrar = 0.5
 		for id: int in Objetos.TODOS:
 			# Metade do mapa, para os dois se encontrarem mais.
 			mundo.adicionar_objeto(id, Estudio.LUGAR_DOS_OBJETOS[id] * 0.9, Objetos.TODOS[id]["grande"])
@@ -32,6 +39,10 @@ func teste_dez_minutos_terminam_iguais() -> void:
 		if anfitriao.objetos[id].dono == Mundo.NENHUM and anfitriao.objetos[id].posicao in Estudio.MARCAS.values():
 			encaixados[0] += 1
 	anfitriao.objeto_mudou.connect(contar)
+	var consertos: Array[int] = [0]
+	var contar_conserto: Callable = func(_jogador: int, certo: bool, _passou: bool) -> void: consertos[0] += int(certo)
+	anfitriao.conserto_terminou.connect(contar_conserto)
+	var no_ar: int = 0
 	var recusas: int = 0
 	var desde_a_recusa: int = 1000
 	var trancos_sem_recusa: int = 0
@@ -39,7 +50,7 @@ func teste_dez_minutos_terminam_iguais() -> void:
 	var passos_usando: int = 0
 	for i: int in PASSOS:
 		_escolher_acoes()
-		var apertou: bool = CONVIDADO in _apertando
+		var apertou: bool = CONVIDADO in _apertando or _arremessando.has(CONVIDADO)
 		var tinha: int = convidado.objeto_na_mao(CONVIDADO)
 		var antes: Vector2 = convidado.posicoes[CONVIDADO]
 		_andar(1, true)
@@ -52,15 +63,20 @@ func teste_dez_minutos_terminam_iguais() -> void:
 		maior = maxf(maior, andou)
 		if andou > VELOCIDADE * Partida.PASSO + 0.01 and desde_a_recusa > 20:
 			trancos_sem_recusa += 1
+		for objeto: Mundo.Objeto in anfitriao.objetos.values():
+			no_ar += int(objeto.voo != null)
 		if anfitriao.uso_de(CONVIDADO) != Mundo.NENHUM:
 			passos_usando += 1
 	_usando.clear()
 	_andar(120, false)
 	anfitriao.objeto_mudou.disconnect(contar)
+	anfitriao.conserto_terminou.disconnect(contar_conserto)
 
 	verificar(vezes[1] > 50 and vezes[CONVIDADO] > 50, "os dois pegaram objetos várias vezes: %s" % vezes)
 	verificar(encaixados[0] > 20, "as marcas foram usadas (%d vezes)" % encaixados[0])
 	verificar(passos_usando > 300, "o convidado usou o palco (%d passos)" % passos_usando)
+	verificar(no_ar > 600, "houve arremessos (%d passos no ar)" % no_ar)
+	verificar(consertos[0] > 3, "houve consertos (%d)" % consertos[0])
 	verificar(recusas > 0, "houve recusas (%d)" % recusas)
 	# Só uma recusa muda a velocidade já prevista, e a correção é menor que meio jogador.
 	verificar_igual(trancos_sem_recusa, 0, "correções sem motivo no quadrado do convidado")
@@ -72,6 +88,8 @@ func teste_dez_minutos_terminam_iguais() -> void:
 		var certo: Mundo.Objeto = anfitriao.objetos[id]
 		verificar_igual(convidado.objetos[id].dono, certo.dono, "dono do objeto %d" % id)
 		verificar_igual(convidado.objetos[id].posicao, certo.posicao, "lugar do objeto %d" % id)
+		verificar_igual(convidado.objetos[id].quebrado, certo.quebrado, "objeto %d quebrado" % id)
+		verificar(certo.voo == null and convidado.objetos[id].voo == null, "objeto %d no chão" % id)
 		if certo.dono != Mundo.NENHUM:
 			verificar(not na_mao.has(certo.dono), "ninguém segura dois objetos")
 			na_mao[certo.dono] = id
@@ -91,13 +109,26 @@ func _escolher_acoes() -> void:
 				Vector2.from_angle(_acoes.randf_range(0.0, TAU)) * _acoes.randf(),
 				Vector2.ZERO,
 			][_acoes.randi_range(0, 3)]
+		var na_mao: int = _mundos[id].objeto_na_mao(id)
+		if na_mao != Mundo.NENHUM and _mundos[id].objetos[na_mao].quebrado and _acoes.randf() < 0.98:
+			# Quase sempre leva o quebrado até a oficina e tenta consertar.
+			_direcoes[id] = (Estudio.OFICINA.get_center() - _mundos[id].posicoes[id]).normalized()
+			if Estudio.OFICINA.has_point(_mundos[id].posicoes[id]) and _acoes.randf() < 0.03:
+				_alternar_uso(id)
+			continue
 		if _acoes.randf() < 0.05:
 			_apertando.append(id)
+		elif _acoes.randf() < 0.02:
+			_arremessando[id] = Vector2.from_angle(_acoes.randf_range(0.0, TAU)) * _acoes.randf_range(120.0, 420.0)
 		if _acoes.randf() < 0.03:
-			if id in _usando:
-				_usando.erase(id)
-			else:
-				_usando.append(id)
+			_alternar_uso(id)
+
+
+func _alternar_uso(id: int) -> void:
+	if id in _usando:
+		_usando.erase(id)
+	else:
+		_usando.append(id)
 
 
 func _direcao(id: int) -> Vector2:
