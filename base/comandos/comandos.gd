@@ -5,10 +5,15 @@ const ZONA_MORTA: float = 0.2
 
 
 func _init() -> void:
-	_registrar("mover_esquerda", [KEY_LEFT, KEY_A], JOY_BUTTON_DPAD_LEFT, JOY_AXIS_LEFT_X, -1.0)
-	_registrar("mover_direita", [KEY_RIGHT, KEY_D], JOY_BUTTON_DPAD_RIGHT, JOY_AXIS_LEFT_X, 1.0)
-	_registrar("mover_cima", [KEY_UP, KEY_W], JOY_BUTTON_DPAD_UP, JOY_AXIS_LEFT_Y, -1.0)
-	_registrar("mover_baixo", [KEY_DOWN, KEY_S], JOY_BUTTON_DPAD_DOWN, JOY_AXIS_LEFT_Y, 1.0)
+	_registrar("mover_esquerda", [KEY_LEFT, KEY_A], JOY_BUTTON_DPAD_LEFT)
+	_registrar_eixo("mover_esquerda", JOY_AXIS_LEFT_X, -1.0)
+	_registrar("mover_direita", [KEY_RIGHT, KEY_D], JOY_BUTTON_DPAD_RIGHT)
+	_registrar_eixo("mover_direita", JOY_AXIS_LEFT_X, 1.0)
+	_registrar("mover_cima", [KEY_UP, KEY_W], JOY_BUTTON_DPAD_UP)
+	_registrar_eixo("mover_cima", JOY_AXIS_LEFT_Y, -1.0)
+	_registrar("mover_baixo", [KEY_DOWN, KEY_S], JOY_BUTTON_DPAD_DOWN)
+	_registrar_eixo("mover_baixo", JOY_AXIS_LEFT_Y, 1.0)
+	_registrar("pegar_ou_soltar", [KEY_SPACE, KEY_E], JOY_BUTTON_A)
 
 
 ## Direção pedida pelo jogador, com comprimento de 0 a 1.
@@ -16,10 +21,14 @@ func direcao() -> Vector2:
 	return Input.get_vector("mover_esquerda", "mover_direita", "mover_cima", "mover_baixo", ZONA_MORTA)
 
 
-func _registrar(acao: StringName, teclas: Array[Key], botao: JoyButton, eixo: JoyAxis, sentido: float) -> void:
-	if InputMap.has_action(acao):
-		return
-	InputMap.add_action(acao, ZONA_MORTA)
+## Verdadeiro só no passo em que o botão foi apertado.
+func apertou_pegar_ou_soltar() -> bool:
+	return Input.is_action_just_pressed("pegar_ou_soltar")
+
+
+func _registrar(acao: StringName, teclas: Array[Key], botao: JoyButton) -> void:
+	if not InputMap.has_action(acao):
+		InputMap.add_action(acao, ZONA_MORTA)
 	for tecla: Key in teclas:
 		var evento_tecla: InputEventKey = InputEventKey.new()
 		evento_tecla.physical_keycode = tecla
@@ -28,6 +37,9 @@ func _registrar(acao: StringName, teclas: Array[Key], botao: JoyButton, eixo: Jo
 	evento_botao.device = -1
 	evento_botao.button_index = botao
 	InputMap.action_add_event(acao, evento_botao)
+
+
+func _registrar_eixo(acao: StringName, eixo: JoyAxis, sentido: float) -> void:
 	var evento_eixo: InputEventJoypadMotion = InputEventJoypadMotion.new()
 	evento_eixo.device = -1
 	evento_eixo.axis = eixo

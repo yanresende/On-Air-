@@ -32,7 +32,7 @@ func teste_mensagem_chega_com_o_remetente() -> void:
 	anfitriao.criar(PORTA)
 	convidado.entrar("127.0.0.1", PORTA)
 	_esperar(func() -> bool: return convidado.jogadores().size() == 2)
-	convidado.enviar_rapido(1, [7, Vector2.RIGHT])
+	convidado.enviar(1, [7, Vector2.RIGHT], true)
 	_esperar(func() -> bool: return not recebidas.is_empty())
 	verificar_igual(recebidas, [[convidado.meu_id(), [7, Vector2.RIGHT]]] as Array[Array], "mensagem")
 	_fechar([convidado, anfitriao])

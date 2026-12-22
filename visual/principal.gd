@@ -8,6 +8,8 @@ const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const Jogadores: GDScript = preload("res://visual/jogadores.gd")
+const Objetos: GDScript = preload("res://visual/objetos.gd")
+const ID_DO_ITEM: int = 1
 
 var _rede: SalaDeRede
 var _comandos: Comandos = Comandos.new()
@@ -16,6 +18,7 @@ var _partida: Partida
 
 @onready var _sala: Node2D = $Sala
 @onready var _jogadores: Jogadores = $Sala/Jogadores
+@onready var _objetos: Objetos = $Sala/Objetos
 @onready var _menu: Control = $Interface/Menu
 @onready var _criar: Button = $Interface/Menu/Coluna/Criar
 @onready var _endereco: LineEdit = $Interface/Menu/Coluna/Endereco
@@ -47,13 +50,15 @@ func _process(delta: float) -> void:
 	_rede.atualizar(delta)
 	if _partida != null:
 		_partida.avancar_tela(delta)
-		_jogadores.mostrar(_partida.posicoes_na_tela(Engine.get_physics_interpolation_fraction()),
-				_rede.meu_id())
+		var posicoes: Dictionary[int, Vector2] = _partida.posicoes_na_tela(
+				Engine.get_physics_interpolation_fraction())
+		_jogadores.mostrar(posicoes, _rede.meu_id())
+		_objetos.mostrar(_partida.objetos(), posicoes, _partida.objeto_ao_alcance())
 
 
 func _physics_process(_delta: float) -> void:
 	if _partida != null:
-		_partida.passo(_comandos.direcao())
+		_partida.passo(_comandos.direcao(), _comandos.apertou_pegar_ou_soltar())
 
 
 func _receber(de: int, mensagem: Array) -> void:
@@ -79,8 +84,12 @@ func _mostrar_menu(mensagem: String) -> void:
 
 func _comecar_partida() -> void:
 	var area: Rect2 = Ajustes.CHAO.grow(-Ajustes.TAMANHO_DO_JOGADOR / 2.0)
-	var mundo: Mundo = Mundo.new(Ajustes.VELOCIDADE_DO_JOGADOR, area, Ajustes.PONTOS_DE_ENTRADA)
-	_partida = Partida.new(_rede.meu_id(), mundo, _rede.enviar_rapido)
+	var mundo: Mundo = Mundo.new(Ajustes.VELOCIDADE_DO_JOGADOR, Ajustes.ALCANCE, area,
+			Ajustes.PONTOS_DE_ENTRADA)
+	# O convidado recebe os objetos do anfitrião.
+	if _rede.sou_anfitriao():
+		mundo.adicionar_objeto(ID_DO_ITEM, Ajustes.POSICAO_DO_ITEM)
+	_partida = Partida.new(_rede.meu_id(), mundo, _rede.enviar)
 	_menu.hide()
 	_sala.show()
 	_situacao.show()

@@ -85,10 +85,12 @@ func meu_id() -> int:
 	return _api.get_unique_id()
 
 
-## Canal não confiável: a mensagem pode se perder ou chegar fora de ordem.
-func enviar_rapido(para: int, mensagem: Array) -> void:
+## Mensagens confiáveis sempre chegam, e em ordem. As outras são mais rápidas,
+## mas podem se perder ou chegar fora de ordem.
+func enviar(para: int, mensagem: Array, confiavel: bool) -> void:
 	if estado == Estado.DENTRO and para in _api.get_peers():
-		_api.send_bytes(var_to_bytes(mensagem), para, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE)
+		_api.send_bytes(var_to_bytes(mensagem), para, MultiplayerPeer.TRANSFER_MODE_RELIABLE
+				if confiavel else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE)
 
 
 func sou_anfitriao() -> bool:

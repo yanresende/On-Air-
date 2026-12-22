@@ -28,7 +28,7 @@ Uma sala vazia, dois quadrados e um item. Nada de TV ainda.
 
 **Yan confere:** andar nas duas janelas parece imediato, e as posições batem.
 
-### [ ] T4. Pegar, soltar e passar o item
+### [x] T4. Pegar, soltar e passar o item
 - O jogador pede, e o anfitrião decide.
 - Testes automáticos: dois pedidos no mesmo passo, pedido de longe, pedido com a mão ocupada.
 

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://visual/jogadores.gd" id="1"]
+[ext_resource type="Script" path="res://visual/objetos.gd" id="2"]
 
 [node name="Sala" type="Node2D"]
 
@@ -20,3 +21,6 @@ color = Color(0.36, 0.38, 0.46, 1)
 
 [node name="Jogadores" type="Node2D" parent="."]
 script = ExtResource("1")
+
+[node name="Objetos" type="Node2D" parent="."]
+script = ExtResource("2")

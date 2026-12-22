@@ -1,22 +1,6 @@
-extends "res://testes/caso_de_teste.gd"
-## Duas partidas ligadas por uma rede de mentira, com atraso, variação e perda.
+extends "res://testes/caso_com_rede.gd"
 
-const Mundo: GDScript = preload("res://base/sim/mundo.gd")
-const Partida: GDScript = preload("res://base/rede/partida.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
-
-const CONVIDADO: int = 2
-const AREA: Rect2 = Rect2(0, 0, 1000, 600)
-const VELOCIDADE: float = 300.0
-
-var _sorteio: RandomNumberGenerator = RandomNumberGenerator.new()
-var _passo_atual: int = 0
-var _correio: Array[Dictionary] = []
-var _atraso: int = 0
-var _variacao: int = 0
-var _perda: float = 0.0
-var _mundos: Dictionary[int, Mundo] = {}
-var _partidas: Dictionary[int, Partida] = {}
 
 
 func teste_parede_segura_o_jogador() -> void:
@@ -39,7 +23,7 @@ func teste_direcao_exagerada_ou_invalida_nao_acelera() -> void:
 
 
 func teste_jogadores_entram_em_pontos_diferentes() -> void:
-	var mundo: Mundo = Mundo.new(VELOCIDADE, Ajustes.CHAO, Ajustes.PONTOS_DE_ENTRADA)
+	var mundo: Mundo = Mundo.new(VELOCIDADE, ALCANCE, Ajustes.CHAO, Ajustes.PONTOS_DE_ENTRADA)
 	mundo.adicionar(1)
 	mundo.adicionar(2)
 	verificar(mundo.posicoes[1] != mundo.posicoes[2], "não começam um sobre o outro")
@@ -136,43 +120,3 @@ func teste_quem_sai_some_das_duas_listas() -> void:
 	_andar(10, true)
 	_partidas[1].atualizar_jogadores([1])
 	verificar_igual(_partidas[1].posicoes_na_tela(1.0).keys(), [1], "só o anfitrião continua")
-
-
-func _novo_mundo() -> Mundo:
-	return Mundo.new(VELOCIDADE, AREA, [Vector2(300, 300), Vector2(700, 300)] as Array[Vector2])
-
-
-## Atraso e variação em passos, só de ida. Perda de 0 a 1.
-func _ligar(atraso: int, variacao: int, perda: float) -> void:
-	_sorteio.seed = 12345
-	_atraso = atraso
-	_variacao = variacao
-	_perda = perda
-	for id: int in [1, CONVIDADO]:
-		_mundos[id] = _novo_mundo()
-		_partidas[id] = Partida.new(id, _mundos[id], _postar.bind(id))
-	_partidas[1].atualizar_jogadores([1, CONVIDADO])
-
-
-func _postar(para: int, mensagem: Array, de: int) -> void:
-	if _sorteio.randf() >= _perda:
-		_correio.append({
-			"quando": _passo_atual + _atraso + _sorteio.randi_range(0, _variacao),
-			"de": de, "para": para, "mensagem": mensagem.duplicate(true),
-		})
-
-
-func _andar(passos: int, mexendo: bool) -> void:
-	for i: int in passos:
-		_passo_atual += 1
-		var prontas: Array[Dictionary] = _correio.filter(
-				func(carta: Dictionary) -> bool: return carta["quando"] <= _passo_atual)
-		_correio = _correio.filter(
-				func(carta: Dictionary) -> bool: return carta["quando"] > _passo_atual)
-		for carta: Dictionary in prontas:
-			_partidas[carta["para"]].receber(carta["de"], carta["mensagem"])
-		for id: int in _partidas:
-			# Muda de direção a cada 20 passos, diferente para cada jogador.
-			var angulo: float = floorf(_passo_atual / 20.0) * (1.7 + id)
-			_partidas[id].passo(Vector2.from_angle(angulo) if mexendo else Vector2.ZERO)
-			_partidas[id].avancar_tela(Partida.PASSO)

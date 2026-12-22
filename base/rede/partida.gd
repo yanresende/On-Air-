@@ -2,8 +2,10 @@ extends RefCounted
 ## Mantém o mundo igual entre os jogadores.
 ## O convidado se move na hora e envia as direções. O anfitrião simula essas direções
 ## e devolve o resultado, que corrige o convidado se for diferente.
+## Com objetos é igual: o convidado pede e já mostra, e o anfitrião confirma ou desfaz.
 
-enum Mensagem { DIRECOES, ESTADO }
+## DIRECOES e ESTADO vão por canal não confiável. PEDIDO e OBJETOS, por canal confiável.
+enum Mensagem { DIRECOES, ESTADO, PEDIDO, OBJETOS }
 
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Interpolador: GDScript = preload("res://base/rede/interpolador.gd")
@@ -20,6 +22,20 @@ const MAXIMO_PENDENTE: int = 120
 const CREDITO_POR_PASSO: float = 1.05
 const CREDITO_MAXIMO: float = 12.0
 const FILA_MAXIMA: int = 30
+## Quantos passos um pedido espera pela direção do momento em que foi feito.
+const ESPERA_DO_PEDIDO: int = 30
+
+
+## Um pedido de pegar ou soltar que ainda não foi atendido ou respondido.
+class PedidoFeito:
+	var numero: int
+	## Passo do convidado em que o botão foi apertado.
+	var passo: int
+	var pedido: Mundo.Pedido
+	## Só no convidado: onde ele estava ao apertar.
+	var posicao: Vector2
+	## Só no anfitrião: há quantos passos espera.
+	var espera: int = 0
 
 
 ## O que o anfitrião guarda sobre cada convidado.
@@ -27,6 +43,10 @@ class Convidado:
 	var fila: Array[Vector2] = []
 	var numero_recebido: int = 0
 	var credito: float = CREDITO_MAXIMO
+	var pedidos: Array[PedidoFeito] = []
+	var ultimo_pedido: int = 0
+	var pedido_respondido: int = 0
+	var falta_responder: bool = false
 
 	func numero_processado() -> int:
 		return numero_recebido - fila.size()
@@ -34,7 +54,7 @@ class Convidado:
 
 var _meu_id: int
 var _mundo: Mundo
-## func(para: int, mensagem: Array) -> void, por canal não confiável.
+## func(para: int, mensagem: Array, confiavel: bool) -> void
 var _enviar: Callable
 var _numero: int = 0
 var _posicao_anterior: Vector2
@@ -44,6 +64,8 @@ var _convidados: Dictionary[int, Convidado] = {}
 # Só no convidado.
 var _pendentes: Array[Vector2] = []
 var _ultimo_estado: int = 0
+var _pedidos_sem_resposta: Array[PedidoFeito] = []
+var _numero_do_pedido: int = 0
 
 
 func _init(meu_id: int, mundo: Mundo, enviar: Callable) -> void:
@@ -53,6 +75,7 @@ func _init(meu_id: int, mundo: Mundo, enviar: Callable) -> void:
 	if _sou_anfitriao():
 		_mundo.adicionar(_meu_id)
 		_posicao_anterior = _mundo.posicoes[_meu_id]
+		_mundo.objeto_mudou.connect(_ao_mudar_objeto)
 
 
 ## Só o anfitrião decide quem está no mundo. O convidado descobre pelo estado.
@@ -63,6 +86,7 @@ func atualizar_jogadores(ids: Array[int]) -> void:
 		if not _mundo.posicoes.has(id):
 			_mundo.adicionar(id)
 			_convidados[id] = Convidado.new()
+			_convidados[id].falta_responder = true
 	for id: int in _convidados.keys():
 		if id not in ids:
 			_mundo.remover(id)
@@ -70,16 +94,16 @@ func atualizar_jogadores(ids: Array[int]) -> void:
 			_interpoladores.erase(id)
 
 
-## Um passo fixo, de duração PASSO, com a direção pedida pelo jogador desta tela.
-func passo(direcao: Vector2) -> void:
+## Um passo fixo, de duração PASSO, com o que o jogador desta tela pediu.
+func passo(direcao: Vector2, pegar_ou_soltar: bool = false) -> void:
 	if not _mundo.posicoes.has(_meu_id):
 		return
 	_numero += 1
 	_posicao_anterior = _mundo.posicoes[_meu_id]
 	if _sou_anfitriao():
-		_passo_do_anfitriao(direcao)
+		_passo_do_anfitriao(direcao, pegar_ou_soltar)
 	else:
-		_passo_do_convidado(direcao)
+		_passo_do_convidado(direcao, pegar_ou_soltar)
 
 
 ## Avança a animação dos outros jogadores. Chamar a cada quadro.
@@ -98,34 +122,68 @@ func posicoes_na_tela(fracao: float) -> Dictionary[int, Vector2]:
 	return posicoes
 
 
+## Só para desenhar. Um objeto com dono aparece na mão dele.
+func objetos() -> Dictionary[int, Mundo.Objeto]:
+	return _mundo.objetos
+
+
+## O objeto que o jogador desta tela pegaria se apertasse agora, ou Mundo.NENHUM.
+func objeto_ao_alcance() -> int:
+	return _mundo.objeto_ao_alcance(_meu_id)
+
+
 ## "de" vem da conexão, nunca do conteúdo da mensagem.
 func receber(de: int, mensagem: Array) -> void:
 	if mensagem.is_empty():
 		return
 	if _sou_anfitriao():
-		if _convidados.has(de) and _formato(mensagem, Mensagem.DIRECOES, [TYPE_INT, TYPE_PACKED_VECTOR2_ARRAY]):
+		if not _convidados.has(de):
+			return
+		if _formato(mensagem, Mensagem.DIRECOES, [TYPE_INT, TYPE_PACKED_VECTOR2_ARRAY]):
 			_receber_direcoes(_convidados[de], mensagem[1], mensagem[2])
-	elif de == ANFITRIAO and _formato(mensagem, Mensagem.ESTADO,
-			[TYPE_INT, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT64_ARRAY, TYPE_PACKED_VECTOR2_ARRAY]):
-		_receber_estado(mensagem[1], mensagem[2], mensagem[3], mensagem[4])
+		elif _formato(mensagem, Mensagem.PEDIDO, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT]):
+			_receber_pedido(_convidados[de], mensagem[1], mensagem[2], mensagem[3], mensagem[4])
+	elif de == ANFITRIAO:
+		if _formato(mensagem, Mensagem.ESTADO,
+				[TYPE_INT, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT64_ARRAY, TYPE_PACKED_VECTOR2_ARRAY]):
+			_receber_estado(mensagem[1], mensagem[2], mensagem[3], mensagem[4])
+		elif _formato(mensagem, Mensagem.OBJETOS,
+				[TYPE_INT, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_VECTOR2_ARRAY]):
+			_receber_objetos(mensagem[1], mensagem[2], mensagem[3], mensagem[4])
 
 
 func _sou_anfitriao() -> bool:
 	return _meu_id == ANFITRIAO
 
 
-func _passo_do_anfitriao(direcao: Vector2) -> void:
-	var acoes: Dictionary[int, Array] = { _meu_id: [direcao] }
+## Os convidados vêm antes do anfitrião: os pedidos deles já tinham chegado quando
+## o passo começou.
+func _passo_do_anfitriao(direcao: Vector2, pegar_ou_soltar: bool) -> void:
+	var acoes: Dictionary[int, Array] = {}
 	for id: int in _convidados:
 		var convidado: Convidado = _convidados[id]
 		convidado.credito = minf(convidado.credito + CREDITO_POR_PASSO, CREDITO_MAXIMO)
-		var direcoes: Array[Vector2] = []
+		var lista: Array = []
+		_juntar_pedidos_prontos(convidado, lista)
 		while convidado.credito >= 1.0 and not convidado.fila.is_empty():
 			convidado.credito -= 1.0
-			direcoes.append(convidado.fila.pop_front())
-		acoes[id] = direcoes
+			lista.append(convidado.fila.pop_front())
+			_juntar_pedidos_prontos(convidado, lista)
+		for feito: PedidoFeito in convidado.pedidos:
+			feito.espera += 1
+		acoes[id] = lista
+	acoes[_meu_id] = [direcao]
+	if pegar_ou_soltar:
+		# Se um convidado pegar o mesmo objeto neste passo, o mundo recusa este pedido.
+		var pedido: Mundo.Pedido = _novo_pedido()
+		if pedido != null:
+			acoes[_meu_id].append(pedido)
 	_mundo.passo(PASSO, acoes)
 
+	for id: int in _convidados:
+		if _convidados[id].falta_responder:
+			_convidados[id].falta_responder = false
+			_enviar_objetos(id)
 	for id: int in _convidados:
 		_mostrar_outro(id, _convidados[id].numero_processado(), _mundo.posicoes[id])
 	if _numero % PASSOS_ENTRE_ESTADOS == 0:
@@ -141,7 +199,48 @@ func _enviar_estado() -> void:
 		numeros.append(_convidados[id].numero_processado() if _convidados.has(id) else _numero)
 		posicoes.append(_mundo.posicoes[id])
 	for id: int in _convidados:
-		_enviar.call(id, [Mensagem.ESTADO, _numero, ids, numeros, posicoes])
+		_enviar.call(id, [Mensagem.ESTADO, _numero, ids, numeros, posicoes], false)
+
+
+func _enviar_objetos(para: int) -> void:
+	var ids: PackedInt32Array = []
+	var donos: PackedInt32Array = []
+	var posicoes: PackedVector2Array = []
+	for id: int in _mundo.objetos:
+		ids.append(id)
+		donos.append(_mundo.objetos[id].dono)
+		posicoes.append(_mundo.objetos[id].posicao)
+	_enviar.call(para, [Mensagem.OBJETOS, _convidados[para].pedido_respondido, ids, donos, posicoes], true)
+
+
+func _ao_mudar_objeto(_id: int) -> void:
+	for convidado: Convidado in _convidados.values():
+		convidado.falta_responder = true
+
+
+## Um pedido só é atendido depois da direção do passo em que foi feito. Assim o
+## anfitrião confere a distância no mesmo lugar em que o convidado estava ao apertar.
+func _juntar_pedidos_prontos(convidado: Convidado, lista: Array) -> void:
+	while not convidado.pedidos.is_empty():
+		var feito: PedidoFeito = convidado.pedidos[0]
+		if feito.passo > convidado.numero_processado() and feito.espera < ESPERA_DO_PEDIDO:
+			return
+		convidado.pedidos.pop_front()
+		lista.append(feito.pedido)
+		convidado.pedido_respondido = feito.numero
+		convidado.falta_responder = true
+
+
+func _receber_pedido(convidado: Convidado, numero: int, numero_do_passo: int, tipo: int, objeto: int) -> void:
+	if (numero <= convidado.ultimo_pedido or convidado.pedidos.size() >= FILA_MAXIMA
+			or tipo not in Mundo.Tipo.values()):
+		return
+	convidado.ultimo_pedido = numero
+	var feito: PedidoFeito = PedidoFeito.new()
+	feito.numero = numero
+	feito.passo = numero_do_passo
+	feito.pedido = Mundo.Pedido.new(tipo as Mundo.Tipo, objeto)
+	convidado.pedidos.append(feito)
 
 
 func _receber_direcoes(convidado: Convidado, ultimo_numero: int, direcoes: PackedVector2Array) -> void:
@@ -157,13 +256,61 @@ func _receber_direcoes(convidado: Convidado, ultimo_numero: int, direcoes: Packe
 		convidado.fila.pop_front()
 
 
-func _passo_do_convidado(direcao: Vector2) -> void:
+## O que o botão de pegar ou soltar significa agora, ou null se não há o que fazer.
+func _novo_pedido() -> Mundo.Pedido:
+	var na_mao: int = _mundo.objeto_na_mao(_meu_id)
+	if na_mao != Mundo.NENHUM:
+		return Mundo.Pedido.new(Mundo.Tipo.SOLTAR, na_mao)
+	var perto: int = _mundo.objeto_ao_alcance(_meu_id)
+	return Mundo.Pedido.new(Mundo.Tipo.PEGAR, perto) if perto != Mundo.NENHUM else null
+
+
+func _passo_do_convidado(direcao: Vector2, pegar_ou_soltar: bool) -> void:
 	_pendentes.append(direcao)
 	if _pendentes.size() > MAXIMO_PENDENTE:
 		_pendentes.pop_front()
 	_mundo.passo(PASSO, { _meu_id: [direcao] } as Dictionary[int, Array])
 	_enviar.call(ANFITRIAO, [Mensagem.DIRECOES, _numero,
-			PackedVector2Array(_pendentes.slice(-DIRECOES_POR_ENVIO))])
+			PackedVector2Array(_pendentes.slice(-DIRECOES_POR_ENVIO))], false)
+	if pegar_ou_soltar:
+		_pedir_ao_anfitriao()
+
+
+## Mostra o resultado na hora e guarda o pedido até o anfitrião responder.
+func _pedir_ao_anfitriao() -> void:
+	var pedido: Mundo.Pedido = _novo_pedido()
+	if pedido == null:
+		return
+	_numero_do_pedido += 1
+	var feito: PedidoFeito = PedidoFeito.new()
+	feito.numero = _numero_do_pedido
+	feito.passo = _numero
+	feito.pedido = pedido
+	feito.posicao = _mundo.posicoes[_meu_id]
+	_pedidos_sem_resposta.append(feito)
+	_mundo.atender(_meu_id, pedido)
+	_enviar.call(ANFITRIAO, [Mensagem.PEDIDO, feito.numero, feito.passo, pedido.tipo, pedido.objeto], true)
+
+
+## Adota o que o anfitrião decidiu e refaz por cima só os pedidos que ele ainda não viu.
+## Um pedido recusado some aqui.
+func _receber_objetos(pedido_respondido: int, ids: PackedInt32Array, donos: PackedInt32Array,
+		posicoes: PackedVector2Array) -> void:
+	if ids.size() != donos.size() or ids.size() != posicoes.size():
+		return
+	_mundo.objetos.clear()
+	for i: int in ids.size():
+		_mundo.adicionar_objeto(ids[i], posicoes[i])
+		_mundo.objetos[ids[i]].dono = donos[i]
+
+	while not _pedidos_sem_resposta.is_empty() and _pedidos_sem_resposta[0].numero <= pedido_respondido:
+		_pedidos_sem_resposta.pop_front()
+	for feito: PedidoFeito in _pedidos_sem_resposta:
+		# Refaz a partir de onde o jogador estava ao apertar, não de onde está agora.
+		var agora: Vector2 = _mundo.posicoes[_meu_id]
+		_mundo.posicoes[_meu_id] = feito.posicao
+		_mundo.atender(_meu_id, feito.pedido)
+		_mundo.posicoes[_meu_id] = agora
 
 
 func _receber_estado(numero: int, ids: PackedInt32Array, numeros: PackedInt64Array,
