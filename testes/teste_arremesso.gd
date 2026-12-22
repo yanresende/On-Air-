@@ -144,6 +144,27 @@ func teste_conserto_justo_com_rede_ruim() -> void:
 		verificar_igual(not _mundos[1].objetos[PEQUENO].quebrado, caso[1], "o anfitrião concorda, com %d passos" % caso[0])
 
 
+func teste_atualizacao_antiga_nao_desfaz_o_conserto() -> void:
+	_ligar(8, 0, 0.0)
+	for mundo: Mundo in _mundos.values():
+		_preparar(mundo)
+		mundo.objetos[PEQUENO].quebrado = true
+		mundo.objetos[PEQUENO].dono = CONVIDADO
+	_mundos[1].posicoes[CONVIDADO] = AQUI
+	_mundos[1].posicoes[1] = AQUI
+	_andar(60, false)
+	_usando = [CONVIDADO]
+	_andar(40, false)
+	_usando = []
+	# O anfitrião pega outro objeto antes de saber que o convidado largou o botão.
+	_apertando = [1]
+	for i: int in 60:
+		_andar(1, false)
+		verificar(not _mundos[CONVIDADO].objetos[PEQUENO].quebrado, "continua consertado, passo %d" % i)
+	verificar_igual(_mundos[CONVIDADO].objetos[GRANDE].dono, 1, "a atualização do outro objeto chegou")
+	verificar(not _mundos[1].objetos[PEQUENO].quebrado, "o anfitrião concorda")
+
+
 func teste_arremesso_igual_nas_duas_telas_e_sem_voltar_atras() -> void:
 	_ligar(5, 3, 0.05)
 	for mundo: Mundo in _mundos.values():

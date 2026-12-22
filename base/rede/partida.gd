@@ -7,6 +7,8 @@ extends RefCounted
 
 ## O anfitrião mandou um evento do jogo, que esta classe não interpreta.
 signal evento_recebido(dados: Array)
+## Só no anfitrião: um convidado pediu algo do jogo, que esta classe também não interpreta.
+signal evento_pedido(de: int, dados: Array)
 
 ## DIRECOES e ESTADO vão por canal não confiável. PEDIDO, OBJETOS e EVENTO, por canal confiável.
 enum Mensagem { DIRECOES, ESTADO, PEDIDO, OBJETOS, EVENTO }
@@ -102,6 +104,8 @@ var _usos_dos_outros: Dictionary[int, int] = {}
 var _passo_do_anfitriao_agora: float = 0.0
 var _pedidos_sem_resposta: Array[PedidoFeito] = []
 var _numero_do_pedido: int = 0
+## Objetos que este convidado consertou e em que passo. O anfitrião pode ainda não saber.
+var _consertados: Dictionary[int, int] = {}
 
 
 func _init(meu_id: int, mundo: Mundo, enviar: Callable) -> void:
@@ -115,6 +119,7 @@ func _init(meu_id: int, mundo: Mundo, enviar: Callable) -> void:
 		_mundo.conserto_terminou.connect(_ao_terminar_conserto)
 	else:
 		_mundo.decide_voos = false
+		_mundo.conserto_terminou.connect(_ao_consertar)
 
 
 ## Só o anfitrião decide quem está no mundo. O convidado descobre pelo estado.
@@ -176,6 +181,11 @@ func enviar_evento(para: int, dados: Array) -> void:
 			_enviar.call(id, [Mensagem.EVENTO, dados], true)
 
 
+## Só o convidado. Chega ao anfitrião sem se perder.
+func pedir_evento(dados: Array) -> void:
+	_enviar.call(ANFITRIAO, [Mensagem.EVENTO, dados], true)
+
+
 ## Só para desenhar. Um objeto com dono aparece na mão dele.
 func objetos() -> Dictionary[int, Mundo.Objeto]:
 	return _mundo.objetos
@@ -214,16 +224,18 @@ func receber(de: int, mensagem: Array) -> void:
 			_receber_direcoes(_convidados[de], mensagem[1], mensagem[2], mensagem[3], mensagem[4])
 		elif _formato(mensagem, Mensagem.PEDIDO, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR2]):
 			_receber_pedido(_convidados[de], mensagem[1], mensagem[2], mensagem[3], mensagem[4], mensagem[5])
+		elif _formato(mensagem, Mensagem.EVENTO, [TYPE_ARRAY]):
+			evento_pedido.emit(de, mensagem[1])
 	elif de == ANFITRIAO:
 		if _formato(mensagem, Mensagem.ESTADO,
 				[TYPE_INT, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT64_ARRAY, TYPE_PACKED_VECTOR2_ARRAY,
 				TYPE_PACKED_INT32_ARRAY]):
 			_receber_estado(mensagem[1], mensagem[2], mensagem[3], mensagem[4], mensagem[5])
 		elif _formato(mensagem, Mensagem.OBJETOS,
-				[TYPE_INT, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_VECTOR2_ARRAY,
+				[TYPE_INT, TYPE_INT, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_VECTOR2_ARRAY,
 				TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_VECTOR2_ARRAY, TYPE_PACKED_FLOAT64_ARRAY]):
 			_receber_objetos(mensagem[1], mensagem[2], mensagem[3], mensagem[4], mensagem[5], mensagem[6],
-					mensagem[7])
+					mensagem[7], mensagem[8])
 		elif _formato(mensagem, Mensagem.EVENTO, [TYPE_ARRAY]):
 			evento_recebido.emit(mensagem[1])
 
@@ -307,7 +319,8 @@ func _enviar_objetos(para: int) -> void:
 		posicoes.append(objeto.voo.origem if objeto.voo != null else objeto.posicao)
 		destinos.append(objeto.voo.destino if objeto.voo != null else Vector2.ZERO)
 		inicios.append(tempo() - objeto.voo.decorrido if objeto.voo != null else SEM_VOO)
-	_enviar.call(para, [Mensagem.OBJETOS, _convidados[para].pedido_respondido, ids, donos, posicoes, quebrados,
+	_enviar.call(para, [Mensagem.OBJETOS, _convidados[para].pedido_respondido,
+			_convidados[para].numero_processado(), ids, donos, posicoes, quebrados,
 			destinos, inicios], true)
 
 
@@ -420,9 +433,14 @@ func _pedir_ao_anfitriao(arremesso: Vector2) -> void:
 			pedido.vetor], true)
 
 
+func _ao_consertar(jogador: int, certo: bool, _passou: bool) -> void:
+	if certo and jogador == _meu_id:
+		_consertados[_mundo.objeto_na_mao(jogador)] = _numero
+
+
 ## Adota o que o anfitrião decidiu e refaz por cima só os pedidos que ele ainda não viu.
 ## Um pedido recusado some aqui.
-func _receber_objetos(pedido_respondido: int, ids: PackedInt32Array, donos: PackedInt32Array,
+func _receber_objetos(pedido_respondido: int, meu_numero_processado: int, ids: PackedInt32Array, donos: PackedInt32Array,
 		posicoes: PackedVector2Array, quebrados: PackedByteArray, destinos: PackedVector2Array,
 		inicios: PackedFloat64Array) -> void:
 	for tamanho: int in [donos.size(), posicoes.size(), quebrados.size(), destinos.size(), inicios.size()]:
@@ -437,6 +455,12 @@ func _receber_objetos(pedido_respondido: int, ids: PackedInt32Array, donos: Pack
 			objeto.posicao = posicoes[i]
 			objeto.dono = donos[i]
 			objeto.quebrado = quebrados[i] != 0
+			if _consertados.has(ids[i]):
+				if _consertados[ids[i]] > meu_numero_processado and objeto.dono == _meu_id:
+					# O anfitrião enviou isto antes de ver o conserto.
+					objeto.quebrado = false
+				else:
+					_consertados.erase(ids[i])
 			objeto.voo = null
 			if inicios[i] != SEM_VOO:
 				objeto.voo = Mundo.Voo.new(posicoes[i], destinos[i], _mundo.velocidade_do_arremesso)

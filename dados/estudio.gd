@@ -13,6 +13,8 @@ const USO_CAMARIM: int = 2
 const USO_OFICINA: int = 3
 const AREAS_DE_USO: Dictionary[int, Rect2] = { USO_PALCO: PALCO, USO_CAMARIM: CAMARIM,
 		USO_OFICINA: OFICINA }
+const NOMES_DAS_AREAS: Dictionary[int, String] = { USO_PALCO: "Palco", USO_CAMARIM: "Camarim",
+		USO_OFICINA: "Oficina" }
 
 ## As marcas do palco, da esquerda para a direita. O número é o que aparece no chão.
 const MARCAS: Dictionary[int, Vector2] = {

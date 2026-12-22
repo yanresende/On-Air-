@@ -135,6 +135,7 @@ func teste_audiencia_recomeca_a_cada_turno() -> void:
 	_turnos[1].atualizar_jogadores([1] as Array[int])
 	_andar_com_turno(5)
 	_turnos[1].atualizar_jogadores([1, CONVIDADO] as Array[int])
+	_confirmar_todos()
 	_andar_com_turno(20)
 	verificar(absf(_turnos[CONVIDADO].audiencia - Ajustes.AUDIENCIA_INICIAL) < 2.0, "recomeça do valor inicial")
 

@@ -28,6 +28,8 @@ func teste_dez_minutos_terminam_iguais() -> void:
 		for id: int in Objetos.TODOS:
 			# Metade do mapa, para os dois se encontrarem mais.
 			mundo.adicionar_objeto(id, Estudio.LUGAR_DOS_OBJETOS[id] * 0.9, Objetos.TODOS[id]["grande"])
+	# Com esta semente, uma atualização antiga chega logo depois de um conserto do convidado.
+	_mundos[1].sorteio.seed = 6
 	var anfitriao: Mundo = _mundos[1]
 	var convidado: Mundo = _mundos[CONVIDADO]
 	_andar(60, false)

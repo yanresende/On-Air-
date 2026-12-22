@@ -24,8 +24,12 @@ const ANTECEDENCIA_DO_TRAJETO: float = 0.5
 
 const BLOCOS_POR_TURNO: int = 4
 const SEGUNDOS_POR_BLOCO: float = 60.0
-## Pausa entre o fim de um turno e o começo do próximo.
-const SEGUNDOS_DE_INTERVALO: float = 10.0
+## Audiência média para ganhar duas e três estrelas. Uma é garantida.
+const MEDIA_PARA_DUAS_ESTRELAS: float = 40.0
+const MEDIA_PARA_TRES_ESTRELAS: float = 65.0
+## Por quanto tempo um sinal fica na tela, e a pausa mínima entre dois do mesmo jogador.
+const SEGUNDOS_DO_SINAL: float = 3.0
+const SEGUNDOS_ENTRE_SINAIS: float = 0.5
 
 ## A audiência vai de 0 a 100. Os valores abaixo são pontos, ou pontos por segundo.
 const AUDIENCIA_INICIAL: float = 50.0

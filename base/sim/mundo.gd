@@ -7,12 +7,16 @@ signal objeto_mudou(id: int)
 signal conserto_terminou(jogador: int, certo: bool, passou: bool)
 
 enum Tipo { PEGAR, SOLTAR, ARREMESSAR }
+## O que um jogador pode apontar para os outros.
+enum Alvo { LUGAR, OBJETO, ENCAIXE, AREA }
 
 ## No lugar do id de um jogador ou de um objeto.
 const NENHUM: int = 0
 ## Evita que a soma de muitos passos pequenos atrase um limite em um passo.
 const FOLGA: float = 0.0001
 const PASSOU: float = -1.0
+## Quantas vezes mais longe o anfitrião aceita um sinal: o jogador já andou desde então.
+const TOLERANCIA_DO_SINAL: float = 2.0
 
 
 ## O caminho de um objeto arremessado.
@@ -248,6 +252,39 @@ func objeto_ao_alcance(jogador: int) -> int:
 				or _distancia(jogador, id) < _distancia(jogador, melhor)):
 			melhor = id
 	return melhor
+
+
+## O que o jogador apontaria agora, como [Alvo, id]: o objeto perto dele, o encaixe, o
+## objeto que carrega, a área em que está ou, se nada disso, o próprio lugar.
+func alvo_do_sinal(jogador: int) -> Array[int]:
+	var objeto: int = objeto_ao_alcance(jogador)
+	if objeto != NENHUM:
+		return [Alvo.OBJETO, objeto]
+	for id: int in encaixes:
+		if posicoes[jogador].distance_to(encaixes[id]) <= raio_do_encaixe:
+			return [Alvo.ENCAIXE, id]
+	if objeto_na_mao(jogador) != NENHUM:
+		return [Alvo.OBJETO, objeto_na_mao(jogador)]
+	for id: int in areas_de_uso:
+		if areas_de_uso[id].has_point(posicoes[jogador]):
+			return [Alvo.AREA, id]
+	return [Alvo.LUGAR, NENHUM]
+
+
+## Se o jogador está perto o bastante para apontar este alvo.
+func pode_sinalizar(jogador: int, tipo: int, id: int) -> bool:
+	match tipo:
+		Alvo.LUGAR:
+			return id == NENHUM
+		Alvo.OBJETO:
+			return objetos.has(id) and (objetos[id].dono == jogador
+					or _distancia(jogador, id) <= _alcance * TOLERANCIA_DO_SINAL)
+		Alvo.ENCAIXE:
+			return (encaixes.has(id)
+					and posicoes[jogador].distance_to(encaixes[id]) <= raio_do_encaixe * TOLERANCIA_DO_SINAL)
+		Alvo.AREA:
+			return areas_de_uso.has(id) and areas_de_uso[id].grow(_alcance).has_point(posicoes[jogador])
+	return false
 
 
 func mover(id: int, direcao: Vector2, delta: float) -> void:

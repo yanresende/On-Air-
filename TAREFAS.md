@@ -112,7 +112,7 @@ Formas coloridas, 1 estúdio, 2 jogadores, 2 programas.
 
 **Yan confere:** arremessar é útil e arriscado. Com atraso de 150 ms, o acerto na oficina parece justo.
 
-### [ ] P8. Partida completa
+### [x] P8. Partida completa
 - Início, 4 blocos alternando culinária e telejornal, resultado com 1 a 3 estrelas e "jogar de novo".
 - Botão de sinalizar.
 - Se alguém cair, avisar e encerrar a partida.

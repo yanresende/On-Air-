@@ -10,6 +10,7 @@ enum Situacao { CAMERA_EM_MOVIMENTO, OBJETO_CERTO, MARCA_VAZIA, OBJETO_ERRADO, J
 
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const MAXIMO: float = 100.0
+const MAXIMO_DE_ESTRELAS: int = 3
 ## Evita que a soma de muitos passos pequenos atrase um limite em um passo.
 const FOLGA: float = 0.0001
 
@@ -51,6 +52,12 @@ func passo(delta: float, na_marca: Situacao, no_quadro: Array[int], atuando: Arr
 	if valor <= 0.0:
 		situacao = Situacao.FORA_DO_AR
 		_falta_para_voltar = Ajustes.SEGUNDOS_FORA_DO_AR
+
+
+static func estrelas(media_do_turno: float) -> int:
+	if media_do_turno >= Ajustes.MEDIA_PARA_TRES_ESTRELAS:
+		return 3
+	return 2 if media_do_turno >= Ajustes.MEDIA_PARA_DUAS_ESTRELAS else 1
 
 
 ## Quantos segundos o jogador ainda consegue segurar a audiência.

@@ -60,7 +60,7 @@ O controle usa movimento e três botões, para que qualquer pessoa jogue em meno
 | Usar estação | Botão 2 | Segurar ou acertar o tempo, conforme a estação |
 | Atuar | Segurar botão 2 no palco | O jogador finge ser parte do programa |
 | Arremessar | Segurar botão 1 | Só objetos pequenos; se cair, pode quebrar, mesmo encaixando em uma marca. Quem está de mãos livres agarra no ar, e aí não quebra |
-| Sinalizar | Botão 3 | Destaca um objeto, lugar ou estação na tela de todos |
+| Sinalizar | Botão 3 | Destaca na tela de todos o objeto, lugar ou estação perto do jogador |
 
 ### Estações
 
@@ -101,7 +101,8 @@ Cada jogador tem a própria tela, então o jogo pode mostrar informações difer
 
 - A audiência é a pontuação e fica sempre visível.
 - Se ela chega a zero, o programa sai do ar por 5 segundos e volta com a audiência baixa.
-- O turno termina com 1 a 3 estrelas, conforme a audiência média. Não há game over no meio do programa.
+- O turno termina com 1 a 3 estrelas, conforme a audiência média: 1 é garantida, 2 a partir de 40 e 3 a partir de 65. Não há game over no meio do programa.
+- A partida só começa, ou recomeça, quando todos confirmam que estão prontos. Os objetos e o figurino ficam como estavam na partida anterior.
 
 ## Protótipo de validação
 

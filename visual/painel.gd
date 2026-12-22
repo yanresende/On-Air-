@@ -44,17 +44,12 @@ func _draw() -> void:
 
 func _desenhar_andamento() -> void:
 	draw_rect(ANDAMENTO, FUNDO)
-	if _turno.fim == 0.0:
-		_texto(ANDAMENTO, 100, "Esperando o\noutro jogador\npara começar", 20)
+	if _turno.bloco == 0:
+		_texto(ANDAMENTO, 110, "Fora do ar", 22, FRACO)
 		return
 	var falta: int = maxi(ceili(_turno.fim - _tempo), 0)
 	@warning_ignore("integer_division")
 	var relogio: String = "%d:%02d" % [falta / 60, falta % 60]
-	if _turno.bloco == 0:
-		_texto(ANDAMENTO, 60, "Fim do programa!", 20)
-		_texto(ANDAMENTO, 100, "O próximo começa em", 16, FRACO)
-		_texto(ANDAMENTO, 155, relogio, 44)
-		return
 	_texto(ANDAMENTO, 30, "BLOCO %d DE %d" % [_turno.bloco, _turno.total], 20, FRACO)
 	_texto(ANDAMENTO, 90, relogio, 50)
 	if _sou_diretor:

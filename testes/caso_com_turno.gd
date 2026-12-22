@@ -26,10 +26,19 @@ func _ligar_turnos(atraso: int, variacao: int, perda: float) -> void:
 			camera.dirigir(7, Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
 					Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
 		_turnos[id] = Turno.new(id, camera)
-	_turnos[1].conduzir(8, Programas.TODOS, Estudio.MARCAS.keys(), 4, 60.0, 10.0, Ajustes.TAMANHO_DO_JOGADOR)
+	_turnos[1].conduzir(8, Programas.TODOS, Estudio.MARCAS.keys(), 4, 60.0, Ajustes.TAMANHO_DO_JOGADOR)
 	_turnos[1].evento_a_enviar.connect(_partidas[1].enviar_evento)
 	_turnos[1].atualizar_jogadores([1, CONVIDADO] as Array[int])
 	_partidas[CONVIDADO].evento_recebido.connect(_turnos[CONVIDADO].receber)
+	_partidas[1].evento_pedido.connect(_turnos[1].receber_pedido)
+	_turnos[CONVIDADO].pedido_a_enviar.connect(_partidas[CONVIDADO].pedir_evento)
+	_confirmar_todos()
+
+
+## Os dois confirmam na mesma hora, sem esperar a rede.
+func _confirmar_todos() -> void:
+	for id: int in _turnos:
+		_turnos[1].receber_pedido(id, [Turno.Pedido.PRONTO])
 
 
 func _andar_com_turno(passos: int) -> void:

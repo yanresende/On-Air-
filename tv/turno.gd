@@ -8,9 +8,18 @@ extends RefCounted
 signal evento_a_enviar(para: int, evento: Array)
 ## Um jogador derrubou a audiência ao ficar no quadro. Para mostrar na tela.
 signal flagrante(jogador: int)
+## Um jogador apontou algo. "tipo" é um Mundo.Alvo.
+signal sinalizado(jogador: int, tipo: int, id: int, lugar: Vector2)
+## Só em quem não conduz: um pedido para o anfitrião.
+signal pedido_a_enviar(pedido: Array)
 
 ## ROTEIRO e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
-enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO }
+enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO, FASE, RESULTADO,
+		SINAL }
+## INTERROMPIDA: alguém saiu com o programa no ar.
+enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
+## O que um jogador pede. PRONTO vale para começar e para jogar de novo.
+enum Pedido { PRONTO, SINAL }
 
 const Camarim: GDScript = preload("res://tv/camarim.gd")
 const Figurinos: GDScript = preload("res://dados/figurinos.gd")
@@ -26,11 +35,17 @@ const JOGADORES_PARA_COMECAR: int = 2
 const MAIOR_PASSO: float = 0.1
 const SEGUNDOS_ENTRE_AUDIENCIAS: float = 0.2
 
-## De 1 a "total". Zero é fora do ar: no intervalo ou esperando jogadores.
+var fase: int = Fase.ESPERANDO
+## Quem já confirmou que quer começar.
+var prontos: PackedInt32Array = []
+## Do último programa que terminou.
+var media: float = 0.0
+var estrelas: int = 0
+## De 1 a "total". Zero se o programa não está no ar.
 var bloco: int = 0
 var total: int = 0
 var diretor: int = NENHUM
-## Quando o bloco ou o intervalo acaba. Zero se está esperando jogadores.
+## Quando o bloco acaba.
 var fim: float = 0.0
 var audiencia: float = 0.0
 var situacao: int = Audiencia.Situacao.CAMERA_EM_MOVIMENTO
@@ -52,7 +67,6 @@ var _programas: Dictionary[int, Dictionary]
 var _marcas: Array[int]
 var _quantos_blocos: int
 var _segundos_por_bloco: float
-var _segundos_de_intervalo: float
 var _jogadores: Array[int] = []
 var _jogadores_mudaram: bool = false
 var _blocos: Array[Roteiro.Bloco] = []
@@ -61,6 +75,12 @@ var _tamanho_do_jogador: float
 var _regra_da_audiencia: Audiencia
 var _audiencia_enviada_em: float = 0.0
 var _folego_enviado_em: float = 0.0
+## Os pedidos que chegaram desde o último passo: um de cada tipo por jogador.
+var _pedidos: Dictionary[Vector2i, Array] = {}
+var _proximo_sinal: Dictionary[int, float] = {}
+## Para a média do turno: a audiência somada no tempo, e quanto tempo passou.
+var _audiencia_somada: float = 0.0
+var _segundos_somados: float = 0.0
 
 
 func _init(meu_id: int, camera: Camera) -> void:
@@ -71,21 +91,35 @@ func _init(meu_id: int, camera: Camera) -> void:
 
 ## Só no anfitrião. A câmera já deve estar sendo dirigida.
 func conduzir(semente: int, programas: Dictionary[int, Dictionary], marcas: Array[int], quantos_blocos: int,
-		segundos_por_bloco: float, segundos_de_intervalo: float, tamanho_do_jogador: float) -> void:
+		segundos_por_bloco: float, tamanho_do_jogador: float) -> void:
 	_sorteio = RandomNumberGenerator.new()
 	_sorteio.seed = semente
 	_programas = programas
 	_marcas = marcas
 	_quantos_blocos = quantos_blocos
 	_segundos_por_bloco = segundos_por_bloco
-	_segundos_de_intervalo = segundos_de_intervalo
 	_tamanho_do_jogador = tamanho_do_jogador
 	_camera.trajeto_decidido.connect(_enviar_trajeto)
 	_camarim.figurino = Figurinos.TODOS.keys()[_sorteio.randi_range(0, Figurinos.TODOS.size() - 1)]
 	_camarim.trocou.connect(_enviar_figurino)
 
 
-## Quando alguém entra ou sai, o turno recomeça ou espera.
+## Este jogador quer começar, ou jogar de novo. Só vale quando todos confirmam.
+func confirmar() -> void:
+	_pedir([Pedido.PRONTO])
+
+
+func sinalizar(alvo: Array[int]) -> void:
+	_pedir([Pedido.SINAL, alvo[0], alvo[1]])
+
+
+## Só no anfitrião. "de" vem da conexão. Os pedidos inválidos são ignorados.
+func receber_pedido(de: int, pedido: Array) -> void:
+	if _formato(pedido, Pedido.PRONTO, []) or _formato(pedido, Pedido.SINAL, [TYPE_INT, TYPE_INT]):
+		_pedidos[Vector2i(de, pedido[0])] = pedido
+
+
+## Quando alguém entra ou sai, o programa para.
 func atualizar_jogadores(ids: Array[int]) -> void:
 	var em_ordem: Array[int] = ids.duplicate()
 	em_ordem.sort()
@@ -111,16 +145,15 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 		if not _camera.trajeto_atual().is_empty():
 			_enviar_trajeto(_camera.trajeto_atual())
 		if _jogadores.size() >= JOGADORES_PARA_COMECAR:
-			_comecar_turno(tempo)
+			_mudar_fase(Fase.INICIO)
 		else:
-			_enviar(TODOS, [Evento.BLOCO, 0, _quantos_blocos, NENHUM, 0.0])
-	elif fim > 0.0 and tempo >= fim:
-		if bloco == 0:
-			_comecar_turno(tempo)
-		elif bloco == _quantos_blocos:
-			_enviar(TODOS, [Evento.BLOCO, 0, _quantos_blocos, NENHUM, tempo + _segundos_de_intervalo])
+			_mudar_fase(Fase.INTERROMPIDA if fase == Fase.NO_AR else Fase.ESPERANDO)
+	elif fase == Fase.NO_AR and tempo >= fim:
+		if bloco == _quantos_blocos:
+			_mostrar_resultado()
 		else:
 			_comecar_bloco(bloco + 1, tempo)
+	_atender_pedidos(tempo, mundo)
 	if diretor != NENHUM and _camera.proxima_marca() != _marca_avisada:
 		_marca_avisada = _camera.proxima_marca()
 		_enviar(diretor, [Evento.PROXIMA_MARCA, _marca_avisada])
@@ -159,6 +192,14 @@ func receber(evento: Array) -> void:
 		_folegos[evento[1]] = evento[2]
 	elif _formato(evento, Evento.FIGURINO, [TYPE_INT]):
 		figurino = evento[1]
+	elif _formato(evento, Evento.FASE, [TYPE_INT, TYPE_PACKED_INT32_ARRAY]):
+		fase = evento[1]
+		prontos = evento[2]
+	elif _formato(evento, Evento.RESULTADO, [TYPE_FLOAT, TYPE_INT]):
+		media = evento[1]
+		estrelas = evento[2]
+	elif _formato(evento, Evento.SINAL, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR2]):
+		sinalizado.emit(evento[1], evento[2], evento[3], evento[4])
 
 
 ## Quantos segundos o jogador ainda consegue atuar no quadro.
@@ -175,7 +216,55 @@ func fora_do_ar() -> bool:
 	return bloco > 0 and situacao == Audiencia.Situacao.FORA_DO_AR
 
 
+func _pedir(pedido: Array) -> void:
+	if _sorteio != null:
+		receber_pedido(_meu_id, pedido)
+	else:
+		pedido_a_enviar.emit(pedido)
+
+
+func _atender_pedidos(tempo: float, mundo: Mundo) -> void:
+	for chave: Vector2i in _pedidos:
+		var jogador: int = chave.x
+		if jogador not in _jogadores or not mundo.posicoes.has(jogador):
+			continue
+		if chave.y == Pedido.SINAL:
+			_atender_sinal(jogador, _pedidos[chave], tempo, mundo)
+		elif fase in [Fase.INICIO, Fase.RESULTADO] and jogador not in prontos:
+			var agora: PackedInt32Array = prontos.duplicate()
+			agora.append(jogador)
+			_enviar(TODOS, [Evento.FASE, fase, agora])
+	_pedidos.clear()
+	if fase in [Fase.INICIO, Fase.RESULTADO] and prontos.size() == _jogadores.size():
+		_comecar_turno(tempo)
+
+
+func _atender_sinal(jogador: int, pedido: Array, tempo: float, mundo: Mundo) -> void:
+	if tempo < _proximo_sinal.get(jogador, 0.0) or not mundo.pode_sinalizar(jogador, pedido[1], pedido[2]):
+		return
+	_proximo_sinal[jogador] = tempo + Ajustes.SEGUNDOS_ENTRE_SINAIS
+	var lugar: Vector2 = mundo.posicoes[jogador]
+	if pedido[1] == Mundo.Alvo.ENCAIXE:
+		lugar = mundo.encaixes[pedido[2]]
+	_enviar(TODOS, [Evento.SINAL, jogador, pedido[1], pedido[2], lugar])
+
+
+## Muda para uma fase em que o programa não está no ar.
+func _mudar_fase(nova: Fase) -> void:
+	_enviar(TODOS, [Evento.BLOCO, 0, _quantos_blocos, NENHUM, 0.0])
+	_enviar(TODOS, [Evento.FASE, nova, PackedInt32Array()])
+
+
+func _mostrar_resultado() -> void:
+	var media_do_turno: float = _audiencia_somada / maxf(_segundos_somados, MAIOR_PASSO)
+	_enviar(TODOS, [Evento.RESULTADO, media_do_turno, Audiencia.estrelas(media_do_turno)])
+	_mudar_fase(Fase.RESULTADO)
+
+
 func _comecar_turno(tempo: float) -> void:
+	_audiencia_somada = 0.0
+	_segundos_somados = 0.0
+	_enviar(TODOS, [Evento.FASE, Fase.NO_AR, PackedInt32Array()])
 	_blocos = Roteiro.criar(_programas, _marcas, _quantos_blocos, _sorteio)
 	_regra_da_audiencia = Audiencia.new()
 	_regra_da_audiencia.flagrante.connect(_enviar_flagrante)
@@ -210,6 +299,8 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 			na_marca = Audiencia.Situacao.OBJETO_CERTO
 	_regra_da_audiencia.passo(delta, na_marca,
 			_camera.jogadores_no_quadro(tempo, mundo.posicoes, _tamanho_do_jogador), atuando)
+	_audiencia_somada += _regra_da_audiencia.valor * delta
+	_segundos_somados += delta
 	_enviar_folegos(tempo)
 	if (_regra_da_audiencia.situacao != situacao
 			or (_regra_da_audiencia.valor != audiencia
@@ -260,7 +351,7 @@ func _enviar(para: int, evento: Array) -> void:
 		evento_a_enviar.emit(para, evento)
 
 
-static func _formato(evento: Array, tipo: Evento, campos: Array[int]) -> bool:
+static func _formato(evento: Array, tipo: int, campos: Array[int]) -> bool:
 	if evento.size() != campos.size() + 1 or typeof(evento[0]) != TYPE_INT or evento[0] != tipo:
 		return false
 	for i: int in campos.size():

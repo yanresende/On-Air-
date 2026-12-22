@@ -36,7 +36,9 @@ func teste_roteiro_alterna_programas_e_nunca_repete_a_montagem() -> void:
 ## O teste central da P3. Olha as mensagens que saem para a rede, não o que a tela mostra.
 func teste_segredos_nunca_chegam_a_quem_nao_e_diretor() -> void:
 	_ligar_turnos(4, 2, 0.02)
-	_andar_com_turno(PASSOS_DO_BLOCO * 5)
+	_andar_com_turno(PASSOS_DO_BLOCO * 4 + 60)
+	_confirmar_todos()
+	_andar_com_turno(PASSOS_DO_BLOCO)
 	var segredos: int = 0
 	var publicos: int = 0
 	for envio: Dictionary in _enviados:
@@ -52,7 +54,8 @@ func teste_segredos_nunca_chegam_a_quem_nao_e_diretor() -> void:
 				publicos += 1
 				verificar(evento[3] - envio["tempo"] <= Ajustes.ANTECEDENCIA_DO_TRAJETO + 0.001,
 						"o trajeto só vai a todos quando a câmera está saindo")
-			Turno.Evento.AUDIENCIA, Turno.Evento.FLAGRANTE, Turno.Evento.FOLEGO, Turno.Evento.FIGURINO:
+			Turno.Evento.AUDIENCIA, Turno.Evento.FLAGRANTE, Turno.Evento.FOLEGO, Turno.Evento.FIGURINO, \
+					Turno.Evento.FASE, Turno.Evento.RESULTADO:
 				publicos += 1
 				verificar(evento.size() <= 3, "a audiência não leva mais nada")
 			_:
@@ -93,14 +96,20 @@ func teste_camera_vai_para_onde_o_diretor_viu() -> void:
 	verificar(conferidos >= 4, "a câmera saiu %d vezes" % conferidos)
 
 
-func teste_turno_acaba_e_outro_comeca() -> void:
+func teste_turno_acaba_e_so_recomeca_com_os_dois() -> void:
 	_ligar_turnos(4, 2, 0.02)
 	_andar_com_turno(PASSOS_DO_BLOCO * 4 + 60)
 	for id: int in _turnos:
-		verificar_igual(_turnos[id].bloco, 0, "intervalo na tela de %d" % id)
-		verificar_igual(_turnos[id].diretor, Turno.NENHUM, "ninguém dirige no intervalo")
-		verificar(_turnos[id].roteiro.is_empty(), "sem roteiro no intervalo")
-	_andar_com_turno(11 * 60)
+		verificar_igual(_turnos[id].bloco, 0, "fim na tela de %d" % id)
+		verificar_igual(_turnos[id].fase, Turno.Fase.RESULTADO, "resultado na tela de %d" % id)
+		verificar_igual(_turnos[id].diretor, Turno.NENHUM, "ninguém dirige no resultado")
+		verificar(_turnos[id].roteiro.is_empty(), "sem roteiro no resultado")
+	_turnos[CONVIDADO].confirmar()
+	_andar_com_turno(20 * 60)
+	verificar_igual(_turnos[1].fase, Turno.Fase.RESULTADO, "um só não recomeça")
+	verificar_igual(_turnos[CONVIDADO].prontos, PackedInt32Array([CONVIDADO]), "mas aparece como pronto")
+	_turnos[1].confirmar()
+	_andar_com_turno(20)
 	verificar_igual(_turnos[CONVIDADO].bloco, 1, "outro turno começou")
 
 
@@ -110,8 +119,11 @@ func teste_queda_para_o_turno_e_volta_recomeca() -> void:
 	_turnos[1].atualizar_jogadores([1] as Array[int])
 	_andar_com_turno(PASSOS_DO_BLOCO * 2)
 	verificar_igual(_turnos[1].bloco, 0, "sozinho, espera")
-	verificar_igual(_turnos[1].fim, 0.0, "sem relógio correndo")
+	verificar_igual(_turnos[1].fase, Turno.Fase.INTERROMPIDA, "a partida foi encerrada")
 	_turnos[1].atualizar_jogadores([CONVIDADO, 1] as Array[int])
+	_andar_com_turno(10)
+	verificar_igual(_turnos[1].fase, Turno.Fase.INICIO, "espera os dois confirmarem")
+	_confirmar_todos()
 	_andar_com_turno(10)
 	verificar_igual(_turnos[1].bloco, 1, "recomeça do primeiro bloco")
 	verificar_igual(_turnos[1].roteiro.size(), 3, "com roteiro para o diretor")

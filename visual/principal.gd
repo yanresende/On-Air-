@@ -7,12 +7,14 @@ const Partida: GDScript = preload("res://base/rede/partida.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Arremesso: GDScript = preload("res://base/comandos/arremesso.gd")
 const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
+const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Camera: GDScript = preload("res://tv/camera.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const DadosDosProgramas: GDScript = preload("res://dados/programas.gd")
+const Cartaz: GDScript = preload("res://visual/cartaz.gd")
 const DesenhoDaCamera: GDScript = preload("res://visual/camera.gd")
 const Estudio: GDScript = preload("res://visual/estudio.gd")
 const DesenhoDaAudiencia: GDScript = preload("res://visual/audiencia.gd")
@@ -21,6 +23,11 @@ const DesenhoDaOficina: GDScript = preload("res://visual/oficina.gd")
 const Jogadores: GDScript = preload("res://visual/jogadores.gd")
 const Objetos: GDScript = preload("res://visual/objetos.gd")
 const Painel: GDScript = preload("res://visual/painel.gd")
+const Sinais: GDScript = preload("res://visual/sinais.gd")
+const Sons: GDScript = preload("res://visual/sons.gd")
+## O que a câmera encontra de errado ao chegar a uma marca.
+const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Situacao.OBJETO_ERRADO,
+		Audiencia.Situacao.OBJETO_QUEBRADO, Audiencia.Situacao.FIGURINO_ERRADO]
 
 var _rede: SalaDeRede
 var _comandos: Comandos = Comandos.new()
@@ -34,6 +41,11 @@ var _camera: Camera
 var _turno: Turno
 var _texto_da_rede_ruim: String = ""
 var _convite: int = 0
+var _alguem_saiu: bool = false
+# Como estava no quadro anterior, para saber quando tocar cada som.
+var _bloco_anterior: int = 0
+var _marca_anterior: int = 0
+var _situacao_anterior: int = 0
 
 @onready var _sala: Node2D = $Sala
 @onready var _estudio: Estudio = $Sala/Estudio
@@ -44,6 +56,9 @@ var _convite: int = 0
 @onready var _audiencia: DesenhoDaAudiencia = $Sala/Audiencia
 @onready var _desenho_do_camarim: DesenhoDoCamarim = $Sala/Camarim
 @onready var _oficina: DesenhoDaOficina = $Sala/Oficina
+@onready var _cartaz: Cartaz = $Sala/Cartaz
+@onready var _sinais: Sinais = $Sala/Sinais
+@onready var _sons: Sons = $Sala/Sons
 @onready var _menu: Control = $Interface/Menu
 @onready var _aceitar: Button = $Interface/Menu/Coluna/Aceitar
 @onready var _criar_steam: Button = $Interface/Menu/Coluna/CriarSteam
@@ -52,7 +67,6 @@ var _convite: int = 0
 @onready var _entrar: Button = $Interface/Menu/Coluna/Entrar
 @onready var _mensagem: Label = $Interface/Menu/Coluna/Mensagem
 @onready var _situacao: Label = $Interface/Situacao
-@onready var _aviso: Label = $Interface/Aviso
 @onready var _convidar: Button = $Interface/Convidar
 @onready var _painel_de_amigos: Control = $Interface/Amigos
 @onready var _lista_de_amigos: VBoxContainer = $Interface/Amigos/Rolagem/Lista
@@ -102,7 +116,7 @@ func _process(delta: float) -> void:
 		var tempo: float = _partida.tempo(fracao)
 		var posicoes: Dictionary[int, Vector2] = _partida.posicoes_na_tela(fracao)
 		var no_quadro: Array[int] = _camera.jogadores_no_quadro(tempo, posicoes, Ajustes.TAMANHO_DO_JOGADOR)
-		if _turno.fora_do_ar():
+		if _turno.bloco == 0 or _turno.fora_do_ar():
 			no_quadro = []
 		_estudio.mostrar(_partida.encaixe_ao_alcance())
 		var atuando: Array[int] = []
@@ -119,6 +133,9 @@ func _process(delta: float) -> void:
 		_mostrar_oficina(posicoes, usos, delta)
 		_painel.mostrar(_turno, tempo, _rede.meu_id())
 		_audiencia.mostrar(_turno, _camera.quadro(tempo), delta)
+		_cartaz.mostrar(_turno, _rede.meu_id(), _alguem_saiu)
+		_sinais.mostrar(_partida.objetos(), posicoes, delta)
+		_tocar_sons(tempo)
 
 
 func _physics_process(delta: float) -> void:
@@ -128,6 +145,10 @@ func _physics_process(delta: float) -> void:
 		_arremesso.passo(delta, direcao, _comandos.apertou_pegar_ou_soltar(), _comandos.segurando_pegar(),
 				na_mao != Mundo.NENHUM and not _mundo.objetos[na_mao].grande)
 		_partida.passo(direcao, _arremesso.pegar_ou_soltar, _comandos.segurando_usar(), _arremesso.arremesso)
+		if _comandos.apertou_sinalizar() and _mundo.posicoes.has(_rede.meu_id()):
+			_turno.sinalizar(_mundo.alvo_do_sinal(_rede.meu_id()))
+		if _comandos.apertou_confirmar():
+			_turno.confirmar()
 		_turno.passo(_partida.tempo(), _mundo, _partida.usos())
 
 
@@ -181,7 +202,6 @@ func _mostrar_menu(mensagem: String) -> void:
 	_turno = null
 	_sala.hide()
 	_situacao.hide()
-	_aviso.hide()
 	_convidar.hide()
 	_painel_de_amigos.hide()
 	_menu.show()
@@ -199,14 +219,20 @@ func _comecar_partida() -> void:
 	_camera = Camera.new(DadosDoEstudio.MARCAS, Ajustes.QUADRO_DA_CAMERA, DadosDoEstudio.MARCA_INICIAL_DA_CAMERA)
 	_turno = Turno.new(_rede.meu_id(), _camera)
 	_turno.flagrante.connect(_mostrar_flagrante)
+	_turno.sinalizado.connect(_mostrar_sinal)
+	_sinais.limpar()
+	_alguem_saiu = false
+	_bloco_anterior = 0
 	if _rede.sou_anfitriao():
 		_camera.dirigir(randi(), Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
 				Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
 		_turno.conduzir(randi(), DadosDosProgramas.TODOS, DadosDoEstudio.MARCAS.keys(), Ajustes.BLOCOS_POR_TURNO,
-				Ajustes.SEGUNDOS_POR_BLOCO, Ajustes.SEGUNDOS_DE_INTERVALO, Ajustes.TAMANHO_DO_JOGADOR)
+				Ajustes.SEGUNDOS_POR_BLOCO, Ajustes.TAMANHO_DO_JOGADOR)
 		_turno.evento_a_enviar.connect(_partida.enviar_evento)
+		_partida.evento_pedido.connect(_turno.receber_pedido)
 	else:
 		_partida.evento_recebido.connect(_turno.receber)
+		_turno.pedido_a_enviar.connect(_partida.pedir_evento)
 	_menu.hide()
 	_sala.show()
 	_situacao.show()
@@ -233,6 +259,31 @@ func _posso_usar(area: Rect2) -> bool:
 
 func _mostrar_flagrante(jogador: int) -> void:
 	_audiencia.mostrar_flagrante(jogador == _rede.meu_id())
+	_sons.tocar(Sons.ERRO)
+
+
+func _mostrar_sinal(jogador: int, tipo: int, id: int, lugar: Vector2) -> void:
+	_sinais.adicionar(jogador, tipo, id, lugar)
+	_sons.tocar(Sons.SINAL)
+
+
+func _tocar_sons(tempo: float) -> void:
+	var marca: int = _camera.marca_parada(tempo)
+	if _turno.bloco != _bloco_anterior:
+		if _bloco_anterior > 0:
+			_sons.tocar(Sons.FIM_DE_BLOCO)
+	elif _turno.bloco > 0:
+		if _marca_anterior != Mundo.NENHUM and marca == Mundo.NENHUM:
+			_sons.tocar(Sons.CAMERA)
+		if _turno.situacao != _situacao_anterior:
+			if _turno.fora_do_ar():
+				_sons.tocar(Sons.FORA_DO_AR)
+			elif _turno.situacao in ERROS_NA_MARCA:
+				# Mais baixo que o de ser pego no quadro, porque acontece mais.
+				_sons.tocar(Sons.ERRO, -18.0)
+	_bloco_anterior = _turno.bloco
+	_marca_anterior = marca
+	_situacao_anterior = _turno.situacao
 
 
 func _mostrar_conserto(jogador: int, certo: bool, passou: bool) -> void:
@@ -284,7 +335,7 @@ func _mostrar_jogadores(ids: Array[int]) -> void:
 	var cheia: bool = ids.size() == SalaDeRede.MAXIMO_DE_JOGADORES
 	_convidar.visible = _rede.pode_convidar() and not cheia
 	if cheia:
-		_aviso.hide()
+		_alguem_saiu = false
 		_painel_de_amigos.hide()
 	_situacao.text = "%s  |  Jogadores conectados: %d de %d" % [
 		"Você é o anfitrião" if _rede.sou_anfitriao() else "Você é o convidado",
@@ -293,8 +344,7 @@ func _mostrar_jogadores(ids: Array[int]) -> void:
 
 
 func _avisar_saida(_id: int) -> void:
-	_aviso.text = "O outro jogador saiu ou a conexão dele caiu. A sala continua aberta."
-	_aviso.show()
+	_alguem_saiu = true
 
 
 func _travar_menu(travado: bool) -> void:
