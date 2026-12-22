@@ -46,21 +46,21 @@ Uma sala vazia, dois quadrados e um item. Nada de TV ainda.
 
 **Yan confere:** com `--atraso=150 --perda=2`, andar e pegar ainda parecem imediatos.
 
-### [ ] T7. Convite pela Steam
+### [x] T7. Convite pela Steam
 - GodotSteam com criar sala, convidar amigo e entrar pelo convite.
 - AppID de teste 480. Se as salas não aparecerem, avisar o Yan e registrar o que foi tentado.
 - Nenhuma mudança no código de movimento nem no do item.
 
-**Pendente (22/12/2026):** o código está pronto e criar a sala pela Steam funciona. Falta entrar pelo convite com outra conta. O Yan decidiu testar depois e seguir para a P1. Fazer no máximo antes da P8.
+**Conferido pelo Yan em 22/12/2026:** um amigo entrou pelo convite da Steam, com a própria conta.
 
 **Yan confere:** jogar 10 minutos com outra pessoa, em outra casa, com outra conta Steam.
 
 ### PARE: aprovação da rede
-Adiado pelo Yan junto com o teste da T7.
+A T7 foi conferida em 22/12/2026. Os itens desmarcados ainda esperam a confirmação do Yan.
 
 - [ ] As duas telas mostram o item no mesmo lugar depois de 10 minutos
 - [ ] 20 tentativas de pegar juntos, sem duplicar nem sumir
-- [ ] ENet e Steam funcionam com o mesmo código de jogo
+- [x] ENet e Steam funcionam com o mesmo código de jogo
 - [ ] Uma pessoa de fora entrou pelo convite sem ajuda
 
 ## Parte 2: protótipo
