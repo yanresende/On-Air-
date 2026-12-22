@@ -1,6 +1,7 @@
 extends "res://testes/caso_com_rede.gd"
 
 const Estudio: GDScript = preload("res://dados/estudio.gd")
+const Fases: GDScript = preload("res://dados/fases.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const LEVE: int = 1
@@ -12,7 +13,7 @@ const MARCA: Vector2 = Vector2(500, 120)
 func teste_dados_batem_com_o_gdd() -> void:
 	var grandes: Array[String] = []
 	for id: int in Objetos.TODOS:
-		verificar(Estudio.deposito.has_point(Estudio.lugar_dos_objetos[id]),
+		verificar(Estudio.deposito.has_point(Fases.lugar_dos_objetos(1)[id]),
 				"%s começa no depósito" % Objetos.TODOS[id]["nome"])
 		if Objetos.TODOS[id]["grande"]:
 			grandes.append(Objetos.TODOS[id]["nome"])
@@ -103,7 +104,7 @@ func teste_caminho_do_deposito_nao_e_longo() -> void:
 		if Objetos.TODOS[id]["grande"]:
 			velocidade *= Ajustes.VELOCIDADE_COM_OBJETO_GRANDE
 		for marca: Vector2 in Estudio.marcas.values():
-			var segundos: float = Estudio.lugar_dos_objetos[id].distance_to(marca) / velocidade
+			var segundos: float = Fases.lugar_dos_objetos(1)[id].distance_to(marca) / velocidade
 			verificar(segundos < 5.0, "%s até a marca em %.1f s" % [Objetos.TODOS[id]["nome"], segundos])
 
 

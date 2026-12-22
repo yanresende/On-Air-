@@ -48,6 +48,8 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 			lugar = lugar.round()
 		_nos[id].position = lugar
 		_nos[id].queue_redraw()
+	for id: int in _nos:
+		_nos[id].visible = _objetos.has(id)
 	_nome.queue_redraw()
 
 

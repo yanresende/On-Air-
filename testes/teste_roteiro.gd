@@ -30,7 +30,7 @@ func teste_roteiro_alterna_programas_e_nunca_repete_a_montagem() -> void:
 				verificar_igual(blocos[i].objetos[marca], fixos[marca], "objeto fixo na marca %d" % marca)
 			if i > 0:
 				verificar(blocos[i].programa != blocos[i - 1].programa, "programas alternados")
-				verificar(Programas.estudio_de(blocos[i].programa) != Programas.estudio_de(blocos[i - 1].programa),
+				verificar(Fases.estudio_de(1, blocos[i].programa) != Fases.estudio_de(1, blocos[i - 1].programa),
 						"o próximo é montado em outro estúdio")
 			if i > 1:
 				verificar(blocos[i].objetos != blocos[i - 2].objetos, "montagem diferente")
@@ -60,7 +60,8 @@ func teste_segredos_nunca_chegam_a_quem_nao_e_diretor() -> void:
 				verificar(evento[3] - envio["tempo"] <= Ajustes.ANTECEDENCIA_DO_TRAJETO + 0.001,
 						"o trajeto só vai a todos quando a câmera está saindo")
 			Turno.Evento.AUDIENCIA, Turno.Evento.FLAGRANTE, Turno.Evento.FOLEGO, Turno.Evento.FIGURINO, \
-					Turno.Evento.FASE, Turno.Evento.RESULTADO, Turno.Evento.VAGAS:
+					Turno.Evento.FASE, Turno.Evento.RESULTADO, Turno.Evento.VAGAS, \
+					Turno.Evento.ESCOLHA:
 				publicos += 1
 				verificar(evento.size() <= 3, "a audiência não leva mais nada")
 			_:

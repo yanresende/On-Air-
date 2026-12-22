@@ -2,6 +2,7 @@ extends "res://testes/caso_com_rede.gd"
 ## 10 minutos simulados com ações aleatórias e rede ruim, com os objetos e as marcas do jogo.
 
 const Estudio: GDScript = preload("res://dados/estudio.gd")
+const Fases: GDScript = preload("res://dados/fases.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
 const PASSOS: int = 10 * 60 * 60
 
@@ -27,7 +28,7 @@ func teste_dez_minutos_terminam_iguais() -> void:
 		mundo.chance_de_quebrar = 0.5
 		for id: int in Objetos.TODOS:
 			# Metade do mapa, para os dois se encontrarem mais.
-			mundo.adicionar_objeto(id, Estudio.lugar_dos_objetos[id] * 0.9, Objetos.TODOS[id]["grande"])
+			mundo.adicionar_objeto(id, Fases.lugar_dos_objetos(1)[id] * 0.9, Objetos.TODOS[id]["grande"])
 	# Com esta semente, uma atualização antiga chega logo depois de um conserto do convidado.
 	_mundos[1].sorteio.seed = 6
 	var anfitriao: Mundo = _mundos[1]

@@ -17,6 +17,7 @@ func _init() -> void:
 	_registrar("usar", [KEY_F], JOY_BUTTON_X)
 	_registrar("sinalizar", [KEY_Q], JOY_BUTTON_Y)
 	_registrar("confirmar", [KEY_ENTER, KEY_KP_ENTER], JOY_BUTTON_START)
+	_registrar("trocar_fase", [KEY_T], JOY_BUTTON_RIGHT_SHOULDER)
 	_registrar("opcoes", [KEY_ESCAPE], JOY_BUTTON_BACK)
 
 
@@ -44,6 +45,10 @@ func apertou_sinalizar() -> bool:
 
 func apertou_confirmar() -> bool:
 	return Input.is_action_just_pressed("confirmar")
+
+
+func apertou_trocar_fase() -> bool:
+	return Input.is_action_just_pressed("trocar_fase")
 
 
 func apertou_opcoes() -> bool:

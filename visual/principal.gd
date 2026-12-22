@@ -13,7 +13,7 @@ const Turno: GDScript = preload("res://tv/turno.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
-const DadosDosProgramas: GDScript = preload("res://dados/programas.gd")
+const Fases: GDScript = preload("res://dados/fases.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Cartaz: GDScript = preload("res://visual/cartaz.gd")
 const Apresentador: GDScript = preload("res://visual/apresentador.gd")
@@ -158,8 +158,8 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 
 ## Atrás do menu, os dois estúdios como em uma partida.
 func _montar_fundo() -> void:
-	for id: int in DadosDosProgramas.TODOS:
-		var estudio: EstudioDeTv = _mapa_do_fundo.estudios[DadosDosProgramas.estudio_de(id)]
+	for id: int in Fases.programas(Fases.PRIMEIRA):
+		var estudio: EstudioDeTv = _mapa_do_fundo.estudios[Fases.estudio_de(Fases.PRIMEIRA, id)]
 		estudio.programa = id
 		estudio.cenario = 1.0
 		estudio.estado = EstudioDeTv.Estado.AO_VIVO if estudio.numero == 1 else EstudioDeTv.Estado.MONTANDO
@@ -229,7 +229,7 @@ func _process(delta: float) -> void:
 		_objetos.mostrar(_partida.objetos(), posicoes, _partida.objeto_ao_alcance())
 		_desenho_do_camarim.mostrar(_turno, _posso_usar(DadosDoEstudio.camarim))
 		_mostrar_oficina(posicoes, usos, delta)
-		_painel.mostrar(_turno, tempo, _rede.meu_id(), _montagem_do_proximo(), delta)
+		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _montagem_do_proximo(), delta)
 		_audiencia.mostrar(_turno, _camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando), delta)
 		_cartaz.mostrar(_turno, _rede.meu_id(), _quem_saiu, _convidar.visible)
 		_sinais.mostrar(_partida.objetos(), posicoes, delta)
@@ -250,6 +250,8 @@ func _physics_process(delta: float) -> void:
 			_turno.sinalizar(_mundo.alvo_do_sinal(_rede.meu_id()))
 		if jogando and _comandos.apertou_confirmar():
 			_turno.confirmar()
+		if jogando and _comandos.apertou_trocar_fase():
+			_turno.escolher_fase(Fases.seguinte(_turno.escolha))
 		_turno.passo(_partida.tempo(), _mundo, _partida.usos())
 
 
@@ -343,6 +345,8 @@ func _comecar_partida() -> void:
 	_turno = Turno.new(_rede.meu_id(), _camera)
 	_turno.flagrante.connect(_mostrar_flagrante)
 	_turno.sinalizado.connect(_mostrar_sinal)
+	_turno.escolha_mudou.connect(_trocar_objetos)
+	_turno.apresentado.connect(_partida.reenviar_objetos)
 	_sinais.limpar()
 	_quem_saiu = ""
 	_escuta = Escuta.new()
@@ -352,7 +356,7 @@ func _comecar_partida() -> void:
 	if _rede.sou_anfitriao():
 		_camera.dirigir(randi(), Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
 				Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
-		_turno.conduzir(randi(), DadosDosProgramas.TODOS, DadosDoEstudio.MARCAS_DO_PALCO, Ajustes.BLOCOS_POR_TURNO,
+		_turno.conduzir(randi(), DadosDoEstudio.MARCAS_DO_PALCO, Ajustes.BLOCOS_POR_TURNO,
 				Ajustes.SEGUNDOS_POR_BLOCO, Ajustes.CORPO_DO_JOGADOR)
 		_turno.evento_a_enviar.connect(_partida.enviar_evento)
 		_partida.evento_pedido.connect(_turno.receber_pedido)
@@ -551,9 +555,23 @@ func _montar_mundo() -> Mundo:
 	mundo.chance_de_quebrar = Ajustes.CHANCE_DE_QUEBRAR
 	mundo.sorteio.seed = randi()
 	mundo.raio_do_encaixe = Ajustes.RAIO_DO_ENCAIXE
-	for id: int in DadosDosObjetos.TODOS:
-		mundo.adicionar_objeto(id, DadosDoEstudio.lugar_dos_objetos[id], DadosDosObjetos.TODOS[id]["grande"])
+	_por_objetos(mundo, Fases.PRIMEIRA)
 	return mundo
+
+
+func _por_objetos(mundo: Mundo, fase: int) -> void:
+	var lugares: Dictionary[int, Vector2] = Fases.lugar_dos_objetos(fase)
+	for id: int in lugares:
+		mundo.adicionar_objeto(id, lugares[id], DadosDosObjetos.TODOS[id]["grande"])
+
+
+## O anfitrião escolheu outra fase: saem os objetos da anterior e entram os da nova.
+func _trocar_objetos() -> void:
+	_mundo.tirar_objetos()
+	_por_objetos(_mundo, _turno.escolha)
+	_partida.reenviar_objetos()
+	_escuta = Escuta.new()
+	_sons.tocar(&"botao")
 
 
 func _mostrar_jogadores(ids: Array[int]) -> void:

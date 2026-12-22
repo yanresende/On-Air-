@@ -261,7 +261,7 @@ Antes de tudo vem um **teste de rede**: dois quadrados que andam e passam um ite
 
 ### Fases da demo
 
-O anfitrião escolhe a fase na sala de espera. Todas ficam abertas desde o começo. Cada fase traz uma novidade só.
+O anfitrião escolhe a fase na sala de espera. Todas ficam abertas desde o começo. Trocar de fase desfaz as confirmações, e não dá para trocar com o programa no ar. Cada fase traz uma novidade só.
 
 | Fase | Mapa | Programas | Novidade |
 | --- | --- | --- | --- |

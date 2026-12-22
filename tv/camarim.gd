@@ -41,6 +41,15 @@ func passo(delta: float, usando: Array[int]) -> void:
 		trocou.emit(figurino)
 
 
+## Troca a lista de figurinos. Se o de agora não estiver nela, veste o primeiro.
+func mudar_figurinos(figurinos: Array[int]) -> void:
+	_figurinos = figurinos
+	progresso = 0.0
+	if figurino not in _figurinos:
+		figurino = _figurinos[0]
+		trocou.emit(figurino)
+
+
 ## O que vem depois deste figurino.
 func proximo(atual: int) -> int:
 	return _figurinos[(_figurinos.find(atual) + 1) % _figurinos.size()]

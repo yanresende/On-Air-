@@ -137,6 +137,12 @@ func adicionar_objeto(id: int, posicao: Vector2, grande: bool = false) -> void:
 	objetos[id].grande = grande
 
 
+## Para trocar todos por outros. Quem segurava algo fica de mãos vazias.
+func tirar_objetos() -> void:
+	objetos.clear()
+	_consertos.clear()
+
+
 ## acoes[id] é a lista do que o jogador pediu para este passo, em ordem: botão de usar
 ## apertado ou não (bool), direções (Vector2) e pedidos (Pedido). Costuma ter uma direção; tem mais quando mensagens atrasadas chegam
 ## juntas, e cada uma vale um passo de movimento.

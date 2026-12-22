@@ -40,7 +40,7 @@ func teste_precisa_dos_dois_para_comecar() -> void:
 	_turnos[1]._pedidos.clear()
 	_andar_com_turno(30)
 	verificar_igual(_turnos[CONVIDADO].fase, Turno.Fase.INICIO, "espera")
-	_turnos[1].receber_pedido(99, [Turno.Pedido.PRONTO])
+	_turnos[1].receber_pedido(99, [Turno.Pedido.PRONTO, 1])
 	for vez: int in 3:
 		_turnos[1].confirmar()
 		_andar_com_turno(30)
@@ -65,7 +65,7 @@ func teste_sinal_aparece_para_os_dois() -> void:
 	_ouvir_sinais()
 	# [onde está, o que sinaliza]
 	for caso: Array in [
-		[Estudio.lugar_dos_objetos[2], [Mundo.Alvo.OBJETO, 2]],
+		[Fases.lugar_dos_objetos(1)[2], [Mundo.Alvo.OBJETO, 2]],
 		[Estudio.marcas[23], [Mundo.Alvo.ENCAIXE, 23]],
 		[Estudio.camarim.get_center(), [Mundo.Alvo.AREA, Estudio.USO_CAMARIM]],
 		[Vector2(420, 300), [Mundo.Alvo.LUGAR, 0]],
@@ -107,7 +107,7 @@ func _preparar_mundos() -> void:
 		mundo.raio_do_encaixe = Ajustes.RAIO_DO_ENCAIXE
 		mundo.areas_de_uso = Estudio.areas_de_uso
 		for id: int in Objetos.TODOS:
-			mundo.adicionar_objeto(id, Estudio.lugar_dos_objetos[id])
+			mundo.adicionar_objeto(id, Fases.lugar_dos_objetos(1)[id])
 	for id: int in _mundos[1].posicoes:
 		_mundos[1].posicoes[id] = Vector2(420, 300)
 

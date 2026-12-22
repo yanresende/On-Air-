@@ -12,22 +12,25 @@ signal flagrante(jogador: int)
 signal sinalizado(jogador: int, tipo: int, id: int, lugar: Vector2)
 ## Só em quem não conduz: um pedido para o anfitrião.
 signal pedido_a_enviar(pedido: Array)
+## A fase escolhida mudou, e com ela os objetos do mundo.
+signal escolha_mudou
+## Só em quem conduz: alguém chegou e recebeu tudo de novo, até a escolha da fase.
+signal apresentado
 
 ## ROTEIRO e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
 enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO, FASE, RESULTADO,
-		SINAL, VAGAS }
+		SINAL, VAGAS, ESCOLHA }
 ## INTERROMPIDA: alguém saiu com o programa no ar. Quem ficou pode começar outro.
 enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
-## O que um jogador pede. PRONTO vale para começar e para jogar de novo.
+## O que um jogador pede. PRONTO vale para começar e para jogar de novo, na fase que ele viu.
 enum Pedido { PRONTO, SINAL }
 
 const Camarim: GDScript = preload("res://tv/camarim.gd")
-const Figurinos: GDScript = preload("res://dados/figurinos.gd")
 const Camera: GDScript = preload("res://tv/camera.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Estudio: GDScript = preload("res://dados/estudio.gd")
-const Programas: GDScript = preload("res://dados/programas.gd")
+const Fases: GDScript = preload("res://dados/fases.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const Roteiro: GDScript = preload("res://tv/roteiro.gd")
 const TODOS: int = 0
@@ -39,6 +42,8 @@ const MAIOR_PASSO: float = 0.1
 const SEGUNDOS_ENTRE_AUDIENCIAS: float = 0.2
 
 var fase: int = Fase.ESPERANDO
+## O id em fases.gd da fase que o anfitrião escolheu. Não confundir com "fase", o momento da partida.
+var escolha: int = Fases.PRIMEIRA
 ## Quem ocupa cada vaga da sala, ou NENHUM. A vaga define a cor, e não muda se outro sair.
 var vagas: PackedInt32Array = []
 ## Quem já confirmou que quer começar.
@@ -100,27 +105,39 @@ var _segundos_somados: float = 0.0
 func _init(meu_id: int, camera: Camera) -> void:
 	_meu_id = meu_id
 	_camera = camera
-	_camarim = Camarim.new(Figurinos.TODOS.keys(), Figurinos.TODOS.keys()[0], Ajustes.SEGUNDOS_PARA_TROCAR_FIGURINO)
+	var figurinos: Array[int] = Fases.figurinos(escolha)
+	_camarim = Camarim.new(figurinos, figurinos[0], Ajustes.SEGUNDOS_PARA_TROCAR_FIGURINO)
 
 
 ## Só no anfitrião. A câmera já deve estar sendo dirigida.
-func conduzir(semente: int, programas: Dictionary[int, Dictionary], marcas: Array[int], quantos_blocos: int,
-		segundos_por_bloco: float, corpo_do_jogador: Rect2) -> void:
+func conduzir(semente: int, marcas: Array[int], quantos_blocos: int, segundos_por_bloco: float,
+		 corpo_do_jogador: Rect2) -> void:
 	_sorteio = RandomNumberGenerator.new()
 	_sorteio.seed = semente
-	_programas = programas
+	_programas = Fases.programas(escolha)
 	_marcas = marcas
 	_quantos_blocos = quantos_blocos
 	_segundos_por_bloco = segundos_por_bloco
 	_corpo_do_jogador = corpo_do_jogador
 	_camera.trajeto_decidido.connect(_enviar_trajeto)
-	_camarim.figurino = Figurinos.TODOS.keys()[_sorteio.randi_range(0, Figurinos.TODOS.size() - 1)]
+	var figurinos: Array[int] = Fases.figurinos(escolha)
+	_camarim.figurino = figurinos[_sorteio.randi_range(0, figurinos.size() - 1)]
 	_camarim.trocou.connect(_enviar_figurino)
 
 
 ## Este jogador quer começar, ou jogar de novo. Só vale quando todos confirmam.
 func confirmar() -> void:
-	_pedir([Pedido.PRONTO])
+	_pedir([Pedido.PRONTO, escolha])
+
+
+## Só no anfitrião, e fora do ar. Quem já tinha confirmado precisa confirmar de novo.
+func escolher_fase(id: int) -> void:
+	if _sorteio == null or fase == Fase.NO_AR or id == escolha or not Fases.todas.has(id):
+		return
+	_programas = Fases.programas(id)
+	_enviar(TODOS, [Evento.ESCOLHA, id])
+	_camarim.mudar_figurinos(Fases.figurinos(id))
+	_enviar(TODOS, [Evento.FASE, fase, PackedInt32Array()])
 
 
 func sinalizar(alvo: Array[int]) -> void:
@@ -129,7 +146,7 @@ func sinalizar(alvo: Array[int]) -> void:
 
 ## Só no anfitrião. "de" vem da conexão. Os pedidos inválidos são ignorados.
 func receber_pedido(de: int, pedido: Array) -> void:
-	if _formato(pedido, Pedido.PRONTO, []) or _formato(pedido, Pedido.SINAL, [TYPE_INT, TYPE_INT]):
+	if _formato(pedido, Pedido.PRONTO, [TYPE_INT]) or _formato(pedido, Pedido.SINAL, [TYPE_INT, TYPE_INT]):
 		_pedidos[Vector2i(de, pedido[0])] = pedido
 
 
@@ -217,16 +234,25 @@ func receber(evento: Array) -> void:
 		sinalizado.emit(evento[1], evento[2], evento[3], evento[4])
 	elif _formato(evento, Evento.VAGAS, [TYPE_PACKED_INT32_ARRAY]):
 		vagas = evento[1]
+	elif _formato(evento, Evento.ESCOLHA, [TYPE_INT]):
+		if Fases.todas.has(evento[1]) and evento[1] != escolha:
+			escolha = evento[1]
+			escolha_mudou.emit()
+
+
+## Onde fica um programa nesta fase, ou zero.
+func estudio_de(id: int) -> int:
+	return Fases.estudio_de(escolha, id)
 
 
 ## O único que está no ar, ou zero.
 func estudio_ao_vivo() -> int:
-	return Programas.estudio_de(programa)
+	return estudio_de(programa)
 
 
 ## O que está sendo montado, ou zero.
 func proximo_estudio() -> int:
-	return Programas.estudio_de(proximo_programa)
+	return estudio_de(proximo_programa)
 
 
 ## Quantos segundos o jogador ainda consegue atuar no quadro.
@@ -285,6 +311,7 @@ func _acertar_vagas() -> void:
 
 ## Conta a quem chegou tudo o que é público. O roteiro só vai se ele virar diretor.
 func _apresentar(id: int) -> void:
+	_enviar(id, [Evento.ESCOLHA, escolha])
 	_enviar(id, [Evento.FIGURINO, _camarim.figurino])
 	if not _camera.trajeto_atual().is_empty():
 		_enviar(id, [Evento.TRAJETO] + _camera.trajeto_atual())
@@ -294,6 +321,7 @@ func _apresentar(id: int) -> void:
 	for jogador: int in _folegos:
 		_enviar(id, [Evento.FOLEGO, jogador, _folegos[jogador]])
 	_enviar(id, [Evento.FASE, fase, prontos])
+	apresentado.emit()
 
 
 ## O próximo na ordem das vagas. Continua de uma partida para a outra: com três jogadores
@@ -314,7 +342,7 @@ func _atender_pedidos(tempo: float, mundo: Mundo) -> void:
 			continue
 		if chave.y == Pedido.SINAL:
 			_atender_sinal(jogador, _pedidos[chave], tempo, mundo)
-		elif _da_para_confirmar() and jogador not in prontos:
+		elif _da_para_confirmar() and jogador not in prontos and _pedidos[chave][1] == escolha:
 			var agora: PackedInt32Array = prontos.duplicate()
 			agora.append(jogador)
 			_enviar(TODOS, [Evento.FASE, fase, agora])
@@ -381,7 +409,7 @@ func _montagem(numero: int) -> Dictionary[int, int]:
 	if numero <= _blocos.size():
 		var pedido: Roteiro.Bloco = _blocos[numero - 1]
 		for marca: int in pedido.objetos:
-			montagem[Estudio.id_da_marca(Programas.estudio_de(pedido.programa), marca)] = pedido.objetos[marca]
+			montagem[Estudio.id_da_marca(estudio_de(pedido.programa), marca)] = pedido.objetos[marca]
 	return montagem
 
 

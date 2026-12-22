@@ -181,6 +181,11 @@ func enviar_evento(para: int, dados: Array) -> void:
 			_enviar.call(id, [Mensagem.EVENTO, dados], true)
 
 
+## Só o anfitrião. Conta de novo a todos onde estão os objetos, depois de trocar os do mundo.
+func reenviar_objetos() -> void:
+	_ao_mudar_objeto(Mundo.NENHUM)
+
+
 ## Só o convidado. Chega ao anfitrião sem se perder.
 func pedir_evento(dados: Array) -> void:
 	_enviar.call(ANFITRIAO, [Mensagem.EVENTO, dados], true)

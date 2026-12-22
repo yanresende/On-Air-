@@ -10,6 +10,7 @@ const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const Figurinos: GDScript = preload("res://dados/figurinos.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
+const Fases: GDScript = preload("res://dados/fases.gd")
 const Layout: GDScript = preload("res://dados/layout.gd")
 const AREA: Rect2 = Rect2(314, 0, 332, 76)
 const BARRA: Rect2 = Rect2(396, 15, 120, 7)
@@ -19,16 +20,19 @@ const CARTAO: Rect2 = Rect2(350, 32, 126, 37)
 var _turno: Turno
 var _tempo: float = 0.0
 var _sou_diretor: bool = false
+var _sou_anfitriao: bool = false
 ## Quanto do próximo estúdio está montado, ou negativo para quem não pode ver.
 var _montagem: float = -1.0
 ## Alcança o valor aos poucos. A diferença, ao cair, aparece em vermelho na barra.
 var _valor_mostrado: float = 0.0
 
 
-func mostrar(turno: Turno, tempo: float, meu_id: int, montagem: float, delta: float) -> void:
+func mostrar(turno: Turno, tempo: float, meu_id: int, sou_anfitriao: bool, montagem: float,
+		delta: float) -> void:
 	_turno = turno
 	_tempo = tempo
 	_sou_diretor = turno.diretor == meu_id
+	_sou_anfitriao = sou_anfitriao
 	_montagem = montagem
 	_valor_mostrado = lerpf(_valor_mostrado, turno.audiencia, minf(4.0 * delta, 1.0))
 	queue_redraw()
@@ -40,7 +44,7 @@ func _draw() -> void:
 	_caixa(AREA.grow_individual(2, 0, 2, 2), CONTORNO)
 	_caixa(AREA, FUNDO)
 	if _turno.bloco == 0:
-		_letras(Vector2(_meio(AREA, "FORA DO AR", 2), 30), "FORA DO AR", FRACO, 2)
+		_desenhar_fase()
 		return
 	_desenhar_audiencia()
 	_desenhar_relogio()
@@ -52,6 +56,28 @@ func _draw() -> void:
 		_desenhar_proxima_marca()
 	else:
 		_desenhar_quem_dirige()
+
+
+## Fora do ar, a fase escolhida e os programas dela, na ordem dos estúdios.
+func _desenhar_fase() -> void:
+	var titulo: String = "FASE %d: %s" % [_turno.escolha, (Fases.todas[_turno.escolha]["nome"] as String).to_upper()]
+	_letras(Vector2(_meio(AREA, titulo, 2), 10), titulo, CONTORNO, 2)
+	var programas: Array[int] = Fases.programas(_turno.escolha).keys()
+	programas.sort_custom(func(a: int, b: int) -> bool: return _turno.estudio_de(a) < _turno.estudio_de(b))
+	var largura: float = -16.0
+	for id: int in programas:
+		largura += 40.0 + _largura(Programas.TODOS[id]["grade"])
+	var x: float = roundf(AREA.get_center().x - largura / 2.0)
+	for id: int in programas:
+		_desenhar_numero(Vector2(x, 34), 17, _turno.estudio_de(id))
+		_letras(Vector2(x + 23, 39), Programas.TODOS[id]["grade"], CONTORNO)
+		x += 40.0 + _largura(Programas.TODOS[id]["grade"])
+	var recado: String = "O ANFITRIÃO ESCOLHE A FASE"
+	if Fases.todas.size() == 1:
+		recado = "FORA DO AR"
+	elif _sou_anfitriao:
+		recado = "T OU RB: TROCAR DE FASE"
+	_letras(Vector2(_meio(AREA, recado), 61), recado, FRACO)
 
 
 func _desenhar_audiencia() -> void:
@@ -118,7 +144,7 @@ func _desenhar_proximo(cartao: Rect2) -> void:
 
 
 func _desenhar_programa(cartao: Rect2, id: int, recado: String, cor: Color) -> void:
-	_desenhar_numero(cartao.position + Vector2(6, 5), 17, Programas.estudio_de(id))
+	_desenhar_numero(cartao.position + Vector2(6, 5), 17, _turno.estudio_de(id))
 	_letras(cartao.position + Vector2(29, 5), Programas.TODOS[id]["grade"], CONTORNO)
 	_letras(cartao.position + Vector2(29, 15), recado, cor)
 
@@ -144,7 +170,7 @@ func _desenhar_roteiro() -> void:
 	var linha: Vector2 = faixa.position + Vector2(60, 2)
 	for id: int in [_turno.programa, _turno.proximo_programa]:
 		if id != Turno.NENHUM:
-			_desenhar_numero(linha, 13, Programas.estudio_de(id))
+			_desenhar_numero(linha, 13, _turno.estudio_de(id))
 			_texto(linha + Vector2(18, 11), _pedido(id), 10, CONTORNO)
 		linha.y += 15
 
@@ -152,7 +178,7 @@ func _desenhar_roteiro() -> void:
 func _pedido(id: int) -> String:
 	var partes: PackedStringArray = []
 	for marca: int in _turno.roteiro:
-		if DadosDoEstudio.estudio_da_marca(marca) == Programas.estudio_de(id):
+		if DadosDoEstudio.estudio_da_marca(marca) == _turno.estudio_de(id):
 			partes.append("%d %s" % [DadosDoEstudio.numero_da_marca(marca),
 					DadosDosObjetos.TODOS[_turno.roteiro[marca]]["nome"]])
 	return "%s  (%s)" % ["  ".join(partes), Figurinos.TODOS[Programas.TODOS[id]["figurino"]]["nome"]]

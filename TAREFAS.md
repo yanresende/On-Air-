@@ -228,8 +228,8 @@ Quatro fases na Steam, para 2 a 4 jogadores. Cada fase nova traz uma novidade s�
 | 3. Reviravolta | 2 estúdios | Culinária e novela | Na novela, o roteiro muda no meio do bloco |
 | 4. Horário nobre | 3 estúdios | Show, novela e culinária | Um estúdio a mais e, no show, uma troca de figurino no meio do bloco |
 
-### [ ] D1. Escolher a fase
-- Cada fase é um arquivo de dados: mapa, programas e em que estúdio fica cada um.
+### [x] D1. Escolher a fase
+- As fases ficam em `dados/fases.gd`: programas, em que estúdio fica cada um e onde começam os objetos. O mapa por fase entra na D4.
 - O anfitrião escolhe na sala de espera, e todos veem a escolha. Todas as fases ficam abertas.
 - O jogo atual vira a fase 1, sem mudar nenhuma regra.
 

@@ -26,15 +26,6 @@ const ATRAS_DO_MOVEL: float = 16.0
 const NA_FRENTE_DO_MOVEL: float = 34.0
 ## O depósito é o espaço livre embaixo das prateleiras.
 const ALTURA_DO_DEPOSITO: float = 184.0
-## Onde cada objeto começa, a partir do canto do depósito. Os programas ficam misturados de propósito.
-const OBJETOS_NO_DEPOSITO: Dictionary[int, Vector2] = {
-	4: Vector2(67, 120),
-	3: Vector2(162, 120),
-	5: Vector2(208, 120),
-	1: Vector2(22, 180),
-	6: Vector2(94, 180),
-	2: Vector2(174, 180),
-}
 
 ## Onde os pés de alguém podem estar. Em cima ficam as paredes do prédio.
 static var chao: Rect2 = Rect2(0, 96, 960, 440)
@@ -55,7 +46,6 @@ static var marcas: Dictionary[int, Vector2] = _nos_estudios(Layout.bases_das_mar
 static var quadros: Dictionary[int, Vector2] = _nos_estudios(Layout.centros_da_moldura())
 static var pontos_de_entrada: Array[Vector2] = [Vector2(430, 340), Vector2(530, 340), Vector2(330, 340),
 		Vector2(630, 340)]
-static var lugar_dos_objetos: Dictionary[int, Vector2] = _objetos()
 
 
 static func id_da_marca(estudio: int, marca: int) -> int:
@@ -118,10 +108,3 @@ static func _deposito() -> Rect2:
 	var area: Rect2 = _na_frente_de(["bastidor/prateleira_a", "bastidor/prateleira_b"])
 	area.size.y = ALTURA_DO_DEPOSITO
 	return area
-
-
-static func _objetos() -> Dictionary[int, Vector2]:
-	var lugares: Dictionary[int, Vector2] = {}
-	for id: int in OBJETOS_NO_DEPOSITO:
-		lugares[id] = deposito.position + OBJETOS_NO_DEPOSITO[id]
-	return lugares
