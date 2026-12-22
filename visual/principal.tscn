@@ -75,6 +75,10 @@ text = "Vai entrar na sala de um amigo? Abra a Steam, deixe o jogo nesta tela e 
 horizontal_alignment = 1
 autowrap_mode = 2
 
+[node name="Sozinho" type="Button" parent="Interface/Menu/Cartao/Coluna/Inicio"]
+layout_mode = 2
+text = "JOGAR SOZINHO"
+
 [node name="PorEndereco" type="Button" parent="Interface/Menu/Cartao/Coluna/Inicio"]
 layout_mode = 2
 text = "JOGAR POR ENDEREÇO"

@@ -45,6 +45,8 @@ const FASES_DE_CONFIRMAR: Array[int] = [Fase.INICIO, Fase.RESULTADO, Fase.INTERR
 const MAIOR_PASSO: float = 0.1
 const SEGUNDOS_ENTRE_AUDIENCIAS: float = 0.2
 
+## Um jogador só, sem rede. Basta ele confirmar, e as metas de estrelas são outras.
+var sozinho: bool = false
 var fase: int = Fase.ESPERANDO
 ## O id em fases.gd da fase que o anfitrião escolheu. Não confundir com "fase", o momento da partida.
 var escolha: int = Fases.PRIMEIRA
@@ -177,6 +179,10 @@ func atualizar_jogadores(ids: Array[int]) -> void:
 ## A vaga de um jogador, a partir de zero, ou -1.
 func vaga_de(jogador: int) -> int:
 	return vagas.find(jogador) if jogador != NENHUM else -1
+
+
+func jogadores_para_comecar() -> int:
+	return 1 if sozinho else JOGADORES_PARA_COMECAR
 
 
 func quantos_jogadores() -> int:
@@ -347,7 +353,7 @@ func _acertar_vagas() -> void:
 		return
 	_jogadores.assign(Array(novas).filter(func(id: int) -> bool: return id != NENHUM))
 	_enviar(TODOS, [Evento.VAGAS, novas])
-	if _jogadores.size() < JOGADORES_PARA_COMECAR:
+	if _jogadores.size() < jogadores_para_comecar():
 		_mudar_fase(Fase.INTERROMPIDA if fase in [Fase.NO_AR, Fase.INTERROMPIDA] else Fase.ESPERANDO)
 	elif alguem_saiu and fase == Fase.NO_AR:
 		_mudar_fase(Fase.INTERROMPIDA)
@@ -403,7 +409,7 @@ func _atender_pedidos(tempo: float, mundo: Mundo) -> void:
 
 
 func _da_para_confirmar() -> bool:
-	return fase in FASES_DE_CONFIRMAR and _jogadores.size() >= JOGADORES_PARA_COMECAR
+	return fase in FASES_DE_CONFIRMAR and _jogadores.size() >= jogadores_para_comecar()
 
 
 func _atender_sinal(jogador: int, pedido: Array, tempo: float, mundo: Mundo) -> void:
@@ -424,7 +430,7 @@ func _mudar_fase(nova: Fase) -> void:
 
 func _mostrar_resultado() -> void:
 	var media_do_turno: float = _audiencia_somada / maxf(_segundos_somados, MAIOR_PASSO)
-	_enviar(TODOS, [Evento.RESULTADO, media_do_turno, Audiencia.estrelas(media_do_turno)])
+	_enviar(TODOS, [Evento.RESULTADO, media_do_turno, Audiencia.estrelas(media_do_turno, sozinho)])
 	_mudar_fase(Fase.RESULTADO)
 
 

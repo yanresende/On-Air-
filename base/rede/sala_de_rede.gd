@@ -33,6 +33,8 @@ const ANFITRIAO: int = 1
 ## vezes isso, porque a ENet só confere o limite ao tentar enviar de novo.
 var silencio_maximo_ms: int = 5000
 var estado: Estado = Estado.FORA
+## Uma sala sem rede, em que ninguém mais entra.
+var sozinho: bool = false
 
 var _api: SceneMultiplayer
 var _steam: TransporteSteam
@@ -74,6 +76,14 @@ func criar(porta: int = PORTA_PADRAO) -> void:
 		saiu.emit("Não foi possível criar a sala. Talvez já exista uma aberta neste PC.")
 		return
 	_api.multiplayer_peer = par
+	_ao_entrar()
+
+
+func jogar_sozinho() -> void:
+	if estado != Estado.FORA:
+		return
+	sozinho = true
+	_api.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_ao_entrar()
 
 
@@ -151,6 +161,7 @@ func atualizar(delta: float) -> void:
 
 func sair() -> void:
 	estado = Estado.FORA
+	sozinho = false
 	_sem_convite.clear()
 	if _rede_ruim != null:
 		_rede_ruim.esvaziar()

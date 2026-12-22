@@ -90,6 +90,7 @@ var _lugares_da_interface: Dictionary[Control, Vector2] = {}
 @onready var _pagina_inicial: Control = $Interface/Menu/Cartao/Coluna/Inicio
 @onready var _aceitar: Button = $Interface/Menu/Cartao/Coluna/Inicio/Aceitar
 @onready var _criar_steam: Button = $Interface/Menu/Cartao/Coluna/Inicio/CriarSteam
+@onready var _sozinho: Button = $Interface/Menu/Cartao/Coluna/Inicio/Sozinho
 @onready var _por_endereco: Button = $Interface/Menu/Cartao/Coluna/Inicio/PorEndereco
 @onready var _opcoes_no_menu: Button = $Interface/Menu/Cartao/Coluna/Inicio/Opcoes
 @onready var _fechar_o_jogo: Button = $Interface/Menu/Cartao/Coluna/Inicio/Sair
@@ -121,6 +122,7 @@ func _ready() -> void:
 	_rede.saiu.connect(_mostrar_menu)
 	_aceitar.pressed.connect(func() -> void: _rede.entrar_pela_steam(_convite))
 	_criar_steam.pressed.connect(_rede.criar_pela_steam)
+	_sozinho.pressed.connect(_rede.jogar_sozinho)
 	_criar.pressed.connect(_rede.criar)
 	_entrar.pressed.connect(func() -> void: _rede.entrar(_endereco.text))
 	_endereco.text_submitted.connect(_rede.entrar)
@@ -178,7 +180,7 @@ func _montar_fundo() -> void:
 
 func _mostrar_opcoes() -> void:
 	_menu.hide()
-	_opcoes.abrir(_partida != null)
+	_opcoes.abrir(_partida != null, _rede.sozinho)
 
 
 func _ao_fechar_opcoes() -> void:
@@ -215,7 +217,7 @@ func _process(delta: float) -> void:
 			_mostrar_opcoes()
 	if _partida != null:
 		_partida.avancar_tela(delta)
-		var fracao: float = Engine.get_physics_interpolation_fraction()
+		var fracao: float = 1.0 if _pausada() else Engine.get_physics_interpolation_fraction()
 		var tempo: float = _partida.tempo(fracao)
 		var posicoes: Dictionary[int, Vector2] = _partida.posicoes_na_tela(fracao)
 		var no_quadro: Array[int] = _camera.jogadores_no_quadro(tempo, posicoes, Ajustes.CORPO_DO_JOGADOR)
@@ -247,8 +249,13 @@ func _process(delta: float) -> void:
 		_tocar_sons(tempo)
 
 
+## Só para quem joga sozinho: com outras pessoas, as opções não param a partida.
+func _pausada() -> bool:
+	return _rede.sozinho and _opcoes.visible
+
+
 func _physics_process(delta: float) -> void:
-	if _partida != null:
+	if _partida != null and not _pausada():
 		# Com as opções abertas a partida continua, mas as teclas são da tela de opções.
 		var jogando: bool = not _opcoes.visible
 		var direcao: Vector2 = _comandos.direcao() if jogando else Vector2.ZERO
@@ -355,6 +362,7 @@ func _comecar_partida() -> void:
 	_partida = Partida.new(_rede.meu_id(), _mundo, _rede.enviar)
 	_camera = Camera.new(_predio.quadros, Ajustes.QUADRO_DA_CAMERA, DadosDoEstudio.MARCA_INICIAL_DA_CAMERA)
 	_turno = Turno.new(_rede.meu_id(), _camera)
+	_turno.sozinho = _rede.sozinho
 	_turno.flagrante.connect(_mostrar_flagrante)
 	_turno.sinalizado.connect(_mostrar_sinal)
 	_turno.reviravolta.connect(_mostrar_reviravolta)
@@ -633,6 +641,9 @@ func _mostrar_jogadores(ids: Array[int]) -> void:
 	_turno.atualizar_jogadores(ids)
 	var cheia: bool = ids.size() == SalaDeRede.MAXIMO_DE_JOGADORES
 	_convidar.visible = _rede.pode_convidar() and not cheia
+	if _rede.sozinho:
+		_situacao.text = "Jogando sozinho"
+		return
 	if cheia:
 		_painel_de_amigos.hide()
 	_situacao.text = "%s  |  Jogadores conectados: %d de %d" % [
@@ -648,6 +659,7 @@ func _avisar_saida(id: int) -> void:
 func _travar_menu(travado: bool) -> void:
 	_aceitar.disabled = travado
 	_criar_steam.disabled = travado
+	_sozinho.disabled = travado
 	_por_endereco.disabled = travado
 	_opcoes_no_menu.disabled = travado
 	_voltar.disabled = travado

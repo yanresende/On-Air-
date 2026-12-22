@@ -54,10 +54,17 @@ func passo(delta: float, na_marca: Situacao, no_quadro: Array[int], atuando: Arr
 		_falta_para_voltar = Ajustes.SEGUNDOS_FORA_DO_AR
 
 
-static func estrelas(media_do_turno: float) -> int:
-	if media_do_turno >= Ajustes.MEDIA_PARA_TRES_ESTRELAS:
+static func estrelas(media_do_turno: float, sozinho: bool = false) -> int:
+	if media_do_turno >= media_para(3, sozinho):
 		return 3
-	return 2 if media_do_turno >= Ajustes.MEDIA_PARA_DUAS_ESTRELAS else 1
+	return 2 if media_do_turno >= media_para(2, sozinho) else 1
+
+
+## A audiência média que dá duas ou três estrelas.
+static func media_para(quantas: int, sozinho: bool) -> float:
+	if quantas == 2:
+		return Ajustes.MEDIA_PARA_DUAS_SOZINHO if sozinho else Ajustes.MEDIA_PARA_DUAS_ESTRELAS
+	return Ajustes.MEDIA_PARA_TRES_SOZINHO if sozinho else Ajustes.MEDIA_PARA_TRES_ESTRELAS
 
 
 ## Quantos segundos o jogador ainda consegue segurar a audiência.

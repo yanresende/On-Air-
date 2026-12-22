@@ -4,12 +4,16 @@ extends "res://visual/desenho.gd"
 
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
-const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Layout: GDScript = preload("res://dados/layout.gd")
 const AREA: Rect2 = Rect2(195, 94, 570, 196)
 const VAGA: Rect2 = Rect2(207, 204, 132, 54)
 const ENTRE_VAGAS: float = 138.0
+const ESPACO_DAS_VAGAS: Rect2 = Rect2(207, 204, 546, 54)
+const DICA_SOZINHO: Array[String] = [
+	"Você é o diretor: o roteiro diz o que pôr em cada marca e que roupa vestir.",
+	"Monte também o próximo programa antes de ele entrar no ar. Esc pausa a partida.",
+]
 const FAIXA: Rect2 = Rect2(207, 264, 546, 20)
 ## Ação, tecla e botão do controle.
 const CONTROLES: Array[Array] = [
@@ -63,8 +67,11 @@ func _draw() -> void:
 		Turno.Fase.RESULTADO:
 			_desenhar_titulo("FIM DO PROGRAMA!")
 			_desenhar_resultado()
-	for vaga: int in Cores.TODOS.size():
-		_desenhar_vaga(vaga)
+	if _turno.sozinho:
+		_desenhar_dica_de_quem_joga_sozinho()
+	else:
+		for vaga: int in Cores.TODOS.size():
+			_desenhar_vaga(vaga)
 	_desenhar_faixa()
 
 
@@ -82,7 +89,7 @@ func _desenhar_espera() -> void:
 	if _quem_saiu != "":
 		_texto_no_meio(AREA, y, "%s saiu ou a conexão caiu. A sala continua aberta." % _quem_saiu, 13, RUIM)
 		y += 20.0
-	if _turno.quantos_jogadores() >= Turno.JOGADORES_PARA_COMECAR:
+	if _turno.quantos_jogadores() >= _turno.jogadores_para_comecar():
 		_texto_no_meio(AREA, y + 16.0, "Vocês já podem começar outra partida.", 15, CONTORNO)
 		return
 	var passos: Array[String] = PASSOS_DO_CONVITE if _convida_pela_steam else PASSOS_POR_ENDERECO
@@ -94,11 +101,19 @@ func _desenhar_espera() -> void:
 		y += 21.0
 
 
+## No lugar das vagas da equipe.
+func _desenhar_dica_de_quem_joga_sozinho() -> void:
+	_caixa(ESPACO_DAS_VAGAS, CARTAO_EM_ESPERA)
+	for i: int in DICA_SOZINHO.size():
+		_texto_no_meio(ESPACO_DAS_VAGAS, ESPACO_DAS_VAGAS.position.y + 23.0 + i * 18.0, DICA_SOZINHO[i], 12, CONTORNO)
+
+
 func _desenhar_controles() -> void:
 	_letras(Vector2(268, 111), "TECLADO", FRACO)
 	_letras(Vector2(346, 111), "CONTROLE", FRACO)
 	var y: float = 122.0
-	for linha: Array in CONTROLES:
+	# Sozinho, não há para quem sinalizar.
+	for linha: Array in CONTROLES.slice(0, 3) if _turno.sozinho else CONTROLES:
 		_desenhar_tecla(320.0 - _largura(linha[0]) - 10.0, y, linha[0])
 		_desenhar_tecla(roundf(375.0 - _largura(linha[1]) / 2.0 - 5.0), y, linha[1])
 		_texto(Vector2(426, y + 12.0), linha[2], 12, CONTORNO)
@@ -120,7 +135,7 @@ func _desenhar_resultado() -> void:
 	var texto: String = "AUDIÊNCIA MÉDIA: %d" % roundi(_turno.media)
 	_letras(Vector2(_meio(AREA, texto, 2), 167), texto, CONTORNO, 2)
 	if _turno.estrelas < Audiencia.MAXIMO_DE_ESTRELAS:
-		var meta: float = Ajustes.MEDIA_PARA_DUAS_ESTRELAS if _turno.estrelas < 2 else Ajustes.MEDIA_PARA_TRES_ESTRELAS
+		var meta: float = Audiencia.media_para(_turno.estrelas + 1, _turno.sozinho)
 		_texto_no_meio(AREA, 197, "Mais uma estrela com média %d." % roundi(meta), 12, FRACO)
 	else:
 		_texto_no_meio(AREA, 197, "Programa perfeito!", 12, FRACO)
@@ -151,12 +166,12 @@ func _desenhar_vaga(vaga: int) -> void:
 func _desenhar_faixa() -> void:
 	var texto: String = "ESPERANDO MAIS UM JOGADOR"
 	var cor: Color = CARTAO_EM_ESPERA
-	if _turno.quantos_jogadores() >= Turno.JOGADORES_PARA_COMECAR:
+	if _turno.quantos_jogadores() >= _turno.jogadores_para_comecar():
 		if _meu_id in _turno.prontos:
 			texto = "VOCÊ ESTÁ PRONTO. FALTA O RESTO DA EQUIPE"
 		else:
 			texto = {
-				Turno.Fase.INICIO: "APERTE ENTER QUANDO ESTIVER PRONTO",
+				Turno.Fase.INICIO: "APERTE ENTER PARA COMEÇAR" if _turno.sozinho else "APERTE ENTER QUANDO ESTIVER PRONTO",
 				Turno.Fase.RESULTADO: "APERTE ENTER PARA JOGAR DE NOVO",
 			}.get(_turno.fase, "APERTE ENTER PARA COMEÇAR OUTRA PARTIDA")
 			cor = AMARELO

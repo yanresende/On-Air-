@@ -266,7 +266,7 @@ Quatro fases na Steam, para 2 a 4 jogadores. Cada fase nova traz uma novidade s�
 
 L1 a L3 vêm antes do equilíbrio, para a D6 já ajustar todos os modos.
 
-### [ ] L1. Jogar sozinho
+### [x] L1. Jogar sozinho
 - Botão "Jogar sozinho" no menu, sem Steam e sem sala. Todas as fases ficam abertas.
 - O jogador é sempre o diretor e vê o roteiro inteiro. A câmera e a audiência seguem as mesmas regras.
 - Metas de estrelas próprias, com números iniciais que a D6 ajusta.
