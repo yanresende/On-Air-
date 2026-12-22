@@ -1,5 +1,5 @@
 extends Node2D
-## O motivo de cada mudança da audiência, em cima do quadro da câmera, e os avisos embaixo do estúdio.
+## O motivo de cada mudança da audiência, em cima do quadro da câmera, e os avisos perto do estúdio ao vivo.
 
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
@@ -10,9 +10,9 @@ const MEDIO: Color = Color(0.9, 0.6, 0.1)
 const NEUTRO: Color = Color(0.35, 0.45, 0.85)
 const RUIM: Color = Color(0.9, 0.2, 0.2)
 const TAMANHO_DO_MOTIVO: Vector2 = Vector2(116, 15)
-## Quanto os avisos ficam abaixo do palco.
-const ALTURA_DO_AVISO: float = 64.0
-const ALTURA_DO_FLAGRANTE: float = 86.0
+## Estúdio -> onde ficam os avisos, em um lugar livre do chão. O flagrante vem logo abaixo.
+const AVISOS: Dictionary[int, Vector2] = { 1: Vector2(152, 256), 2: Vector2(440, 400) }
+const ABAIXO_DO_AVISO: Vector2 = Vector2(0, 22)
 const SEGUNDOS_DO_FLAGRANTE: float = 1.8
 const MOTIVOS: Dictionary[int, String] = {
 	Audiencia.Situacao.OBJETO_CERTO: "+  Tudo certo",
@@ -47,9 +47,10 @@ func mostrar_flagrante(quem: String) -> void:
 
 
 func _draw() -> void:
-	if _turno == null or _turno.bloco == 0:
+	if _turno == null or _turno.estudio_ao_vivo() == 0:
 		return
-	var palco: Rect2 = DadosDoEstudio.palco
+	var estudio: int = _turno.estudio_ao_vivo()
+	var palco: Rect2 = DadosDoEstudio.palcos[estudio]
 	if _turno.fora_do_ar():
 		draw_rect(palco, Color(0.03, 0.03, 0.05, 0.85))
 		_texto("FORA DO AR", palco.get_center() + Vector2(0, 5), 34, RUIM)
@@ -67,9 +68,9 @@ func _draw() -> void:
 		draw_rect(faixa, cor)
 		_texto(MOTIVOS[_turno.situacao], faixa.get_center() + Vector2(0, 4), 11, Color.WHITE)
 	if _aviso != "":
-		_texto(_aviso, Vector2(palco.get_center().x, palco.end.y + ALTURA_DO_AVISO), 16, Color.WHITE)
+		_texto(_aviso, AVISOS[estudio], 16, Color.WHITE)
 	if _falta_do_flagrante > 0.0:
-		_texto(_texto_do_flagrante, Vector2(palco.get_center().x, palco.end.y + ALTURA_DO_FLAGRANTE), 16,
+		_texto(_texto_do_flagrante, AVISOS[estudio] + ABAIXO_DO_AVISO, 16,
 				Color(1.0, 0.45, 0.4, minf(_falta_do_flagrante * 2.0, 1.0)))
 
 

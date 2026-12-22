@@ -14,7 +14,7 @@ func teste_usar_exige_lugar_e_maos_livres() -> void:
 	mundo.segurando[1] = true
 	verificar_igual(mundo.uso_de(1), Mundo.NENHUM, "fora do palco")
 	mundo.posicoes[1] = NO_PALCO
-	verificar_igual(mundo.uso_de(1), Estudio.USO_PALCO, "no palco")
+	verificar_igual(mundo.uso_de(1), Estudio.USO_PALCO_1, "no palco")
 	mundo.pegar(1, 1)
 	verificar_igual(mundo.objeto_na_mao(1), Mundo.NENHUM, "quem atua não pega objetos")
 	mundo.mover(1, Vector2.RIGHT, 0.1)
@@ -82,10 +82,11 @@ func teste_nas_duas_telas_com_rede_ruim() -> void:
 	_usando = [CONVIDADO]
 	_andar_com_turno(1)
 	verificar_igual(_partidas[CONVIDADO].usos()[CONVIDADO], Mundo.NENHUM, "fora do palco o botão não faz nada")
-	_mundos[1].posicoes[CONVIDADO] = NO_PALCO
+	_mundos[1].posicoes[CONVIDADO] = Estudio.palcos[_turnos[1].estudio_ao_vivo()].get_center()
 	_andar_com_turno(60)
 	for id: int in _partidas:
-		verificar_igual(_partidas[id].usos()[CONVIDADO], Estudio.USO_PALCO, "a tela de %d mostra a atuação" % id)
+		verificar_igual(_partidas[id].usos()[CONVIDADO], Estudio.USOS_DO_PALCO[_turnos[1].estudio_ao_vivo()],
+				"a tela de %d mostra a atuação" % id)
 		verificar_igual(_turnos[id].situacao, Audiencia.Situacao.ATUACAO, "situação na tela de %d" % id)
 		verificar(_turnos[id].folego(CONVIDADO) < 2.8, "fôlego na tela de %d" % id)
 	_usando = []

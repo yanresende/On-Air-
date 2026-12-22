@@ -52,7 +52,7 @@ func _draw() -> void:
 					centro = _jogadores[objeto.dono] + Vector2(0, -56)
 				_anel(centro, pulso, DadosDosObjetos.TODOS[id]["nome"], cor)
 			Mundo.Alvo.ENCAIXE:
-				_anel(sinal["lugar"], pulso, "Marca %d" % id, cor)
+				_anel(sinal["lugar"], pulso, "Marca %d" % DadosDoEstudio.numero_da_marca(id), cor)
 			_:
 				_anel(sinal["lugar"], pulso, "Aqui!", cor)
 

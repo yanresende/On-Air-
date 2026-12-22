@@ -1,10 +1,13 @@
 extends RefCounted
 ## A câmera do programa: fica parada em uma marca e desliza até outra.
 ## O anfitrião decide cada trajeto um pouco antes de ele começar e o envia aos outros.
+## Um corte é um trajeto de uma marca até ela mesma.
 ## Todos calculam a posição pelo mesmo relógio, então a câmera aparece igual nas telas.
 
 ## [marca de origem, marca de destino, início, duração], com tempos em segundos.
 signal trajeto_decidido(trajeto: Array)
+
+const DURACAO_DO_CORTE: float = 0.001
 
 var _marcas: Dictionary[int, Vector2]
 var _quadro: Vector2
@@ -12,6 +15,8 @@ var _marca_inicial: int
 var _trajeto: Array = []
 # Só em quem dirige.
 var _sorteio: RandomNumberGenerator
+## As marcas entre as quais ela passeia.
+var _opcoes: Array[int] = []
 var _velocidade: float
 var _parada_minima: float
 var _parada_maxima: float
@@ -24,6 +29,7 @@ func _init(marcas: Dictionary[int, Vector2], quadro: Vector2, marca_inicial: int
 	_marcas = marcas
 	_quadro = quadro
 	_marca_inicial = marca_inicial
+	_opcoes = marcas.keys()
 
 
 ## Faz esta câmera escolher os trajetos. "antecedencia" deve ser menor que "parada_minima".
@@ -52,6 +58,15 @@ func passo(tempo: float) -> void:
 	var duracao: float = _marcas[origem].distance_to(_marcas[_proxima_marca]) / _velocidade
 	_trajeto = [origem, _proxima_marca, _proxima_saida, duracao]
 	_proxima_saida += duracao + _sortear_parada()
+	trajeto_decidido.emit(_trajeto)
+
+
+## Só em quem dirige: pula na hora para "marca" e passa a passear só entre "opcoes".
+func cortar(tempo: float, marca: int, opcoes: Array[int]) -> void:
+	_opcoes = opcoes
+	_trajeto = [marca, marca, tempo, DURACAO_DO_CORTE]
+	_proxima_saida = tempo + _sortear_parada()
+	_proxima_marca = _sortear_marca()
 	trajeto_decidido.emit(_trajeto)
 
 
@@ -109,7 +124,7 @@ func _marca_atual() -> int:
 
 
 func _sortear_marca() -> int:
-	var opcoes: Array[int] = _marcas.keys()
+	var opcoes: Array[int] = _opcoes.duplicate()
 	opcoes.erase(_marca_atual())
 	return opcoes[_sorteio.randi_range(0, opcoes.size() - 1)]
 

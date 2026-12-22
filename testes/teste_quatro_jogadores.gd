@@ -110,12 +110,12 @@ func teste_quem_chega_no_meio_entra_jogando() -> void:
 		_turnos[id].confirmar()
 	_andar_com_turno(8 * 60)
 	var roteiro: Dictionary = _turnos[_turnos[1].diretor].roteiro.duplicate()
-	verificar_igual(roteiro.size(), 3, "o diretor tem o roteiro")
+	verificar_igual(roteiro.size(), 6, "o diretor tem o roteiro")
 	_entrar(5)
 	_andar_com_turno(60)
 	verificar_igual(_turnos[1].fase, Turno.Fase.NO_AR, "a partida continua")
 	verificar_igual(_turnos[_turnos[1].diretor].roteiro, roteiro, "o diretor não perde o roteiro")
-	for campo: String in ["fase", "bloco", "total", "diretor", "fim", "figurino", "vagas"]:
+	for campo: String in ["fase", "bloco", "total", "diretor", "fim", "programa", "proximo_programa", "figurino", "vagas"]:
 		verificar_igual(_turnos[5].get(campo), _turnos[1].get(campo), "quem chegou sabe: %s" % campo)
 	verificar(_turnos[5].roteiro.is_empty(), "mas não o roteiro")
 	verificar_igual(_turnos[5].vaga_de(5), 3, "ocupa a vaga livre")

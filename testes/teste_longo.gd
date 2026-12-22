@@ -107,7 +107,7 @@ func _escolher_acoes() -> void:
 			var mundo: Mundo = _mundos[id]
 			var destino: Vector2 = mundo.objetos[_acoes.randi_range(1, 6)].posicao
 			if mundo.objeto_na_mao(id) != Mundo.NENHUM:
-				destino = Estudio.marcas[_acoes.randi_range(1, 3)]
+				destino = Estudio.marcas[Estudio.id_da_marca(1, _acoes.randi_range(1, 3))]
 			_direcoes[id] = [
 				(destino - mundo.posicoes[id]).normalized(),
 				(destino - mundo.posicoes[id]).normalized(),

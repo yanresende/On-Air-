@@ -49,7 +49,7 @@ func _draw() -> void:
 		_desenhar_roteiro()
 		_desenhar_proxima_marca()
 	else:
-		_texto(62, "Só o diretor sabe o que montar. Pergunte!", 12, FRACO)
+		_desenhar_programas()
 
 
 func _desenhar_andamento() -> void:
@@ -82,15 +82,33 @@ func _pedaco(valor: float) -> Rect2:
 	return Rect2(BARRA.position, Vector2(BARRA.size.x * valor / Audiencia.MAXIMO, BARRA.size.y))
 
 
+## Uma linha para o que está no ar e outra para o que vem depois.
 func _desenhar_roteiro() -> void:
-	if not Programas.TODOS.has(_turno.programa):
-		return
-	var programa: Dictionary = Programas.TODOS[_turno.programa]
+	_texto(56, "No ar: %s" % _pedido(_turno.programa), 10, CONTORNO)
+	_texto(70, "A seguir: %s" % _pedido(_turno.proximo_programa), 10, CONTORNO)
+
+
+func _pedido(id: int) -> String:
+	if not Programas.TODOS.has(id):
+		return "fim da partida"
 	var partes: PackedStringArray = []
 	for marca: int in _turno.roteiro:
-		partes.append("%d. %s" % [marca, DadosDosObjetos.TODOS[_turno.roteiro[marca]]["nome"]])
-	_texto(56, "    ".join(partes), 12, CONTORNO)
-	_texto(71, "%s, figurino: %s" % [programa["nome"], Figurinos.TODOS[programa["figurino"]]["nome"]], 12, CONTORNO)
+		if DadosDoEstudio.estudio_da_marca(marca) == Programas.estudio_de(id):
+			partes.append("%d %s" % [DadosDoEstudio.numero_da_marca(marca),
+					DadosDosObjetos.TODOS[_turno.roteiro[marca]]["nome"]])
+	return "%s  (%s)" % ["  ".join(partes), Figurinos.TODOS[Programas.TODOS[id]["figurino"]]["nome"]]
+
+
+func _desenhar_programas() -> void:
+	var texto: String = "No ar: %s" % _nome(_turno.programa)
+	if _turno.proximo_programa != Turno.NENHUM:
+		texto += "    A seguir: %s" % _nome(_turno.proximo_programa)
+	_texto(56, texto, 12, CONTORNO)
+	_texto(70, "Só o diretor sabe o que montar. Pergunte!", 11, FRACO)
+
+
+func _nome(id: int) -> String:
+	return Programas.TODOS[id]["nome"] if Programas.TODOS.has(id) else ""
 
 
 func _desenhar_proxima_marca() -> void:

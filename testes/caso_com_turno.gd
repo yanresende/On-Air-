@@ -26,7 +26,7 @@ func _ligar_turnos(atraso: int, variacao: int, perda: float) -> void:
 			camera.dirigir(7, Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
 					Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
 		_turnos[id] = Turno.new(id, camera)
-	_turnos[1].conduzir(8, Programas.TODOS, Estudio.marcas.keys(), 4, 60.0, Ajustes.CORPO_DO_JOGADOR)
+	_turnos[1].conduzir(8, Programas.TODOS, Estudio.MARCAS_DO_PALCO, 4, 60.0, Ajustes.CORPO_DO_JOGADOR)
 	_turnos[1].evento_a_enviar.connect(_partidas[1].enviar_evento)
 	_turnos[1].atualizar_jogadores(_ids)
 	for id: int in _ids.slice(1):
@@ -61,7 +61,11 @@ func _postar(para: int, mensagem: Array, confiavel: bool, de: int) -> void:
 	super(para, mensagem, confiavel, de)
 
 
+## O id de uma marca do estúdio que está ao vivo.
+func _marca_ao_vivo(numero: int = Estudio.MARCA_DO_MEIO) -> int:
+	return Estudio.id_da_marca(_turnos[1].estudio_ao_vivo(), numero)
+
+
 ## Põe no apresentador o figurino que o roteiro pede, sem passar pelo camarim.
 func _vestir_certo() -> void:
-	var programa: int = _turnos[1]._blocos[_turnos[1].bloco - 1].programa
-	_turnos[1]._camarim.figurino = Programas.TODOS[programa]["figurino"]
+	_turnos[1]._camarim.figurino = Programas.TODOS[_turnos[1].programa]["figurino"]

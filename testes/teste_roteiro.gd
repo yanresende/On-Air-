@@ -6,7 +6,7 @@ const Figurinos: GDScript = preload("res://dados/figurinos.gd")
 
 func teste_programas_batem_com_o_gdd() -> void:
 	for programa: Dictionary in Programas.TODOS.values():
-		verificar_igual(programa["objetos"].size(), Estudio.marcas.size(), "%s: um objeto por marca" % programa["nome"])
+		verificar_igual(programa["objetos"].size(), Estudio.MARCAS_DO_PALCO.size(), "%s: um objeto por marca" % programa["nome"])
 		for objeto: int in programa["objetos"]:
 			verificar(Figurinos.TODOS.has(programa["figurino"]), "%s: figurino existe" % programa["nome"])
 			verificar(Objetos.TODOS.has(objeto), "%s: objeto %d existe" % [programa["nome"], objeto])
@@ -23,13 +23,15 @@ func teste_roteiro_alterna_programas_e_nunca_repete_a_montagem() -> void:
 		for i: int in blocos.size():
 			var usados: Array = blocos[i].objetos.values()
 			usados.sort()
-			verificar_igual(blocos[i].objetos.keys(), Estudio.marcas.keys(), "todas as marcas")
+			verificar_igual(blocos[i].objetos.keys(), Estudio.MARCAS_DO_PALCO, "todas as marcas")
 			verificar_igual(usados, Programas.TODOS[blocos[i].programa]["objetos"], "os objetos do programa")
 			var fixos: Dictionary = Programas.TODOS[blocos[i].programa].get("fixos", {})
 			for marca: int in fixos:
 				verificar_igual(blocos[i].objetos[marca], fixos[marca], "objeto fixo na marca %d" % marca)
 			if i > 0:
 				verificar(blocos[i].programa != blocos[i - 1].programa, "programas alternados")
+				verificar(Programas.estudio_de(blocos[i].programa) != Programas.estudio_de(blocos[i - 1].programa),
+						"o próximo é montado em outro estúdio")
 			if i > 1:
 				verificar(blocos[i].objetos != blocos[i - 2].objetos, "montagem diferente")
 	verificar_igual(primeiros.size(), 2, "qualquer programa pode abrir")
@@ -52,7 +54,7 @@ func teste_segredos_nunca_chegam_a_quem_nao_e_diretor() -> void:
 				verificar_igual(envio["para"], envio["diretor"], "segredo enviado só ao diretor")
 			Turno.Evento.BLOCO:
 				publicos += 1
-				verificar_igual(evento.size(), 6, "o anúncio do bloco não leva mais nada")
+				verificar_igual(evento.size(), 7, "o anúncio do bloco não leva mais nada")
 			Turno.Evento.TRAJETO:
 				publicos += 1
 				verificar(evento[3] - envio["tempo"] <= Ajustes.ANTECEDENCIA_DO_TRAJETO + 0.001,
@@ -76,7 +78,8 @@ func teste_so_o_diretor_sabe_e_o_papel_troca() -> void:
 		for id: int in _turnos:
 			verificar_igual(_turnos[id].bloco, numero, "bloco na tela de %d" % id)
 			verificar_igual(_turnos[id].diretor, diretor, "diretor do bloco %d" % numero)
-		verificar_igual(_turnos[diretor].roteiro.size(), 3, "o diretor tem o roteiro")
+		verificar_igual(_turnos[diretor].roteiro.size(), 6 if numero < 4 else 3,
+				"o diretor tem o roteiro deste bloco e do próximo")
 		verificar(_turnos[diretor].proxima_marca != Turno.NENHUM, "o diretor sabe a próxima marca")
 		verificar_igual(_turnos[equipe].roteiro.size(), 0, "a equipe não tem o roteiro")
 		verificar_igual(_turnos[equipe].programa, _turnos[diretor].programa, "mas sabe o programa, que o cenário mostra")
@@ -94,6 +97,8 @@ func teste_camera_vai_para_onde_o_diretor_viu() -> void:
 		var trajeto: Array = _turnos[1]._camera.trajeto_atual()
 		if trajeto != ultimo:
 			ultimo = trajeto
+			if trajeto[0] == trajeto[1]:
+				continue # O corte que abre o bloco.
 			conferidos += 1
 			verificar_igual(trajeto[1], prevista, "destino")
 	verificar(conferidos >= 4, "a câmera saiu %d vezes" % conferidos)
@@ -129,12 +134,12 @@ func teste_queda_para_o_turno_e_volta_recomeca() -> void:
 	_confirmar_todos()
 	_andar_com_turno(10)
 	verificar_igual(_turnos[1].bloco, 1, "recomeça do primeiro bloco")
-	verificar_igual(_turnos[1].roteiro.size(), 3, "com roteiro para o diretor")
+	verificar_igual(_turnos[1].roteiro.size(), 6, "com roteiro para o diretor")
 
 
 func teste_eventos_invalidos_sao_ignorados() -> void:
 	var turno: Turno = Turno.new(CONVIDADO, _nova_camera())
-	for invalido: Array in [[], ["x"], [99], [Turno.Evento.ROTEIRO, 1], [Turno.Evento.BLOCO, 1, 4, 2, "1", 1],
+	for invalido: Array in [[], ["x"], [99], [Turno.Evento.ROTEIRO, 1], [Turno.Evento.BLOCO, 1, 4, 2, "1", 1, 2],
 			[Turno.Evento.ROTEIRO, PackedInt32Array([1])]]:
 		turno.receber(invalido)
 	verificar_igual(turno.bloco, 0, "bloco")
@@ -144,4 +149,4 @@ func teste_eventos_invalidos_sao_ignorados() -> void:
 func _criar(semente: int) -> Array[Roteiro.Bloco]:
 	var sorteio: RandomNumberGenerator = RandomNumberGenerator.new()
 	sorteio.seed = semente
-	return Roteiro.criar(Programas.TODOS, Estudio.marcas.keys(), 4, sorteio)
+	return Roteiro.criar(Programas.TODOS, Estudio.MARCAS_DO_PALCO, 4, sorteio)

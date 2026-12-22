@@ -175,7 +175,7 @@ Refazer a arte depois custa caro. Só seguir com o estilo fechado.
 
 **Yan confere:** uma partida, vendo se as distâncias cansam e se dá para achar tudo rápido.
 
-### [ ] E4. Um estúdio ao vivo por vez
+### [x] E4. Um estúdio ao vivo por vez
 - O anfitrião decide qual estúdio está ao vivo. A cada bloco, o ao vivo troca, e a equipe já pode montar o próximo.
 - O roteiro dos dois estúdios e as silhuetas vão só ao diretor.
 - Se o próximo não estiver pronto, entra no ar assim mesmo.

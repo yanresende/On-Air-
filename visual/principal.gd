@@ -143,13 +143,13 @@ func _process(delta: float) -> void:
 		var no_quadro: Array[int] = _camera.jogadores_no_quadro(tempo, posicoes, Ajustes.CORPO_DO_JOGADOR)
 		if _turno.bloco == 0 or _turno.fora_do_ar():
 			no_quadro = []
-		_mostrar_estudio(tempo, delta)
+		_mostrar_estudios(tempo, delta)
 		var atuando: Array[int] = []
 		var folegos: Dictionary[int, float] = {}
 		var usos: Dictionary[int, int] = _partida.usos()
 		for id: int in posicoes:
 			folegos[id] = _turno.folego(id) / Ajustes.FOLEGO_DA_ATUACAO
-			if usos.get(id, Mundo.NENHUM) == DadosDoEstudio.USO_PALCO:
+			if usos.get(id, Mundo.NENHUM) in DadosDoEstudio.USOS_DO_PALCO.values():
 				atuando.append(id)
 		var carregando: Array[int] = []
 		for objeto: Mundo.Objeto in _partida.objetos().values():
@@ -259,7 +259,7 @@ func _comecar_partida() -> void:
 	if _rede.sou_anfitriao():
 		_camera.dirigir(randi(), Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
 				Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
-		_turno.conduzir(randi(), DadosDosProgramas.TODOS, DadosDoEstudio.marcas.keys(), Ajustes.BLOCOS_POR_TURNO,
+		_turno.conduzir(randi(), DadosDosProgramas.TODOS, DadosDoEstudio.MARCAS_DO_PALCO, Ajustes.BLOCOS_POR_TURNO,
 				Ajustes.SEGUNDOS_POR_BLOCO, Ajustes.CORPO_DO_JOGADOR)
 		_turno.evento_a_enviar.connect(_partida.enviar_evento)
 		_partida.evento_pedido.connect(_turno.receber_pedido)
@@ -273,32 +273,57 @@ func _comecar_partida() -> void:
 	_convidar.visible = _rede.pode_convidar()
 
 
-## Só o diretor recebe o roteiro, então só ele vê o que falta em cada marca.
-func _mostrar_estudio(tempo: float, delta: float) -> void:
-	var estudio: EstudioDeTv = _mapa.estudios[DadosDoEstudio.ESTUDIO_NO_AR]
-	var centro: float = _camera.quadro(tempo).get_center().x
-	estudio.programa = _turno.programa
-	estudio.estado = EstudioDeTv.Estado.AO_VIVO if _turno.bloco > 0 else EstudioDeTv.Estado.LIVRE
-	estudio.camera_x = centro - estudio.position.x
-	estudio.destaque = _partida.encaixe_ao_alcance()
+func _mostrar_estudios(tempo: float, delta: float) -> void:
 	# Na tela, e não na simulação, porque o que se acabou de soltar já aparece no lugar.
-	var no_lugar: Dictionary[int, int] = {}
 	var objetos: Dictionary[int, Mundo.Objeto] = _partida.objetos()
-	var mais_perto: int = DadosDoEstudio.MARCA_INICIAL_DA_CAMERA
-	for marca: int in DadosDoEstudio.marcas:
-		if absf(DadosDoEstudio.marcas[marca].x - centro) < absf(DadosDoEstudio.marcas[mais_perto].x - centro):
-			mais_perto = marca
-		for id: int in objetos:
-			if (objetos[id].dono == Mundo.NENHUM and objetos[id].voo == null
-					and objetos[id].posicao == DadosDoEstudio.marcas[marca]):
+	var no_lugar: Dictionary[int, int] = {}
+	for id: int in objetos:
+		if objetos[id].dono == Mundo.NENHUM and objetos[id].voo == null:
+			var marca: Variant = DadosDoEstudio.marcas.find_key(objetos[id].posicao)
+			if marca != null:
 				no_lugar[marca] = id
+	for numero: int in _mapa.estudios:
+		_mostrar_estudio(numero, no_lugar, tempo)
+	var centro: Vector2 = _camera.quadro(tempo).get_center()
+	var mais_perto: int = DadosDoEstudio.MARCA_INICIAL_DA_CAMERA
+	for marca: int in DadosDoEstudio.quadros:
+		if (DadosDoEstudio.quadros[marca].distance_to(centro)
+				< DadosDoEstudio.quadros[mais_perto].distance_to(centro)):
+			mais_perto = marca
+	_apresentador.mostrar(Vector2(centro.x, DadosDoEstudio.marcas[mais_perto].y), _turno.figurino,
+			no_lugar.has(mais_perto) and objetos[no_lugar[mais_perto]].grande, delta)
+
+
+## Só o diretor recebe o roteiro, então só ele vê o que falta e quanto da montagem está pronto.
+func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], tempo: float) -> void:
+	var estudio: EstudioDeTv = _mapa.estudios[numero]
+	var estado: EstudioDeTv.Estado = EstudioDeTv.Estado.LIVRE
+	var programa: int = Mundo.NENHUM
+	var falta: float = _turno.fim - tempo
+	estudio.camera_x = DadosDoEstudio.palcos[numero].size.x / 2.0
+	if numero == _turno.estudio_ao_vivo():
+		estado = EstudioDeTv.Estado.AO_VIVO
+		programa = _turno.programa
+		estudio.camera_x = _camera.quadro(tempo).get_center().x - estudio.position.x
+	elif numero == _turno.proximo_estudio():
+		estado = EstudioDeTv.Estado.A_SEGUIR if falta <= Ajustes.SEGUNDOS_A_SEGUIR else EstudioDeTv.Estado.MONTANDO
+		programa = _turno.proximo_programa
+	estudio.estado = estado
+	estudio.programa = programa
+	estudio.cenario = 1.0
+	estudio.contagem = maxi(ceili(falta), 0)
+	var encaixe: int = _partida.encaixe_ao_alcance()
+	estudio.destaque = (DadosDoEstudio.numero_da_marca(encaixe)
+			if DadosDoEstudio.estudio_da_marca(encaixe) == numero else Mundo.NENHUM)
+	var pedidos: int = 0
 	var faltam: Dictionary[int, int] = {}
 	for marca: int in _turno.roteiro:
-		if no_lugar.get(marca, Mundo.NENHUM) != _turno.roteiro[marca]:
-			faltam[marca] = _turno.roteiro[marca]
+		if DadosDoEstudio.estudio_da_marca(marca) == numero:
+			pedidos += 1
+			if no_lugar.get(marca, Mundo.NENHUM) != _turno.roteiro[marca]:
+				faltam[DadosDoEstudio.numero_da_marca(marca)] = _turno.roteiro[marca]
 	estudio.mostrar_o_que_falta(faltam)
-	_apresentador.mostrar(Vector2(centro, DadosDoEstudio.marcas[mais_perto].y), _turno.figurino,
-			no_lugar.has(mais_perto) and objetos[no_lugar[mais_perto]].grande, delta)
+	estudio.progresso = 1.0 - float(faltam.size()) / pedidos if pedidos > 0 else -1.0
 
 
 func _aviso_do_quadro(no_quadro: Array[int], atuando: Array[int]) -> String:
@@ -309,7 +334,7 @@ func _aviso_do_quadro(no_quadro: Array[int], atuando: Array[int]) -> String:
 		return "ACABOU O FÔLEGO! SAIA!"
 	if eu in atuando:
 		return "VOCÊ ESTÁ ATUANDO!"
-	return "VOCÊ ESTÁ NO QUADRO! SEGURE F" if _posso_usar(DadosDoEstudio.palco) else "VOCÊ ESTÁ NO QUADRO!"
+	return "VOCÊ ESTÁ NO QUADRO! SEGURE F" if _posso_usar(DadosDoEstudio.palcos[_turno.estudio_ao_vivo()]) else "VOCÊ ESTÁ NO QUADRO!"
 
 
 func _posso_usar(area: Rect2) -> bool:

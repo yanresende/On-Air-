@@ -10,7 +10,7 @@ var _cameras: Dictionary[int, Camera] = {}
 func teste_cobre_uma_marca_por_vez_e_nao_salta() -> void:
 	var camera: Camera = _nova_camera()
 	_dirigir(camera, 7)
-	var visitas: Dictionary[int, int] = { 1: 0, 2: 0, 3: 0 }
+	var visitas: Dictionary[int, int] = { 11: 0, 12: 0, 13: 0 }
 	var anterior: Vector2 = camera.quadro(0.0).get_center()
 	var maior: float = 0.0
 	var inteiras: int = 0
@@ -113,15 +113,16 @@ func teste_quem_entra_no_meio_ve_a_camera_certa() -> void:
 func teste_convidado_nao_manda_na_camera() -> void:
 	_ligar_cameras(0, 0, 0.0)
 	_partidas[1].evento_recebido.connect(_cameras[1].receber)
-	_partidas[1].receber(CONVIDADO, [Partida.Mensagem.EVENTO, [2, 3, 0.0, 1.0]])
-	verificar_igual(_cameras[1].trajeto_atual(), [], "o anfitrião ignora")
-	_partidas[CONVIDADO].receber(77, [Partida.Mensagem.EVENTO, [2, 3, 0.0, 1.0]])
+	var antes: Array = _cameras[1].trajeto_atual()
+	_partidas[1].receber(CONVIDADO, [Partida.Mensagem.EVENTO, [12, 13, 0.0, 1.0]])
+	verificar_igual(_cameras[1].trajeto_atual(), antes, "o anfitrião ignora")
+	_partidas[CONVIDADO].receber(77, [Partida.Mensagem.EVENTO, [12, 13, 0.0, 1.0]])
 	verificar_igual(_cameras[CONVIDADO].trajeto_atual(), [], "só vale o que vem do anfitrião")
 
 
 func teste_trajetos_invalidos_sao_ignorados() -> void:
 	var camera: Camera = _nova_camera()
-	for invalido: Array in [[], [2, 3, 0.0], [2, 9, 0.0, 1.0], [2, 3, 0.0, 0.0], [2, 3, NAN, 1.0], ["2", 3, 0.0, 1.0]]:
+	for invalido: Array in [[], [12, 13, 0.0], [12, 19, 0.0, 1.0], [12, 13, 0.0, 0.0], [12, 13, NAN, 1.0], ["12", 13, 0.0, 1.0]]:
 		camera.receber(invalido)
 		verificar_igual(camera.trajeto_atual(), [], "ignora %s" % [invalido])
 
@@ -133,6 +134,7 @@ func _nova_camera() -> Camera:
 func _dirigir(camera: Camera, semente: int) -> void:
 	camera.dirigir(semente, Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
 			Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
+	camera.cortar(0.0, 12, Estudio.marcas_do_estudio(1))
 
 
 func _ligar_cameras(atraso: int, variacao: int, perda: float) -> void:
@@ -160,3 +162,19 @@ func _andar_com_camera(passos: int) -> Array[float]:
 
 func _centro(id: int) -> Vector2:
 	return _cameras[id].quadro(_partidas[id].tempo()).get_center()
+
+
+func teste_corte_muda_de_estudio_na_hora() -> void:
+	var camera: Camera = _nova_camera()
+	_dirigir(camera, 7)
+	for i: int in 20 * 60:
+		camera.passo(i * Partida.PASSO)
+	camera.cortar(20.0, 22, Estudio.marcas_do_estudio(2))
+	verificar_igual(camera.marca_parada(20.0), 22, "parada na marca do meio")
+	verificar_igual(camera.quadro(20.0).get_center(), Estudio.quadros[22], "sem deslizar pelo mapa")
+	var minimo: float = INF
+	for i: int in 60 * 60:
+		camera.passo(20.0 + i * Partida.PASSO)
+		minimo = minf(minimo, camera.quadro(20.0 + i * Partida.PASSO).position.x)
+	verificar(camera.trajeto_atual()[0] != camera.trajeto_atual()[1], "volta a passear")
+	verificar(minimo > Estudio.palcos[2].position.x - 10.0, "sem sair do estúdio 2")

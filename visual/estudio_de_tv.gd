@@ -55,13 +55,15 @@ const MEIO_DO_FEIXE: float = 34.0
 ## De 0 a 1: quanto do painel e do piso já foi trocado. Só vale montando.
 @export_range(0.0, 1.0) var cenario: float = 0.0:
 	set(valor):
-		cenario = valor
-		_redesenhar()
+		if cenario != valor:
+			cenario = valor
+			_redesenhar()
 ## De 0 a 1, ou negativo para esconder a barra de quem não pode ver.
 @export_range(-1.0, 1.0) var progresso: float = -1.0:
 	set(valor):
-		progresso = valor
-		_redesenhar()
+		if progresso != valor:
+			progresso = valor
+			_redesenhar()
 ## Segundos até entrar no ar. Só aparece a seguir.
 @export var contagem: int = 0:
 	set(valor):

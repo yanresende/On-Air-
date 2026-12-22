@@ -66,7 +66,7 @@ func teste_sinal_aparece_para_os_dois() -> void:
 	# [onde está, o que sinaliza]
 	for caso: Array in [
 		[Estudio.lugar_dos_objetos[2], [Mundo.Alvo.OBJETO, 2]],
-		[Estudio.marcas[3], [Mundo.Alvo.ENCAIXE, 3]],
+		[Estudio.marcas[23], [Mundo.Alvo.ENCAIXE, 23]],
 		[Estudio.camarim.get_center(), [Mundo.Alvo.AREA, Estudio.USO_CAMARIM]],
 		[Vector2(420, 300), [Mundo.Alvo.LUGAR, 0]],
 	]:
@@ -117,7 +117,7 @@ func _montar_o_palco() -> void:
 	_vestir_certo()
 	for id: int in Objetos.TODOS:
 		_mundos[1].objetos[id].posicao = Vector2(97, 450)
-	var certos: Dictionary[int, int] = _turnos[1]._blocos[_turnos[1].bloco - 1].objetos
+	var certos: Dictionary[int, int] = _turnos[1]._certos
 	for marca: int in certos:
 		_mundos[1].objetos[certos[marca]].posicao = Estudio.marcas[marca]
 

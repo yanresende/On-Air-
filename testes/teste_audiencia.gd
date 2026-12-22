@@ -93,7 +93,7 @@ func teste_palco_certo_vazio_e_errado_nas_duas_telas() -> void:
 	_andar_com_turno(60)
 	_mesma_situacao(Audiencia.Situacao.MARCA_VAZIA)
 	_vestir_certo()
-	var certo: int = _turnos[1].roteiro[Estudio.MARCA_INICIAL_DA_CAMERA]
+	var certo: int = _turnos[1].roteiro[_marca_ao_vivo()]
 	_por_na_marca(certo)
 	_andar_com_turno(30)
 	_mesma_situacao(Audiencia.Situacao.OBJETO_CERTO)
@@ -107,7 +107,7 @@ func teste_montar_tudo_leva_a_audiencia_ao_alto() -> void:
 	_ligar_audiencia()
 	_andar_com_turno(10)
 	_vestir_certo()
-	for marca: int in Estudio.marcas:
+	for marca: int in _turnos[1]._certos:
 		_mundos[1].objetos[_turnos[1].roteiro[marca]].posicao = Estudio.marcas[marca]
 	_andar_com_turno(50 * 60)
 	verificar(_turnos[CONVIDADO].audiencia > 95.0, "audiência no alto: %s" % _turnos[CONVIDADO].audiencia)
@@ -120,7 +120,7 @@ func teste_convidado_no_quadro_e_flagrado_nas_duas_telas() -> void:
 	var anotar: Callable = func(jogador: int) -> void: vistos.append(jogador)
 	for turno: Turno in _turnos.values():
 		turno.flagrante.connect(anotar)
-	_mundos[1].posicoes[CONVIDADO] = Estudio.marcas[Estudio.MARCA_INICIAL_DA_CAMERA]
+	_mundos[1].posicoes[CONVIDADO] = Estudio.marcas[_marca_ao_vivo()]
 	_andar_com_turno(60)
 	for turno: Turno in _turnos.values():
 		turno.flagrante.disconnect(anotar)
@@ -171,7 +171,7 @@ func _ligar_audiencia() -> void:
 
 
 func _por_na_marca(objeto: int) -> void:
-	_mundos[1].objetos[objeto].posicao = Estudio.marcas[Estudio.MARCA_INICIAL_DA_CAMERA]
+	_mundos[1].objetos[objeto].posicao = Estudio.marcas[_marca_ao_vivo()]
 
 
 func _mesma_situacao(esperada: Audiencia.Situacao) -> void:

@@ -18,10 +18,10 @@ func teste_dados_batem_com_o_gdd() -> void:
 			grandes.append(Objetos.TODOS[id]["nome"])
 	verificar_igual(Objetos.TODOS.size(), 6, "seis objetos")
 	verificar_igual(grandes, ["Fogão", "Bancada"] as Array[String], "objetos grandes")
-	verificar_igual(Estudio.marcas.size(), 3, "três marcas")
-	for marca: Vector2 in Estudio.marcas.values():
-		verificar(Estudio.palco.has_point(marca), "marca no palco")
-	for area: Rect2 in [Estudio.palco, Estudio.deposito, Estudio.oficina, Estudio.camarim]:
+	verificar_igual(Estudio.marcas.size(), 6, "três marcas por estúdio")
+	for marca: int in Estudio.marcas:
+		verificar(Estudio.palcos[Estudio.estudio_da_marca(marca)].has_point(Estudio.marcas[marca]), "marca no palco")
+	for area: Rect2 in [Estudio.palcos[1], Estudio.palcos[2], Estudio.deposito, Estudio.oficina, Estudio.camarim]:
 		verificar(Estudio.chao.encloses(area), "área dentro da sala")
 
 

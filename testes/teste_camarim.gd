@@ -60,7 +60,7 @@ func teste_figurino_vale_na_audiencia_e_aparece_nas_duas_telas() -> void:
 	_turnos[1]._camarim.figurino = _turnos[1]._camarim.proximo(_turnos[1]._camarim.figurino)
 	_turnos[1]._enviar_figurino(_turnos[1]._camarim.figurino)
 	var errado: int = _turnos[1].figurino
-	_mundos[1].objetos[_turnos[1].roteiro[2]].posicao = Estudio.marcas[2]
+	_mundos[1].objetos[_turnos[1].roteiro[_marca_ao_vivo()]].posicao = Estudio.marcas[_marca_ao_vivo()]
 	_andar_com_turno(30)
 	for id: int in _turnos:
 		verificar_igual(_turnos[id].figurino, errado, "roupa na tela de %d" % id)

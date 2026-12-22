@@ -27,6 +27,7 @@ const Camera: GDScript = preload("res://tv/camera.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Estudio: GDScript = preload("res://dados/estudio.gd")
+const Programas: GDScript = preload("res://dados/programas.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const Roteiro: GDScript = preload("res://tv/roteiro.gd")
 const TODOS: int = 0
@@ -55,10 +56,12 @@ var audiencia: float = 0.0
 var situacao: int = Audiencia.Situacao.CAMERA_EM_MOVIMENTO
 ## O que o apresentador veste.
 var figurino: int = NENHUM
-## O programa do bloco. Todos sabem, porque o cenário mostra.
+## O programa do bloco e o do seguinte. Todos sabem, porque os cenários mostram.
 var programa: int = NENHUM
+var proximo_programa: int = NENHUM
 var _folegos: Dictionary[int, float] = {}
-## Só no diretor. Vazio ou zero para os outros.
+## Só no diretor. Vazio ou zero para os outros. O roteiro é marca -> objeto, do bloco atual e do
+## seguinte, que ficam em estúdios diferentes.
 var roteiro: Dictionary[int, int] = {}
 var proxima_marca: int = NENHUM
 
@@ -79,6 +82,8 @@ var _na_sala: Array[int] = []
 var _jogadores_mudaram: bool = false
 var _vaga_do_diretor: int = -1
 var _blocos: Array[Roteiro.Bloco] = []
+## Marca -> objeto no estúdio que está ao vivo.
+var _certos: Dictionary[int, int] = {}
 var _marca_avisada: int = NENHUM
 var _corpo_do_jogador: Rect2
 var _regra_da_audiencia: Audiencia
@@ -153,7 +158,8 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 	_camarim.passo(delta, _quem_usa(usos, Estudio.USO_CAMARIM))
 	if _sorteio == null:
 		return
-	_camera.passo(tempo)
+	if bloco > 0:
+		_camera.passo(tempo)
 	if _jogadores_mudaram:
 		_jogadores_mudaram = false
 		_acertar_vagas()
@@ -167,19 +173,20 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 		_marca_avisada = _camera.proxima_marca()
 		_enviar(diretor, [Evento.PROXIMA_MARCA, _marca_avisada])
 	if bloco > 0:
-		_avaliar(tempo, delta, mundo, _quem_usa(usos, Estudio.USO_PALCO))
+		_avaliar(tempo, delta, mundo, _quem_usa(usos, Estudio.USOS_DO_PALCO[estudio_ao_vivo()]))
 
 
 ## Um evento enviado pelo anfitrião. Os inválidos são ignorados.
 func receber(evento: Array) -> void:
 	if _formato(evento, Evento.TRAJETO, [TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_FLOAT]):
 		_camera.receber(evento.slice(1))
-	elif _formato(evento, Evento.BLOCO, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_INT]):
+	elif _formato(evento, Evento.BLOCO, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_INT, TYPE_INT]):
 		bloco = evento[1]
 		total = evento[2]
 		diretor = evento[3]
 		fim = evento[4]
 		programa = evento[5]
+		proximo_programa = evento[6]
 		roteiro = {}
 		proxima_marca = NENHUM
 	elif _formato(evento, Evento.ROTEIRO, [TYPE_PACKED_INT32_ARRAY]):
@@ -210,6 +217,16 @@ func receber(evento: Array) -> void:
 		sinalizado.emit(evento[1], evento[2], evento[3], evento[4])
 	elif _formato(evento, Evento.VAGAS, [TYPE_PACKED_INT32_ARRAY]):
 		vagas = evento[1]
+
+
+## O único que está no ar, ou zero.
+func estudio_ao_vivo() -> int:
+	return Programas.estudio_de(programa)
+
+
+## O que está sendo montado, ou zero.
+func proximo_estudio() -> int:
+	return Programas.estudio_de(proximo_programa)
 
 
 ## Quantos segundos o jogador ainda consegue atuar no quadro.
@@ -271,7 +288,7 @@ func _apresentar(id: int) -> void:
 	_enviar(id, [Evento.FIGURINO, _camarim.figurino])
 	if not _camera.trajeto_atual().is_empty():
 		_enviar(id, [Evento.TRAJETO] + _camera.trajeto_atual())
-	_enviar(id, [Evento.BLOCO, bloco, total, diretor, fim, programa])
+	_enviar(id, [Evento.BLOCO, bloco, total, diretor, fim, programa, proximo_programa])
 	_enviar(id, [Evento.AUDIENCIA, audiencia, situacao])
 	_enviar(id, [Evento.RESULTADO, media, estrelas])
 	for jogador: int in _folegos:
@@ -322,7 +339,7 @@ func _atender_sinal(jogador: int, pedido: Array, tempo: float, mundo: Mundo) -> 
 
 ## Muda para uma fase em que o programa não está no ar.
 func _mudar_fase(nova: Fase) -> void:
-	_enviar(TODOS, [Evento.BLOCO, 0, _quantos_blocos, NENHUM, 0.0, NENHUM])
+	_enviar(TODOS, [Evento.BLOCO, 0, _quantos_blocos, NENHUM, 0.0, NENHUM, NENHUM])
 	_enviar(TODOS, [Evento.FASE, nova, PackedInt32Array()])
 
 
@@ -346,12 +363,26 @@ func _comecar_turno(tempo: float) -> void:
 func _comecar_bloco(numero: int, tempo: float) -> void:
 	var novo_diretor: int = _escolher_diretor()
 	_enviar(TODOS, [Evento.BLOCO, numero, _quantos_blocos, novo_diretor, tempo + _segundos_por_bloco,
-			_blocos[numero - 1].programa])
+			_blocos[numero - 1].programa, _blocos[numero].programa if numero < _blocos.size() else NENHUM])
+	var estudio: int = estudio_ao_vivo()
+	_camera.cortar(tempo, Estudio.id_da_marca(estudio, Estudio.MARCA_DO_MEIO), Estudio.marcas_do_estudio(estudio))
+	_certos = _montagem(numero)
 	var pares: PackedInt32Array = []
-	for marca: int in _blocos[numero - 1].objetos:
-		pares.append_array([marca, _blocos[numero - 1].objetos[marca]])
+	for montagem: Dictionary[int, int] in [_certos, _montagem(numero + 1)]:
+		for marca: int in montagem:
+			pares.append_array([marca, montagem[marca]])
 	_enviar(novo_diretor, [Evento.ROTEIRO, pares])
 	_marca_avisada = NENHUM
+
+
+## O que o bloco pede em cada marca do estúdio dele. Vazio depois do último bloco.
+func _montagem(numero: int) -> Dictionary[int, int]:
+	var montagem: Dictionary[int, int] = {}
+	if numero <= _blocos.size():
+		var pedido: Roteiro.Bloco = _blocos[numero - 1]
+		for marca: int in pedido.objetos:
+			montagem[Estudio.id_da_marca(Programas.estudio_de(pedido.programa), marca)] = pedido.objetos[marca]
+	return montagem
 
 
 func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> void:
@@ -361,11 +392,11 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 		var objeto: int = mundo.objeto_no_encaixe(marca)
 		if objeto == Mundo.NENHUM:
 			na_marca = Audiencia.Situacao.MARCA_VAZIA
-		elif objeto != _blocos[bloco - 1].objetos[marca]:
+		elif objeto != _certos[marca]:
 			na_marca = Audiencia.Situacao.OBJETO_ERRADO
 		elif mundo.objetos[objeto].quebrado:
 			na_marca = Audiencia.Situacao.OBJETO_QUEBRADO
-		elif _camarim.figurino != _programas[_blocos[bloco - 1].programa]["figurino"]:
+		elif _camarim.figurino != _programas[programa]["figurino"]:
 			na_marca = Audiencia.Situacao.FIGURINO_ERRADO
 		else:
 			na_marca = Audiencia.Situacao.OBJETO_CERTO
