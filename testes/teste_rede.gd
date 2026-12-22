@@ -79,3 +79,7 @@ func teste_opcoes_da_linha_de_comando() -> void:
 	var entrar: Opcoes = Opcoes.ler(["--entrar=10.0.0.5"])
 	verificar(entrar.entrar, "--entrar=")
 	verificar_igual(entrar.endereco, "10.0.0.5", "endereço")
+	var ruim: Opcoes = Opcoes.ler(["--atraso=150", "--perda=2"])
+	verificar(ruim.atraso == 150.0 and ruim.perda == 2.0, "--atraso e --perda")
+	var absurda: Opcoes = Opcoes.ler(["--atraso=-5", "--perda=300"])
+	verificar(absurda.atraso == 0.0 and absurda.perda == 100.0, "valores fora do limite")

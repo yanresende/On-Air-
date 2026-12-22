@@ -14,6 +14,7 @@ signal mensagem_recebida(de: int, mensagem: Array)
 enum Estado { FORA, CONECTANDO, DENTRO }
 
 const TransporteEnet: GDScript = preload("res://base/rede/transporte_enet.gd")
+const RedeRuim: GDScript = preload("res://base/rede/rede_ruim.gd")
 const PORTA_PADRAO: int = 24680
 const MAXIMO_DE_JOGADORES: int = 2
 const ESPERA_MAXIMA: float = 5.0
@@ -27,6 +28,8 @@ var estado: Estado = Estado.FORA
 var _api: SceneMultiplayer
 var _espera: float = 0.0
 var _endereco: String = ""
+## Só existe quando a rede ruim simulada está ligada.
+var _rede_ruim: RedeRuim
 
 
 func _init(api: SceneMultiplayer) -> void:
@@ -37,6 +40,12 @@ func _init(api: SceneMultiplayer) -> void:
 	_api.connection_failed.connect(_ao_falhar)
 	_api.server_disconnected.connect(_ao_perder_anfitriao)
 	_api.peer_packet.connect(_ao_receber)
+
+
+## Simula atraso e perda no que esta tela envia e no que recebe.
+## Basta ligar em um dos lados; ligar nos dois soma os atrasos.
+func simular_rede_ruim(atraso_ms: float, perda: float, semente: int) -> void:
+	_rede_ruim = RedeRuim.new(atraso_ms, perda, semente)
 
 
 func criar(porta: int = PORTA_PADRAO) -> void:
@@ -72,8 +81,11 @@ func entrar(endereco: String, porta: int = PORTA_PADRAO) -> void:
 	_api.multiplayer_peer = par
 
 
-## Chamar a cada quadro: desiste se ninguém responder a tempo.
+## Chamar a cada quadro: entrega as mensagens atrasadas de propósito e desiste de
+## entrar se ninguém responder a tempo.
 func atualizar(delta: float) -> void:
+	if _rede_ruim != null:
+		_rede_ruim.avancar(delta)
 	if estado != Estado.CONECTANDO:
 		return
 	_espera += delta
@@ -83,6 +95,8 @@ func atualizar(delta: float) -> void:
 
 func sair() -> void:
 	estado = Estado.FORA
+	if _rede_ruim != null:
+		_rede_ruim.esvaziar()
 	_api.multiplayer_peer.close()
 	_api.multiplayer_peer = OfflineMultiplayerPeer.new()
 
@@ -94,8 +108,18 @@ func meu_id() -> int:
 ## Mensagens confiáveis sempre chegam, e em ordem. As outras são mais rápidas,
 ## mas podem se perder ou chegar fora de ordem.
 func enviar(para: int, mensagem: Array, confiavel: bool) -> void:
+	# O primeiro byte diz se é confiável: quem recebe precisa saber para simular a perda.
+	var bytes: PackedByteArray = [1 if confiavel else 0]
+	bytes.append_array(var_to_bytes(mensagem))
+	if _rede_ruim != null:
+		_rede_ruim.atrasar(_enviar_bytes.bind(para, bytes, confiavel), confiavel)
+	else:
+		_enviar_bytes(para, bytes, confiavel)
+
+
+func _enviar_bytes(para: int, bytes: PackedByteArray, confiavel: bool) -> void:
 	if estado == Estado.DENTRO and para in _api.get_peers():
-		_api.send_bytes(var_to_bytes(mensagem), para, MultiplayerPeer.TRANSFER_MODE_RELIABLE
+		_api.send_bytes(bytes, para, MultiplayerPeer.TRANSFER_MODE_RELIABLE
 				if confiavel else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE)
 
 
@@ -150,8 +174,13 @@ func _ao_perder_anfitriao() -> void:
 
 
 func _ao_receber(de: int, bytes: PackedByteArray) -> void:
-	if estado != Estado.DENTRO:
+	# Um byte de controle e pelo menos quatro da mensagem.
+	if estado != Estado.DENTRO or bytes.size() < 5:
 		return
-	var mensagem: Variant = bytes_to_var(bytes)
-	if mensagem is Array:
+	var mensagem: Variant = bytes_to_var(bytes.slice(1))
+	if mensagem is not Array:
+		return
+	if _rede_ruim != null:
+		_rede_ruim.atrasar(mensagem_recebida.emit.bind(de, mensagem), bytes[0] == 1)
+	else:
 		mensagem_recebida.emit(de, mensagem)

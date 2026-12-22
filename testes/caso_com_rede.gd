@@ -61,9 +61,11 @@ func _andar(passos: int, mexendo: bool) -> void:
 		for carta: Dictionary in prontas:
 			_partidas[carta["para"]].receber(carta["de"], carta["mensagem"])
 		for id: int in _partidas:
-			# Muda de direção a cada 20 passos, diferente para cada jogador.
-			var angulo: float = floorf(_passo_atual / 20.0) * (1.7 + id)
-			_partidas[id].passo(Vector2.from_angle(angulo) if mexendo else Vector2.ZERO,
-					id in _apertando)
+			_partidas[id].passo(_direcao(id) if mexendo else Vector2.ZERO, id in _apertando)
 			_partidas[id].avancar_tela(Partida.PASSO)
 		_apertando.clear()
+
+
+## Muda a cada 20 passos, diferente para cada jogador.
+func _direcao(id: int) -> Vector2:
+	return Vector2.from_angle(floorf(_passo_atual / 20.0) * (1.7 + id))

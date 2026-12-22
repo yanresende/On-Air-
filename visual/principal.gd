@@ -15,6 +15,7 @@ var _rede: SalaDeRede
 var _comandos: Comandos = Comandos.new()
 ## Existe só enquanto o jogador está em uma sala.
 var _partida: Partida
+var _texto_da_rede_ruim: String = ""
 
 @onready var _sala: Node2D = $Sala
 @onready var _jogadores: Jogadores = $Sala/Jogadores
@@ -41,6 +42,9 @@ func _ready() -> void:
 	_mostrar_menu("")
 
 	var opcoes: Opcoes = Opcoes.ler(OS.get_cmdline_user_args())
+	if opcoes.atraso > 0.0 or opcoes.perda > 0.0:
+		_rede.simular_rede_ruim(opcoes.atraso, opcoes.perda, randi())
+		_texto_da_rede_ruim = "  |  Rede simulada: %d ms, %s%%" % [opcoes.atraso, opcoes.perda]
 	if opcoes.anfitriao:
 		_rede.criar()
 	elif opcoes.entrar:
@@ -105,7 +109,7 @@ func _mostrar_jogadores(ids: Array[int]) -> void:
 	_situacao.text = "%s  |  Jogadores conectados: %d de %d" % [
 		"Você é o anfitrião" if _rede.sou_anfitriao() else "Você é o convidado",
 		ids.size(), SalaDeRede.MAXIMO_DE_JOGADORES,
-	]
+	] + _texto_da_rede_ruim
 
 
 func _avisar_saida(_id: int) -> void:

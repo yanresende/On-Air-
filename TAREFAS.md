@@ -40,7 +40,7 @@ Uma sala vazia, dois quadrados e um item. Nada de TV ainda.
 
 **Yan confere:** fechar uma janela de cada vez, segurando o item.
 
-### [ ] T6. Rede ruim simulada
+### [x] T6. Rede ruim simulada
 - Opções `--atraso` e `--perda` dentro de `base/rede/`.
 - Teste automático de 10 minutos simulados com ações aleatórias: no fim, os dois lados têm o mesmo estado.
 
