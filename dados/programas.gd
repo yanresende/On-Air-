@@ -5,7 +5,12 @@ extends RefCounted
 ## "grade" é o nome curto da grade, só com as letras da fonte de pixels.
 ## "arte" é o nome do programa em arte/layout.json. "figurino" usa os ids de figurinos.gd.
 
+## "camera" é opcional: o ritmo próprio da câmera neste programa. Velocidade em pixels por
+## segundo e, em segundos, o mínimo e o máximo parada em cada marca. Sem ele, valem os ajustes.
+
 const TODOS: Dictionary[int, Dictionary] = {
 	1: { "nome": "Culinária", "grade": "COZINHA", "arte": "cozinha", "objetos": [1, 2, 3], "figurino": 1 },
 	2: { "nome": "Telejornal", "grade": "JORNAL", "arte": "jornal", "objetos": [4, 5, 6], "fixos": { 2: 4 }, "figurino": 2 },
+	3: { "nome": "Esporte", "grade": "ESPORTE", "arte": "esporte", "objetos": [7, 8, 9], "figurino": 3,
+			"camera": { "velocidade": 125.0, "parada_minima": 3.5, "parada_maxima": 5.5 } },
 }

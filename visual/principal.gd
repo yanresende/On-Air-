@@ -561,8 +561,11 @@ func _montar_mundo() -> Mundo:
 
 func _por_objetos(mundo: Mundo, fase: int) -> void:
 	var lugares: Dictionary[int, Vector2] = Fases.lugar_dos_objetos(fase)
+	var sprites: Array[String] = []
 	for id: int in lugares:
 		mundo.adicionar_objeto(id, lugares[id], DadosDosObjetos.TODOS[id]["grande"])
+		sprites.append(DadosDosObjetos.TODOS[id]["sprite"])
+	_mapa.esconder_iguais(sprites)
 
 
 ## O anfitrião escolheu outra fase: saem os objetos da anterior e entram os da nova.

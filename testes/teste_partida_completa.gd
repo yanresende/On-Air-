@@ -31,7 +31,7 @@ func teste_tres_partidas_seguidas_terminam_iguais() -> void:
 		verificar_igual(_turnos[CONVIDADO].estrelas, _turnos[1].estrelas, "mesmas estrelas")
 		verificar_igual(_turnos[1].estrelas, 3 if partida == 1 else 1, "partida %d, média %s" % [partida, _turnos[1].media])
 		if partida == 1:
-			for id: int in Objetos.TODOS:
+			for id: int in Fases.lugar_dos_objetos(1):
 				_mundos[1].objetos[id].posicao = Vector2(97, 450)
 
 
@@ -106,7 +106,7 @@ func _preparar_mundos() -> void:
 		mundo.encaixes = Estudio.marcas
 		mundo.raio_do_encaixe = Ajustes.RAIO_DO_ENCAIXE
 		mundo.areas_de_uso = Estudio.areas_de_uso
-		for id: int in Objetos.TODOS:
+		for id: int in Fases.lugar_dos_objetos(1):
 			mundo.adicionar_objeto(id, Fases.lugar_dos_objetos(1)[id])
 	for id: int in _mundos[1].posicoes:
 		_mundos[1].posicoes[id] = Vector2(420, 300)
@@ -115,7 +115,7 @@ func _preparar_mundos() -> void:
 ## Põe tudo no lugar certo, sem passar pelos jogadores.
 func _montar_o_palco() -> void:
 	_vestir_certo()
-	for id: int in Objetos.TODOS:
+	for id: int in Fases.lugar_dos_objetos(1):
 		_mundos[1].objetos[id].posicao = Vector2(97, 450)
 	var certos: Dictionary[int, int] = _turnos[1]._certos
 	for marca: int in certos:

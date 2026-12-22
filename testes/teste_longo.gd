@@ -26,7 +26,7 @@ func teste_dez_minutos_terminam_iguais() -> void:
 		mundo.velocidade_do_arremesso = 600.0
 		mundo.raio_de_captura = 50.0
 		mundo.chance_de_quebrar = 0.5
-		for id: int in Objetos.TODOS:
+		for id: int in Fases.lugar_dos_objetos(1):
 			# Metade do mapa, para os dois se encontrarem mais.
 			mundo.adicionar_objeto(id, Fases.lugar_dos_objetos(1)[id] * 0.9, Objetos.TODOS[id]["grande"])
 	# Com esta semente, uma atualização antiga chega logo depois de um conserto do convidado.

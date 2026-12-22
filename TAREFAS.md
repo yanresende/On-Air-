@@ -235,7 +235,7 @@ Quatro fases na Steam, para 2 a 4 jogadores. Cada fase nova traz uma novidade s�
 
 **Yan confere:** a fase 1 igual à de antes, escolhida na sala com outra pessoa vendo.
 
-### [ ] D2. Esporte e fase 2
+### [x] D2. Esporte e fase 2
 - Gol (grande), bandeirinha e bola, com o uniforme no camarim.
 - A câmera do esporte tem velocidade e paradas próprias, nos dados do programa.
 

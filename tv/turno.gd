@@ -393,6 +393,10 @@ func _comecar_bloco(numero: int, tempo: float) -> void:
 	_enviar(TODOS, [Evento.BLOCO, numero, _quantos_blocos, novo_diretor, tempo + _segundos_por_bloco,
 			_blocos[numero - 1].programa, _blocos[numero].programa if numero < _blocos.size() else NENHUM])
 	var estudio: int = estudio_ao_vivo()
+	var ritmo: Dictionary = _programas[programa].get("camera", {})
+	_camera.mudar_ritmo(ritmo.get("velocidade", Ajustes.VELOCIDADE_DA_CAMERA),
+			ritmo.get("parada_minima", Ajustes.CAMERA_PARADA_MINIMA),
+			ritmo.get("parada_maxima", Ajustes.CAMERA_PARADA_MAXIMA))
 	_camera.cortar(tempo, Estudio.id_da_marca(estudio, Estudio.MARCA_DO_MEIO), Estudio.marcas_do_estudio(estudio))
 	_certos = _montagem(numero)
 	var pares: PackedInt32Array = []

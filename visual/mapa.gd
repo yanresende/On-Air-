@@ -23,6 +23,8 @@ const SETAS: Dictionary[int, Array] = {
 
 ## Número -> estúdio.
 var estudios: Dictionary[int, EstudioDeTv] = {}
+## Os móveis desenhados.
+var _moveis: Array[Sprite2D] = []
 
 
 func _ready() -> void:
@@ -39,6 +41,13 @@ func _ready() -> void:
 		sprite.offset = Vector2(-sprite.texture.get_width() / 2, -sprite.texture.get_height())
 		sprite.position = movel["base"]
 		add_child(sprite)
+		_moveis.append(sprite)
+
+
+## Some com os enfeites iguais a um objeto da fase, para ninguém tentar pegar o errado.
+func esconder_iguais(sprites: Array[String]) -> void:
+	for movel: Sprite2D in _moveis:
+		movel.visible = movel.texture.resource_path not in sprites
 
 
 func _draw() -> void:

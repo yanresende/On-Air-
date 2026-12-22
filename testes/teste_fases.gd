@@ -29,6 +29,34 @@ func teste_dados_de_cada_fase() -> void:
 			verificar(fonte.has_char(letra.unicode_at(0)), "%s em %s" % [letra, nome])
 
 
+## A câmera do esporte sai mais vezes das marcas, e a do telejornal continua como sempre foi.
+func teste_cada_programa_tem_o_ritmo_dele() -> void:
+	_na_espera()
+	_turnos[1].escolher_fase(2)
+	_confirmar_na_fase(2)
+	var trajetos: Dictionary[int, Array] = { 2: [], 3: [] }
+	_turnos[1]._camera.trajeto_decidido.connect(func(trajeto: Array) -> void:
+		if trajeto[0] != trajeto[1]:
+			trajetos[_turnos[1].programa].append(trajeto))
+	_andar_com_turno(PASSOS_DO_BLOCO * 2)
+	verificar(trajetos[3].size() > trajetos[2].size(), "esporte: %d saídas, telejornal: %d" % [
+			trajetos[3].size(), trajetos[2].size()])
+	for programa: int in trajetos:
+		var ritmo: Dictionary = Programas.TODOS[programa].get("camera", {})
+		var velocidade: float = ritmo.get("velocidade", Ajustes.VELOCIDADE_DA_CAMERA)
+		for trajeto: Array in trajetos[programa]:
+			var caminho: float = Estudio.quadros[trajeto[0]].distance_to(Estudio.quadros[trajeto[1]])
+			verificar(is_equal_approx(trajeto[3], caminho / velocidade), "velocidade do programa")
+		for i: int in range(1, trajetos[programa].size()):
+			var parada: float = trajetos[programa][i][2] - trajetos[programa][i - 1][2] - trajetos[programa][i - 1][3]
+			verificar(parada >= ritmo.get("parada_minima", Ajustes.CAMERA_PARADA_MINIMA) - 0.001
+					and parada <= ritmo.get("parada_maxima", Ajustes.CAMERA_PARADA_MAXIMA) + 0.001, "parada do programa")
+	for programa: Dictionary in Programas.TODOS.values():
+		if programa.has("camera"):
+			verificar(programa["camera"]["parada_minima"] > Ajustes.ANTECEDENCIA_DO_TRAJETO, "dá tempo de avisar")
+	Fases.todas.erase(DE_TESTE)
+
+
 func teste_escolha_chega_a_todos_e_desfaz_as_confirmacoes() -> void:
 	_na_espera()
 	_turnos[1].receber_pedido(1, [Turno.Pedido.PRONTO, 1])
@@ -97,6 +125,11 @@ func teste_quem_chega_depois_recebe_a_fase() -> void:
 	_turnos[CONVIDADO].escolha = 1
 	_andar_com_turno(30)
 	verificar_igual(_turnos[CONVIDADO].escolha, DE_TESTE, "recebeu a escolha")
+
+
+func _confirmar_na_fase(fase: int) -> void:
+	for id: int in _turnos:
+		_turnos[1].receber_pedido(id, [Turno.Pedido.PRONTO, fase])
 
 
 func _trocar_objetos(id: int) -> void:

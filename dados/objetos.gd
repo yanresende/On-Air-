@@ -1,5 +1,5 @@
 extends RefCounted
-## Os objetos do protótipo. O número é o id do objeto na partida.
+## Os objetos dos programas. O número é o id do objeto na partida.
 
 const TODOS: Dictionary[int, Dictionary] = {
 	# Culinária
@@ -10,4 +10,8 @@ const TODOS: Dictionary[int, Dictionary] = {
 	4: { "nome": "Bancada", "sprite": "res://arte/sprites/cenario/bancada_jornal.png", "grande": true },
 	5: { "nome": "Microfone", "sprite": "res://arte/sprites/cenario/microfone.png", "grande": false },
 	6: { "nome": "Mapa do tempo", "sprite": "res://arte/sprites/cenario/mapa_tempo.png", "grande": false },
+	# Esporte
+	7: { "nome": "Gol", "sprite": "res://arte/sprites/cenario/gol.png", "grande": true },
+	8: { "nome": "Bandeirinha", "sprite": "res://arte/sprites/cenario/bandeirinha.png", "grande": false },
+	9: { "nome": "Bola", "sprite": "res://arte/sprites/cenario/bola.png", "grande": false },
 }

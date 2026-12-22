@@ -150,4 +150,4 @@ func teste_eventos_invalidos_sao_ignorados() -> void:
 func _criar(semente: int) -> Array[Roteiro.Bloco]:
 	var sorteio: RandomNumberGenerator = RandomNumberGenerator.new()
 	sorteio.seed = semente
-	return Roteiro.criar(Programas.TODOS, Estudio.MARCAS_DO_PALCO, 4, sorteio)
+	return Roteiro.criar(Fases.programas(1), Estudio.MARCAS_DO_PALCO, 4, sorteio)

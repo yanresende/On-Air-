@@ -13,12 +13,10 @@ const MARCA: Vector2 = Vector2(500, 120)
 func teste_dados_batem_com_o_gdd() -> void:
 	var grandes: Array[String] = []
 	for id: int in Objetos.TODOS:
-		verificar(Estudio.deposito.has_point(Fases.lugar_dos_objetos(1)[id]),
-				"%s começa no depósito" % Objetos.TODOS[id]["nome"])
 		if Objetos.TODOS[id]["grande"]:
 			grandes.append(Objetos.TODOS[id]["nome"])
-	verificar_igual(Objetos.TODOS.size(), 6, "seis objetos")
-	verificar_igual(grandes, ["Fogão", "Bancada"] as Array[String], "objetos grandes")
+	verificar_igual(Objetos.TODOS.size(), 9, "três objetos por programa")
+	verificar_igual(grandes, ["Fogão", "Bancada", "Gol"] as Array[String], "objetos grandes")
 	verificar_igual(Estudio.marcas.size(), 6, "três marcas por estúdio")
 	for marca: int in Estudio.marcas:
 		verificar(Estudio.palcos[Estudio.estudio_da_marca(marca)].has_point(Estudio.marcas[marca]), "marca no palco")
@@ -97,15 +95,19 @@ func teste_pegar_pesado_andando_nao_da_tranco() -> void:
 	verificar_igual(_mundos[CONVIDADO].posicoes, _mundos[1].posicoes, "mesmas posições no fim")
 
 
-## Um jogador sozinho leva qualquer objeto a qualquer marca em poucos segundos.
+## Um jogador sozinho leva qualquer objeto a qualquer marca do estúdio dele em poucos segundos.
 func teste_caminho_do_deposito_nao_e_longo() -> void:
-	for id: int in Objetos.TODOS:
-		var velocidade: float = Ajustes.VELOCIDADE_DO_JOGADOR
-		if Objetos.TODOS[id]["grande"]:
-			velocidade *= Ajustes.VELOCIDADE_COM_OBJETO_GRANDE
-		for marca: Vector2 in Estudio.marcas.values():
-			var segundos: float = Fases.lugar_dos_objetos(1)[id].distance_to(marca) / velocidade
-			verificar(segundos < 5.0, "%s até a marca em %.1f s" % [Objetos.TODOS[id]["nome"], segundos])
+	for fase: int in Fases.todas:
+		var lugares: Dictionary[int, Vector2] = Fases.lugar_dos_objetos(fase)
+		var programas: Dictionary[int, Dictionary] = Fases.programas(fase)
+		for programa: int in programas:
+			for id: int in programas[programa]["objetos"]:
+				var velocidade: float = Ajustes.VELOCIDADE_DO_JOGADOR
+				if Objetos.TODOS[id]["grande"]:
+					velocidade *= Ajustes.VELOCIDADE_COM_OBJETO_GRANDE
+				for marca: int in Estudio.marcas_do_estudio(Fases.estudio_de(fase, programa)):
+					var segundos: float = lugares[id].distance_to(Estudio.marcas[marca]) / velocidade
+					verificar(segundos < 5.0, "%s até a marca em %.1f s" % [Objetos.TODOS[id]["nome"], segundos])
 
 
 func _direcao(_id: int) -> Vector2:

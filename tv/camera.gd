@@ -43,6 +43,13 @@ func dirigir(semente: int, velocidade: float, parada_minima: float, parada_maxim
 	_antecedencia = antecedencia
 
 
+## Só em quem dirige. Vale para o que ainda não foi decidido, então vem antes de um corte.
+func mudar_ritmo(velocidade: float, parada_minima: float, parada_maxima: float) -> void:
+	_velocidade = velocidade
+	_parada_minima = parada_minima
+	_parada_maxima = parada_maxima
+
+
 ## Não faz nada em quem só recebe os trajetos.
 func passo(tempo: float) -> void:
 	if _sorteio == null:

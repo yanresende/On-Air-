@@ -270,6 +270,12 @@ O anfitrião escolhe a fase na sala de espera. Todas ficam abertas desde o come�
 | 3. Reviravolta | 2 estúdios | Culinária e novela | Na novela, dois objetos trocam de marca no meio do bloco, e só o diretor sabe |
 | 4. Horário nobre | 3 estúdios | Show, novela e culinária | Um estúdio a mais e, no show, uma troca de figurino no meio do bloco |
 
+| Programa novo | Objetos | Figurino |
+| --- | --- | --- |
+| Esporte | Gol (grande), bandeirinha, bola | Uniforme |
+
+O camarim só oferece os figurinos dos programas da fase.
+
 Ficam para depois da demo: eventos inesperados, objetos carregados por duas pessoas, mapas de 4 e 5 estúdios e progressão.
 
 ### Teste de rede em detalhe
