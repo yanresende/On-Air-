@@ -38,3 +38,8 @@ const MARGEM_NO_QUADRO: float = 0.2
 const REPETICAO_DA_QUEDA: float = 2.0
 const SEGUNDOS_FORA_DO_AR: float = 5.0
 const AUDIENCIA_NA_VOLTA: float = 25.0
+
+## Quantos segundos uma atuação segura a audiência.
+const FOLEGO_DA_ATUACAO: float = 3.0
+## Segundos de fôlego recuperados por segundo fora do quadro.
+const RECUPERACAO_DO_FOLEGO: float = 1.0

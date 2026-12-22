@@ -5,7 +5,7 @@ extends RefCounted
 signal flagrante(jogador: int)
 
 ## Por que a audiência está mudando agora. CAMERA_EM_MOVIMENTO não muda nada.
-enum Situacao { CAMERA_EM_MOVIMENTO, OBJETO_CERTO, MARCA_VAZIA, OBJETO_ERRADO, JOGADOR_NO_QUADRO, FORA_DO_AR }
+enum Situacao { CAMERA_EM_MOVIMENTO, OBJETO_CERTO, MARCA_VAZIA, OBJETO_ERRADO, JOGADOR_NO_QUADRO, FORA_DO_AR, ATUACAO }
 
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const MAXIMO: float = 100.0
@@ -19,10 +19,12 @@ var _falta_para_voltar: float = 0.0
 ## Há quantos segundos seguidos cada jogador está no quadro.
 var _tempo_no_quadro: Dictionary[int, float] = {}
 var _proxima_queda: Dictionary[int, float] = {}
+## Só quem já gastou fôlego está aqui.
+var _folego: Dictionary[int, float] = {}
 
 
 ## "na_marca" diz o que a câmera vê na marca: em movimento, certo, vazia ou errado.
-func passo(delta: float, na_marca: Situacao, no_quadro: Array[int]) -> void:
+func passo(delta: float, na_marca: Situacao, no_quadro: Array[int], atuando: Array[int] = []) -> void:
 	if situacao == Situacao.FORA_DO_AR:
 		_falta_para_voltar -= delta
 		if _falta_para_voltar > FOLGA:
@@ -30,9 +32,15 @@ func passo(delta: float, na_marca: Situacao, no_quadro: Array[int]) -> void:
 		valor = Ajustes.AUDIENCIA_NA_VOLTA
 		_tempo_no_quadro.clear()
 		_proxima_queda.clear()
+		_folego.clear()
 
-	# Com alguém no quadro, o objeto certo deixa de contar.
-	situacao = Situacao.JOGADOR_NO_QUADRO if _punir(delta, no_quadro) else na_marca
+	# Com alguém no quadro, o objeto certo deixa de contar. Com alguém atuando, nada muda.
+	var seguros: Array[int] = _gastar_folego(delta, no_quadro, atuando)
+	situacao = na_marca
+	if _punir(delta, no_quadro, seguros):
+		situacao = Situacao.JOGADOR_NO_QUADRO
+	elif not seguros.is_empty():
+		situacao = Situacao.ATUACAO
 	match situacao:
 		Situacao.OBJETO_CERTO:
 			valor += Ajustes.AUDIENCIA_SOBE * delta
@@ -44,14 +52,35 @@ func passo(delta: float, na_marca: Situacao, no_quadro: Array[int]) -> void:
 		_falta_para_voltar = Ajustes.SEGUNDOS_FORA_DO_AR
 
 
-## Verdadeiro se alguém passou da margem.
-func _punir(delta: float, no_quadro: Array[int]) -> bool:
+## Quantos segundos o jogador ainda consegue segurar a audiência.
+func folego(jogador: int) -> float:
+	return _folego.get(jogador, Ajustes.FOLEGO_DA_ATUACAO)
+
+
+## Devolve quem está no quadro protegido por uma atuação. O fôlego só volta fora do quadro.
+func _gastar_folego(delta: float, no_quadro: Array[int], atuando: Array[int]) -> Array[int]:
+	for id: int in _folego.keys():
+		if id not in no_quadro:
+			_folego[id] = minf(_folego[id] + Ajustes.RECUPERACAO_DO_FOLEGO * delta, Ajustes.FOLEGO_DA_ATUACAO)
+	var seguros: Array[int] = []
+	for id: int in no_quadro:
+		if id in atuando and folego(id) > FOLGA:
+			_folego[id] = maxf(folego(id) - delta, 0.0)
+			seguros.append(id)
+	return seguros
+
+
+## Verdadeiro se alguém passou da margem. Atuar para a contagem, mas não a zera: apertar o
+## botão rapidinho não pode dar uma margem nova.
+func _punir(delta: float, no_quadro: Array[int], seguros: Array[int]) -> bool:
 	for id: int in _tempo_no_quadro.keys():
 		if id not in no_quadro:
 			_tempo_no_quadro.erase(id)
 			_proxima_queda.erase(id)
 	var alguem: bool = false
 	for id: int in no_quadro:
+		if id in seguros:
+			continue
 		_tempo_no_quadro[id] = _tempo_no_quadro.get(id, 0.0) + delta
 		if _tempo_no_quadro[id] <= Ajustes.MARGEM_NO_QUADRO + FOLGA:
 			continue

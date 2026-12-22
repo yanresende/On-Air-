@@ -14,6 +14,7 @@ func _init() -> void:
 	_registrar("mover_baixo", [KEY_DOWN, KEY_S], JOY_BUTTON_DPAD_DOWN)
 	_registrar_eixo("mover_baixo", JOY_AXIS_LEFT_Y, 1.0)
 	_registrar("pegar_ou_soltar", [KEY_SPACE, KEY_E], JOY_BUTTON_A)
+	_registrar("usar", [KEY_F], JOY_BUTTON_X)
 
 
 ## Direção pedida pelo jogador, com comprimento de 0 a 1.
@@ -24,6 +25,10 @@ func direcao() -> Vector2:
 ## Verdadeiro só no passo em que o botão foi apertado.
 func apertou_pegar_ou_soltar() -> bool:
 	return Input.is_action_just_pressed("pegar_ou_soltar")
+
+
+func segurando_usar() -> bool:
+	return Input.is_action_pressed("usar")
 
 
 func _registrar(acao: StringName, teclas: Array[Key], botao: JoyButton) -> void:

@@ -8,6 +8,7 @@ const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const BARRA: Rect2 = Rect2(260, 306, 760, 26)
 const BOM: Color = Color(0.25, 0.75, 0.35)
 const MEDIO: Color = Color(0.9, 0.6, 0.1)
+const NEUTRO: Color = Color(0.35, 0.45, 0.85)
 const RUIM: Color = Color(0.9, 0.2, 0.2)
 const ALTURA_DO_MOTIVO: float = 28.0
 const SEGUNDOS_DO_FLAGRANTE: float = 1.8
@@ -15,6 +16,7 @@ const MOTIVOS: Dictionary[int, String] = {
 	Audiencia.Situacao.OBJETO_CERTO: "+  Objeto certo",
 	Audiencia.Situacao.MARCA_VAZIA: "–  Marca vazia",
 	Audiencia.Situacao.OBJETO_ERRADO: "–  Objeto errado",
+	Audiencia.Situacao.ATUACAO: "=  Atuação segurando",
 	Audiencia.Situacao.JOGADOR_NO_QUADRO: "–  Jogador no quadro",
 }
 
@@ -52,6 +54,8 @@ func _draw() -> void:
 		var cor: Color = MEDIO
 		if _turno.situacao == Audiencia.Situacao.OBJETO_CERTO:
 			cor = BOM
+		elif _turno.situacao == Audiencia.Situacao.ATUACAO:
+			cor = NEUTRO
 		elif _turno.situacao == Audiencia.Situacao.JOGADOR_NO_QUADRO:
 			cor = RUIM
 		draw_rect(faixa, cor)

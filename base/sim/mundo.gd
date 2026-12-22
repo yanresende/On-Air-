@@ -32,6 +32,10 @@ var objetos: Dictionary[int, Objeto] = {}
 ## Lugares do chão que puxam para si um objeto solto por perto. Cada um cabe um objeto.
 var encaixes: Dictionary[int, Vector2] = {}
 var raio_do_encaixe: float = 0.0
+## Onde segurar o botão de usar faz alguma coisa. O que cada área faz é regra do jogo.
+var areas_de_uso: Dictionary[int, Rect2] = {}
+## Quem está com o botão de usar apertado, em qualquer lugar.
+var segurando: Dictionary[int, bool] = {}
 ## Quanto da velocidade sobra ao carregar um objeto grande.
 var fator_com_objeto_grande: float = 1.0
 
@@ -67,6 +71,7 @@ func adicionar(id: int) -> void:
 func remover(id: int) -> void:
 	soltar(id, objeto_na_mao(id))
 	posicoes.erase(id)
+	segurando.erase(id)
 
 
 func adicionar_objeto(id: int, posicao: Vector2, grande: bool = false) -> void:
@@ -75,14 +80,16 @@ func adicionar_objeto(id: int, posicao: Vector2, grande: bool = false) -> void:
 	objetos[id].grande = grande
 
 
-## acoes[id] é a lista do que o jogador pediu para este passo, em ordem: direções (Vector2)
-## e pedidos (Pedido). Costuma ter uma direção; tem mais quando mensagens atrasadas chegam
+## acoes[id] é a lista do que o jogador pediu para este passo, em ordem: botão de usar
+## apertado ou não (bool), direções (Vector2) e pedidos (Pedido). Costuma ter uma direção; tem mais quando mensagens atrasadas chegam
 ## juntas, e cada uma vale um passo de movimento.
 ## Entre jogadores, vale a ordem em que aparecem em "acoes".
 func passo(delta: float, acoes: Dictionary[int, Array]) -> void:
 	for id: int in acoes:
 		for acao: Variant in acoes[id]:
-			if acao is Vector2:
+			if acao is bool:
+				segurando[id] = acao
+			elif acao is Vector2:
 				mover(id, acao, delta)
 			elif acao is Pedido:
 				atender(id, acao)
@@ -96,9 +103,21 @@ func atender(jogador: int, pedido: Pedido) -> void:
 			soltar(jogador, pedido.objeto)
 
 
-## Não faz nada se o jogador está longe, com a mão ocupada, ou se o objeto tem dono.
+## A área que o jogador está usando, ou NENHUM. Precisa estar com as mãos livres.
+## Enquanto usa, ele não anda nem pega objetos.
+func uso_de(jogador: int) -> int:
+	if not segurando.get(jogador, false) or not posicoes.has(jogador) or objeto_na_mao(jogador) != NENHUM:
+		return NENHUM
+	for id: int in areas_de_uso:
+		if areas_de_uso[id].has_point(posicoes[jogador]):
+			return id
+	return NENHUM
+
+
+## Não faz nada se o jogador está usando algo, longe, com a mão ocupada, ou se o objeto tem dono.
 func pegar(jogador: int, id_objeto: int) -> void:
-	if not posicoes.has(jogador) or objeto_na_mao(jogador) != NENHUM or not _alcanca(jogador, id_objeto):
+	if (not posicoes.has(jogador) or objeto_na_mao(jogador) != NENHUM or uso_de(jogador) != NENHUM
+			or not _alcanca(jogador, id_objeto)):
 		return
 	objetos[id_objeto].dono = jogador
 	objeto_mudou.emit(id_objeto)
@@ -142,7 +161,7 @@ func objeto_na_mao(jogador: int) -> int:
 
 ## O objeto livre mais próximo que o jogador consegue pegar agora, ou NENHUM.
 func objeto_ao_alcance(jogador: int) -> int:
-	if not posicoes.has(jogador) or objeto_na_mao(jogador) != NENHUM:
+	if not posicoes.has(jogador) or objeto_na_mao(jogador) != NENHUM or uso_de(jogador) != NENHUM:
 		return NENHUM
 	var melhor: int = NENHUM
 	for id: int in objetos:
@@ -158,6 +177,8 @@ func mover(id: int, direcao: Vector2, delta: float) -> void:
 
 ## A velocidade do jogador agora, conforme o que ele carrega.
 func velocidade_de(id: int) -> float:
+	if uso_de(id) != NENHUM:
+		return 0.0
 	var na_mao: int = objeto_na_mao(id)
 	if na_mao != NENHUM and objetos[na_mao].grande:
 		return _velocidade * fator_com_objeto_grande

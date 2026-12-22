@@ -97,16 +97,23 @@ func _process(delta: float) -> void:
 		if _turno.fora_do_ar():
 			no_quadro = []
 		_estudio.mostrar(_partida.encaixe_ao_alcance())
-		_jogadores.mostrar(posicoes, _rede.meu_id(), no_quadro)
+		var atuando: Array[int] = []
+		var folegos: Dictionary[int, float] = {}
+		var usos: Dictionary[int, int] = _partida.usos()
+		for id: int in posicoes:
+			folegos[id] = _turno.folego(id) / Ajustes.FOLEGO_DA_ATUACAO
+			if usos.get(id, Mundo.NENHUM) == DadosDoEstudio.USO_PALCO:
+				atuando.append(id)
+		_jogadores.mostrar(posicoes, _rede.meu_id(), no_quadro, atuando, folegos, delta)
 		_objetos.mostrar(_partida.objetos(), posicoes, _partida.objeto_ao_alcance())
-		_desenho_da_camera.mostrar(_camera.quadro(tempo), _rede.meu_id() in no_quadro)
+		_desenho_da_camera.mostrar(_camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando))
 		_painel.mostrar(_turno, tempo, _rede.meu_id())
 		_audiencia.mostrar(_turno, _camera.quadro(tempo), delta)
 
 
 func _physics_process(_delta: float) -> void:
 	if _partida != null:
-		_partida.passo(_comandos.direcao(), _comandos.apertou_pegar_ou_soltar())
+		_partida.passo(_comandos.direcao(), _comandos.apertou_pegar_ou_soltar(), _comandos.segurando_usar())
 		_turno.passo(_partida.tempo(), _mundo)
 
 
@@ -190,6 +197,19 @@ func _comecar_partida() -> void:
 	_convidar.visible = _rede.pode_convidar()
 
 
+func _aviso_do_quadro(no_quadro: Array[int], atuando: Array[int]) -> String:
+	var eu: int = _rede.meu_id()
+	if eu not in no_quadro:
+		return ""
+	if _turno.folego(eu) <= 0.0:
+		return "ACABOU O FÔLEGO! SAIA!"
+	if eu in atuando:
+		return "VOCÊ ESTÁ ATUANDO!"
+	var posso_atuar: bool = (_mundo.objeto_na_mao(eu) == Mundo.NENHUM
+			and DadosDoEstudio.PALCO.has_point(_mundo.posicoes[eu]))
+	return "VOCÊ ESTÁ NO QUADRO! SEGURE F" if posso_atuar else "VOCÊ ESTÁ NO QUADRO!"
+
+
 func _mostrar_flagrante(jogador: int) -> void:
 	_audiencia.mostrar_flagrante(jogador == _rede.meu_id())
 
@@ -200,6 +220,7 @@ func _montar_mundo() -> Mundo:
 			DadosDoEstudio.PONTOS_DE_ENTRADA)
 	mundo.fator_com_objeto_grande = Ajustes.VELOCIDADE_COM_OBJETO_GRANDE
 	mundo.encaixes = DadosDoEstudio.MARCAS
+	mundo.areas_de_uso = DadosDoEstudio.AREAS_DE_USO
 	mundo.raio_do_encaixe = Ajustes.RAIO_DO_ENCAIXE
 	for id: int in DadosDosObjetos.TODOS:
 		mundo.adicionar_objeto(id, DadosDoEstudio.LUGAR_DOS_OBJETOS[id], DadosDosObjetos.TODOS[id]["grande"])

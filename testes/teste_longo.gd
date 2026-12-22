@@ -17,6 +17,7 @@ func teste_dez_minutos_terminam_iguais() -> void:
 		mundo.fator_com_objeto_grande = 0.6
 		mundo.encaixes = Estudio.MARCAS
 		mundo.raio_do_encaixe = 80.0
+		mundo.areas_de_uso = Estudio.AREAS_DE_USO
 		for id: int in Objetos.TODOS:
 			# Metade do mapa, para os dois se encontrarem mais.
 			mundo.adicionar_objeto(id, Estudio.LUGAR_DOS_OBJETOS[id] * 0.9, Objetos.TODOS[id]["grande"])
@@ -35,6 +36,7 @@ func teste_dez_minutos_terminam_iguais() -> void:
 	var desde_a_recusa: int = 1000
 	var trancos_sem_recusa: int = 0
 	var maior: float = 0.0
+	var passos_usando: int = 0
 	for i: int in PASSOS:
 		_escolher_acoes()
 		var apertou: bool = CONVIDADO in _apertando
@@ -50,11 +52,15 @@ func teste_dez_minutos_terminam_iguais() -> void:
 		maior = maxf(maior, andou)
 		if andou > VELOCIDADE * Partida.PASSO + 0.01 and desde_a_recusa > 20:
 			trancos_sem_recusa += 1
+		if anfitriao.uso_de(CONVIDADO) != Mundo.NENHUM:
+			passos_usando += 1
+	_usando.clear()
 	_andar(120, false)
 	anfitriao.objeto_mudou.disconnect(contar)
 
 	verificar(vezes[1] > 50 and vezes[CONVIDADO] > 50, "os dois pegaram objetos várias vezes: %s" % vezes)
 	verificar(encaixados[0] > 20, "as marcas foram usadas (%d vezes)" % encaixados[0])
+	verificar(passos_usando > 300, "o convidado usou o palco (%d passos)" % passos_usando)
 	verificar(recusas > 0, "houve recusas (%d)" % recusas)
 	# Só uma recusa muda a velocidade já prevista, e a correção é menor que meio jogador.
 	verificar_igual(trancos_sem_recusa, 0, "correções sem motivo no quadrado do convidado")
@@ -87,6 +93,11 @@ func _escolher_acoes() -> void:
 			][_acoes.randi_range(0, 3)]
 		if _acoes.randf() < 0.05:
 			_apertando.append(id)
+		if _acoes.randf() < 0.03:
+			if id in _usando:
+				_usando.erase(id)
+			else:
+				_usando.append(id)
 
 
 func _direcao(id: int) -> Vector2:

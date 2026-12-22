@@ -96,7 +96,7 @@ Formas coloridas, 1 estúdio, 2 jogadores, 2 programas.
 
 **Yan confere:** cada mudança na audiência tem um motivo visível na tela.
 
-### [ ] P5. Atuar
+### [x] P5. Atuar
 - Segurar o botão 2 no palco segura a audiência por até 3 segundos.
 
 **Yan confere:** em algum momento valeu a pena entrar em cena, e em outro não valeu.

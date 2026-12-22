@@ -5,12 +5,13 @@ const COR: Color = Color(1.0, 0.25, 0.25)
 const CANTO: float = 36.0
 
 var _quadro: Rect2 = Rect2()
-var _estou_no_ar: bool = false
+var _aviso: String = ""
 
 
-func mostrar(quadro: Rect2, estou_no_ar: bool) -> void:
+## "aviso" é para o jogador desta tela, quando ele está no quadro.
+func mostrar(quadro: Rect2, aviso: String) -> void:
 	_quadro = quadro
-	_estou_no_ar = estou_no_ar
+	_aviso = aviso
 	queue_redraw()
 
 
@@ -26,8 +27,8 @@ func _draw() -> void:
 	var luz: Vector2 = _quadro.position + Vector2(20, 20)
 	draw_circle(luz, 7, COR)
 	_texto("AO VIVO", luz + Vector2(14, 6), 100, HORIZONTAL_ALIGNMENT_LEFT, 16)
-	if _estou_no_ar:
-		_texto("VOCÊ ESTÁ NO QUADRO!", Vector2(340, 374), 600, HORIZONTAL_ALIGNMENT_CENTER, 34)
+	if _aviso != "":
+		_texto(_aviso, Vector2(140, 374), 1000, HORIZONTAL_ALIGNMENT_CENTER, 34)
 
 
 func _texto(texto: String, lugar: Vector2, largura: float, lado: HorizontalAlignment, tamanho: int) -> void:

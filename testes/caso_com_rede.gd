@@ -20,6 +20,8 @@ var _mundos: Dictionary[int, Mundo] = {}
 var _partidas: Dictionary[int, Partida] = {}
 ## Quem aperta o botão de pegar ou soltar no próximo passo.
 var _apertando: Array[int] = []
+## Quem está segurando o botão de usar.
+var _usando: Array[int] = []
 var _ultima_confiavel: Dictionary[int, int] = {}
 
 
@@ -61,7 +63,7 @@ func _andar(passos: int, mexendo: bool) -> void:
 		for carta: Dictionary in prontas:
 			_partidas[carta["para"]].receber(carta["de"], carta["mensagem"])
 		for id: int in _partidas:
-			_partidas[id].passo(_direcao(id) if mexendo else Vector2.ZERO, id in _apertando)
+			_partidas[id].passo(_direcao(id) if mexendo else Vector2.ZERO, id in _apertando, id in _usando)
 			_partidas[id].avancar_tela(Partida.PASSO)
 		_apertando.clear()
 

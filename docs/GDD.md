@@ -84,6 +84,11 @@ O quadro da câmera cobre uma marca por vez e se move pelo palco. Todos veem ond
 
 Atuar cria a escolha principal: um jogador entra em cena para cobrir uma marca vazia, mas a equipe perde duas mãos enquanto ele está lá.
 
+- Para atuar, o jogador precisa estar no palco e de mãos livres. Atuando, ele não anda nem pega objetos.
+- Os 3 segundos são um fôlego, que só volta fora do quadro: 1 segundo de descanso devolve 1 segundo.
+- A atuação segura também a subida: com o objeto certo na marca, a audiência fica parada.
+- Ela protege só quem atua. Outro jogador no quadro sem atuar derruba a audiência.
+
 ### O que o online permite
 
 Cada jogador tem a própria tela, então o jogo pode mostrar informações diferentes a cada um. Isso não funciona no mesmo sofá e torna a conversa necessária.

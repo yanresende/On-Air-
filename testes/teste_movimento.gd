@@ -91,8 +91,10 @@ func teste_enviar_direcoes_demais_nao_acelera() -> void:
 	var direcoes: PackedVector2Array = []
 	direcoes.resize(Partida.DIRECOES_POR_ENVIO)
 	direcoes.fill(Vector2.RIGHT)
+	var usos: PackedByteArray = []
+	usos.resize(direcoes.size())
 	for i: int in range(1, 121):
-		_partidas[1].receber(CONVIDADO, [Partida.Mensagem.DIRECOES, i * direcoes.size(), direcoes, PackedInt32Array()])
+		_partidas[1].receber(CONVIDADO, [Partida.Mensagem.DIRECOES, i * direcoes.size(), direcoes, usos, PackedInt32Array()])
 		_partidas[1].passo(Vector2.ZERO)
 	var normal: float = VELOCIDADE * Partida.PASSO * 120
 	verificar(_mundos[1].posicoes[CONVIDADO].x < normal * 1.2,
@@ -104,15 +106,17 @@ func teste_mensagens_invalidas_sao_ignoradas() -> void:
 	var antes: Dictionary[int, Vector2] = _mundos[1].posicoes.duplicate()
 	var direita: PackedVector2Array = [Vector2.RIGHT]
 	var nenhum: PackedInt32Array = []
+	var solto: PackedByteArray = [0]
 	var invalidas: Array[Array] = [
-		[], ["x"], [Partida.Mensagem.DIRECOES], [Partida.Mensagem.DIRECOES, "1", direita, nenhum],
-		[Partida.Mensagem.DIRECOES, 1, [Vector2.RIGHT], nenhum],
-		[Partida.Mensagem.DIRECOES, -5, direita, nenhum], [Partida.Mensagem.DIRECOES, 1, direita, PackedInt32Array([1])],
-		[Partida.Mensagem.ESTADO, 99, PackedInt32Array([1]), PackedInt64Array([1]), PackedVector2Array([Vector2.ONE])],
+		[], ["x"], [Partida.Mensagem.DIRECOES], [Partida.Mensagem.DIRECOES, "1", direita, solto, nenhum],
+		[Partida.Mensagem.DIRECOES, 1, [Vector2.RIGHT], solto, nenhum],
+		[Partida.Mensagem.DIRECOES, -5, direita, solto, nenhum], [Partida.Mensagem.DIRECOES, 1, direita, solto, PackedInt32Array([1])],
+		[Partida.Mensagem.DIRECOES, 1, direita, PackedByteArray(), nenhum],
+		[Partida.Mensagem.ESTADO, 99, PackedInt32Array([1]), PackedInt64Array([1]), PackedVector2Array([Vector2.ONE]), nenhum],
 	]
 	for mensagem: Array in invalidas:
 		_partidas[1].receber(CONVIDADO, mensagem)
-	_partidas[1].receber(77, [Partida.Mensagem.DIRECOES, 1, direita, nenhum])
+	_partidas[1].receber(77, [Partida.Mensagem.DIRECOES, 1, direita, solto, nenhum])
 	_partidas[1].passo(Vector2.ZERO)
 	verificar_igual(_mundos[1].posicoes, antes, "nada mudou no anfitrião")
 

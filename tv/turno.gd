@@ -10,11 +10,13 @@ signal evento_a_enviar(para: int, evento: Array)
 signal flagrante(jogador: int)
 
 ## ROTEIRO e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
-enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE }
+enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO }
 
 const Camera: GDScript = preload("res://tv/camera.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
+const Estudio: GDScript = preload("res://dados/estudio.gd")
+const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const Roteiro: GDScript = preload("res://tv/roteiro.gd")
 const TODOS: int = 0
 const NENHUM: int = 0
@@ -29,6 +31,7 @@ var diretor: int = NENHUM
 var fim: float = 0.0
 var audiencia: float = 0.0
 var situacao: int = Audiencia.Situacao.CAMERA_EM_MOVIMENTO
+var _folegos: Dictionary[int, float] = {}
 ## Só no diretor. Vazio ou zero para os outros.
 var programa: int = NENHUM
 var roteiro: Dictionary[int, int] = {}
@@ -51,6 +54,7 @@ var _tamanho_do_jogador: float
 var _regra_da_audiencia: Audiencia
 var _tempo_anterior: float = 0.0
 var _audiencia_enviada_em: float = 0.0
+var _folego_enviado_em: float = 0.0
 
 
 func _init(meu_id: int, camera: Camera) -> void:
@@ -138,6 +142,13 @@ func receber(evento: Array) -> void:
 		situacao = evento[2]
 	elif _formato(evento, Evento.FLAGRANTE, [TYPE_INT]):
 		flagrante.emit(evento[1])
+	elif _formato(evento, Evento.FOLEGO, [TYPE_INT, TYPE_FLOAT]):
+		_folegos[evento[1]] = evento[2]
+
+
+## Quantos segundos o jogador ainda consegue atuar no quadro.
+func folego(jogador: int) -> float:
+	return _folegos.get(jogador, Ajustes.FOLEGO_DA_ATUACAO)
 
 
 func fora_do_ar() -> bool:
@@ -173,8 +184,13 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo) -> void:
 			na_marca = Audiencia.Situacao.OBJETO_CERTO
 		else:
 			na_marca = Audiencia.Situacao.OBJETO_ERRADO
+	var atuando: Array[int] = []
+	for id: int in mundo.posicoes:
+		if mundo.uso_de(id) == Estudio.USO_PALCO:
+			atuando.append(id)
 	_regra_da_audiencia.passo(delta, na_marca,
-			_camera.jogadores_no_quadro(tempo, mundo.posicoes, _tamanho_do_jogador))
+			_camera.jogadores_no_quadro(tempo, mundo.posicoes, _tamanho_do_jogador), atuando)
+	_enviar_folegos(tempo)
 	if (_regra_da_audiencia.situacao != situacao
 			or (_regra_da_audiencia.valor != audiencia
 			and tempo - _audiencia_enviada_em >= SEGUNDOS_ENTRE_AUDIENCIAS)):
@@ -184,6 +200,16 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo) -> void:
 func _enviar_audiencia(tempo: float) -> void:
 	_audiencia_enviada_em = tempo
 	_enviar(TODOS, [Evento.AUDIENCIA, _regra_da_audiencia.valor, _regra_da_audiencia.situacao as int])
+
+
+## Aos poucos enquanto muda, e na hora quando acaba ou enche.
+func _enviar_folegos(tempo: float) -> void:
+	var esta_na_hora: bool = tempo - _folego_enviado_em >= SEGUNDOS_ENTRE_AUDIENCIAS
+	for id: int in _jogadores:
+		var atual: float = _regra_da_audiencia.folego(id)
+		if atual != folego(id) and (esta_na_hora or atual <= 0.0 or atual >= Ajustes.FOLEGO_DA_ATUACAO):
+			_folego_enviado_em = tempo
+			_enviar(TODOS, [Evento.FOLEGO, id, atual])
 
 
 func _enviar_flagrante(jogador: int) -> void:
