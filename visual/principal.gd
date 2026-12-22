@@ -4,8 +4,11 @@ extends Node
 const SalaDeRede: GDScript = preload("res://base/rede/sala_de_rede.gd")
 const Opcoes: GDScript = preload("res://base/rede/opcoes.gd")
 const Partida: GDScript = preload("res://base/rede/partida.gd")
+const PartidaLocal: GDScript = preload("res://base/rede/partida_local.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Arremesso: GDScript = preload("res://base/comandos/arremesso.gd")
+const Aparelho: GDScript = preload("res://base/comandos/aparelho.gd")
+const MesmoPc: GDScript = preload("res://base/comandos/mesmo_pc.gd")
 const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Camera: GDScript = preload("res://tv/camera.gd")
@@ -45,11 +48,16 @@ const INTERFACE_NO_MAPA_DE_3: Dictionary[String, Vector2] = {
 const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Situacao.OBJETO_ERRADO,
 		Audiencia.Situacao.OBJETO_QUEBRADO, Audiencia.Situacao.FIGURINO_ERRADO]
 
+## Os testes automáticos desligam, para não abrir a Steam.
+var com_steam: bool = true
 var _rede: SalaDeRede
 var _comandos: Comandos = Comandos.new()
 ## Existe só enquanto o jogador está em uma sala.
 var _partida: Partida
-var _arremesso: Arremesso
+## Um por jogador desta tela.
+var _arremessos: Dictionary[int, Arremesso] = {}
+## Existe só quando várias pessoas jogam neste PC.
+var _mesmo_pc: MesmoPc
 ## Há quanto tempo cada um dos outros conserta, para mostrar a barra.
 var _consertos_dos_outros: Dictionary[int, float] = {}
 var _mundo: Mundo
@@ -91,6 +99,7 @@ var _lugares_da_interface: Dictionary[Control, Vector2] = {}
 @onready var _aceitar: Button = $Interface/Menu/Cartao/Coluna/Inicio/Aceitar
 @onready var _criar_steam: Button = $Interface/Menu/Cartao/Coluna/Inicio/CriarSteam
 @onready var _sozinho: Button = $Interface/Menu/Cartao/Coluna/Inicio/Sozinho
+@onready var _no_mesmo_pc: Button = $Interface/Menu/Cartao/Coluna/Inicio/MesmoPc
 @onready var _por_endereco: Button = $Interface/Menu/Cartao/Coluna/Inicio/PorEndereco
 @onready var _opcoes_no_menu: Button = $Interface/Menu/Cartao/Coluna/Inicio/Opcoes
 @onready var _fechar_o_jogo: Button = $Interface/Menu/Cartao/Coluna/Inicio/Sair
@@ -123,6 +132,7 @@ func _ready() -> void:
 	_aceitar.pressed.connect(func() -> void: _rede.entrar_pela_steam(_convite))
 	_criar_steam.pressed.connect(_rede.criar_pela_steam)
 	_sozinho.pressed.connect(_rede.jogar_sozinho)
+	_no_mesmo_pc.pressed.connect(_rede.jogar_no_mesmo_pc)
 	_criar.pressed.connect(_rede.criar)
 	_entrar.pressed.connect(func() -> void: _rede.entrar(_endereco.text))
 	_endereco.text_submitted.connect(_rede.entrar)
@@ -149,7 +159,7 @@ func _ready() -> void:
 	elif opcoes.entrar:
 		_endereco.text = opcoes.endereco
 		_rede.entrar(opcoes.endereco)
-	else:
+	elif com_steam:
 		# Sem a Steam aberta o jogo segue por endereço; o botão da Steam explica o motivo.
 		_rede.iniciar_steam()
 
@@ -169,10 +179,16 @@ func _ajustar_janela(tela_cheia: bool) -> void:
 func _input(evento: InputEvent) -> void:
 	if Comandos.observar(evento):
 		_nomear_botoes()
+	if _mesmo_pc != null and not _opcoes.visible:
+		var numero: int = Aparelho.que_apertou_pegar(evento)
+		if numero != Aparelho.NENHUM:
+			_mesmo_pc.apertou_pegar(numero, _turno.fase != Turno.Fase.NO_AR)
 
 
 ## Sem nenhum controle ligado, as dicas voltam a ser do teclado.
-func _ao_mudar_controles(_controle: int, _ligado: bool) -> void:
+func _ao_mudar_controles(controle: int, ligado: bool) -> void:
+	if _mesmo_pc != null:
+		_mesmo_pc.controle_mudou(controle, ligado, _turno.fase == Turno.Fase.NO_AR)
 	if Input.get_connected_joypads().is_empty():
 		Comandos.voltar_ao_teclado()
 		_nomear_botoes()
@@ -199,10 +215,13 @@ func _montar_fundo() -> void:
 
 func _mostrar_opcoes() -> void:
 	_menu.hide()
-	_opcoes.abrir(_partida != null, _rede.sozinho)
+	_opcoes.abrir(_partida != null, _rede.sem_rede())
 
 
 func _ao_fechar_opcoes() -> void:
+	if _mesmo_pc != null:
+		# O botão que fechou a tela não vale também na partida.
+		_mesmo_pc.esperar_soltar()
 	if _partida == null:
 		_menu.show()
 		_opcoes_no_menu.grab_focus()
@@ -253,9 +272,13 @@ func _process(delta: float) -> void:
 		var vagas: Dictionary[int, int] = {}
 		for id: int in posicoes:
 			vagas[id] = _turno.vaga_de(id)
-		_jogadores.mostrar(posicoes, vagas, _rede.meu_id(), no_quadro, atuando, carregando, usos, folegos, delta)
-		_objetos.mostrar(_partida.objetos(), posicoes, _partida.objeto_ao_alcance())
-		_desenho_do_camarim.mostrar(_turno, _posso_usar(_predio.camarim))
+		_jogadores.mostrar(posicoes, vagas, _rede.meu_id(), no_quadro, atuando, carregando, usos, folegos, delta,
+				_mesmo_pc != null)
+		var ao_alcance: Array[int] = []
+		for id: int in _jogadores_daqui():
+			ao_alcance.append(_partida.objeto_ao_alcance(id))
+		_objetos.mostrar(_partida.objetos(), posicoes, ao_alcance)
+		_desenho_do_camarim.mostrar(_turno, _tecla_de_usar(_quem_pode_usar(_predio.camarim)))
 		_mostrar_oficina(posicoes, usos, delta)
 		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _montagem_do_proximo(), delta)
 		_audiencia.mostrar(_turno, _camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando), delta)
@@ -299,21 +322,39 @@ func _escolher_amigo() -> void:
 			return
 
 
-## Só para quem joga sozinho: com outras pessoas, as opções não param a partida.
+## Só sem rede: com pessoas em outros PCs, as opções não param a partida.
 func _pausada() -> bool:
-	return _rede.sozinho and _opcoes.visible
+	if _mesmo_pc != null and not _mesmo_pc.desligados.is_empty():
+		return true
+	return _rede.sem_rede() and _opcoes.visible
+
+
+## Os que jogam nesta tela.
+func _jogadores_daqui() -> Array[int]:
+	if _mesmo_pc != null:
+		return _mesmo_pc.jogadores()
+	return [_rede.meu_id()]
+
+
+## Como a dica chama o botão de usar deste jogador. Vazio se não há jogador.
+func _tecla_de_usar(jogador: int) -> String:
+	if jogador == Mundo.NENHUM:
+		return ""
+	return _mesmo_pc.aparelhos[jogador].nome_de_usar() if _mesmo_pc != null else Comandos.nome(&"usar")
 
 
 func _physics_process(delta: float) -> void:
 	if _partida != null and not _pausada():
+		if _mesmo_pc != null:
+			_passo_no_mesmo_pc(delta)
+			return
 		# Com as opções ou os amigos na tela a partida continua, mas as teclas são dessa tela.
 		var jogando: bool = not _opcoes.visible and not _escolhendo_amigo()
 		var direcao: Vector2 = _comandos.direcao() if jogando else Vector2.ZERO
-		var na_mao: int = _mundo.objeto_na_mao(_rede.meu_id())
-		_arremesso.passo(delta, direcao, jogando and _comandos.apertou_pegar_ou_soltar(),
-				jogando and _comandos.segurando_pegar(),
-				na_mao != Mundo.NENHUM and not _mundo.objetos[na_mao].grande)
-		_partida.passo(direcao, _arremesso.pegar_ou_soltar, jogando and _comandos.segurando_usar(), _arremesso.arremesso)
+		var arremesso: Arremesso = _arremessos[_rede.meu_id()]
+		arremesso.passo(delta, direcao, jogando and _comandos.apertou_pegar_ou_soltar(),
+				jogando and _comandos.segurando_pegar(), _leva_pequeno(_rede.meu_id()))
+		_partida.passo(direcao, arremesso.pegar_ou_soltar, jogando and _comandos.segurando_usar(), arremesso.arremesso)
 		if jogando and _comandos.apertou_sinalizar() and _mundo.posicoes.has(_rede.meu_id()):
 			_turno.sinalizar(_mundo.alvo_do_sinal(_rede.meu_id()))
 		if jogando and _comandos.apertou_confirmar():
@@ -321,6 +362,43 @@ func _physics_process(delta: float) -> void:
 		if jogando and _comandos.apertou_trocar_fase():
 			_turno.escolher_fase(Fases.seguinte(_turno.escolha))
 		_turno.passo(_partida.tempo(), _mundo, _partida.usos())
+
+
+## Fora do ar, o botão de pegar diz que a pessoa está pronta.
+func _passo_no_mesmo_pc(delta: float) -> void:
+	var no_ar: bool = _turno.fase == Turno.Fase.NO_AR
+	var entradas: Dictionary[int, PartidaLocal.Entrada] = {}
+	var saem: Array[int] = []
+	for id: int in _mesmo_pc.jogadores():
+		var aparelho: Aparelho = _mesmo_pc.aparelhos[id]
+		aparelho.passo()
+		var arremesso: Arremesso = _arremessos[id]
+		arremesso.passo(delta, aparelho.direcao(), no_ar and aparelho.apertou(&"pegar"),
+				no_ar and aparelho.segurando(&"pegar"), _leva_pequeno(id))
+		entradas[id] = PartidaLocal.Entrada.new(aparelho.direcao(), arremesso.pegar_ou_soltar,
+				aparelho.segurando(&"usar"), arremesso.arremesso)
+		if aparelho.apertou(&"sinalizar"):
+			_turno.sinalizar(_mundo.alvo_do_sinal(id), id)
+		if not no_ar and (aparelho.apertou(&"pegar") or aparelho.apertou(&"confirmar")):
+			_turno.confirmar(id)
+		if not no_ar and aparelho.apertou(&"sair"):
+			saem.append(id)
+	(_partida as PartidaLocal).passo_de_todos(entradas)
+	if _comandos.apertou_trocar_fase():
+		_turno.escolher_fase(Fases.seguinte(_turno.escolha))
+	_turno.passo(_partida.tempo(), _mundo, _partida.usos())
+	for id: int in saem:
+		_mesmo_pc.sair(id)
+
+
+func _leva_pequeno(jogador: int) -> bool:
+	var na_mao: int = _mundo.objeto_na_mao(jogador)
+	return na_mao != Mundo.NENHUM and not _mundo.objetos[na_mao].grande
+
+
+func _novo_arremesso() -> Arremesso:
+	return Arremesso.new(Ajustes.SEGUNDOS_ATE_MIRAR, Ajustes.SEGUNDOS_DE_MIRA,
+			Ajustes.ARREMESSO_MINIMO, Ajustes.ARREMESSO_MAXIMO)
 
 
 func _receber(de: int, mensagem: Array) -> void:
@@ -390,6 +468,8 @@ func _mostrar_menu(mensagem: String) -> void:
 	if _partida != null:
 		_mostrar_pagina(false)
 	_partida = null
+	_mesmo_pc = null
+	_cartaz.mesmo_pc = null
 	_mundo = null
 	_camera = null
 	_turno = null
@@ -412,12 +492,18 @@ func _comecar_partida() -> void:
 	_mudar_predio(Fases.PRIMEIRA)
 	_mundo = _montar_mundo()
 	_mundo.conserto_terminou.connect(_mostrar_conserto)
-	_arremesso = Arremesso.new(Ajustes.SEGUNDOS_ATE_MIRAR, Ajustes.SEGUNDOS_DE_MIRA,
-			Ajustes.ARREMESSO_MINIMO, Ajustes.ARREMESSO_MAXIMO)
-	_partida = Partida.new(_rede.meu_id(), _mundo, _rede.enviar)
+	_arremessos = { _rede.meu_id(): _novo_arremesso() }
+	if _rede.no_mesmo_pc:
+		_mesmo_pc = MesmoPc.new(SalaDeRede.MAXIMO_DE_JOGADORES)
+		_mesmo_pc.mudou.connect(_ao_mudar_quem_joga_aqui)
+		_cartaz.mesmo_pc = _mesmo_pc
+		_partida = PartidaLocal.new(_mundo)
+	else:
+		_partida = Partida.new(_rede.meu_id(), _mundo, _rede.enviar)
 	_camera = Camera.new(_predio.quadros, Ajustes.QUADRO_DA_CAMERA, DadosDoEstudio.MARCA_INICIAL_DA_CAMERA)
 	_turno = Turno.new(_rede.meu_id(), _camera)
 	_turno.sozinho = _rede.sozinho
+	_turno.no_mesmo_pc = _rede.no_mesmo_pc
 	_turno.flagrante.connect(_mostrar_flagrante)
 	_turno.sinalizado.connect(_mostrar_sinal)
 	_turno.reviravolta.connect(_mostrar_reviravolta)
@@ -491,9 +577,11 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], tempo: float)
 	estudio.programa = programa
 	estudio.cenario = 1.0
 	estudio.contagem = maxi(ceili(falta), 0)
-	var encaixe: int = _partida.encaixe_ao_alcance()
-	estudio.destaque = (DadosDoEstudio.numero_da_marca(encaixe)
-			if DadosDoEstudio.estudio_da_marca(encaixe) == numero else Mundo.NENHUM)
+	estudio.destaque = Mundo.NENHUM
+	for id: int in _jogadores_daqui():
+		var encaixe: int = _partida.encaixe_ao_alcance(id)
+		if DadosDoEstudio.estudio_da_marca(encaixe) == numero:
+			estudio.destaque = DadosDoEstudio.numero_da_marca(encaixe)
 	var pedidos: int = 0
 	var faltam: Dictionary[int, int] = {}
 	for marca: int in _turno.roteiro:
@@ -512,25 +600,40 @@ func _montagem_do_proximo() -> float:
 
 
 func _aviso_do_quadro(no_quadro: Array[int], atuando: Array[int]) -> String:
-	var eu: int = _rede.meu_id()
-	if eu not in no_quadro:
-		return ""
-	if _turno.folego(eu) <= 0.0:
-		return "ACABOU O FÔLEGO! SAIA!"
-	if eu in atuando:
-		return "VOCÊ ESTÁ ATUANDO!"
-	return ("VOCÊ ESTÁ NO QUADRO! SEGURE %s" % Comandos.nome(&"usar")
-			if _posso_usar(_predio.palcos[_turno.estudio_ao_vivo()]) else "VOCÊ ESTÁ NO QUADRO!")
+	var aviso: String = ""
+	for id: int in _jogadores_daqui():
+		if id not in no_quadro:
+			continue
+		var sozinho_na_tela: bool = _mesmo_pc == null
+		var quem: String = _nome_de(id).to_upper()
+		if _turno.folego(id) <= 0.0:
+			return "ACABOU O FÔLEGO! SAIA!" if sozinho_na_tela else "%s, SAIA!" % quem
+		if id not in atuando:
+			# O mais urgente: só cabe um aviso. Com o nome, ele é curto para caber ao lado do palco.
+			aviso = "VOCÊ ESTÁ NO QUADRO!" if sozinho_na_tela else "%s NO QUADRO!" % quem
+			if _pode_usar(id, _predio.palcos[_turno.estudio_ao_vivo()]):
+				var tecla: String = _tecla_de_usar(id).to_upper()
+				aviso = (aviso + " SEGURE %s" % tecla) if sozinho_na_tela else "%s, SEGURE %s!" % [quem, tecla]
+		elif aviso == "":
+			aviso = "VOCÊ ESTÁ ATUANDO!" if sozinho_na_tela else "%s ATUANDO!" % quem
+	return aviso
 
 
-func _posso_usar(area: Rect2) -> bool:
-	var eu: int = _rede.meu_id()
-	return (_mundo.posicoes.has(eu) and area.has_point(_mundo.posicoes[eu])
-			and _mundo.objeto_na_mao(eu) == Mundo.NENHUM)
+func _pode_usar(jogador: int, area: Rect2) -> bool:
+	return (_mundo.posicoes.has(jogador) and area.has_point(_mundo.posicoes[jogador])
+			and _mundo.objeto_na_mao(jogador) == Mundo.NENHUM)
+
+
+## O primeiro desta tela que poderia usar a área agora, ou Mundo.NENHUM.
+func _quem_pode_usar(area: Rect2) -> int:
+	for id: int in _jogadores_daqui():
+		if _pode_usar(id, area):
+			return id
+	return Mundo.NENHUM
 
 
 func _mostrar_flagrante(jogador: int) -> void:
-	_audiencia.mostrar_flagrante("Você ficou" if jogador == _rede.meu_id() else "%s ficou" % _nome_de(jogador))
+	_audiencia.mostrar_flagrante("Você ficou" if _mesmo_pc == null and jogador == _rede.meu_id() else "%s ficou" % _nome_de(jogador))
 	_sons.tocar(&"erro")
 
 
@@ -598,17 +701,19 @@ func _tocar_estrelas(quantas: int) -> void:
 
 
 func _mostrar_conserto(jogador: int, certo: bool, passou: bool) -> void:
-	if jogador == _rede.meu_id():
+	if jogador in _jogadores_daqui():
 		_oficina.mostrar_resultado(certo, passou)
 		if not certo:
 			_sons.tocar(&"conserto_errado")
 
 
 func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, int], delta: float) -> void:
-	var eu: int = _rede.meu_id()
-	var progresso: float = _mundo.progresso_do_conserto(eu)
+	var daqui: Array[int] = _jogadores_daqui()
+	var progresso: float = -1.0
+	for id: int in daqui:
+		progresso = maxf(progresso, _mundo.progresso_do_conserto(id))
 	for id: int in usos:
-		if id != eu and usos[id] == DadosDoEstudio.USO_OFICINA:
+		if id not in daqui and usos[id] == DadosDoEstudio.USO_OFICINA:
 			_consertos_dos_outros[id] = _consertos_dos_outros.get(id, 0.0) + delta
 	for id: int in _consertos_dos_outros.keys():
 		if usos.get(id, Mundo.NENHUM) != DadosDoEstudio.USO_OFICINA:
@@ -617,11 +722,19 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 		# Só cabe uma barra: a de quem começou antes.
 		progresso = minf(_consertos_dos_outros.values().max() / Ajustes.SEGUNDOS_DO_CONSERTO, Ajustes.ZONA_DO_CONSERTO.y)
 	var dica: String = ""
-	if posicoes.has(eu) and _predio.oficina.has_point(_mundo.posicoes[eu]):
-		var na_mao: int = _mundo.objeto_na_mao(eu)
-		var quebrado: bool = na_mao != Mundo.NENHUM and _mundo.objetos[na_mao].quebrado
-		dica = "Segure %s e solte no verde" % Comandos.nome(&"usar") if quebrado else "Traga um objeto quebrado"
-	_oficina.mostrar(progresso, dica, posicoes.get(eu, Vector2.ZERO), _arremesso.mira(), delta)
+	var miras: Dictionary[Vector2, Vector2] = {}
+	for id: int in daqui:
+		if not posicoes.has(id):
+			continue
+		if _arremessos[id].mira() != Vector2.ZERO:
+			miras[posicoes[id]] = _arremessos[id].mira()
+		if _predio.oficina.has_point(_mundo.posicoes[id]):
+			var na_mao: int = _mundo.objeto_na_mao(id)
+			if na_mao != Mundo.NENHUM and _mundo.objetos[na_mao].quebrado:
+				dica = "Segure %s e solte no verde" % _tecla_de_usar(id)
+			elif dica == "":
+				dica = "Traga um objeto quebrado"
+	_oficina.mostrar(progresso, dica, miras, delta)
 
 
 func _montar_mundo() -> Mundo:
@@ -689,7 +802,21 @@ func _trocar_objetos() -> void:
 	_sons.tocar(&"botao")
 
 
+func _ao_mudar_quem_joga_aqui() -> void:
+	var ids: Array[int] = _mesmo_pc.jogadores()
+	for id: int in ids:
+		if not _arremessos.has(id):
+			_arremessos[id] = _novo_arremesso()
+	_partida.atualizar_jogadores(ids)
+	_turno.atualizar_jogadores(ids)
+	_situacao.text = "No mesmo PC  |  Jogadores: %d de %d" % [ids.size(), SalaDeRede.MAXIMO_DE_JOGADORES]
+
+
 func _mostrar_jogadores(ids: Array[int]) -> void:
+	if _mesmo_pc != null:
+		# A sala conta uma só tela. Quem joga nela entra aos poucos.
+		_ao_mudar_quem_joga_aqui()
+		return
 	if ids.size() > _quantos_antes:
 		_quem_saiu = ""
 	_quantos_antes = ids.size()
@@ -716,6 +843,7 @@ func _travar_menu(travado: bool) -> void:
 	_aceitar.disabled = travado
 	_criar_steam.disabled = travado
 	_sozinho.disabled = travado
+	_no_mesmo_pc.disabled = travado
 	_por_endereco.disabled = travado
 	_opcoes_no_menu.disabled = travado
 	_voltar.disabled = travado

@@ -279,7 +279,7 @@ L1 a L3 vêm antes do equilíbrio, para a D6 já ajustar todos os modos.
 
 **Yan confere:** com um controle de verdade, do menu ao resultado, sem encostar no teclado nem no mouse.
 
-### [ ] L3. Co-op no mesmo PC
+### [x] L3. Co-op no mesmo PC
 - De 2 a 4 pessoas na mesma tela, sem dividir a tela: cada uma com um controle, uma no teclado ou duas dividindo o teclado.
 - Na espera, cada pessoa aperta um botão para entrar e ganha a cor dela.
 - O roteiro aparece para todos, porque a tela é uma só. O papel de diretor não existe nesse modo.

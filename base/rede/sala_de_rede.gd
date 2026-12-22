@@ -35,6 +35,8 @@ var silencio_maximo_ms: int = 5000
 var estado: Estado = Estado.FORA
 ## Uma sala sem rede, em que ninguém mais entra.
 var sozinho: bool = false
+## Também sem rede, mas com várias pessoas neste PC.
+var no_mesmo_pc: bool = false
 
 var _api: SceneMultiplayer
 var _steam: TransporteSteam
@@ -83,6 +85,21 @@ func jogar_sozinho() -> void:
 	if estado != Estado.FORA:
 		return
 	sozinho = true
+	_entrar_sem_rede()
+
+
+func jogar_no_mesmo_pc() -> void:
+	if estado != Estado.FORA:
+		return
+	no_mesmo_pc = true
+	_entrar_sem_rede()
+
+
+func sem_rede() -> bool:
+	return sozinho or no_mesmo_pc
+
+
+func _entrar_sem_rede() -> void:
 	_api.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_ao_entrar()
 
@@ -162,6 +179,7 @@ func atualizar(delta: float) -> void:
 func sair() -> void:
 	estado = Estado.FORA
 	sozinho = false
+	no_mesmo_pc = false
 	_sem_convite.clear()
 	if _rede_ruim != null:
 		_rede_ruim.esvaziar()

@@ -1,5 +1,5 @@
 extends Control
-## Volumes e tela cheia. Abre no menu e, com Esc, no meio da partida, que só para se a pessoa joga sozinha.
+## Volumes e tela cheia. Abre no menu e, com Esc, no meio da partida, que só para se não há ninguém pela rede.
 
 signal fechou
 signal quer_sair_da_sala
@@ -29,8 +29,8 @@ func _ready() -> void:
 	_voltar.pressed.connect(fechar)
 
 
-func abrir(na_sala: bool, sozinho: bool = false) -> void:
-	_sair_da_sala.text = "SAIR PARA O MENU" if sozinho else "SAIR DA SALA"
+func abrir(na_sala: bool, sem_rede: bool = false) -> void:
+	_sair_da_sala.text = "SAIR PARA O MENU" if sem_rede else "SAIR DA SALA"
 	_sair_da_sala.visible = na_sala
 	_voltar.text = "VOLTAR AO JOGO" if na_sala else "VOLTAR"
 	_mostrar_tela_cheia()

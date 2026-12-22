@@ -110,7 +110,7 @@ Cada jogador tem a própria tela, então o jogo pode mostrar informações difer
 O online é o modo principal. Os outros dois usam as mesmas fases e regras, e nenhum se mistura com o online.
 
 - **Sozinho:** o jogador é sempre o diretor e vê o roteiro inteiro. Vira uma corrida contra o tempo, com metas de estrelas próprias. Abrir as opções pausa a partida.
-- **No mesmo PC:** de 2 a 4 pessoas em uma tela só. O roteiro aparece para todos, e não há diretor. O desafio é dividir as tarefas e fugir da câmera.
+- **No mesmo PC:** de 2 a 4 pessoas em uma tela só. O roteiro aparece para todos, e não há diretor. O desafio é dividir as tarefas e fugir da câmera. Cada pessoa usa um controle ou metade do teclado, e entra apertando o próprio botão de pegar. Qualquer um pausa, e a partida também para se um controle desligar.
 
 ### Pontuação e falha
 

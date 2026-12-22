@@ -11,7 +11,8 @@ const SOMBRA: Color = Color(0.17, 0.12, 0.2, 0.35)
 const COR_DO_QUEBRADO: Color = Color(0.72, 0.66, 0.72)
 
 var _objetos: Dictionary[int, Mundo.Objeto] = {}
-var _destaque: int = Mundo.NENHUM
+## O que cada jogador desta tela pegaria agora.
+var _destaques: Array[int] = []
 ## Objeto -> quanto o desenho sobe em relação ao lugar dele.
 var _alturas: Dictionary[int, float] = {}
 var _nos: Dictionary[int, Node2D] = {}
@@ -30,10 +31,10 @@ func _ready() -> void:
 	_nome.draw.connect(_desenhar_nome)
 
 
-## "destaque" é o objeto que o jogador pegaria agora: ganha uma moldura e o nome.
-func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, Vector2], destaque: int) -> void:
+## "destaques" são os objetos que os jogadores desta tela pegariam agora: ganham uma moldura e o nome.
+func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, Vector2], destaques: Array[int]) -> void:
 	_objetos = objetos
-	_destaque = destaque
+	_destaques = destaques
 	for id: int in _objetos:
 		var objeto: Mundo.Objeto = _objetos[id]
 		var lugar: Vector2 = objeto.posicao
@@ -67,7 +68,7 @@ func _desenhar(id: int) -> void:
 	no.draw_texture(_texturas[id], area.position, COR_DO_QUEBRADO if objeto.quebrado else Color.WHITE)
 	if objeto.quebrado:
 		_desenhar_rachadura(no, area)
-	if id == _destaque:
+	if id in _destaques:
 		no.draw_rect(area.grow(3.0), Color.WHITE, false, 2.0)
 
 
@@ -81,11 +82,12 @@ func _desenhar_rachadura(no: Node2D, area: Rect2) -> void:
 
 
 func _desenhar_nome() -> void:
-	if _destaque == Mundo.NENHUM or not _objetos.has(_destaque):
-		return
-	var nome: String = Dados.TODOS[_destaque]["nome"]
-	if _objetos[_destaque].quebrado:
-		nome += " (quebrou)"
-	var lugar: Vector2 = _nos[_destaque].position + Vector2(-75, -_texturas[_destaque].get_height() - 8)
-	_nome.draw_string_outline(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 150, 13, 4, CONTORNO)
-	_nome.draw_string(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 150, 13, Color.WHITE)
+	for id: int in _destaques:
+		if not _objetos.has(id):
+			continue
+		var nome: String = Dados.TODOS[id]["nome"]
+		if _objetos[id].quebrado:
+			nome += " (quebrou)"
+		var lugar: Vector2 = _nos[id].position + Vector2(-75, -_texturas[id].get_height() - 8)
+		_nome.draw_string_outline(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 150, 13, 4, CONTORNO)
+		_nome.draw_string(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 150, 13, Color.WHITE)

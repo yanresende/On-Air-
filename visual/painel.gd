@@ -205,7 +205,7 @@ func _desenhar_roteiro() -> void:
 	var faixa: Rect2 = Rect2(AREA.position.x, AREA.end.y + 3, AREA.size.x, 32)
 	_caixa(faixa.grow(1.0), CONTORNO)
 	_caixa(faixa, AMARELO)
-	_letras(faixa.position + Vector2(5, 13), "DIRETOR", CONTORNO)
+	_letras(faixa.position + Vector2(5, 13), "ROTEIRO" if _turno.no_mesmo_pc else "DIRETOR", CONTORNO)
 	var linha: Vector2 = faixa.position + Vector2(60, 2)
 	for id: int in [_turno.programa, _turno.proximo_programa]:
 		if id != Turno.NENHUM:

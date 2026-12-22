@@ -13,18 +13,17 @@ var predio: DadosDoEstudio
 ## Progresso de 0 a 1, ou negativo se ninguém está consertando.
 var _progresso: float = -1.0
 var _dica: String = ""
-var _de: Vector2 = Vector2.ZERO
-var _mira: Vector2 = Vector2.ZERO
+## De onde -> para onde, a partir dali, cada jogador desta tela mira.
+var _miras: Dictionary[Vector2, Vector2] = {}
 var _resultado: String = ""
 var _cor_do_resultado: Color = VERDE
 var _falta_do_resultado: float = 0.0
 
 
-func mostrar(progresso: float, dica: String, de: Vector2, mira: Vector2, delta: float) -> void:
+func mostrar(progresso: float, dica: String, miras: Dictionary[Vector2, Vector2], delta: float) -> void:
 	_progresso = progresso
 	_dica = dica
-	_de = de
-	_mira = mira
+	_miras = miras
 	_falta_do_resultado = maxf(_falta_do_resultado - delta, 0.0)
 	queue_redraw()
 
@@ -50,9 +49,9 @@ func _draw() -> void:
 		_texto(area.end.y + 13, _resultado, 13, _cor_do_resultado)
 	elif _dica != "":
 		_texto(area.end.y + 13, _dica, 11, AMARELO)
-	if _mira != Vector2.ZERO:
-		draw_dashed_line(_de, _de + _mira, AMARELO, 3.0, 9.0)
-		draw_arc(_de + _mira, 15, 0.0, TAU, 32, AMARELO, 3.0)
+	for de: Vector2 in _miras:
+		draw_dashed_line(de, de + _miras[de], AMARELO, 3.0, 9.0)
+		draw_arc(de + _miras[de], 15, 0.0, TAU, 32, AMARELO, 3.0)
 
 
 func _texto(y: float, texto: String, tamanho: int, cor: Color) -> void:

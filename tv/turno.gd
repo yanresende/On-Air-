@@ -47,6 +47,8 @@ const SEGUNDOS_ENTRE_AUDIENCIAS: float = 0.2
 
 ## Um jogador só, sem rede. Basta ele confirmar, e as metas de estrelas são outras.
 var sozinho: bool = false
+## Todos na mesma tela. O roteiro aparece para todos, e ninguém é o diretor: quem "dirige" é a tela.
+var no_mesmo_pc: bool = false
 var fase: int = Fase.ESPERANDO
 ## O id em fases.gd da fase que o anfitrião escolheu. Não confundir com "fase", o momento da partida.
 var escolha: int = Fases.PRIMEIRA
@@ -144,8 +146,9 @@ func conduzir(semente: int, marcas: Array[int], segundos_por_bloco: float,
 
 
 ## Este jogador quer começar, ou jogar de novo. Só vale quando todos confirmam.
-func confirmar() -> void:
-	_pedir([Pedido.PRONTO, escolha])
+## "jogador" só é outro quando várias pessoas jogam no mesmo PC.
+func confirmar(jogador: int = _meu_id) -> void:
+	_pedir([Pedido.PRONTO, escolha], jogador)
 
 
 ## Só no anfitrião, e fora do ar. Quem já tinha confirmado precisa confirmar de novo.
@@ -159,8 +162,8 @@ func escolher_fase(id: int) -> void:
 	_enviar(TODOS, [Evento.FASE, fase, PackedInt32Array()])
 
 
-func sinalizar(alvo: Array[int]) -> void:
-	_pedir([Pedido.SINAL, alvo[0], alvo[1]])
+func sinalizar(alvo: Array[int], jogador: int = _meu_id) -> void:
+	_pedir([Pedido.SINAL, alvo[0], alvo[1]], jogador)
 
 
 ## Só no anfitrião. "de" vem da conexão. Os pedidos inválidos são ignorados.
@@ -326,9 +329,9 @@ func _ler_roteiro(pares: PackedInt32Array) -> void:
 		roteiro[pares[i]] = pares[i + 1]
 
 
-func _pedir(pedido: Array) -> void:
+func _pedir(pedido: Array, jogador: int) -> void:
 	if _sorteio != null:
-		receber_pedido(_meu_id, pedido)
+		receber_pedido(jogador, pedido)
 	else:
 		pedido_a_enviar.emit(pedido)
 
@@ -384,6 +387,8 @@ func _apresentar(id: int) -> void:
 ## O próximo na ordem das vagas. Continua de uma partida para a outra: com três jogadores
 ## e quatro blocos, não é sempre o mesmo que dirige duas vezes.
 func _escolher_diretor() -> int:
+	if no_mesmo_pc:
+		return _meu_id
 	for i: int in range(1, vagas.size() + 1):
 		var vaga: int = posmod(_vaga_do_diretor + i, vagas.size())
 		if vagas[vaga] != NENHUM:

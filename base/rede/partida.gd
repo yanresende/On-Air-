@@ -205,16 +205,16 @@ func usos() -> Dictionary[int, int]:
 	return resultado
 
 
-## O objeto que o jogador desta tela pegaria se apertasse agora, ou Mundo.NENHUM.
-func objeto_ao_alcance() -> int:
-	return _mundo.objeto_ao_alcance(_meu_id)
+## O objeto que um jogador desta tela pegaria se apertasse agora, ou Mundo.NENHUM.
+func objeto_ao_alcance(jogador: int = _meu_id) -> int:
+	return _mundo.objeto_ao_alcance(jogador)
 
 
-## O encaixe que receberia o objeto se o jogador desta tela o soltasse agora, ou Mundo.NENHUM.
-func encaixe_ao_alcance() -> int:
-	if _mundo.objeto_na_mao(_meu_id) == Mundo.NENHUM:
+## O encaixe que receberia o objeto se um jogador desta tela o soltasse agora, ou Mundo.NENHUM.
+func encaixe_ao_alcance(jogador: int = _meu_id) -> int:
+	if _mundo.objeto_na_mao(jogador) == Mundo.NENHUM:
 		return Mundo.NENHUM
-	return _mundo.encaixe_ao_alcance(_meu_id)
+	return _mundo.encaixe_ao_alcance(jogador)
 
 
 ## "de" vem da conexão, nunca do conteúdo da mensagem.
@@ -289,9 +289,9 @@ func _passo_do_anfitriao(direcao: Vector2, pegar_ou_soltar: bool, segurando_usar
 
 
 ## O pedido do anfitrião é montado antes do passo, quando o mundo ainda não sabe do botão.
-func _vai_usar(segurando_usar: bool) -> bool:
-	_mundo.segurando[_meu_id] = segurando_usar
-	return _mundo.uso_de(_meu_id) != Mundo.NENHUM
+func _vai_usar(segurando_usar: bool, jogador: int = _meu_id) -> bool:
+	_mundo.segurando[jogador] = segurando_usar
+	return _mundo.uso_de(jogador) != Mundo.NENHUM
 
 
 func _enviar_estado() -> void:
@@ -387,13 +387,13 @@ func _receber_direcoes(convidado: Convidado, ultimo_numero: int, direcoes: Packe
 
 
 ## O que o botão de pegar ou soltar significa agora, ou null se não há o que fazer.
-func _novo_pedido(arremesso: Vector2) -> Mundo.Pedido:
-	var na_mao: int = _mundo.objeto_na_mao(_meu_id)
+func _novo_pedido(arremesso: Vector2, jogador: int = _meu_id) -> Mundo.Pedido:
+	var na_mao: int = _mundo.objeto_na_mao(jogador)
 	if arremesso != Vector2.ZERO:
 		return Mundo.Pedido.new(Mundo.Tipo.ARREMESSAR, na_mao, arremesso) if na_mao != Mundo.NENHUM else null
 	if na_mao != Mundo.NENHUM:
 		return Mundo.Pedido.new(Mundo.Tipo.SOLTAR, na_mao)
-	var perto: int = _mundo.objeto_ao_alcance(_meu_id)
+	var perto: int = _mundo.objeto_ao_alcance(jogador)
 	return Mundo.Pedido.new(Mundo.Tipo.PEGAR, perto) if perto != Mundo.NENHUM else null
 
 

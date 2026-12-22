@@ -1,5 +1,6 @@
 extends Node2D
-## Os jogadores. O desta tela tem um anel branco nos pés, e quem está no quadro da câmera ganha
+## Os jogadores. O desta tela tem um anel branco nos pés. Se todos são desta tela, cada um tem um
+## anel da própria cor. Quem está no quadro da câmera ganha
 ## uma moldura: amarela se está atuando com fôlego, vermelha se não. Cada um anda, carrega, atua
 ## pulando de frente e usa as estações com uma ferramenta na mão.
 
@@ -28,6 +29,7 @@ const FOLGA_DA_DIAGONAL: float = 1.3
 var predio: Estudio
 var _vagas: Dictionary[int, int] = {}
 var _meu_id: int = 0
+var _todos_daqui: bool = false
 var _no_quadro: Array[int] = []
 var _atuando: Array[int] = []
 var _carregando: Array[int] = []
@@ -48,7 +50,8 @@ var _texturas: Dictionary[String, Texture2D] = {}
 
 func mostrar(posicoes: Dictionary[int, Vector2], vagas: Dictionary[int, int], meu_id: int, no_quadro: Array[int],
 		atuando: Array[int], carregando: Array[int], usos: Dictionary[int, int],
-		folegos: Dictionary[int, float], delta: float) -> void:
+		folegos: Dictionary[int, float], delta: float, todos_daqui: bool = false) -> void:
+	_todos_daqui = todos_daqui
 	_vagas = vagas
 	_meu_id = meu_id
 	_no_quadro = no_quadro
@@ -103,8 +106,9 @@ func _desenhar(id: int) -> void:
 	var atua: bool = id in _atuando
 	boneco.draw_set_transform(Vector2(0, -2), 0.0, Vector2(1.0, 0.4))
 	boneco.draw_circle(Vector2.ZERO, 15.0, SOMBRA)
-	if id == _meu_id:
-		boneco.draw_arc(Vector2.ZERO, 18.0, 0.0, TAU, 40, Color.WHITE, 3.0)
+	if id == _meu_id or _todos_daqui:
+		var cor: Color = Cores.da_vaga(_vagas[id])["cor"] if _todos_daqui else Color.WHITE
+		boneco.draw_arc(Vector2.ZERO, 18.0, 0.0, TAU, 40, cor, 3.0)
 	boneco.draw_set_transform(Vector2.ZERO)
 	var pose: Boneco.Pose = Boneco.parado(_relogio + id * 0.37)
 	if _faltas_para_parar[id] > 0.0:

@@ -3,6 +3,7 @@ extends "res://visual/desenho.gd"
 ## Embaixo, uma vaga por jogador, com quem já está pronto.
 
 const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
+const MesmoPc: GDScript = preload("res://base/comandos/mesmo_pc.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
@@ -23,6 +24,13 @@ const CONTROLES: Array[Array] = [
 	["F", "X", "segure para atuar no palco, trocar a roupa e consertar"],
 	["Q", "Y", "sinalizar um objeto ou lugar para a equipe"],
 ]
+## Os mesmos, quando cada pessoa tem o próprio aparelho: metades do teclado, controle e ação.
+const CONTROLES_NO_MESMO_PC: Array[Array] = [
+	["WASD", "SETAS", "DIRECIONAL", "andar"],
+	["ESPAÇO", "ENTER", "A", "pegar e soltar; segurar arremessa"],
+	["F", "PONTO", "X", "segure para atuar, trocar a roupa e consertar"],
+	["Q", "VÍRGULA", "Y", "sinalizar um objeto ou lugar"],
+]
 const PASSOS_DO_CONVITE: Array[String] = [
 	"Aperte {convidar} e escolha um amigo na lista à direita. Só aparece quem está online.",
 	"Seu amigo abre o jogo e aceita o convite no menu.",
@@ -34,6 +42,8 @@ const PASSOS_POR_ENDERECO: Array[String] = [
 	"Quando todos chegarem, cada um aperta {confirmar} e o programa começa.",
 ]
 
+## Existe só quando várias pessoas jogam neste PC.
+var mesmo_pc: MesmoPc
 var _turno: Turno
 var _meu_id: int = 0
 ## O nome de quem saiu por último, ou vazio.
@@ -51,20 +61,31 @@ func mostrar(turno: Turno, meu_id: int, quem_saiu: String, convida_pela_steam: b
 
 
 func _draw() -> void:
-	if _turno == null or _turno.fase == Turno.Fase.NO_AR:
+	if _turno == null:
+		return
+	if _turno.fase == Turno.Fase.NO_AR:
+		if mesmo_pc != null and not mesmo_pc.desligados.is_empty():
+			_desenhar_controle_desligado()
 		return
 	_caixa(AREA.grow(2.0), CONTORNO)
 	_caixa(AREA, FUNDO)
 	match _turno.fase:
 		Turno.Fase.ESPERANDO:
-			_desenhar_titulo("ESPERANDO A EQUIPE")
-			_desenhar_espera()
+			if mesmo_pc != null:
+				_desenhar_titulo("QUEM VAI JOGAR?")
+				_desenhar_controles_no_mesmo_pc()
+			else:
+				_desenhar_titulo("ESPERANDO A EQUIPE")
+				_desenhar_espera()
 		Turno.Fase.INTERROMPIDA:
 			_desenhar_titulo("PARTIDA ENCERRADA")
 			_desenhar_espera()
 		Turno.Fase.INICIO:
 			_desenhar_titulo("COMO JOGAR")
-			_desenhar_controles()
+			if mesmo_pc != null:
+				_desenhar_controles_no_mesmo_pc()
+			else:
+				_desenhar_controles()
 		Turno.Fase.RESULTADO:
 			_desenhar_titulo("FIM DO PROGRAMA!")
 			_desenhar_resultado()
@@ -121,6 +142,31 @@ func _desenhar_controles() -> void:
 		y += 20.0
 
 
+func _desenhar_controles_no_mesmo_pc() -> void:
+	const COLUNAS: Array[float] = [248.0, 318.0, 398.0]
+	for i: int in 3:
+		var titulo: String = ["TECLADO", "TECLADO", "CONTROLE"][i]
+		_letras(Vector2(roundf(COLUNAS[i] - _largura(titulo) / 2.0), 111), titulo, FRACO)
+	var y: float = 122.0
+	for linha: Array in CONTROLES_NO_MESMO_PC:
+		for i: int in 3:
+			_desenhar_tecla(roundf(COLUNAS[i] - _largura(linha[i]) / 2.0 - 5.0), y, linha[i])
+		_texto(Vector2(452, y + 12.0), linha[3], 12, CONTORNO)
+		y += 20.0
+
+
+func _desenhar_controle_desligado() -> void:
+	_caixa(AREA.grow(2.0), CONTORNO)
+	_caixa(AREA, FUNDO)
+	_desenhar_titulo("CADÊ O CONTROLE?")
+	var nomes: PackedStringArray = []
+	for id: int in mesmo_pc.desligados:
+		nomes.append(Cores.da_vaga(_turno.vaga_de(id))["nome"])
+	_texto_no_meio(AREA, 150, "Desligou: %s. A partida está parada." % ", ".join(nomes), 15, CONTORNO)
+	_texto_no_meio(AREA, 182, "Ligue de novo para continuar.", 13, CONTORNO)
+	_texto_no_meio(AREA, 204, "Ou aperte o botão de pegar em outro controle ou em uma metade livre do teclado.", 13, CONTORNO)
+
+
 func _desenhar_tecla(x: float, y: float, nome: String) -> void:
 	var tecla: Rect2 = Rect2(x, y, _largura(nome) + 10.0, 16)
 	_caixa(tecla, CONTORNO)
@@ -148,7 +194,10 @@ func _desenhar_vaga(vaga: int) -> void:
 	if id == Turno.NENHUM:
 		_caixa(cartao, LINHA)
 		_caixa(cartao.grow(-2.0), FUNDO)
-		_letras(Vector2(_meio(cartao, "VAGA LIVRE"), cartao.position.y + 23), "VAGA LIVRE", BARRA_VAZIA.darkened(0.15))
+		var cinza: Color = BARRA_VAZIA.darkened(0.15)
+		_letras(Vector2(_meio(cartao, "VAGA LIVRE"), cartao.position.y + (16 if mesmo_pc != null else 23)), "VAGA LIVRE", cinza)
+		if mesmo_pc != null:
+			_letras(Vector2(_meio(cartao, "PEGAR: ENTRAR"), cartao.position.y + 31), "PEGAR: ENTRAR", cinza.darkened(0.25))
 		return
 	var pronto: bool = id in _turno.prontos
 	var quem: Dictionary = Cores.da_vaga(vaga)
@@ -157,7 +206,10 @@ func _desenhar_vaga(vaga: int) -> void:
 	draw_texture(_textura(quem["sprite"]), cartao.position + Vector2(4, 2))
 	var x: float = cartao.position.x + 42.0
 	_letras(Vector2(x, cartao.position.y + 10), (quem["nome"] as String).to_upper(), CONTORNO)
-	if id == _meu_id:
+	if mesmo_pc != null:
+		if mesmo_pc.aparelhos.has(id):
+			_letras(Vector2(x, cartao.position.y + 23), mesmo_pc.aparelhos[id].nome().to_upper(), FRACO)
+	elif id == _meu_id:
 		_letras(Vector2(x, cartao.position.y + 23), "É VOCÊ", FRACO)
 	if _turno.fase != Turno.Fase.ESPERANDO:
 		_letras(Vector2(x, cartao.position.y + 37), "PRONTO!" if pronto else "FALTA", BOM.darkened(0.2) if pronto else RUIM)
@@ -177,6 +229,12 @@ func _desenhar_faixa() -> void:
 			}.get(_turno.fase, "APERTE {confirmar} PARA COMEÇAR OUTRA PARTIDA")
 			texto = texto.format({ "confirmar": Comandos.nome(&"confirmar").to_upper() })
 			cor = AMARELO
+	if mesmo_pc != null:
+		if _turno.quantos_jogadores() < _turno.jogadores_para_comecar():
+			texto = "CADA UM APERTA O PRÓPRIO BOTÃO DE PEGAR PARA ENTRAR"
+		else:
+			texto = "TODOS PRONTOS? CADA UM APERTA O BOTÃO DE PEGAR"
+		cor = AMARELO
 	_caixa(FAIXA, cor)
 	_letras(Vector2(_meio(FAIXA, texto), FAIXA.position.y + 7), texto, CONTORNO)
 

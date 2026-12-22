@@ -12,6 +12,8 @@ var _falharam: int = 0
 
 
 func _initialize() -> void:
+	# Só depois do primeiro quadro uma cena aberta em um teste recebe _ready.
+	await process_frame
 	OS.add_logger(_coletor)
 	for arquivo: String in DirAccess.get_files_at(PASTA):
 		if arquivo.begins_with("teste_") and arquivo.ends_with(".gd"):

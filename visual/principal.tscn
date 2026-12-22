@@ -79,6 +79,10 @@ autowrap_mode = 2
 layout_mode = 2
 text = "JOGAR SOZINHO"
 
+[node name="MesmoPc" type="Button" parent="Interface/Menu/Cartao/Coluna/Inicio"]
+layout_mode = 2
+text = "JOGAR NO MESMO PC"
+
 [node name="PorEndereco" type="Button" parent="Interface/Menu/Cartao/Coluna/Inicio"]
 layout_mode = 2
 text = "JOGAR POR ENDEREÇO"

@@ -1,7 +1,6 @@
 extends Node2D
 ## Embaixo do camarim: o que o apresentador veste agora e o progresso da troca.
 
-const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
 const Figurinos: GDScript = preload("res://dados/figurinos.gd")
@@ -9,13 +8,13 @@ const COR: Color = Color("#ffd23f")
 const CONTORNO: Color = Color("#2b1e34")
 
 var _turno: Turno
-var _perto: bool = false
+var _tecla: String = ""
 
 
-## "perto" é se o jogador desta tela poderia usar o camarim agora.
-func mostrar(turno: Turno, perto: bool) -> void:
+## "tecla" é a de usar de quem poderia usar o camarim agora, ou vazio se ninguém desta tela pode.
+func mostrar(turno: Turno, tecla: String) -> void:
 	_turno = turno
-	_perto = perto
+	_tecla = tecla
 	queue_redraw()
 
 
@@ -30,8 +29,8 @@ func _draw() -> void:
 		draw_rect(barra, CONTORNO)
 		draw_rect(Rect2(barra.position, Vector2(barra.size.x * progresso, barra.size.y)), COR)
 		draw_rect(barra, Color.WHITE, false, 1.5)
-	elif _perto:
-		_texto(area.end.y + 23.0, "Segure %s para trocar" % Comandos.nome(&"usar"), 12, COR)
+	elif _tecla != "":
+		_texto(area.end.y + 23.0, "Segure %s para trocar" % _tecla, 12, COR)
 
 
 func _texto(y: float, texto: String, tamanho: int, cor: Color) -> void:
