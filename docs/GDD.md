@@ -9,7 +9,7 @@ Um co-op online caótico para PC em que a equipe de bastidores troca cenário, f
 | Item | Definição |
 | --- | --- |
 | Gênero | Co-op online caótico de tarefas |
-| Plataforma | PC (Steam e itch.io) |
+| Plataforma | PC (Steam) |
 | Jogadores | Online desde o protótipo: 2 no protótipo, até 4 no jogo completo |
 | Sessão | Turnos de cerca de 4 minutos |
 | Referências | Overcooked e General Practice |
@@ -255,9 +255,22 @@ Antes de tudo vem um **teste de rede**: dois quadrados que andam e passam um ite
 
 1. **Protótipo:** um mapa, 2 jogadores online, formas coloridas. Sai quando as metas de rede e de diversão forem cumpridas.
 2. **Fatia vertical:** uma fase com arte, som e interface finais, para 2 a 4 jogadores online. Sai quando o estilo visual estiver fechado e o custo de produzir uma fase for conhecido.
-3. **Demo:** de 3 a 5 fases, publicadas na Steam; no itch.io também, se houver conexão sem Steam. Sai quando jogadores de fora terminarem a demo e pedirem mais.
+3. **Demo:** 4 fases, publicadas só na Steam, em português e inglês. Sai quando jogadores de fora terminarem a demo e pedirem mais.
 4. **Produção:** restante dos programas e estúdios, e melhorias. Sai quando o conteúdo estiver completo.
-5. **Polimento e lançamento:** balanceamento, acessibilidade, tradução e correções.
+5. **Polimento e lançamento:** balanceamento, acessibilidade, outros idiomas e correções.
+
+### Fases da demo
+
+O anfitrião escolhe a fase na sala de espera. Todas ficam abertas desde o começo. Cada fase traz uma novidade só.
+
+| Fase | Mapa | Programas | Novidade |
+| --- | --- | --- | --- |
+| 1. Estreia | 2 estúdios | Telejornal e culinária | O ciclo básico |
+| 2. Dia de jogo | 2 estúdios | Telejornal e esporte | No esporte, a câmera é mais rápida e para menos tempo |
+| 3. Reviravolta | 2 estúdios | Culinária e novela | Na novela, dois objetos trocam de marca no meio do bloco, e só o diretor sabe |
+| 4. Horário nobre | 3 estúdios | Show, novela e culinária | Um estúdio a mais e, no show, uma troca de figurino no meio do bloco |
+
+Ficam para depois da demo: eventos inesperados, objetos carregados por duas pessoas, mapas de 4 e 5 estúdios e progressão.
 
 ### Teste de rede em detalhe
 
@@ -335,6 +348,6 @@ O Claude Code faz a programação, então o tamanho do jogo depende mais de test
 
 Antes do protótipo, vale jogar ou assistir a uma partida de Stagehands! para confirmar o que já foi feito.
 
-- [ ] Lojas: só Steam ou também itch.io, que exige outra forma de conexão
+- [ ] itch.io depois da demo, que exige outra forma de conexão
 - [ ] O que entra depois do protótipo: modo solo, co-op no mesmo PC, busca de partidas, voz ou história
 - [ ] Nome do jogo

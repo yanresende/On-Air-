@@ -215,6 +215,95 @@ Refazer a arte depois custa caro. Só seguir com o estilo fechado.
 - [ ] Sabemos quanto tempo custou a arte e o som desta fase
 - [ ] Duplas e grupos de 3 ou 4 terminam uma partida e querem outra
 
+O Yan aprovou a fatia vertical em 22/12/2026. Os itens acima ficam desmarcados até haver anotações de cada grupo.
+
+## Parte 4: demo
+
+Quatro fases na Steam, para 2 a 4 jogadores. Cada fase nova traz uma novidade só. A arte dos 3 programas novos e do mapa de 3 estúdios já está em `arte/`.
+
+| Fase | Mapa | Programas | Novidade |
+| --- | --- | --- | --- |
+| 1. Estreia | 2 estúdios | Telejornal e culinária | O jogo de hoje |
+| 2. Dia de jogo | 2 estúdios | Telejornal e esporte | No esporte, a câmera é mais rápida e para menos tempo |
+| 3. Reviravolta | 2 estúdios | Culinária e novela | Na novela, o roteiro muda no meio do bloco |
+| 4. Horário nobre | 3 estúdios | Show, novela e culinária | Um estúdio a mais e, no show, uma troca de figurino no meio do bloco |
+
+### [ ] D1. Escolher a fase
+- Cada fase é um arquivo de dados: mapa, programas e em que estúdio fica cada um.
+- O anfitrião escolhe na sala de espera, e todos veem a escolha. Todas as fases ficam abertas.
+- O jogo atual vira a fase 1, sem mudar nenhuma regra.
+
+**Yan confere:** a fase 1 igual à de antes, escolhida na sala com outra pessoa vendo.
+
+### [ ] D2. Esporte e fase 2
+- Gol (grande), bandeirinha e bola, com o uniforme no camarim.
+- A câmera do esporte tem velocidade e paradas próprias, nos dados do programa.
+
+**Yan confere:** uma partida da fase 2. O esporte parece diferente do telejornal, sem parecer injusto.
+
+### [ ] D3. Novela e fase 3
+- Sofá (grande), abajur e mesinha, com o figurino da novela.
+- No meio do bloco, dois objetos trocam de marca. Só o diretor recebe a mudança, com um aviso claro.
+
+**Yan confere:** a reviravolta faz o diretor falar na hora, e dá tempo de corrigir.
+
+### [ ] D4. Mapa de 3 estúdios
+- O mapa montado a partir de `arte/layout.json`, com o ao vivo passando pelos 3 estúdios.
+- Testado só com programas que já existem.
+
+**Yan confere:** uma partida com 3 ou 4 pessoas. As distâncias não cansam, e ninguém se perde.
+
+### [ ] D5. Show e fase 4
+- Bateria (grande), teclado e caixa de som, com o figurino do show.
+- No meio do bloco, o show pede outro figurino. Só o diretor sabe qual e quando.
+
+**Yan confere:** uma partida da fase 4 com 3 ou 4 pessoas. É a mais difícil, mas dá para ganhar 3 estrelas.
+
+### PARE: as 4 fases
+- [ ] Cada fase parece diferente da anterior
+- [ ] Um grupo joga as 4 e quer repetir alguma
+- [ ] Ninguém fica parado por mais de 10 segundos sem ter o que fazer
+
+### [ ] D6. Equilíbrio
+- Velocidade, tempos e metas de estrelas por fase, a partir das anotações dos testes.
+- Ajuste para 2, 3 e 4 jogadores, se os testes mostrarem diferença.
+
+**Yan confere:** uma dupla e um grupo de 4 conseguem 2 estrelas nas fases 1 e 2 sem conhecer o jogo.
+
+### [ ] D7. Primeira partida
+- Dicas curtas durante a fase 1, para quem nunca jogou: o que é o diretor, como montar e por que fugir da câmera.
+- Aparecem só na primeira partida de cada PC e podem ser desligadas nas opções.
+
+**Yan confere:** duas pessoas novas entendem o ciclo no primeiro bloco sem ninguém explicar.
+
+### [ ] D8. Arte e música finais
+- Troca do que ainda é provisório: panela, bolo, ícone do jogo e música.
+
+**Yan confere:** nada na tela ou no som parece provisório.
+
+### [ ] D9. Jogo em inglês
+- Português e inglês, pelo idioma do PC ou pelas opções.
+
+**Yan confere:** uma partida em inglês, sem texto cortado nem esquecido em português.
+
+### [ ] D10. Página e AppID da Steam
+- Yan: nome do jogo, conta no Steamworks, pagamento da taxa, textos e imagens da loja.
+- O AppID próprio entra no lugar do 480, só em `base/rede/`. Nenhuma senha vai para o repositório.
+
+**Yan confere:** a Steam mostra o nome do jogo, e o convite funciona entre duas casas.
+
+### [ ] D11. Teste fechado
+- A demo instalada pela Steam por pessoas de fora, com um formulário curto de opinião.
+- Correção do que travar, cair ou confundir.
+
+**Yan confere:** 5 grupos de fora terminam uma fase sem ajuda e sem queda.
+
+### PARE: publicar a demo
+- [ ] A loja foi revisada e aprovada pela Steam
+- [ ] Jogadores de fora terminam a demo e pedem mais
+
+**Fica fora da demo:** eventos inesperados (como o fogão pegando fogo), objetos carregados por duas pessoas, mapas de 4 e 5 estúdios, progressão, busca de partidas e versão no itch.io.
+
 ## Anotações dos testes
 
 | Data | Quem jogou | O que funcionou | O que mudar |
