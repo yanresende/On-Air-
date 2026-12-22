@@ -34,6 +34,13 @@ const MAIOR_ESCALA_DA_JANELA: int = 2
 ## Espaço para a barra de título.
 const FOLGA_DA_JANELA: Vector2i = Vector2i(0, 60)
 const TAMANHO_DA_LETRA_DOS_AMIGOS: int = 12
+## No mapa de 3 há um estúdio no canto de cima e outro embaixo, onde a interface ficaria.
+const INTERFACE_NO_MAPA_DE_3: Dictionary[String, Vector2] = {
+	"AbrirOpcoes": Vector2(640, 514),
+	"Convidar": Vector2(756, 514),
+	"Amigos": Vector2(756, 238),
+	"Situacao": Vector2(10, 517),
+}
 ## O que a câmera encontra de errado ao chegar a uma marca.
 const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Situacao.OBJETO_ERRADO,
 		Audiencia.Situacao.OBJETO_QUEBRADO, Audiencia.Situacao.FIGURINO_ERRADO]
@@ -46,6 +53,8 @@ var _arremesso: Arremesso
 ## Há quanto tempo cada um dos outros conserta, para mostrar a barra.
 var _consertos_dos_outros: Dictionary[int, float] = {}
 var _mundo: Mundo
+## O da fase escolhida.
+var _predio: DadosDoEstudio
 var _camera: Camera
 var _turno: Turno
 var _texto_da_rede_ruim: String = ""
@@ -60,6 +69,8 @@ var _falta_anterior: int = 0
 var _figurino_anterior: int = 0
 var _fase_anterior: int = 0
 var _escuta: Escuta
+## Onde os botões e a linha de situação ficam no mapa de 2 estúdios.
+var _lugares_da_interface: Dictionary[Control, Vector2] = {}
 
 @onready var _sala: Node2D = $Sala
 @onready var _mapa: Mapa = $Sala/Mapa
@@ -227,7 +238,7 @@ func _process(delta: float) -> void:
 			vagas[id] = _turno.vaga_de(id)
 		_jogadores.mostrar(posicoes, vagas, _rede.meu_id(), no_quadro, atuando, carregando, usos, folegos, delta)
 		_objetos.mostrar(_partida.objetos(), posicoes, _partida.objeto_ao_alcance())
-		_desenho_do_camarim.mostrar(_turno, _posso_usar(DadosDoEstudio.camarim))
+		_desenho_do_camarim.mostrar(_turno, _posso_usar(_predio.camarim))
 		_mostrar_oficina(posicoes, usos, delta)
 		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _montagem_do_proximo(), delta)
 		_audiencia.mostrar(_turno, _camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando), delta)
@@ -336,12 +347,13 @@ func _mostrar_menu(mensagem: String) -> void:
 
 
 func _comecar_partida() -> void:
+	_mudar_predio(Fases.PRIMEIRA)
 	_mundo = _montar_mundo()
 	_mundo.conserto_terminou.connect(_mostrar_conserto)
 	_arremesso = Arremesso.new(Ajustes.SEGUNDOS_ATE_MIRAR, Ajustes.SEGUNDOS_DE_MIRA,
 			Ajustes.ARREMESSO_MINIMO, Ajustes.ARREMESSO_MAXIMO)
 	_partida = Partida.new(_rede.meu_id(), _mundo, _rede.enviar)
-	_camera = Camera.new(DadosDoEstudio.quadros, Ajustes.QUADRO_DA_CAMERA, DadosDoEstudio.MARCA_INICIAL_DA_CAMERA)
+	_camera = Camera.new(_predio.quadros, Ajustes.QUADRO_DA_CAMERA, DadosDoEstudio.MARCA_INICIAL_DA_CAMERA)
 	_turno = Turno.new(_rede.meu_id(), _camera)
 	_turno.flagrante.connect(_mostrar_flagrante)
 	_turno.sinalizado.connect(_mostrar_sinal)
@@ -357,8 +369,7 @@ func _comecar_partida() -> void:
 	if _rede.sou_anfitriao():
 		_camera.dirigir(randi(), Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
 				Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
-		_turno.conduzir(randi(), DadosDoEstudio.MARCAS_DO_PALCO, Ajustes.BLOCOS_POR_TURNO,
-				Ajustes.SEGUNDOS_POR_BLOCO, Ajustes.CORPO_DO_JOGADOR)
+		_turno.conduzir(randi(), DadosDoEstudio.MARCAS_DO_PALCO, Ajustes.SEGUNDOS_POR_BLOCO, Ajustes.CORPO_DO_JOGADOR)
 		_turno.evento_a_enviar.connect(_partida.enviar_evento)
 		_partida.evento_pedido.connect(_turno.receber_pedido)
 	else:
@@ -383,18 +394,18 @@ func _mostrar_estudios(tempo: float, delta: float) -> void:
 	var no_lugar: Dictionary[int, int] = {}
 	for id: int in objetos:
 		if objetos[id].dono == Mundo.NENHUM and objetos[id].voo == null:
-			var marca: Variant = DadosDoEstudio.marcas.find_key(objetos[id].posicao)
+			var marca: Variant = _predio.marcas.find_key(objetos[id].posicao)
 			if marca != null:
 				no_lugar[marca] = id
 	for numero: int in _mapa.estudios:
 		_mostrar_estudio(numero, no_lugar, tempo)
 	var centro: Vector2 = _camera.quadro(tempo).get_center()
 	var mais_perto: int = DadosDoEstudio.MARCA_INICIAL_DA_CAMERA
-	for marca: int in DadosDoEstudio.quadros:
-		if (DadosDoEstudio.quadros[marca].distance_to(centro)
-				< DadosDoEstudio.quadros[mais_perto].distance_to(centro)):
+	for marca: int in _predio.quadros:
+		if (_predio.quadros[marca].distance_to(centro)
+				< _predio.quadros[mais_perto].distance_to(centro)):
 			mais_perto = marca
-	_apresentador.mostrar(Vector2(centro.x, DadosDoEstudio.marcas[mais_perto].y), _turno.figurino,
+	_apresentador.mostrar(Vector2(centro.x, _predio.marcas[mais_perto].y), _turno.figurino,
 			no_lugar.has(mais_perto) and objetos[no_lugar[mais_perto]].grande, delta)
 
 
@@ -404,7 +415,7 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], tempo: float)
 	var estado: EstudioDeTv.Estado = EstudioDeTv.Estado.LIVRE
 	var programa: int = Mundo.NENHUM
 	var falta: float = _turno.fim - tempo
-	estudio.camera_x = DadosDoEstudio.palcos[numero].size.x / 2.0
+	estudio.camera_x = _predio.palcos[numero].size.x / 2.0
 	if numero == _turno.estudio_ao_vivo():
 		estado = EstudioDeTv.Estado.AO_VIVO
 		programa = _turno.programa
@@ -444,7 +455,7 @@ func _aviso_do_quadro(no_quadro: Array[int], atuando: Array[int]) -> String:
 		return "ACABOU O FÔLEGO! SAIA!"
 	if eu in atuando:
 		return "VOCÊ ESTÁ ATUANDO!"
-	return "VOCÊ ESTÁ NO QUADRO! SEGURE F" if _posso_usar(DadosDoEstudio.palcos[_turno.estudio_ao_vivo()]) else "VOCÊ ESTÁ NO QUADRO!"
+	return "VOCÊ ESTÁ NO QUADRO! SEGURE F" if _posso_usar(_predio.palcos[_turno.estudio_ao_vivo()]) else "VOCÊ ESTÁ NO QUADRO!"
 
 
 func _posso_usar(area: Rect2) -> bool:
@@ -473,7 +484,7 @@ func _mostrar_sinal(jogador: int, tipo: int, id: int, lugar: Vector2) -> void:
 
 
 func _tocar_sons(tempo: float) -> void:
-	for som: StringName in _escuta.passo(_partida.objetos(), DadosDoEstudio.marcas.values()):
+	for som: StringName in _escuta.passo(_partida.objetos(), _predio.marcas.values()):
 		_sons.tocar(som)
 	var marca: int = _camera.marca_parada(tempo)
 	var falta: int = ceili(_turno.fim - tempo) if _turno.bloco > 0 else 0
@@ -536,7 +547,7 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 		# Só cabe uma barra: a de quem começou antes.
 		progresso = minf(_consertos_dos_outros.values().max() / Ajustes.SEGUNDOS_DO_CONSERTO, Ajustes.ZONA_DO_CONSERTO.y)
 	var dica: String = ""
-	if posicoes.has(eu) and DadosDoEstudio.oficina.has_point(_mundo.posicoes[eu]):
+	if posicoes.has(eu) and _predio.oficina.has_point(_mundo.posicoes[eu]):
 		var na_mao: int = _mundo.objeto_na_mao(eu)
 		var quebrado: bool = na_mao != Mundo.NENHUM and _mundo.objetos[na_mao].quebrado
 		dica = "Segure F e solte no verde" if quebrado else "Traga um objeto quebrado"
@@ -545,13 +556,11 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 
 func _montar_mundo() -> Mundo:
 	var meio_corpo: float = Ajustes.CORPO_DO_JOGADOR.size.x / 2.0
-	var area: Rect2 = DadosDoEstudio.chao.grow_individual(-meio_corpo, 0.0, -meio_corpo, 0.0)
+	var area: Rect2 = _predio.chao.grow_individual(-meio_corpo, 0.0, -meio_corpo, 0.0)
 	var mundo: Mundo = Mundo.new(Ajustes.VELOCIDADE_DO_JOGADOR, Ajustes.ALCANCE, area,
-			DadosDoEstudio.pontos_de_entrada)
+			_predio.pontos_de_entrada)
 	mundo.fator_com_objeto_grande = Ajustes.VELOCIDADE_COM_OBJETO_GRANDE
-	mundo.paredes = DadosDoEstudio.paredes
-	mundo.encaixes = DadosDoEstudio.marcas
-	mundo.areas_de_uso = DadosDoEstudio.areas_de_uso
+	_por_paredes(mundo)
 	mundo.areas_de_conserto = [DadosDoEstudio.USO_OFICINA]
 	mundo.segundos_do_conserto = Ajustes.SEGUNDOS_DO_CONSERTO
 	mundo.zona_do_conserto = Ajustes.ZONA_DO_CONSERTO
@@ -563,6 +572,26 @@ func _montar_mundo() -> Mundo:
 	mundo.raio_do_encaixe = Ajustes.RAIO_DO_ENCAIXE
 	_por_objetos(mundo, Fases.PRIMEIRA)
 	return mundo
+
+
+func _por_paredes(mundo: Mundo) -> void:
+	mundo.paredes = _predio.paredes
+	mundo.encaixes = _predio.marcas
+	mundo.areas_de_uso = _predio.areas_de_uso
+
+
+## Desenha o prédio da fase e põe a interface onde ela não cobre um estúdio.
+func _mudar_predio(fase: int) -> void:
+	_predio = Fases.mapa(fase)
+	_mapa.montar(_predio)
+	_jogadores.predio = _predio
+	_oficina.predio = _predio
+	_sinais.predio = _predio
+	for controle: Control in [_abrir_opcoes, _convidar, _painel_de_amigos, _situacao]:
+		if not _lugares_da_interface.has(controle):
+			_lugares_da_interface[controle] = controle.position
+		controle.position = (INTERFACE_NO_MAPA_DE_3[controle.name] if _predio.estudios.size() == 3
+				else _lugares_da_interface[controle])
 
 
 func _por_objetos(mundo: Mundo, fase: int) -> void:
@@ -577,6 +606,13 @@ func _por_objetos(mundo: Mundo, fase: int) -> void:
 ## O anfitrião escolheu outra fase: saem os objetos da anterior e entram os da nova.
 func _trocar_objetos() -> void:
 	_mundo.tirar_objetos()
+	if Fases.mapa(_turno.escolha) != _predio:
+		_mudar_predio(_turno.escolha)
+		_por_paredes(_mundo)
+		_sinais.limpar()
+		if _rede.sou_anfitriao():
+			# Os outros recebem as posições novas com o próximo estado.
+			_mundo.mudar_entradas(_predio.pontos_de_entrada)
 	_por_objetos(_mundo, _turno.escolha)
 	_partida.reenviar_objetos()
 	_escuta = Escuta.new()

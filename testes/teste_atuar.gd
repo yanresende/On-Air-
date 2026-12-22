@@ -82,7 +82,7 @@ func teste_nas_duas_telas_com_rede_ruim() -> void:
 	_usando = [CONVIDADO]
 	_andar_com_turno(1)
 	verificar_igual(_partidas[CONVIDADO].usos()[CONVIDADO], Mundo.NENHUM, "fora do palco o botão não faz nada")
-	_mundos[1].posicoes[CONVIDADO] = Estudio.palcos[_turnos[1].estudio_ao_vivo()].get_center()
+	_mundos[1].posicoes[CONVIDADO] = _predio.palcos[_turnos[1].estudio_ao_vivo()].get_center()
 	_andar_com_turno(60)
 	for id: int in _partidas:
 		verificar_igual(_partidas[id].usos()[CONVIDADO], Estudio.USOS_DO_PALCO[_turnos[1].estudio_ao_vivo()],
@@ -95,7 +95,7 @@ func teste_nas_duas_telas_com_rede_ruim() -> void:
 
 
 func _preparar(mundo: Mundo) -> Mundo:
-	mundo.areas_de_uso = Estudio.areas_de_uso
-	mundo.encaixes = Estudio.marcas
+	mundo.areas_de_uso = _predio.areas_de_uso
+	mundo.encaixes = _predio.marcas
 	mundo.adicionar_objeto(1, NO_PALCO + Vector2(0, 30))
 	return mundo

@@ -24,6 +24,8 @@ const CERDAS: Color = Color("#ff9ebb")
 ## Na diagonal, só troca de lado se o outro eixo for bem maior.
 const FOLGA_DA_DIAGONAL: float = 1.3
 
+## Onde ficam as estações.
+var predio: Estudio
 var _vagas: Dictionary[int, int] = {}
 var _meu_id: int = 0
 var _no_quadro: Array[int] = []
@@ -81,7 +83,7 @@ func mostrar(posicoes: Dictionary[int, Vector2], vagas: Dictionary[int, int], me
 ## Quem usa uma estação olha para ela.
 func _virar(id: int, andou: Vector2, onde: Vector2) -> void:
 	if _estacao(id) != 0:
-		_lados[id] = "costas" if onde.y >= Estudio.areas_de_uso[_estacao(id)].get_center().y else "frente"
+		_lados[id] = "costas" if onde.y >= predio.areas_de_uso[_estacao(id)].get_center().y else "frente"
 		return
 	if id in _atuando or not _lados.has(id):
 		_lados[id] = "frente"

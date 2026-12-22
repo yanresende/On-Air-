@@ -10,13 +10,15 @@ const Programas: GDScript = preload("res://dados/programas.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const PASSOS_DO_BLOCO: int = 60 * 60
 
+var _predio: Estudio = Estudio.new("mapa_2_estudios")
+
 var _turnos: Dictionary[int, Turno] = {}
 ## Tudo que o anfitrião pôs na rede como evento: { "para", "evento", "diretor", "tempo" }.
 var _enviados: Array[Dictionary] = []
 
 
 func _nova_camera() -> Camera:
-	return Camera.new(Estudio.quadros, Ajustes.QUADRO_DA_CAMERA, Estudio.MARCA_INICIAL_DA_CAMERA)
+	return Camera.new(_predio.quadros, Ajustes.QUADRO_DA_CAMERA, Estudio.MARCA_INICIAL_DA_CAMERA)
 
 
 func _ligar_turnos(atraso: int, variacao: int, perda: float) -> void:
@@ -27,7 +29,7 @@ func _ligar_turnos(atraso: int, variacao: int, perda: float) -> void:
 			camera.dirigir(7, Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
 					Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
 		_turnos[id] = Turno.new(id, camera)
-	_turnos[1].conduzir(8, Estudio.MARCAS_DO_PALCO, 4, 60.0, Ajustes.CORPO_DO_JOGADOR)
+	_turnos[1].conduzir(8, Estudio.MARCAS_DO_PALCO, 60.0, Ajustes.CORPO_DO_JOGADOR)
 	_turnos[1].evento_a_enviar.connect(_partidas[1].enviar_evento)
 	_turnos[1].atualizar_jogadores(_ids)
 	for id: int in _ids.slice(1):

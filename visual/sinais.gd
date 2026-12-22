@@ -8,6 +8,8 @@ const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const ESCURO: Color = Color(0.05, 0.05, 0.08)
 
+## Onde ficam as estações.
+var predio: DadosDoEstudio
 ## Jogador -> { "tipo", "id", "lugar", "falta", "cor" }. Um sinal por jogador.
 var _sinais: Dictionary[int, Dictionary] = {}
 var _objetos: Dictionary[int, Mundo.Objeto] = {}
@@ -41,7 +43,7 @@ func _draw() -> void:
 		var id: int = sinal["id"]
 		match sinal["tipo"]:
 			Mundo.Alvo.AREA:
-				var area: Rect2 = DadosDoEstudio.areas_de_uso[id]
+				var area: Rect2 = predio.areas_de_uso[id]
 				draw_rect(area.grow(2.25 + pulso * 3.75), cor, false, 4.5)
 				_texto(area.get_center() + Vector2(0, area.size.y / 2.0 - 10.5), DadosDoEstudio.NOMES_DAS_AREAS[id], cor)
 			Mundo.Alvo.OBJETO:

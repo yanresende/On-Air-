@@ -20,7 +20,7 @@ func teste_nunca_ha_dois_ao_vivo() -> void:
 		for id: int in _turnos:
 			var estudio: int = _turnos[id].estudio_ao_vivo()
 			var centro: Vector2 = _turnos[id]._camera.quadro(_partidas[id].tempo()).get_center()
-			if estudio != 0 and not Estudio.palcos[estudio].grow(10.0).has_point(centro):
+			if estudio != 0 and not _predio.palcos[estudio].grow(10.0).has_point(centro):
 				cameras_fora[id] += 1
 	verificar_igual(visitados.size(), 4, "troca a cada bloco: %s" % [visitados])
 	verificar(visitados[0] != visitados[1] and visitados[0] == visitados[2], "um de cada vez: %s" % [visitados])
@@ -36,7 +36,7 @@ func teste_montar_antes_vale_quando_entra_no_ar() -> void:
 	var diretor: Turno = _turnos[_turnos[1].diretor]
 	for marca: int in diretor.roteiro:
 		if Estudio.estudio_da_marca(marca) == diretor.proximo_estudio():
-			_mundos[1].objetos[diretor.roteiro[marca]].posicao = Estudio.marcas[marca]
+			_mundos[1].objetos[diretor.roteiro[marca]].posicao = _predio.marcas[marca]
 	_andar_com_turno(60)
 	verificar_igual(_turnos[1].situacao, Audiencia.Situacao.MARCA_VAZIA, "o que está ao vivo continua vazio")
 	_andar_com_turno(PASSOS_DO_BLOCO - 90)
@@ -61,7 +61,7 @@ func teste_so_o_estudio_ao_vivo_flagra() -> void:
 	var vistos: Array[int] = []
 	var anotar: Callable = func(jogador: int) -> void: vistos.append(jogador)
 	_turnos[1].flagrante.connect(anotar)
-	_mundos[1].posicoes[CONVIDADO] = Estudio.marcas[Estudio.id_da_marca(_turnos[1].proximo_estudio(), 2)]
+	_mundos[1].posicoes[CONVIDADO] = _predio.marcas[Estudio.id_da_marca(_turnos[1].proximo_estudio(), 2)]
 	_andar_com_turno(PASSOS_DO_BLOCO - 60)
 	verificar_igual(vistos.size(), 0, "ninguém vê o estúdio que está sendo montado")
 	_andar_com_turno(90)
@@ -84,8 +84,8 @@ func teste_o_proximo_roteiro_nao_muda_quando_entra_no_ar() -> void:
 func _preparar(atraso: int, variacao: int, perda: float) -> void:
 	_ligar_turnos(atraso, variacao, perda)
 	for mundo: Mundo in _mundos.values():
-		mundo.encaixes = Estudio.marcas
-		mundo.areas_de_uso = Estudio.areas_de_uso
+		mundo.encaixes = _predio.marcas
+		mundo.areas_de_uso = _predio.areas_de_uso
 		for id: int in Objetos.TODOS:
 			mundo.adicionar_objeto(id, LONGE)
 	for id: int in _mundos[1].posicoes:

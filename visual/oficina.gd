@@ -9,6 +9,7 @@ const VERMELHO: Color = Color(1.0, 0.45, 0.4)
 const AMARELO: Color = Color(1.0, 0.85, 0.3)
 const SEGUNDOS_DO_RESULTADO: float = 1.4
 
+var predio: DadosDoEstudio
 ## Progresso de 0 a 1, ou negativo se ninguém está consertando.
 var _progresso: float = -1.0
 var _dica: String = ""
@@ -35,7 +36,7 @@ func mostrar_resultado(certo: bool, passou: bool) -> void:
 
 
 func _draw() -> void:
-	var area: Rect2 = DadosDoEstudio.oficina
+	var area: Rect2 = predio.oficina
 	if _progresso >= 0.0:
 		var barra: Rect2 = Rect2(Vector2(area.position.x, area.end.y + 18.0), Vector2(area.size.x, 13))
 		var zona: Vector2 = Ajustes.ZONA_DO_CONSERTO
@@ -55,7 +56,7 @@ func _draw() -> void:
 
 
 func _texto(y: float, texto: String, tamanho: int, cor: Color) -> void:
-	draw_string_outline(ThemeDB.fallback_font, Vector2(DadosDoEstudio.oficina.position.x - 25, y), texto,
-			HORIZONTAL_ALIGNMENT_CENTER, DadosDoEstudio.oficina.size.x + 50, tamanho, 4, Color("#2b1e34"))
-	draw_string(ThemeDB.fallback_font, Vector2(DadosDoEstudio.oficina.position.x - 25, y), texto,
-			HORIZONTAL_ALIGNMENT_CENTER, DadosDoEstudio.oficina.size.x + 50, tamanho, cor)
+	draw_string_outline(ThemeDB.fallback_font, Vector2(predio.oficina.position.x - 25, y), texto,
+			HORIZONTAL_ALIGNMENT_CENTER, predio.oficina.size.x + 50, tamanho, 4, Color("#2b1e34"))
+	draw_string(ThemeDB.fallback_font, Vector2(predio.oficina.position.x - 25, y), texto,
+			HORIZONTAL_ALIGNMENT_CENTER, predio.oficina.size.x + 50, tamanho, cor)

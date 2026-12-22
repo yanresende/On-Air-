@@ -97,7 +97,7 @@ func _comecar_a_novela(semente: int = 0) -> void:
 	for id: int in _turnos:
 		_turnos[1].receber_pedido(id, [Turno.Pedido.PRONTO, FASE])
 		_turnos[id].reviravolta.connect(func(mudancas: Dictionary) -> void: _avisos[id].append(mudancas))
-		_mundos[id].encaixes = Estudio.marcas
+		_mundos[id].encaixes = _predio.marcas
 		for objeto: int in Fases.lugar_dos_objetos(FASE):
 			_mundos[id].adicionar_objeto(objeto, Vector2(500, 500))
 	_andar_com_turno(1)
@@ -108,4 +108,4 @@ func _comecar_a_novela(semente: int = 0) -> void:
 func _montar(certos: Dictionary[int, int]) -> void:
 	_vestir_certo()
 	for marca: int in certos:
-		_mundos[1].objetos[certos[marca]].posicao = Estudio.marcas[marca]
+		_mundos[1].objetos[certos[marca]].posicao = _predio.marcas[marca]

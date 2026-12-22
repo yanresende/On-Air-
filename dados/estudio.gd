@@ -1,9 +1,8 @@
 extends RefCounted
-## O mapa da fase, montado a partir de arte/layout.json. Mudar um estúdio ou um móvel de lugar
+## O prédio de um mapa, montado a partir de arte/layout.json. Mudar um estúdio ou um móvel de lugar
 ## lá muda também onde ele funciona. Tudo em pixels de uma tela de 960 x 540.
 
 const Layout: GDScript = preload("res://dados/layout.gd")
-const FASE: String = "mapa_2_estudios"
 ## Os números pintados no chão de cada palco. Na partida, cada marca tem um id próprio, com o
 ## número do estúdio na frente: 23 é a marca 3 do estúdio 2.
 const MARCAS_DO_PALCO: Array[int] = [1, 2, 3]
@@ -16,36 +15,64 @@ const USO_PALCO_1: int = 1
 const USO_CAMARIM: int = 2
 const USO_OFICINA: int = 3
 const USO_PALCO_2: int = 4
+const USO_PALCO_3: int = 5
 ## Número do estúdio -> área de atuar no palco dele.
-const USOS_DO_PALCO: Dictionary[int, int] = { 1: USO_PALCO_1, 2: USO_PALCO_2 }
+const USOS_DO_PALCO: Dictionary[int, int] = { 1: USO_PALCO_1, 2: USO_PALCO_2, 3: USO_PALCO_3 }
 const NOMES_DAS_AREAS: Dictionary[int, String] = { USO_PALCO_1: "Estúdio 1", USO_PALCO_2: "Estúdio 2",
-		USO_CAMARIM: "Camarim", USO_OFICINA: "Oficina" }
+		USO_PALCO_3: "Estúdio 3", USO_CAMARIM: "Camarim", USO_OFICINA: "Oficina" }
 
 ## Quanto uma estação alcança atrás e na frente da base dos móveis dela.
 const ATRAS_DO_MOVEL: float = 16.0
 const NA_FRENTE_DO_MOVEL: float = 34.0
-## O depósito é o espaço livre embaixo das prateleiras.
-const ALTURA_DO_DEPOSITO: float = 184.0
+## O que muda de um mapa para outro e não está no desenho. O depósito começa no canto das
+## prateleiras e cobre o chão livre em volta delas. Quem entra aparece em "entradas".
+const MAPAS: Dictionary[String, Dictionary] = {
+	"mapa_2_estudios": {
+		"deposito": Vector2(238, 184),
+		"entradas": [Vector2(430, 340), Vector2(530, 340), Vector2(330, 340), Vector2(630, 340)],
+	},
+	"mapa_3_estudios": {
+		"deposito": Vector2(310, 184),
+		"entradas": [Vector2(645, 345), Vector2(645, 445), Vector2(645, 395), Vector2(645, 495)],
+	},
+}
 
+var mapa: String
 ## Onde os pés de alguém podem estar. Em cima ficam as paredes do prédio.
-static var chao: Rect2 = Rect2(0, 96, 960, 440)
+var chao: Rect2 = Rect2(0, 96, 960, 440)
 ## Número do estúdio -> canto do painel de fundo dele.
-static var estudios: Dictionary[int, Vector2] = Layout.estudios(FASE)
+var estudios: Dictionary[int, Vector2]
 ## Os painéis de fundo não deixam passar.
-static var paredes: Array[Rect2] = _paineis()
+var paredes: Array[Rect2]
 ## Número do estúdio -> palco.
-static var palcos: Dictionary[int, Rect2] = _palcos()
-static var deposito: Rect2 = _deposito()
-static var camarim: Rect2 = _na_frente_de(["bastidor/arara", "bastidor/camarim"])
-static var oficina: Rect2 = _na_frente_de(["bastidor/bancada_conserto"])
-static var areas_de_uso: Dictionary[int, Rect2] = { USO_PALCO_1: palcos[1], USO_PALCO_2: palcos[2],
-		USO_CAMARIM: camarim, USO_OFICINA: oficina }
+var palcos: Dictionary[int, Rect2]
+var deposito: Rect2
+var camarim: Rect2
+var oficina: Rect2
+var areas_de_uso: Dictionary[int, Rect2] = {}
 ## Id da marca -> onde fica o objeto encaixado nela.
-static var marcas: Dictionary[int, Vector2] = _nos_estudios(Layout.bases_das_marcas())
+var marcas: Dictionary[int, Vector2]
 ## Id da marca -> o meio do quadro da câmera parada nela.
-static var quadros: Dictionary[int, Vector2] = _nos_estudios(Layout.centros_da_moldura())
-static var pontos_de_entrada: Array[Vector2] = [Vector2(430, 340), Vector2(530, 340), Vector2(330, 340),
-		Vector2(630, 340)]
+var quadros: Dictionary[int, Vector2]
+var pontos_de_entrada: Array[Vector2] = []
+
+
+func _init(qual: String) -> void:
+	mapa = qual
+	estudios = Layout.estudios(mapa)
+	paredes = _paineis()
+	palcos = _palcos()
+	deposito = Rect2(_na_frente_de(["bastidor/prateleira_a", "bastidor/prateleira_b"]).position,
+			MAPAS[mapa]["deposito"])
+	camarim = _na_frente_de(["bastidor/arara", "bastidor/camarim"])
+	oficina = _na_frente_de(["bastidor/bancada_conserto"])
+	for estudio: int in palcos:
+		areas_de_uso[USOS_DO_PALCO[estudio]] = palcos[estudio]
+	areas_de_uso[USO_CAMARIM] = camarim
+	areas_de_uso[USO_OFICINA] = oficina
+	marcas = _nos_estudios(Layout.bases_das_marcas())
+	quadros = _nos_estudios(Layout.centros_da_moldura())
+	pontos_de_entrada.assign(MAPAS[mapa]["entradas"])
 
 
 static func id_da_marca(estudio: int, marca: int) -> int:
@@ -69,14 +96,14 @@ static func marcas_do_estudio(estudio: int) -> Array[int]:
 	return ids
 
 
-static func _paineis() -> Array[Rect2]:
+func _paineis() -> Array[Rect2]:
 	var lista: Array[Rect2] = []
 	for canto: Vector2 in estudios.values():
 		lista.append(Rect2(canto, Layout.tamanho("painel")))
 	return lista
 
 
-static func _palcos() -> Dictionary[int, Rect2]:
+func _palcos() -> Dictionary[int, Rect2]:
 	var lugares: Dictionary[int, Rect2] = {}
 	for estudio: int in estudios:
 		lugares[estudio] = Rect2(estudios[estudio] + Vector2(0, Layout.medida("palco_y_no_modulo")),
@@ -84,7 +111,7 @@ static func _palcos() -> Dictionary[int, Rect2]:
 	return lugares
 
 
-static func _nos_estudios(no_modulo: Dictionary[int, Vector2]) -> Dictionary[int, Vector2]:
+func _nos_estudios(no_modulo: Dictionary[int, Vector2]) -> Dictionary[int, Vector2]:
 	var lugares: Dictionary[int, Vector2] = {}
 	for estudio: int in estudios:
 		for marca: int in no_modulo:
@@ -93,18 +120,12 @@ static func _nos_estudios(no_modulo: Dictionary[int, Vector2]) -> Dictionary[int
 
 
 ## O chão em volta da base de todos os móveis com estes sprites.
-static func _na_frente_de(sprites: Array[String]) -> Rect2:
+func _na_frente_de(sprites: Array[String]) -> Rect2:
 	var area: Rect2 = Rect2()
-	for movel: Dictionary in Layout.moveis(FASE):
+	for movel: Dictionary in Layout.moveis(mapa):
 		if movel["sprite"] in sprites:
 			var largura: float = Layout.largura_do_sprite(movel["sprite"])
 			var parte: Rect2 = Rect2(movel["base"] - Vector2(largura / 2.0, ATRAS_DO_MOVEL),
 					Vector2(largura, ATRAS_DO_MOVEL + NA_FRENTE_DO_MOVEL))
 			area = area.merge(parte) if area.has_area() else parte
-	return area
-
-
-static func _deposito() -> Rect2:
-	var area: Rect2 = _na_frente_de(["bastidor/prateleira_a", "bastidor/prateleira_b"])
-	area.size.y = ALTURA_DO_DEPOSITO
 	return area

@@ -9,6 +9,8 @@ const PESADO: int = 2
 const MEIO: Vector2 = Vector2(500, 300)
 const MARCA: Vector2 = Vector2(500, 120)
 
+var _predio: Estudio = Estudio.new("mapa_2_estudios")
+
 
 func teste_dados_batem_com_o_gdd() -> void:
 	var grandes: Array[String] = []
@@ -17,11 +19,11 @@ func teste_dados_batem_com_o_gdd() -> void:
 			grandes.append(Objetos.TODOS[id]["nome"])
 	verificar_igual(Objetos.TODOS.size(), 12, "três objetos por programa")
 	verificar_igual(grandes, ["Fogão", "Bancada", "Gol", "Sofá"] as Array[String], "objetos grandes")
-	verificar_igual(Estudio.marcas.size(), 6, "três marcas por estúdio")
-	for marca: int in Estudio.marcas:
-		verificar(Estudio.palcos[Estudio.estudio_da_marca(marca)].has_point(Estudio.marcas[marca]), "marca no palco")
-	for area: Rect2 in [Estudio.palcos[1], Estudio.palcos[2], Estudio.deposito, Estudio.oficina, Estudio.camarim]:
-		verificar(Estudio.chao.encloses(area), "área dentro da sala")
+	verificar_igual(_predio.marcas.size(), 6, "três marcas por estúdio")
+	for marca: int in _predio.marcas:
+		verificar(_predio.palcos[Estudio.estudio_da_marca(marca)].has_point(_predio.marcas[marca]), "marca no palco")
+	for area: Rect2 in [_predio.palcos[1], _predio.palcos[2], _predio.deposito, _predio.oficina, _predio.camarim]:
+		verificar(_predio.chao.encloses(area), "área dentro da sala")
 
 
 func teste_objeto_grande_deixa_mais_lento() -> void:
@@ -106,7 +108,7 @@ func teste_caminho_do_deposito_nao_e_longo() -> void:
 				if Objetos.TODOS[id]["grande"]:
 					velocidade *= Ajustes.VELOCIDADE_COM_OBJETO_GRANDE
 				for marca: int in Estudio.marcas_do_estudio(Fases.estudio_de(fase, programa)):
-					var segundos: float = lugares[id].distance_to(Estudio.marcas[marca]) / velocidade
+					var segundos: float = lugares[id].distance_to(Fases.mapa(fase).marcas[marca]) / velocidade
 					verificar(segundos < 5.0, "%s até a marca em %.1f s" % [Objetos.TODOS[id]["nome"], segundos])
 
 

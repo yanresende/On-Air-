@@ -2,7 +2,7 @@ extends Node2D
 ## Embaixo do camarim: o que o apresentador veste agora e o progresso da troca.
 
 const Turno: GDScript = preload("res://tv/turno.gd")
-const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
+const Fases: GDScript = preload("res://dados/fases.gd")
 const Figurinos: GDScript = preload("res://dados/figurinos.gd")
 const COR: Color = Color("#ffd23f")
 const CONTORNO: Color = Color("#2b1e34")
@@ -21,7 +21,7 @@ func mostrar(turno: Turno, perto: bool) -> void:
 func _draw() -> void:
 	if _turno == null or not Figurinos.TODOS.has(_turno.figurino):
 		return
-	var area: Rect2 = DadosDoEstudio.camarim
+	var area: Rect2 = Fases.mapa(_turno.escolha).camarim
 	var progresso: float = _turno.progresso_do_camarim()
 	_texto(area.end.y + 8.0, "Vestindo: %s" % Figurinos.TODOS[_turno.figurino]["nome"], 13, Color.WHITE)
 	if progresso > 0.0:
@@ -34,7 +34,7 @@ func _draw() -> void:
 
 
 func _texto(y: float, texto: String, tamanho: int, cor: Color) -> void:
-	var lugar: Vector2 = Vector2(DadosDoEstudio.camarim.position.x, y)
-	var largura: float = DadosDoEstudio.camarim.size.x
+	var lugar: Vector2 = Vector2(Fases.mapa(_turno.escolha).camarim.position.x, y)
+	var largura: float = Fases.mapa(_turno.escolha).camarim.size.x
 	draw_string_outline(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho, 4, CONTORNO)
 	draw_string(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho, cor)

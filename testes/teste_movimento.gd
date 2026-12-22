@@ -2,6 +2,8 @@ extends "res://testes/caso_com_rede.gd"
 
 const Estudio: GDScript = preload("res://dados/estudio.gd")
 
+var _predio: Estudio = Estudio.new("mapa_2_estudios")
+
 
 func teste_parede_nao_deixa_passar_mas_deixa_deslizar() -> void:
 	var mundo: Mundo = _novo_mundo()
@@ -40,7 +42,7 @@ func teste_direcao_exagerada_ou_invalida_nao_acelera() -> void:
 
 
 func teste_jogadores_entram_em_pontos_diferentes() -> void:
-	var mundo: Mundo = Mundo.new(VELOCIDADE, ALCANCE, Estudio.chao, Estudio.pontos_de_entrada)
+	var mundo: Mundo = Mundo.new(VELOCIDADE, ALCANCE, _predio.chao, _predio.pontos_de_entrada)
 	mundo.adicionar(1)
 	mundo.adicionar(2)
 	verificar(mundo.posicoes[1] != mundo.posicoes[2], "não começam um sobre o outro")

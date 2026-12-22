@@ -3,6 +3,7 @@ extends Node2D
 ## Os estúdios e os móveis entram na mesma ordem de profundidade dos jogadores.
 
 const Dados: GDScript = preload("res://dados/estudio.gd")
+const Fases: GDScript = preload("res://dados/fases.gd")
 const Layout: GDScript = preload("res://dados/layout.gd")
 const EstudioDeTv: GDScript = preload("res://visual/estudio_de_tv.gd")
 const CENA_DO_ESTUDIO: PackedScene = preload("res://visual/estudio_de_tv.tscn")
@@ -15,26 +16,47 @@ const PAREDE_ESCURA: Color = Color("#322952")
 const PAREDE_CLARA: Color = Color("#453a6e")
 const CONTORNO: Color = Color("#2b1e34")
 const FIM_DA_PAREDE: float = 85.0
-## Estúdio -> o caminho pintado no chão, da mesa do diretor até ele.
-const SETAS: Dictionary[int, Array] = {
-	1: [Vector2(400, 271), Vector2(400, 222), Vector2(318, 222)],
-	2: [Vector2(561, 299), Vector2(561, 440), Vector2(643, 440)],
+## Mapa -> estúdio -> o caminho pintado no chão até ele.
+const SETAS: Dictionary[String, Dictionary] = {
+	"mapa_2_estudios": {
+		1: [Vector2(400, 271), Vector2(400, 222), Vector2(318, 222)],
+		2: [Vector2(561, 299), Vector2(561, 440), Vector2(643, 440)],
+	},
+	"mapa_3_estudios": {
+		1: [Vector2(420, 271), Vector2(420, 222), Vector2(318, 222)],
+		2: [Vector2(540, 271), Vector2(540, 222), Vector2(643, 222)],
+		3: [Vector2(301, 300), Vector2(301, 440), Vector2(317, 440)],
+	},
 }
 
 ## Número -> estúdio.
 var estudios: Dictionary[int, EstudioDeTv] = {}
 ## Os móveis desenhados.
 var _moveis: Array[Sprite2D] = []
+var _predio: Dados
 
 
 func _ready() -> void:
-	for numero: int in Dados.estudios:
+	montar(Fases.mapa(Fases.PRIMEIRA))
+
+
+## Troca os estúdios e os móveis pelos deste prédio.
+func montar(predio: Dados) -> void:
+	if predio == _predio:
+		return
+	_predio = predio
+	for antigo: Node in get_children():
+		antigo.free()
+	estudios.clear()
+	_moveis.clear()
+	queue_redraw()
+	for numero: int in _predio.estudios:
 		var estudio: EstudioDeTv = CENA_DO_ESTUDIO.instantiate()
 		estudio.numero = numero
-		estudio.position = Dados.estudios[numero]
+		estudio.position = _predio.estudios[numero]
 		add_child(estudio)
 		estudios[numero] = estudio
-	for movel: Dictionary in Layout.moveis(Dados.FASE):
+	for movel: Dictionary in Layout.moveis(_predio.mapa):
 		var sprite: Sprite2D = Sprite2D.new()
 		sprite.texture = load(Layout.SPRITES % movel["sprite"])
 		sprite.centered = false
@@ -65,8 +87,9 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 74, TELA.x, 1), Color("#5a4a86"))
 	draw_rect(Rect2(0, 75, TELA.x, 5), Color("#2b2348"))
 	draw_rect(Rect2(0, 80, TELA.x, FIM_DA_PAREDE - 80), CONTORNO)
-	for numero: int in SETAS:
-		_desenhar_seta(SETAS[numero], Layout.cor_do_estudio(numero))
+	var setas: Dictionary = SETAS[_predio.mapa]
+	for numero: int in setas:
+		_desenhar_seta(setas[numero], Layout.cor_do_estudio(numero))
 
 
 func _desenhar_seta(caminho: Array, cor: Color) -> void:

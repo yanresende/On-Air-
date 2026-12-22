@@ -4,6 +4,8 @@ const Camera: GDScript = preload("res://tv/camera.gd")
 const Estudio: GDScript = preload("res://dados/estudio.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 
+var _predio: Estudio = Estudio.new("mapa_2_estudios")
+
 var _cameras: Dictionary[int, Camera] = {}
 
 
@@ -23,10 +25,10 @@ func teste_cobre_uma_marca_por_vez_e_nao_salta() -> void:
 		parada = parada + 1 if quadro.get_center() == anterior else 0
 		anterior = quadro.get_center()
 		var cobertas: int = 0
-		for marca: int in Estudio.quadros:
-			if parada > 0 and quadro.has_point(Estudio.quadros[marca]):
+		for marca: int in _predio.quadros:
+			if parada > 0 and quadro.has_point(_predio.quadros[marca]):
 				cobertas += 1
-			if parada == 60 and quadro.get_center() == Estudio.quadros[marca]:
+			if parada == 60 and quadro.get_center() == _predio.quadros[marca]:
 				visitas[marca] += 1
 		inteiras = maxi(inteiras, cobertas)
 	verificar_igual(inteiras, 1, "máximo de marcas no quadro com a câmera parada")
@@ -82,10 +84,10 @@ func teste_quem_esta_no_quadro() -> void:
 ## Senão, daria para mexer na marca que está no ar sem risco.
 func teste_da_borda_do_quadro_nao_se_alcanca_a_marca() -> void:
 	var camera: Camera = _nova_camera()
-	var marca: Vector2 = Estudio.marcas[Estudio.MARCA_INICIAL_DA_CAMERA]
+	var marca: Vector2 = _predio.marcas[Estudio.MARCA_INICIAL_DA_CAMERA]
 	for grau: int in 360:
 		var jogador: Vector2 = marca + Vector2.from_angle(deg_to_rad(grau)) * maxf(Ajustes.ALCANCE, Ajustes.RAIO_DO_ENCAIXE)
-		if Estudio.chao.has_point(jogador):
+		if _predio.chao.has_point(jogador):
 			verificar_igual(camera.jogadores_no_quadro(0.0, { 1: jogador } as Dictionary[int, Vector2],
 					Ajustes.CORPO_DO_JOGADOR).size(), 1, "aparece vindo de %d graus" % grau)
 
@@ -128,7 +130,7 @@ func teste_trajetos_invalidos_sao_ignorados() -> void:
 
 
 func _nova_camera() -> Camera:
-	return Camera.new(Estudio.quadros, Ajustes.QUADRO_DA_CAMERA, Estudio.MARCA_INICIAL_DA_CAMERA)
+	return Camera.new(_predio.quadros, Ajustes.QUADRO_DA_CAMERA, Estudio.MARCA_INICIAL_DA_CAMERA)
 
 
 func _dirigir(camera: Camera, semente: int) -> void:
@@ -171,10 +173,10 @@ func teste_corte_muda_de_estudio_na_hora() -> void:
 		camera.passo(i * Partida.PASSO)
 	camera.cortar(20.0, 22, Estudio.marcas_do_estudio(2))
 	verificar_igual(camera.marca_parada(20.0), 22, "parada na marca do meio")
-	verificar_igual(camera.quadro(20.0).get_center(), Estudio.quadros[22], "sem deslizar pelo mapa")
+	verificar_igual(camera.quadro(20.0).get_center(), _predio.quadros[22], "sem deslizar pelo mapa")
 	var minimo: float = INF
 	for i: int in 60 * 60:
 		camera.passo(20.0 + i * Partida.PASSO)
 		minimo = minf(minimo, camera.quadro(20.0 + i * Partida.PASSO).position.x)
 	verificar(camera.trajeto_atual()[0] != camera.trajeto_atual()[1], "volta a passear")
-	verificar(minimo > Estudio.palcos[2].position.x - 10.0, "sem sair do estúdio 2")
+	verificar(minimo > _predio.palcos[2].position.x - 10.0, "sem sair do estúdio 2")

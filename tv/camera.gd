@@ -50,6 +50,13 @@ func mudar_ritmo(velocidade: float, parada_minima: float, parada_maxima: float) 
 	_parada_maxima = parada_maxima
 
 
+## O programa mudou de prédio. A câmera volta à marca inicial, até o próximo corte.
+func mudar_marcas(marcas: Dictionary[int, Vector2]) -> void:
+	_marcas = marcas
+	_opcoes = marcas.keys()
+	_trajeto = []
+
+
 ## Não faz nada em quem só recebe os trajetos.
 func passo(tempo: float) -> void:
 	if _sorteio == null:

@@ -117,13 +117,13 @@ func _init(meu_id: int, camera: Camera) -> void:
 
 
 ## Só no anfitrião. A câmera já deve estar sendo dirigida.
-func conduzir(semente: int, marcas: Array[int], quantos_blocos: int, segundos_por_bloco: float,
+func conduzir(semente: int, marcas: Array[int], segundos_por_bloco: float,
 		 corpo_do_jogador: Rect2) -> void:
 	_sorteio = RandomNumberGenerator.new()
 	_sorteio.seed = semente
 	_programas = Fases.programas(escolha)
 	_marcas = marcas
-	_quantos_blocos = quantos_blocos
+	_quantos_blocos = Fases.blocos(escolha)
 	_segundos_por_bloco = segundos_por_bloco
 	_corpo_do_jogador = corpo_do_jogador
 	_camera.trajeto_decidido.connect(_enviar_trajeto)
@@ -142,6 +142,7 @@ func escolher_fase(id: int) -> void:
 	if _sorteio == null or fase == Fase.NO_AR or id == escolha or not Fases.todas.has(id):
 		return
 	_programas = Fases.programas(id)
+	_quantos_blocos = Fases.blocos(id)
 	_enviar(TODOS, [Evento.ESCOLHA, id])
 	_camarim.mudar_figurinos(Fases.figurinos(id))
 	_enviar(TODOS, [Evento.FASE, fase, PackedInt32Array()])
@@ -248,7 +249,10 @@ func receber(evento: Array) -> void:
 		vagas = evento[1]
 	elif _formato(evento, Evento.ESCOLHA, [TYPE_INT]):
 		if Fases.todas.has(evento[1]) and evento[1] != escolha:
+			var antes: Estudio = Fases.mapa(escolha)
 			escolha = evento[1]
+			if Fases.mapa(escolha) != antes:
+				_camera.mudar_marcas(Fases.mapa(escolha).quadros)
 			escolha_mudou.emit()
 
 
@@ -265,6 +269,15 @@ func estudio_ao_vivo() -> int:
 ## O que está sendo montado, ou zero.
 func proximo_estudio() -> int:
 	return estudio_de(proximo_programa)
+
+
+## O programa que vem depois do próximo, ou NENHUM. Com três, eles se alternam sempre na mesma ordem.
+func programa_depois_do_proximo() -> int:
+	if bloco > 0 and bloco + 2 <= total:
+		for id: int in Fases.programas(escolha):
+			if id != programa and id != proximo_programa:
+				return id
+	return NENHUM
 
 
 ## Quantos segundos o jogador ainda consegue atuar no quadro.

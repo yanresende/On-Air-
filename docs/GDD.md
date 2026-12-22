@@ -279,6 +279,8 @@ O anfitrião escolhe a fase na sala de espera. Todas ficam abertas desde o come�
 
 O camarim só oferece os figurinos dos programas da fase.
 
+**Mapa de 3 estúdios:** a partida tem 6 blocos de 1 minuto, e cada programa entra duas vezes, sempre na mesma ordem. A grade mostra os três, mas o diretor só recebe o roteiro do que está no ar e do próximo. O terceiro estúdio fica livre até a vez dele. Quando a fase muda de mapa, todos voltam às entradas.
+
 Ficam para depois da demo: eventos inesperados, objetos carregados por duas pessoas, mapas de 4 e 5 estúdios e progressão.
 
 ### Teste de rede em detalhe

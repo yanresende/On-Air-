@@ -229,7 +229,7 @@ Quatro fases na Steam, para 2 a 4 jogadores. Cada fase nova traz uma novidade s�
 | 4. Horário nobre | 3 estúdios | Show, novela e culinária | Um estúdio a mais e, no show, uma troca de figurino no meio do bloco |
 
 ### [x] D1. Escolher a fase
-- As fases ficam em `dados/fases.gd`: programas, em que estúdio fica cada um e onde começam os objetos. O mapa por fase entra na D4.
+- As fases ficam em `dados/fases.gd`: programas, em que estúdio fica cada um e onde começam os objetos. O mapa por fase entrou na D4.
 - O anfitrião escolhe na sala de espera, e todos veem a escolha. Todas as fases ficam abertas.
 - O jogo atual vira a fase 1, sem mudar nenhuma regra.
 
@@ -247,7 +247,7 @@ Quatro fases na Steam, para 2 a 4 jogadores. Cada fase nova traz uma novidade s�
 
 **Yan confere:** a reviravolta faz o diretor falar na hora, e dá tempo de corrigir.
 
-### [ ] D4. Mapa de 3 estúdios
+### [x] D4. Mapa de 3 estúdios
 - O mapa montado a partir de `arte/layout.json`, com o ao vivo passando pelos 3 estúdios.
 - Testado só com programas que já existem.
 

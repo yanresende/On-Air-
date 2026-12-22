@@ -143,6 +143,15 @@ func tirar_objetos() -> void:
 	_consertos.clear()
 
 
+## Para trocar de sala: todos voltam aos pontos de entrada, que podem ser outros.
+func mudar_entradas(entradas: Array[Vector2]) -> void:
+	_entradas = entradas
+	var ids: Array[int] = posicoes.keys()
+	posicoes.clear()
+	for id: int in ids:
+		adicionar(id)
+
+
 ## acoes[id] é a lista do que o jogador pediu para este passo, em ordem: botão de usar
 ## apertado ou não (bool), direções (Vector2) e pedidos (Pedido). Costuma ter uma direção; tem mais quando mensagens atrasadas chegam
 ## juntas, e cada uma vale um passo de movimento.

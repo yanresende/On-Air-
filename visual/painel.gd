@@ -14,8 +14,10 @@ const Fases: GDScript = preload("res://dados/fases.gd")
 const Layout: GDScript = preload("res://dados/layout.gd")
 const AREA: Rect2 = Rect2(314, 0, 332, 76)
 const BARRA: Rect2 = Rect2(396, 15, 120, 7)
-## O do programa ao vivo. O do próximo fica à direita.
+## O do programa ao vivo. Os dos próximos ficam à direita, mais estreitos se a fase tem três.
 const CARTAO: Rect2 = Rect2(350, 32, 126, 37)
+const CARTAO_DE_TRES: Rect2 = Rect2(322, 32, 100, 37)
+const ENTRE_CARTOES: float = 8.0
 ## O aviso da reviravolta, logo embaixo do roteiro.
 const AVISO: Rect2 = Rect2(314, 115, 332, 21)
 const SEGUNDOS_DO_AVISO: float = 7.0
@@ -61,8 +63,12 @@ func _draw() -> void:
 	_desenhar_audiencia()
 	_desenhar_relogio()
 	draw_rect(Rect2(AREA.position.x + 8, 27, AREA.size.x - 16, 1), LINHA)
-	_desenhar_ao_vivo(CARTAO)
-	_desenhar_proximo(Rect2(CARTAO.position + Vector2(CARTAO.size.x + 8, 0), CARTAO.size))
+	var cartao: Rect2 = CARTAO if Fases.programas(_turno.escolha).size() < 3 else CARTAO_DE_TRES
+	_desenhar_ao_vivo(cartao)
+	cartao.position.x += cartao.size.x + ENTRE_CARTOES
+	_desenhar_proximo(cartao)
+	cartao.position.x += cartao.size.x + ENTRE_CARTOES
+	_desenhar_depois(cartao)
 	if _sou_diretor:
 		_desenhar_roteiro()
 		_desenhar_proxima_marca()
@@ -157,6 +163,14 @@ func _desenhar_proximo(cartao: Rect2) -> void:
 		_desenhar_barrinha(cartao, _montagem, PRONTO)
 
 
+## Só existe com três programas. Ninguém tem o roteiro dele ainda.
+func _desenhar_depois(cartao: Rect2) -> void:
+	var id: int = _turno.programa_depois_do_proximo()
+	if id != Turno.NENHUM:
+		_caixa(cartao, CARTAO_EM_ESPERA)
+		_desenhar_programa(cartao, id, "EM " + _tempo_escrito(_falta_do_bloco() + Ajustes.SEGUNDOS_POR_BLOCO), FRACO)
+
+
 func _desenhar_programa(cartao: Rect2, id: int, recado: String, cor: Color) -> void:
 	_desenhar_numero(cartao.position + Vector2(6, 5), 17, _turno.estudio_de(id))
 	_letras(cartao.position + Vector2(29, 5), Programas.TODOS[id]["grade"], CONTORNO)
@@ -222,7 +236,7 @@ func _desenhar_proxima_marca() -> void:
 	if _turno.proxima_marca == Turno.NENHUM:
 		return
 	var tamanho: Vector2 = Ajustes.QUADRO_DA_CAMERA
-	var quadro: Rect2 = Rect2(DadosDoEstudio.quadros[_turno.proxima_marca] - tamanho / 2.0, tamanho).grow(-3.0)
+	var quadro: Rect2 = Rect2(Fases.mapa(_turno.escolha).quadros[_turno.proxima_marca] - tamanho / 2.0, tamanho).grow(-3.0)
 	var direita: Vector2 = Vector2(quadro.end.x, quadro.position.y)
 	var embaixo: Vector2 = Vector2(quadro.position.x, quadro.end.y)
 	for lado: Array in [[quadro.position, direita], [direita, quadro.end], [quadro.end, embaixo], [embaixo, quadro.position]]:

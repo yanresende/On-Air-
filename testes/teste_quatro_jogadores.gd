@@ -7,7 +7,7 @@ const PEQUENO: int = 2
 
 func teste_ha_cor_e_entrada_para_todos() -> void:
 	verificar_igual(Cores.TODOS.size(), SalaDeRede.MAXIMO_DE_JOGADORES, "uma cor por jogador")
-	var mundo: Mundo = Mundo.new(300.0, 70.0, Estudio.chao, Estudio.pontos_de_entrada)
+	var mundo: Mundo = Mundo.new(300.0, 70.0, _predio.chao, _predio.pontos_de_entrada)
 	for id: int in range(1, SalaDeRede.MAXIMO_DE_JOGADORES + 1):
 		mundo.adicionar(id)
 		for outro: int in range(1, id):

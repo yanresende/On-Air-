@@ -14,7 +14,7 @@ func teste_dados_de_cada_fase() -> void:
 		for programa: int in Fases.programas(fase):
 			pedidos.append_array(Fases.programas(fase)[programa]["objetos"])
 			estudios.append(Fases.estudio_de(fase, programa))
-			verificar(Estudio.palcos.has(estudios[-1]), "%s: o estúdio existe" % nome)
+			verificar(Fases.mapa(fase).palcos.has(estudios[-1]), "%s: o estúdio existe" % nome)
 			verificar_igual(estudios.count(estudios[-1]), 1, "%s: um programa por estúdio" % nome)
 		var lugares: Dictionary[int, Vector2] = Fases.lugar_dos_objetos(fase)
 		pedidos.sort()
@@ -22,7 +22,7 @@ func teste_dados_de_cada_fase() -> void:
 		no_deposito.sort()
 		verificar_igual(no_deposito, pedidos, "%s: só os objetos dos programas" % nome)
 		for id: int in lugares:
-			verificar(Estudio.deposito.has_point(lugares[id]), "%s: %s no depósito" % [nome, Objetos.TODOS[id]["nome"]])
+			verificar(Fases.mapa(fase).deposito.has_point(lugares[id]), "%s: %s no depósito" % [nome, Objetos.TODOS[id]["nome"]])
 		for figurino: int in Fases.figurinos(fase):
 			verificar(Figurinos.TODOS.has(figurino), "%s: o figurino existe" % nome)
 		for letra: String in nome.to_upper():
@@ -45,7 +45,7 @@ func teste_cada_programa_tem_o_ritmo_dele() -> void:
 		var ritmo: Dictionary = Programas.TODOS[programa].get("camera", {})
 		var velocidade: float = ritmo.get("velocidade", Ajustes.VELOCIDADE_DA_CAMERA)
 		for trajeto: Array in trajetos[programa]:
-			var caminho: float = Estudio.quadros[trajeto[0]].distance_to(Estudio.quadros[trajeto[1]])
+			var caminho: float = _predio.quadros[trajeto[0]].distance_to(_predio.quadros[trajeto[1]])
 			verificar(is_equal_approx(trajeto[3], caminho / velocidade), "velocidade do programa")
 		for i: int in range(1, trajetos[programa].size()):
 			var parada: float = trajetos[programa][i][2] - trajetos[programa][i - 1][2] - trajetos[programa][i - 1][3]
@@ -140,7 +140,7 @@ func _trocar_objetos(id: int) -> void:
 
 ## Os dois na sala, sem ninguém pronto, com a fase de teste na lista.
 func _na_espera() -> void:
-	Fases.todas[DE_TESTE] = { "nome": "Teste", "programas": { 2: 2 }, "deposito": {} }
+	Fases.todas[DE_TESTE] = { "nome": "Teste", "mapa": "mapa_2_estudios", "programas": { 2: 2 }, "deposito": {} }
 	_ligar_turnos(9, 2, 0.02)
 	_turnos[1]._pedidos.clear()
 	_andar_com_turno(30)

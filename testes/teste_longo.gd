@@ -6,6 +6,8 @@ const Fases: GDScript = preload("res://dados/fases.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
 const PASSOS: int = 10 * 60 * 60
 
+var _predio: Estudio = Estudio.new("mapa_2_estudios")
+
 var _direcoes: Dictionary[int, Vector2] = { 1: Vector2.ZERO, CONVIDADO: Vector2.ZERO }
 var _acoes: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -16,9 +18,9 @@ func teste_dez_minutos_terminam_iguais() -> void:
 	_acoes.seed = 2026
 	for mundo: Mundo in _mundos.values():
 		mundo.fator_com_objeto_grande = 0.6
-		mundo.encaixes = Estudio.marcas
+		mundo.encaixes = _predio.marcas
 		mundo.raio_do_encaixe = 80.0
-		mundo.areas_de_uso = Estudio.areas_de_uso
+		mundo.areas_de_uso = _predio.areas_de_uso
 		mundo.areas_de_conserto = [Estudio.USO_OFICINA]
 		mundo.segundos_do_conserto = 1.6
 		mundo.zona_do_conserto = Vector2(0.4, 0.8)
@@ -39,7 +41,7 @@ func teste_dez_minutos_terminam_iguais() -> void:
 	var encaixados: Array[int] = [0]
 	var contar: Callable = func(id: int) -> void:
 		vezes[anfitriao.objetos[id].dono] += 1
-		if anfitriao.objetos[id].dono == Mundo.NENHUM and anfitriao.objetos[id].posicao in Estudio.marcas.values():
+		if anfitriao.objetos[id].dono == Mundo.NENHUM and anfitriao.objetos[id].posicao in _predio.marcas.values():
 			encaixados[0] += 1
 	anfitriao.objeto_mudou.connect(contar)
 	var consertos: Array[int] = [0]
@@ -108,7 +110,7 @@ func _escolher_acoes() -> void:
 			var mundo: Mundo = _mundos[id]
 			var destino: Vector2 = mundo.objetos[_acoes.randi_range(1, 6)].posicao
 			if mundo.objeto_na_mao(id) != Mundo.NENHUM:
-				destino = Estudio.marcas[Estudio.id_da_marca(1, _acoes.randi_range(1, 3))]
+				destino = _predio.marcas[Estudio.id_da_marca(1, _acoes.randi_range(1, 3))]
 			_direcoes[id] = [
 				(destino - mundo.posicoes[id]).normalized(),
 				(destino - mundo.posicoes[id]).normalized(),
@@ -118,8 +120,8 @@ func _escolher_acoes() -> void:
 		var na_mao: int = _mundos[id].objeto_na_mao(id)
 		if na_mao != Mundo.NENHUM and _mundos[id].objetos[na_mao].quebrado and _acoes.randf() < 0.98:
 			# Quase sempre leva o quebrado até a oficina e tenta consertar.
-			_direcoes[id] = (Estudio.oficina.get_center() - _mundos[id].posicoes[id]).normalized()
-			if Estudio.oficina.has_point(_mundos[id].posicoes[id]) and _acoes.randf() < 0.03:
+			_direcoes[id] = (_predio.oficina.get_center() - _mundos[id].posicoes[id]).normalized()
+			if _predio.oficina.has_point(_mundos[id].posicoes[id]) and _acoes.randf() < 0.03:
 				_alternar_uso(id)
 			continue
 		if _acoes.randf() < 0.05:
