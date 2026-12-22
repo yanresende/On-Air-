@@ -345,6 +345,7 @@ func _comecar_partida() -> void:
 	_turno = Turno.new(_rede.meu_id(), _camera)
 	_turno.flagrante.connect(_mostrar_flagrante)
 	_turno.sinalizado.connect(_mostrar_sinal)
+	_turno.reviravolta.connect(_mostrar_reviravolta)
 	_turno.escolha_mudou.connect(_trocar_objetos)
 	_turno.apresentado.connect(_partida.reenviar_objetos)
 	_sinais.limpar()
@@ -455,6 +456,11 @@ func _posso_usar(area: Rect2) -> bool:
 func _mostrar_flagrante(jogador: int) -> void:
 	_audiencia.mostrar_flagrante("Você ficou" if jogador == _rede.meu_id() else "%s ficou" % _nome_de(jogador))
 	_sons.tocar(&"erro")
+
+
+func _mostrar_reviravolta(mudancas: Dictionary[int, int]) -> void:
+	_painel.avisar_reviravolta(mudancas)
+	_sons.tocar(&"reviravolta")
 
 
 func _nome_de(jogador: int) -> String:

@@ -16,6 +16,9 @@ const AREA: Rect2 = Rect2(314, 0, 332, 76)
 const BARRA: Rect2 = Rect2(396, 15, 120, 7)
 ## O do programa ao vivo. O do próximo fica à direita.
 const CARTAO: Rect2 = Rect2(350, 32, 126, 37)
+## O aviso da reviravolta, logo embaixo do roteiro.
+const AVISO: Rect2 = Rect2(314, 115, 332, 21)
+const SEGUNDOS_DO_AVISO: float = 7.0
 
 var _turno: Turno
 var _tempo: float = 0.0
@@ -25,6 +28,9 @@ var _sou_anfitriao: bool = false
 var _montagem: float = -1.0
 ## Alcança o valor aos poucos. A diferença, ao cair, aparece em vermelho na barra.
 var _valor_mostrado: float = 0.0
+## Marca -> objeto do que mudou, e por quanto tempo ainda avisar.
+var _mudancas: Dictionary[int, int] = {}
+var _falta_do_aviso: float = 0.0
 
 
 func mostrar(turno: Turno, tempo: float, meu_id: int, sou_anfitriao: bool, montagem: float,
@@ -35,7 +41,13 @@ func mostrar(turno: Turno, tempo: float, meu_id: int, sou_anfitriao: bool, monta
 	_sou_anfitriao = sou_anfitriao
 	_montagem = montagem
 	_valor_mostrado = lerpf(_valor_mostrado, turno.audiencia, minf(4.0 * delta, 1.0))
+	_falta_do_aviso = maxf(_falta_do_aviso - delta, 0.0)
 	queue_redraw()
+
+
+func avisar_reviravolta(mudancas: Dictionary[int, int]) -> void:
+	_mudancas = mudancas
+	_falta_do_aviso = SEGUNDOS_DO_AVISO
 
 
 func _draw() -> void:
@@ -54,6 +66,8 @@ func _draw() -> void:
 	if _sou_diretor:
 		_desenhar_roteiro()
 		_desenhar_proxima_marca()
+		if _falta_do_aviso > 0.0:
+			_desenhar_reviravolta()
 	else:
 		_desenhar_quem_dirige()
 
@@ -173,6 +187,18 @@ func _desenhar_roteiro() -> void:
 			_desenhar_numero(linha, 13, _turno.estudio_de(id))
 			_texto(linha + Vector2(18, 11), _pedido(id), 10, CONTORNO)
 		linha.y += 15
+
+
+## Pisca devagar, para chamar a atenção sem atrapalhar a leitura.
+func _desenhar_reviravolta() -> void:
+	var partes: PackedStringArray = []
+	for marca: int in _mudancas:
+		partes.append("%d %s" % [DadosDoEstudio.numero_da_marca(marca),
+				(DadosDosObjetos.TODOS[_mudancas[marca]]["nome"] as String).to_upper()])
+	var texto: String = "REVIRAVOLTA!  AGORA: %s" % "  ".join(partes)
+	_caixa(AVISO.grow(1.0), CONTORNO)
+	_caixa(AVISO, RUIM if fmod(_falta_do_aviso, 1.0) > 0.35 else RUIM.darkened(0.3))
+	_letras(Vector2(_meio(AVISO, texto), AVISO.position.y + 8), texto, FUNDO)
 
 
 func _pedido(id: int) -> String:

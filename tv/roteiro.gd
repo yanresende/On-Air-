@@ -6,6 +6,8 @@ class Bloco:
 	var programa: int
 	## Marca -> objeto.
 	var objetos: Dictionary[int, int] = {}
+	## O mesmo, depois da reviravolta. Vazio se o programa não tem uma.
+	var depois: Dictionary[int, int] = {}
 
 
 ## Os programas se alternam a cada bloco. Quando um volta, a montagem é diferente da anterior.
@@ -28,9 +30,16 @@ static func criar(programas: Dictionary[int, Dictionary], marcas: Array[int], qu
 		if objetos == anterior:
 			# Girar uma posição muda todas as marcas livres.
 			objetos.push_back(objetos.pop_front())
-		montagens[bloco.programa] = objetos
 		for marca: int in marcas:
 			bloco.objetos[marca] = fixos[marca] if fixos.has(marca) else objetos[livres.find(marca)]
+		if programas[bloco.programa].has("reviravolta"):
+			var trocadas: Array[int] = livres.duplicate()
+			_embaralhar(trocadas, sorteio)
+			bloco.depois = bloco.objetos.duplicate()
+			bloco.depois[trocadas[0]] = bloco.objetos[trocadas[1]]
+			bloco.depois[trocadas[1]] = bloco.objetos[trocadas[0]]
+			objetos.assign(livres.map(func(marca: int) -> int: return bloco.depois[marca]))
+		montagens[bloco.programa] = objetos
 		blocos.append(bloco)
 	return blocos
 

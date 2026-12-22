@@ -115,6 +115,9 @@ def efeitos():
                    for d, n, s in ((0, 3, 0.14), (0.15, 3, 0.14), (0.3, 7, 0.14), (0.45, 10, 0.6))]), 0.55),
         "estrela": (juntar(0.6, (0, sino(nota(15), 0.3)), (0.09, sino(nota(19), 0.3)), (0.18, sino(nota(22), 0.4))), 0.65),
         "botao": (juntar(0.07, (0, cai(quadrada(660, 0.06, 0.25), 45))), 0.35),
+        # Suspense de novela, só para o diretor: duas notas curtas e uma longa, mais grave.
+        "reviravolta": (juntar(1.5, *[(d, sum(cai(quadrada(nota(n - k), s, 0.3), 2.5 / s) for k in (0, 6, 12)))
+                        for d, n, s in ((0, -2, 0.2), (0.22, -2, 0.2), (0.44, -5, 1.0))]), 0.6),
     }
 
 

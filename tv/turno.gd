@@ -16,10 +16,12 @@ signal pedido_a_enviar(pedido: Array)
 signal escolha_mudou
 ## Só em quem conduz: alguém chegou e recebeu tudo de novo, até a escolha da fase.
 signal apresentado
+## Só no diretor: o roteiro mudou no meio do bloco. "mudancas" é marca -> objeto, só do que mudou.
+signal reviravolta(mudancas: Dictionary[int, int])
 
-## ROTEIRO e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
+## ROTEIRO, REVIRAVOLTA e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
 enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO, FASE, RESULTADO,
-		SINAL, VAGAS, ESCOLHA }
+		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA }
 ## INTERROMPIDA: alguém saiu com o programa no ar. Quem ficou pode começar outro.
 enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
 ## O que um jogador pede. PRONTO vale para começar e para jogar de novo, na fase que ele viu.
@@ -89,6 +91,11 @@ var _vaga_do_diretor: int = -1
 var _blocos: Array[Roteiro.Bloco] = []
 ## Marca -> objeto no estúdio que está ao vivo.
 var _certos: Dictionary[int, int] = {}
+## A reviravolta do bloco já aconteceu.
+var _virou: bool = false
+## Marca -> objeto que estava certo antes da reviravolta e ainda vale, até a câmera sair dela.
+var _perdoados: Dictionary[int, int] = {}
+var _marca_no_ar: int = NENHUM
 var _marca_avisada: int = NENHUM
 var _corpo_do_jogador: Rect2
 var _regra_da_audiencia: Audiencia
@@ -185,6 +192,8 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 			_mostrar_resultado()
 		else:
 			_comecar_bloco(bloco + 1, tempo)
+	if bloco > 0:
+		_virar_se_for_a_hora(tempo)
 	_atender_pedidos(tempo, mundo)
 	if diretor != NENHUM and _camera.proxima_marca() != _marca_avisada:
 		_marca_avisada = _camera.proxima_marca()
@@ -207,12 +216,15 @@ func receber(evento: Array) -> void:
 		roteiro = {}
 		proxima_marca = NENHUM
 	elif _formato(evento, Evento.ROTEIRO, [TYPE_PACKED_INT32_ARRAY]):
-		var pares: PackedInt32Array = evento[1]
-		if pares.size() % 2 != 0:
-			return
-		roteiro = {}
-		for i: int in range(0, pares.size(), 2):
-			roteiro[pares[i]] = pares[i + 1]
+		_ler_roteiro(evento[1])
+	elif _formato(evento, Evento.REVIRAVOLTA, [TYPE_PACKED_INT32_ARRAY]):
+		var antes: Dictionary[int, int] = roteiro
+		_ler_roteiro(evento[1])
+		var mudancas: Dictionary[int, int] = {}
+		for marca: int in roteiro:
+			if roteiro[marca] != antes.get(marca, NENHUM):
+				mudancas[marca] = roteiro[marca]
+		reviravolta.emit(mudancas)
 	elif _formato(evento, Evento.PROXIMA_MARCA, [TYPE_INT]):
 		proxima_marca = evento[1]
 	elif _formato(evento, Evento.AUDIENCIA, [TYPE_FLOAT, TYPE_INT]):
@@ -267,6 +279,14 @@ func progresso_do_camarim() -> float:
 
 func fora_do_ar() -> bool:
 	return bloco > 0 and situacao == Audiencia.Situacao.FORA_DO_AR
+
+
+func _ler_roteiro(pares: PackedInt32Array) -> void:
+	if pares.size() % 2 != 0:
+		return
+	roteiro = {}
+	for i: int in range(0, pares.size(), 2):
+		roteiro[pares[i]] = pares[i + 1]
 
 
 func _pedir(pedido: Array) -> void:
@@ -398,13 +418,36 @@ func _comecar_bloco(numero: int, tempo: float) -> void:
 			ritmo.get("parada_minima", Ajustes.CAMERA_PARADA_MINIMA),
 			ritmo.get("parada_maxima", Ajustes.CAMERA_PARADA_MAXIMA))
 	_camera.cortar(tempo, Estudio.id_da_marca(estudio, Estudio.MARCA_DO_MEIO), Estudio.marcas_do_estudio(estudio))
+	_virou = false
+	_perdoados = {}
+	_marca_no_ar = NENHUM
 	_certos = _montagem(numero)
+	_enviar(novo_diretor, [Evento.ROTEIRO, _pares_do_roteiro()])
+	_marca_avisada = NENHUM
+
+
+## Em alguns programas, dois objetos trocam de marca no meio do bloco. A marca que está no ar e a
+## próxima ainda aceitam o objeto antigo até a câmera sair delas, para dar tempo de corrigir.
+func _virar_se_for_a_hora(tempo: float) -> void:
+	if _virou or not _programas[programa].has("reviravolta"):
+		return
+	if tempo < fim - _segundos_por_bloco * (1.0 - _programas[programa]["reviravolta"]):
+		return
+	_virou = true
+	for marca: int in [_camera.marca_parada(tempo), _camera.proxima_marca()]:
+		if marca != NENHUM:
+			_perdoados[marca] = _certos[marca]
+	_certos = _montagem(bloco)
+	_enviar(diretor, [Evento.REVIRAVOLTA, _pares_do_roteiro()])
+
+
+## O que o diretor precisa saber deste bloco e do seguinte: marca, objeto, marca, objeto...
+func _pares_do_roteiro() -> PackedInt32Array:
 	var pares: PackedInt32Array = []
-	for montagem: Dictionary[int, int] in [_certos, _montagem(numero + 1)]:
+	for montagem: Dictionary[int, int] in [_certos, _montagem(bloco + 1)]:
 		for marca: int in montagem:
 			pares.append_array([marca, montagem[marca]])
-	_enviar(novo_diretor, [Evento.ROTEIRO, pares])
-	_marca_avisada = NENHUM
+	return pares
 
 
 ## O que o bloco pede em cada marca do estúdio dele. Vazio depois do último bloco.
@@ -412,19 +455,23 @@ func _montagem(numero: int) -> Dictionary[int, int]:
 	var montagem: Dictionary[int, int] = {}
 	if numero <= _blocos.size():
 		var pedido: Roteiro.Bloco = _blocos[numero - 1]
-		for marca: int in pedido.objetos:
-			montagem[Estudio.id_da_marca(estudio_de(pedido.programa), marca)] = pedido.objetos[marca]
+		var objetos: Dictionary[int, int] = pedido.depois if _virou and numero == bloco else pedido.objetos
+		for marca: int in objetos:
+			montagem[Estudio.id_da_marca(estudio_de(pedido.programa), marca)] = objetos[marca]
 	return montagem
 
 
 func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> void:
 	var na_marca: Audiencia.Situacao = Audiencia.Situacao.CAMERA_EM_MOVIMENTO
 	var marca: int = _camera.marca_parada(tempo)
+	if marca != _marca_no_ar:
+		_perdoados.erase(_marca_no_ar)
+		_marca_no_ar = marca
 	if marca != NENHUM:
 		var objeto: int = mundo.objeto_no_encaixe(marca)
 		if objeto == Mundo.NENHUM:
 			na_marca = Audiencia.Situacao.MARCA_VAZIA
-		elif objeto != _certos[marca]:
+		elif objeto != _certos[marca] and objeto != _perdoados.get(marca, NENHUM):
 			na_marca = Audiencia.Situacao.OBJETO_ERRADO
 		elif mundo.objetos[objeto].quebrado:
 			na_marca = Audiencia.Situacao.OBJETO_QUEBRADO

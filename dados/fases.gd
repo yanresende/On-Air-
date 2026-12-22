@@ -34,6 +34,18 @@ static var todas: Dictionary[int, Dictionary] = {
 			7: Vector2(204, 180),
 		},
 	},
+	3: {
+		"nome": "Reviravolta",
+		"programas": { 1: 2, 4: 1 },
+		"deposito": {
+			10: Vector2(45, 120),
+			3: Vector2(118, 120),
+			11: Vector2(202, 120),
+			1: Vector2(22, 180),
+			12: Vector2(100, 180),
+			2: Vector2(174, 180),
+		},
+	},
 }
 
 

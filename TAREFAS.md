@@ -241,7 +241,7 @@ Quatro fases na Steam, para 2 a 4 jogadores. Cada fase nova traz uma novidade s�
 
 **Yan confere:** uma partida da fase 2. O esporte parece diferente do telejornal, sem parecer injusto.
 
-### [ ] D3. Novela e fase 3
+### [x] D3. Novela e fase 3
 - Sofá (grande), abajur e mesinha, com o figurino da novela.
 - No meio do bloco, dois objetos trocam de marca. Só o diretor recebe a mudança, com um aviso claro.
 

@@ -7,7 +7,7 @@ enum Musica { CALMA, NO_AR, PRESSA, MUDA }
 const PASTA: String = "res://visual/sons/"
 const EFEITOS: Array[StringName] = [&"pegar", &"soltar", &"encaixar", &"arremessar", &"quebrar", &"consertar",
 		&"conserto_errado", &"trocar_roupa", &"camera", &"erro", &"aviso", &"fim_de_bloco", &"fora_do_ar", &"sinal",
-		&"contagem", &"comeco", &"estrela", &"botao"]
+		&"contagem", &"comeco", &"estrela", &"botao", &"reviravolta"]
 ## Os que tocam muito mudam um pouco de tom a cada vez, para não cansar.
 const COM_VARIACAO: Array[StringName] = [&"pegar", &"soltar", &"encaixar", &"arremessar", &"camera"]
 const FORMATOS_DA_MUSICA: Array[String] = ["mp3", "ogg", "wav"]

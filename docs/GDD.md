@@ -273,6 +273,9 @@ O anfitrião escolhe a fase na sala de espera. Todas ficam abertas desde o come�
 | Programa novo | Objetos | Figurino |
 | --- | --- | --- |
 | Esporte | Gol (grande), bandeirinha, bola | Uniforme |
+| Novela | Sofá (grande), abajur, mesinha | Vestido |
+
+**Reviravolta:** na metade do bloco da novela, dois objetos trocam de marca, e só o diretor é avisado. A marca que está no ar e a próxima da câmera ainda aceitam o objeto antigo até a câmera sair delas.
 
 O camarim só oferece os figurinos dos programas da fase.
 
