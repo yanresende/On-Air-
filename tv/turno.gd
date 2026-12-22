@@ -10,8 +10,10 @@ signal evento_a_enviar(para: int, evento: Array)
 signal flagrante(jogador: int)
 
 ## ROTEIRO e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
-enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO }
+enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO }
 
+const Camarim: GDScript = preload("res://tv/camarim.gd")
+const Figurinos: GDScript = preload("res://dados/figurinos.gd")
 const Camera: GDScript = preload("res://tv/camera.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
@@ -21,6 +23,7 @@ const Roteiro: GDScript = preload("res://tv/roteiro.gd")
 const TODOS: int = 0
 const NENHUM: int = 0
 const JOGADORES_PARA_COMECAR: int = 2
+const MAIOR_PASSO: float = 0.1
 const SEGUNDOS_ENTRE_AUDIENCIAS: float = 0.2
 
 ## De 1 a "total". Zero é fora do ar: no intervalo ou esperando jogadores.
@@ -31,6 +34,8 @@ var diretor: int = NENHUM
 var fim: float = 0.0
 var audiencia: float = 0.0
 var situacao: int = Audiencia.Situacao.CAMERA_EM_MOVIMENTO
+## O que o apresentador veste.
+var figurino: int = NENHUM
 var _folegos: Dictionary[int, float] = {}
 ## Só no diretor. Vazio ou zero para os outros.
 var programa: int = NENHUM
@@ -39,6 +44,8 @@ var proxima_marca: int = NENHUM
 
 var _meu_id: int
 var _camera: Camera
+var _camarim: Camarim
+var _tempo_anterior: float = 0.0
 # Só em quem conduz.
 var _sorteio: RandomNumberGenerator
 var _programas: Dictionary[int, Dictionary]
@@ -52,7 +59,6 @@ var _blocos: Array[Roteiro.Bloco] = []
 var _marca_avisada: int = NENHUM
 var _tamanho_do_jogador: float
 var _regra_da_audiencia: Audiencia
-var _tempo_anterior: float = 0.0
 var _audiencia_enviada_em: float = 0.0
 var _folego_enviado_em: float = 0.0
 
@@ -60,6 +66,7 @@ var _folego_enviado_em: float = 0.0
 func _init(meu_id: int, camera: Camera) -> void:
 	_meu_id = meu_id
 	_camera = camera
+	_camarim = Camarim.new(Figurinos.TODOS.keys(), Figurinos.TODOS.keys()[0], Ajustes.SEGUNDOS_PARA_TROCAR_FIGURINO)
 
 
 ## Só no anfitrião. A câmera já deve estar sendo dirigida.
@@ -74,6 +81,8 @@ func conduzir(semente: int, programas: Dictionary[int, Dictionary], marcas: Arra
 	_segundos_de_intervalo = segundos_de_intervalo
 	_tamanho_do_jogador = tamanho_do_jogador
 	_camera.trajeto_decidido.connect(_enviar_trajeto)
+	_camarim.figurino = Figurinos.TODOS.keys()[_sorteio.randi_range(0, Figurinos.TODOS.size() - 1)]
+	_camarim.trocou.connect(_enviar_figurino)
 
 
 ## Quando alguém entra ou sai, o turno recomeça ou espera.
@@ -85,15 +94,19 @@ func atualizar_jogadores(ids: Array[int]) -> void:
 		_jogadores_mudaram = true
 
 
-## Não faz nada em quem só recebe os eventos.
-func passo(tempo: float, mundo: Mundo) -> void:
+## "usos" diz que área cada jogador está usando. Quem só recebe os eventos avança apenas o
+## progresso do camarim, para mostrar na tela.
+func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
+	# O relógio do convidado dá um salto ao entrar e se ajusta um pouco depois.
+	var delta: float = clampf(tempo - _tempo_anterior, 0.0, MAIOR_PASSO)
+	_tempo_anterior = tempo
+	_camarim.passo(delta, _quem_usa(usos, Estudio.USO_CAMARIM))
 	if _sorteio == null:
 		return
-	var delta: float = tempo - _tempo_anterior
-	_tempo_anterior = tempo
 	_camera.passo(tempo)
 	if _jogadores_mudaram:
 		_jogadores_mudaram = false
+		_enviar_figurino(_camarim.figurino)
 		# Quem acabou de entrar não sabe onde a câmera está.
 		if not _camera.trajeto_atual().is_empty():
 			_enviar_trajeto(_camera.trajeto_atual())
@@ -112,7 +125,7 @@ func passo(tempo: float, mundo: Mundo) -> void:
 		_marca_avisada = _camera.proxima_marca()
 		_enviar(diretor, [Evento.PROXIMA_MARCA, _marca_avisada])
 	if bloco > 0:
-		_avaliar(tempo, delta, mundo)
+		_avaliar(tempo, delta, mundo, _quem_usa(usos, Estudio.USO_PALCO))
 
 
 ## Um evento enviado pelo anfitrião. Os inválidos são ignorados.
@@ -144,11 +157,18 @@ func receber(evento: Array) -> void:
 		flagrante.emit(evento[1])
 	elif _formato(evento, Evento.FOLEGO, [TYPE_INT, TYPE_FLOAT]):
 		_folegos[evento[1]] = evento[2]
+	elif _formato(evento, Evento.FIGURINO, [TYPE_INT]):
+		figurino = evento[1]
 
 
 ## Quantos segundos o jogador ainda consegue atuar no quadro.
 func folego(jogador: int) -> float:
 	return _folegos.get(jogador, Ajustes.FOLEGO_DA_ATUACAO)
+
+
+## De 0 a 1.
+func progresso_do_camarim() -> float:
+	return _camarim.progresso
 
 
 func fora_do_ar() -> bool:
@@ -173,21 +193,19 @@ func _comecar_bloco(numero: int, tempo: float) -> void:
 	_marca_avisada = NENHUM
 
 
-func _avaliar(tempo: float, delta: float, mundo: Mundo) -> void:
+func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> void:
 	var na_marca: Audiencia.Situacao = Audiencia.Situacao.CAMERA_EM_MOVIMENTO
 	var marca: int = _camera.marca_parada(tempo)
 	if marca != NENHUM:
 		var objeto: int = mundo.objeto_no_encaixe(marca)
 		if objeto == Mundo.NENHUM:
 			na_marca = Audiencia.Situacao.MARCA_VAZIA
-		elif objeto == _blocos[bloco - 1].objetos[marca]:
-			na_marca = Audiencia.Situacao.OBJETO_CERTO
-		else:
+		elif objeto != _blocos[bloco - 1].objetos[marca]:
 			na_marca = Audiencia.Situacao.OBJETO_ERRADO
-	var atuando: Array[int] = []
-	for id: int in mundo.posicoes:
-		if mundo.uso_de(id) == Estudio.USO_PALCO:
-			atuando.append(id)
+		elif _camarim.figurino != _programas[_blocos[bloco - 1].programa]["figurino"]:
+			na_marca = Audiencia.Situacao.FIGURINO_ERRADO
+		else:
+			na_marca = Audiencia.Situacao.OBJETO_CERTO
 	_regra_da_audiencia.passo(delta, na_marca,
 			_camera.jogadores_no_quadro(tempo, mundo.posicoes, _tamanho_do_jogador), atuando)
 	_enviar_folegos(tempo)
@@ -210,6 +228,18 @@ func _enviar_folegos(tempo: float) -> void:
 		if atual != folego(id) and (esta_na_hora or atual <= 0.0 or atual >= Ajustes.FOLEGO_DA_ATUACAO):
 			_folego_enviado_em = tempo
 			_enviar(TODOS, [Evento.FOLEGO, id, atual])
+
+
+static func _quem_usa(usos: Dictionary[int, int], area: int) -> Array[int]:
+	var ids: Array[int] = []
+	for id: int in usos:
+		if usos[id] == area:
+			ids.append(id)
+	return ids
+
+
+func _enviar_figurino(novo: int) -> void:
+	_enviar(TODOS, [Evento.FIGURINO, novo])
 
 
 func _enviar_flagrante(jogador: int) -> void:

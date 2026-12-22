@@ -7,6 +7,7 @@ const Formas: GDScript = preload("res://visual/formas.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
+const Figurinos: GDScript = preload("res://dados/figurinos.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
 const ANDAMENTO: Rect2 = Rect2(48, 60, 204, 240)
 const ROTEIRO: Rect2 = Rect2(1028, 60, 204, 240)
@@ -80,7 +81,7 @@ func _desenhar_roteiro() -> void:
 		draw_string(ThemeDB.fallback_font, linha + Vector2(92, 6), objeto["nome"],
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
 		y += 50.0
-	_texto(ROTEIRO, 212, "Figurino: %s" % programa["figurino"], 16)
+	_texto(ROTEIRO, 212, "Figurino: %s" % Figurinos.TODOS[programa["figurino"]]["nome"], 16)
 	_texto(ROTEIRO, 232, "Só você vê isto", 13, FRACO)
 
 

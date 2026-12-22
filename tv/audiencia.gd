@@ -5,7 +5,7 @@ extends RefCounted
 signal flagrante(jogador: int)
 
 ## Por que a audiência está mudando agora. CAMERA_EM_MOVIMENTO não muda nada.
-enum Situacao { CAMERA_EM_MOVIMENTO, OBJETO_CERTO, MARCA_VAZIA, OBJETO_ERRADO, JOGADOR_NO_QUADRO, FORA_DO_AR, ATUACAO }
+enum Situacao { CAMERA_EM_MOVIMENTO, OBJETO_CERTO, MARCA_VAZIA, OBJETO_ERRADO, JOGADOR_NO_QUADRO, FORA_DO_AR, ATUACAO, FIGURINO_ERRADO }
 
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const MAXIMO: float = 100.0
@@ -23,7 +23,7 @@ var _proxima_queda: Dictionary[int, float] = {}
 var _folego: Dictionary[int, float] = {}
 
 
-## "na_marca" diz o que a câmera vê na marca: em movimento, certo, vazia ou errado.
+## "na_marca" diz o que a câmera vê: em movimento, tudo certo ou o que está errado.
 func passo(delta: float, na_marca: Situacao, no_quadro: Array[int], atuando: Array[int] = []) -> void:
 	if situacao == Situacao.FORA_DO_AR:
 		_falta_para_voltar -= delta
@@ -44,7 +44,7 @@ func passo(delta: float, na_marca: Situacao, no_quadro: Array[int], atuando: Arr
 	match situacao:
 		Situacao.OBJETO_CERTO:
 			valor += Ajustes.AUDIENCIA_SOBE * delta
-		Situacao.MARCA_VAZIA, Situacao.OBJETO_ERRADO:
+		Situacao.MARCA_VAZIA, Situacao.OBJETO_ERRADO, Situacao.FIGURINO_ERRADO:
 			valor -= Ajustes.AUDIENCIA_CAI * delta
 	valor = clampf(valor, 0.0, MAXIMO)
 	if valor <= 0.0:

@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://visual/camera.gd" id="4"]
 [ext_resource type="Script" path="res://visual/painel.gd" id="5"]
 [ext_resource type="Script" path="res://visual/audiencia.gd" id="6"]
+[ext_resource type="Script" path="res://visual/camarim.gd" id="7"]
 
 [node name="Sala" type="Node2D"]
 
@@ -28,6 +29,9 @@ script = ExtResource("3")
 
 [node name="Painel" type="Node2D" parent="."]
 script = ExtResource("5")
+
+[node name="Camarim" type="Node2D" parent="."]
+script = ExtResource("7")
 
 [node name="Jogadores" type="Node2D" parent="."]
 script = ExtResource("1")

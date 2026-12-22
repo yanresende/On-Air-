@@ -35,7 +35,8 @@ func _ligar_turnos(atraso: int, variacao: int, perda: float) -> void:
 func _andar_com_turno(passos: int) -> void:
 	for i: int in passos:
 		_andar(1, false)
-		_turnos[1].passo(_partidas[1].tempo(), _mundos[1])
+		for id: int in _turnos:
+			_turnos[id].passo(_partidas[id].tempo(), _mundos[id], _partidas[id].usos())
 
 
 func _postar(para: int, mensagem: Array, confiavel: bool, de: int) -> void:
@@ -44,3 +45,9 @@ func _postar(para: int, mensagem: Array, confiavel: bool, de: int) -> void:
 		_enviados.append({ "para": para, "evento": mensagem[1], "diretor": _turnos[1].diretor,
 				"tempo": _partidas[1].tempo() })
 	super(para, mensagem, confiavel, de)
+
+
+## Põe no apresentador o figurino que o roteiro pede, sem passar pelo camarim.
+func _vestir_certo() -> void:
+	var programa: int = _turnos[1]._blocos[_turnos[1].bloco - 1].programa
+	_turnos[1]._camarim.figurino = Programas.TODOS[programa]["figurino"]

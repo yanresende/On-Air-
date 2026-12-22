@@ -101,7 +101,7 @@ Formas coloridas, 1 estúdio, 2 jogadores, 2 programas.
 
 **Yan confere:** em algum momento valeu a pena entrar em cena, e em outro não valeu.
 
-### [ ] P6. Camarim
+### [x] P6. Camarim
 - Segurar o botão troca o figurino do apresentador. Soltar antes perde o progresso.
 
 **Yan confere:** errar o figurino acontece e dá para corrigir.

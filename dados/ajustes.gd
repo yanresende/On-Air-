@@ -43,3 +43,6 @@ const AUDIENCIA_NA_VOLTA: float = 25.0
 const FOLEGO_DA_ATUACAO: float = 3.0
 ## Segundos de fôlego recuperados por segundo fora do quadro.
 const RECUPERACAO_DO_FOLEGO: float = 1.0
+
+## Quanto tempo segurar o botão para trocar o figurino.
+const SEGUNDOS_PARA_TROCAR_FIGURINO: float = 2.5

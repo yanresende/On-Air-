@@ -67,18 +67,18 @@ O controle usa movimento e três botões, para que qualquer pessoa jogue em meno
 | Estação | O que faz | Tipo de interação |
 | --- | --- | --- |
 | Depósito | Guarda os objetos de todos os programas, misturados | Pegar e devolver |
-| Camarim | Troca o figurino do apresentador | Segurar o botão; soltar antes perde o progresso |
+| Camarim | Troca o figurino do apresentador | Segurar o botão; soltar antes perde o progresso. Um jogador por vez |
 | Oficina | Conserta objeto quebrado | Parar no ponto certo; passar do ponto quebra de novo |
 | Palco | Recebe os objetos nas 3 marcas | Soltar o objeto sobre a marca |
 
 ### Mecânica central: a câmera
 
-O quadro da câmera cobre uma marca por vez e se move pelo palco. Todos veem onde ele está agora, mas só o diretor vê para onde ele vai.
+O quadro da câmera cobre uma marca por vez e se move pelo palco. Todos veem onde ele está agora, mas só o diretor vê para onde ele vai. O apresentador acompanha a câmera, então o figurino dele está sempre no quadro.
 
 | No quadro | Efeito na audiência |
 | --- | --- |
 | Objeto e figurino certos | Sobe |
-| Marca vazia ou objeto errado | Cai aos poucos |
+| Marca vazia, objeto errado ou figurino errado | Cai aos poucos |
 | Jogador parado, correndo ou carregando algo | Cai de uma vez, e de novo a cada 2 segundos se ele continuar; o objeto certo não conta enquanto isso |
 | Jogador atuando | Segura a audiência por até 3 segundos; depois cai |
 

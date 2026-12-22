@@ -15,6 +15,7 @@ const DadosDosProgramas: GDScript = preload("res://dados/programas.gd")
 const DesenhoDaCamera: GDScript = preload("res://visual/camera.gd")
 const Estudio: GDScript = preload("res://visual/estudio.gd")
 const DesenhoDaAudiencia: GDScript = preload("res://visual/audiencia.gd")
+const DesenhoDoCamarim: GDScript = preload("res://visual/camarim.gd")
 const Jogadores: GDScript = preload("res://visual/jogadores.gd")
 const Objetos: GDScript = preload("res://visual/objetos.gd")
 const Painel: GDScript = preload("res://visual/painel.gd")
@@ -36,6 +37,7 @@ var _convite: int = 0
 @onready var _desenho_da_camera: DesenhoDaCamera = $Sala/Camera
 @onready var _painel: Painel = $Sala/Painel
 @onready var _audiencia: DesenhoDaAudiencia = $Sala/Audiencia
+@onready var _desenho_do_camarim: DesenhoDoCamarim = $Sala/Camarim
 @onready var _menu: Control = $Interface/Menu
 @onready var _aceitar: Button = $Interface/Menu/Coluna/Aceitar
 @onready var _criar_steam: Button = $Interface/Menu/Coluna/CriarSteam
@@ -106,7 +108,8 @@ func _process(delta: float) -> void:
 				atuando.append(id)
 		_jogadores.mostrar(posicoes, _rede.meu_id(), no_quadro, atuando, folegos, delta)
 		_objetos.mostrar(_partida.objetos(), posicoes, _partida.objeto_ao_alcance())
-		_desenho_da_camera.mostrar(_camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando))
+		_desenho_da_camera.mostrar(_camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando), _turno.figurino)
+		_desenho_do_camarim.mostrar(_turno, _posso_usar(DadosDoEstudio.CAMARIM))
 		_painel.mostrar(_turno, tempo, _rede.meu_id())
 		_audiencia.mostrar(_turno, _camera.quadro(tempo), delta)
 
@@ -114,7 +117,7 @@ func _process(delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	if _partida != null:
 		_partida.passo(_comandos.direcao(), _comandos.apertou_pegar_ou_soltar(), _comandos.segurando_usar())
-		_turno.passo(_partida.tempo(), _mundo)
+		_turno.passo(_partida.tempo(), _mundo, _partida.usos())
 
 
 func _receber(de: int, mensagem: Array) -> void:
@@ -205,9 +208,13 @@ func _aviso_do_quadro(no_quadro: Array[int], atuando: Array[int]) -> String:
 		return "ACABOU O FÔLEGO! SAIA!"
 	if eu in atuando:
 		return "VOCÊ ESTÁ ATUANDO!"
-	var posso_atuar: bool = (_mundo.objeto_na_mao(eu) == Mundo.NENHUM
-			and DadosDoEstudio.PALCO.has_point(_mundo.posicoes[eu]))
-	return "VOCÊ ESTÁ NO QUADRO! SEGURE F" if posso_atuar else "VOCÊ ESTÁ NO QUADRO!"
+	return "VOCÊ ESTÁ NO QUADRO! SEGURE F" if _posso_usar(DadosDoEstudio.PALCO) else "VOCÊ ESTÁ NO QUADRO!"
+
+
+func _posso_usar(area: Rect2) -> bool:
+	var eu: int = _rede.meu_id()
+	return (_mundo.posicoes.has(eu) and area.has_point(_mundo.posicoes[eu])
+			and _mundo.objeto_na_mao(eu) == Mundo.NENHUM)
 
 
 func _mostrar_flagrante(jogador: int) -> void:

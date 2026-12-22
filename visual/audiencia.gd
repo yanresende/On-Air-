@@ -13,9 +13,10 @@ const RUIM: Color = Color(0.9, 0.2, 0.2)
 const ALTURA_DO_MOTIVO: float = 28.0
 const SEGUNDOS_DO_FLAGRANTE: float = 1.8
 const MOTIVOS: Dictionary[int, String] = {
-	Audiencia.Situacao.OBJETO_CERTO: "+  Objeto certo",
+	Audiencia.Situacao.OBJETO_CERTO: "+  Tudo certo",
 	Audiencia.Situacao.MARCA_VAZIA: "–  Marca vazia",
 	Audiencia.Situacao.OBJETO_ERRADO: "–  Objeto errado",
+	Audiencia.Situacao.FIGURINO_ERRADO: "–  Figurino errado",
 	Audiencia.Situacao.ATUACAO: "=  Atuação segurando",
 	Audiencia.Situacao.JOGADOR_NO_QUADRO: "–  Jogador no quadro",
 }

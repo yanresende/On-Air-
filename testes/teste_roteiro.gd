@@ -1,12 +1,14 @@
 extends "res://testes/caso_com_turno.gd"
 
 const Roteiro: GDScript = preload("res://tv/roteiro.gd")
+const Figurinos: GDScript = preload("res://dados/figurinos.gd")
 
 
 func teste_programas_batem_com_o_gdd() -> void:
 	for programa: Dictionary in Programas.TODOS.values():
 		verificar_igual(programa["objetos"].size(), Estudio.MARCAS.size(), "%s: um objeto por marca" % programa["nome"])
 		for objeto: int in programa["objetos"]:
+			verificar(Figurinos.TODOS.has(programa["figurino"]), "%s: figurino existe" % programa["nome"])
 			verificar(Objetos.TODOS.has(objeto), "%s: objeto %d existe" % [programa["nome"], objeto])
 	verificar_igual(Ajustes.BLOCOS_POR_TURNO, 4, "blocos")
 	verificar_igual(Ajustes.SEGUNDOS_POR_BLOCO, 60.0, "duração do bloco")
@@ -50,7 +52,7 @@ func teste_segredos_nunca_chegam_a_quem_nao_e_diretor() -> void:
 				publicos += 1
 				verificar(evento[3] - envio["tempo"] <= Ajustes.ANTECEDENCIA_DO_TRAJETO + 0.001,
 						"o trajeto só vai a todos quando a câmera está saindo")
-			Turno.Evento.AUDIENCIA, Turno.Evento.FLAGRANTE, Turno.Evento.FOLEGO:
+			Turno.Evento.AUDIENCIA, Turno.Evento.FLAGRANTE, Turno.Evento.FOLEGO, Turno.Evento.FIGURINO:
 				publicos += 1
 				verificar(evento.size() <= 3, "a audiência não leva mais nada")
 			_:
