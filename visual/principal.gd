@@ -158,7 +158,7 @@ func _process(delta: float) -> void:
 		var vagas: Dictionary[int, int] = {}
 		for id: int in posicoes:
 			vagas[id] = _turno.vaga_de(id)
-		_jogadores.mostrar(posicoes, vagas, _rede.meu_id(), no_quadro, atuando, carregando, folegos, delta)
+		_jogadores.mostrar(posicoes, vagas, _rede.meu_id(), no_quadro, atuando, carregando, usos, folegos, delta)
 		_objetos.mostrar(_partida.objetos(), posicoes, _partida.objeto_ao_alcance())
 		_desenho_do_camarim.mostrar(_turno, _posso_usar(DadosDoEstudio.camarim))
 		_mostrar_oficina(posicoes, usos, delta)

@@ -188,7 +188,7 @@ Refazer a arte depois custa caro. Só seguir com o estilo fechado.
 
 **Yan confere:** saber qual é o próximo programa sem perguntar.
 
-### [ ] F4. Personagens
+### [x] F4. Personagens
 - Animação de andar, carregar, atuar e usar estação para os 4 jogadores.
 - Apresentador com avental e terno.
 
