@@ -18,10 +18,12 @@ signal escolha_mudou
 signal apresentado
 ## Só no diretor: o roteiro mudou no meio do bloco. "mudancas" é marca -> objeto, só do que mudou.
 signal reviravolta(mudancas: Dictionary[int, int])
+## Só no diretor: o programa pede outro figurino. O antigo ainda vale até "ate", em segundos da partida.
+signal pediu_outra_roupa(novo: int, ate: float)
 
-## ROTEIRO, REVIRAVOLTA e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
+## ROTEIRO, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
 enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO, FASE, RESULTADO,
-		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA }
+		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA }
 ## INTERROMPIDA: alguém saiu com o programa no ar. Quem ficou pode começar outro.
 enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
 ## O que um jogador pede. PRONTO vale para começar e para jogar de novo, na fase que ele viu.
@@ -71,6 +73,9 @@ var _folegos: Dictionary[int, float] = {}
 ## seguinte, que ficam em estúdios diferentes.
 var roteiro: Dictionary[int, int] = {}
 var proxima_marca: int = NENHUM
+## O figurino que este bloco pede agora e o que o seguinte vai pedir.
+var roupa_pedida: int = NENHUM
+var proxima_roupa: int = NENHUM
 
 var _meu_id: int
 var _camera: Camera
@@ -96,6 +101,10 @@ var _virou: bool = false
 ## Marca -> objeto que estava certo antes da reviravolta e ainda vale, até a câmera sair dela.
 var _perdoados: Dictionary[int, int] = {}
 var _marca_no_ar: int = NENHUM
+var _roupa_certa: int = NENHUM
+## Depois da troca, o figurino anterior ainda vale até esta hora.
+var _roupa_antiga: int = NENHUM
+var _roupa_antiga_ate: float = 0.0
 var _marca_avisada: int = NENHUM
 var _corpo_do_jogador: Rect2
 var _regra_da_audiencia: Audiencia
@@ -195,6 +204,7 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 			_comecar_bloco(bloco + 1, tempo)
 	if bloco > 0:
 		_virar_se_for_a_hora(tempo)
+		_pedir_outra_roupa_se_for_a_hora(tempo)
 	_atender_pedidos(tempo, mundo)
 	if diretor != NENHUM and _camera.proxima_marca() != _marca_avisada:
 		_marca_avisada = _camera.proxima_marca()
@@ -216,6 +226,8 @@ func receber(evento: Array) -> void:
 		proximo_programa = evento[6]
 		roteiro = {}
 		proxima_marca = NENHUM
+		roupa_pedida = NENHUM
+		proxima_roupa = NENHUM
 	elif _formato(evento, Evento.ROTEIRO, [TYPE_PACKED_INT32_ARRAY]):
 		_ler_roteiro(evento[1])
 	elif _formato(evento, Evento.REVIRAVOLTA, [TYPE_PACKED_INT32_ARRAY]):
@@ -226,6 +238,12 @@ func receber(evento: Array) -> void:
 			if roteiro[marca] != antes.get(marca, NENHUM):
 				mudancas[marca] = roteiro[marca]
 		reviravolta.emit(mudancas)
+	elif _formato(evento, Evento.ROUPAS, [TYPE_INT, TYPE_INT]):
+		roupa_pedida = evento[1]
+		proxima_roupa = evento[2]
+	elif _formato(evento, Evento.OUTRA_ROUPA, [TYPE_INT, TYPE_FLOAT]):
+		roupa_pedida = evento[1]
+		pediu_outra_roupa.emit(evento[1], evento[2])
 	elif _formato(evento, Evento.PROXIMA_MARCA, [TYPE_INT]):
 		proxima_marca = evento[1]
 	elif _formato(evento, Evento.AUDIENCIA, [TYPE_FLOAT, TYPE_INT]):
@@ -436,6 +454,10 @@ func _comecar_bloco(numero: int, tempo: float) -> void:
 	_marca_no_ar = NENHUM
 	_certos = _montagem(numero)
 	_enviar(novo_diretor, [Evento.ROTEIRO, _pares_do_roteiro()])
+	_roupa_certa = _blocos[numero - 1].figurino
+	_roupa_antiga = NENHUM
+	_enviar(novo_diretor, [Evento.ROUPAS, _roupa_certa,
+			_blocos[numero].figurino if numero < _blocos.size() else NENHUM])
 	_marca_avisada = NENHUM
 
 
@@ -452,6 +474,25 @@ func _virar_se_for_a_hora(tempo: float) -> void:
 			_perdoados[marca] = _certos[marca]
 	_certos = _montagem(bloco)
 	_enviar(diretor, [Evento.REVIRAVOLTA, _pares_do_roteiro()])
+
+
+## Alguns programas pedem outro figurino no meio do bloco, com um tempo para ir ao camarim.
+func _pedir_outra_roupa_se_for_a_hora(tempo: float) -> void:
+	var nova: int = _blocos[bloco - 1].figurino_depois
+	if nova == NENHUM or nova == _roupa_certa:
+		return
+	var troca: Dictionary = _programas[programa]["troca_de_roupa"]
+	if tempo < fim - _segundos_por_bloco * (1.0 - troca["quando"]):
+		return
+	_roupa_antiga = _roupa_certa
+	_roupa_antiga_ate = tempo + troca["folga"]
+	_roupa_certa = nova
+	_enviar(diretor, [Evento.OUTRA_ROUPA, nova, _roupa_antiga_ate])
+
+
+func _roupa_vale(tempo: float) -> bool:
+	return (_camarim.figurino == _roupa_certa
+			or (_camarim.figurino == _roupa_antiga and tempo < _roupa_antiga_ate))
 
 
 ## O que o diretor precisa saber deste bloco e do seguinte: marca, objeto, marca, objeto...
@@ -488,7 +529,7 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 			na_marca = Audiencia.Situacao.OBJETO_ERRADO
 		elif mundo.objetos[objeto].quebrado:
 			na_marca = Audiencia.Situacao.OBJETO_QUEBRADO
-		elif _camarim.figurino != _programas[programa]["figurino"]:
+		elif not _roupa_vale(tempo):
 			na_marca = Audiencia.Situacao.FIGURINO_ERRADO
 		else:
 			na_marca = Audiencia.Situacao.OBJETO_CERTO

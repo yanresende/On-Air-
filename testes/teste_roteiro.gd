@@ -49,7 +49,8 @@ func teste_segredos_nunca_chegam_a_quem_nao_e_diretor() -> void:
 	for envio: Dictionary in _enviados:
 		var evento: Array = envio["evento"]
 		match evento[0]:
-			Turno.Evento.ROTEIRO, Turno.Evento.PROXIMA_MARCA, Turno.Evento.REVIRAVOLTA:
+			Turno.Evento.ROTEIRO, Turno.Evento.PROXIMA_MARCA, Turno.Evento.REVIRAVOLTA, \
+					Turno.Evento.ROUPAS, Turno.Evento.OUTRA_ROUPA:
 				segredos += 1
 				verificar_igual(envio["para"], envio["diretor"], "segredo enviado só ao diretor")
 			Turno.Evento.BLOCO:

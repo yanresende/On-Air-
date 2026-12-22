@@ -358,6 +358,7 @@ func _comecar_partida() -> void:
 	_turno.flagrante.connect(_mostrar_flagrante)
 	_turno.sinalizado.connect(_mostrar_sinal)
 	_turno.reviravolta.connect(_mostrar_reviravolta)
+	_turno.pediu_outra_roupa.connect(_mostrar_outra_roupa)
 	_turno.escolha_mudou.connect(_trocar_objetos)
 	_turno.apresentado.connect(_partida.reenviar_objetos)
 	_sinais.limpar()
@@ -472,6 +473,11 @@ func _mostrar_flagrante(jogador: int) -> void:
 func _mostrar_reviravolta(mudancas: Dictionary[int, int]) -> void:
 	_painel.avisar_reviravolta(mudancas)
 	_sons.tocar(&"reviravolta")
+
+
+func _mostrar_outra_roupa(nova: int, ate: float) -> void:
+	_painel.avisar_outra_roupa(nova, ate)
+	_sons.tocar(&"outra_roupa")
 
 
 func _nome_de(jogador: int) -> String:

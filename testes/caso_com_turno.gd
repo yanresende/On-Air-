@@ -71,4 +71,4 @@ func _marca_ao_vivo(numero: int = Estudio.MARCA_DO_MEIO) -> int:
 
 ## Põe no apresentador o figurino que o roteiro pede, sem passar pelo camarim.
 func _vestir_certo() -> void:
-	_turnos[1]._camarim.figurino = Programas.TODOS[_turnos[1].programa]["figurino"]
+	_turnos[1]._camarim.figurino = _turnos[1]._roupa_certa

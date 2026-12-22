@@ -18,4 +18,8 @@ const TODOS: Dictionary[int, Dictionary] = {
 	10: { "nome": "Sofá", "sprite": "res://arte/sprites/cenario/sofa.png", "grande": true },
 	11: { "nome": "Abajur", "sprite": "res://arte/sprites/cenario/abajur.png", "grande": false },
 	12: { "nome": "Mesinha", "sprite": "res://arte/sprites/cenario/mesinha.png", "grande": false },
+	# Show
+	13: { "nome": "Bateria", "sprite": "res://arte/sprites/cenario/bateria.png", "grande": true },
+	14: { "nome": "Teclado", "sprite": "res://arte/sprites/cenario/teclado.png", "grande": false },
+	15: { "nome": "Caixa de som", "sprite": "res://arte/sprites/cenario/caixa_som.png", "grande": false },
 }

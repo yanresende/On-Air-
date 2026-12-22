@@ -33,6 +33,9 @@ var _valor_mostrado: float = 0.0
 ## Marca -> objeto do que mudou, e por quanto tempo ainda avisar.
 var _mudancas: Dictionary[int, int] = {}
 var _falta_do_aviso: float = 0.0
+## O figurino que o programa passou a pedir, e até quando o anterior ainda vale.
+var _roupa_nova: int = 0
+var _roupa_ate: float = 0.0
 
 
 func mostrar(turno: Turno, tempo: float, meu_id: int, sou_anfitriao: bool, montagem: float,
@@ -50,6 +53,11 @@ func mostrar(turno: Turno, tempo: float, meu_id: int, sou_anfitriao: bool, monta
 func avisar_reviravolta(mudancas: Dictionary[int, int]) -> void:
 	_mudancas = mudancas
 	_falta_do_aviso = SEGUNDOS_DO_AVISO
+
+
+func avisar_outra_roupa(nova: int, ate: float) -> void:
+	_roupa_nova = nova
+	_roupa_ate = ate
 
 
 func _draw() -> void:
@@ -74,6 +82,8 @@ func _draw() -> void:
 		_desenhar_proxima_marca()
 		if _falta_do_aviso > 0.0:
 			_desenhar_reviravolta()
+		elif _tempo < _roupa_ate and _turno.roupa_pedida == _roupa_nova:
+			_desenhar_outra_roupa()
 	else:
 		_desenhar_quem_dirige()
 
@@ -203,15 +213,24 @@ func _desenhar_roteiro() -> void:
 		linha.y += 15
 
 
-## Pisca devagar, para chamar a atenção sem atrapalhar a leitura.
 func _desenhar_reviravolta() -> void:
 	var partes: PackedStringArray = []
 	for marca: int in _mudancas:
 		partes.append("%d %s" % [DadosDoEstudio.numero_da_marca(marca),
 				(DadosDosObjetos.TODOS[_mudancas[marca]]["nome"] as String).to_upper()])
-	var texto: String = "REVIRAVOLTA!  AGORA: %s" % "  ".join(partes)
+	_faixa_de_aviso("REVIRAVOLTA!  AGORA: %s" % "  ".join(partes), _falta_do_aviso)
+
+
+## Conta o tempo que resta para trocar.
+func _desenhar_outra_roupa() -> void:
+	var nome: String = (Figurinos.TODOS[_roupa_nova]["nome"] as String).to_upper()
+	_faixa_de_aviso("OUTRA ROUPA!  AGORA: %s  %s" % [nome, _tempo_escrito(_roupa_ate - _tempo)], _roupa_ate - _tempo)
+
+
+## Pisca devagar, para chamar a atenção sem atrapalhar a leitura.
+func _faixa_de_aviso(texto: String, falta: float) -> void:
 	_caixa(AVISO.grow(1.0), CONTORNO)
-	_caixa(AVISO, RUIM if fmod(_falta_do_aviso, 1.0) > 0.35 else RUIM.darkened(0.3))
+	_caixa(AVISO, RUIM if fmod(falta, 1.0) > 0.35 else RUIM.darkened(0.3))
 	_letras(Vector2(_meio(AVISO, texto), AVISO.position.y + 8), texto, FUNDO)
 
 
@@ -221,7 +240,8 @@ func _pedido(id: int) -> String:
 		if DadosDoEstudio.estudio_da_marca(marca) == _turno.estudio_de(id):
 			partes.append("%d %s" % [DadosDoEstudio.numero_da_marca(marca),
 					DadosDosObjetos.TODOS[_turno.roteiro[marca]]["nome"]])
-	return "%s  (%s)" % ["  ".join(partes), Figurinos.TODOS[Programas.TODOS[id]["figurino"]]["nome"]]
+	var roupa: int = _turno.roupa_pedida if id == _turno.programa else _turno.proxima_roupa
+	return "%s  (%s)" % ["  ".join(partes), Figurinos.TODOS[roupa]["nome"] if Figurinos.TODOS.has(roupa) else ""]
 
 
 func _desenhar_quem_dirige() -> void:

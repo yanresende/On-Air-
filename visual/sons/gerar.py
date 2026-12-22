@@ -118,6 +118,10 @@ def efeitos():
         # Suspense de novela, só para o diretor: duas notas curtas e uma longa, mais grave.
         "reviravolta": (juntar(1.5, *[(d, sum(cai(quadrada(nota(n - k), s, 0.3), 2.5 / s) for k in (0, 6, 12)))
                         for d, n, s in ((0, -2, 0.2), (0.22, -2, 0.2), (0.44, -5, 1.0))]), 0.6),
+        # Virada de show, só para o diretor: três notas subindo depressa, duas vezes.
+        "outra_roupa": (juntar(1.2, *[(d, cai(quadrada(nota(n), s, 0.25), 4 / s))
+                        for d, n, s in ((0, 3, 0.1), (0.1, 7, 0.1), (0.2, 10, 0.18),
+                                        (0.42, 3, 0.1), (0.52, 7, 0.1), (0.62, 15, 0.5))]), 0.6),
     }
 
 

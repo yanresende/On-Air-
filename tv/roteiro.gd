@@ -8,6 +8,9 @@ class Bloco:
 	var objetos: Dictionary[int, int] = {}
 	## O mesmo, depois da reviravolta. Vazio se o programa não tem uma.
 	var depois: Dictionary[int, int] = {}
+	var figurino: int
+	## O que passa a valer no meio do bloco, ou zero se não muda.
+	var figurino_depois: int = 0
 
 
 ## Os programas se alternam a cada bloco. Quando um volta, a montagem é diferente da anterior.
@@ -17,6 +20,7 @@ static func criar(programas: Dictionary[int, Dictionary], marcas: Array[int], qu
 	_embaralhar(ordem, sorteio)
 	var blocos: Array[Bloco] = []
 	var montagens: Dictionary[int, Array] = {}
+	var vezes: Dictionary[int, int] = {}
 	for i: int in quantos:
 		var bloco: Bloco = Bloco.new()
 		bloco.programa = ordem[i % ordem.size()]
@@ -40,6 +44,14 @@ static func criar(programas: Dictionary[int, Dictionary], marcas: Array[int], qu
 			bloco.depois[trocadas[1]] = bloco.objetos[trocadas[0]]
 			objetos.assign(livres.map(func(marca: int) -> int: return bloco.depois[marca]))
 		montagens[bloco.programa] = objetos
+		bloco.figurino = programas[bloco.programa]["figurino"]
+		if programas[bloco.programa].has("troca_de_roupa"):
+			bloco.figurino_depois = programas[bloco.programa]["troca_de_roupa"]["figurino"]
+			if vezes.get(bloco.programa, 0) % 2 == 1:
+				# Uma vez em cada ordem, para ninguém decorar.
+				bloco.figurino_depois = bloco.figurino
+				bloco.figurino = programas[bloco.programa]["troca_de_roupa"]["figurino"]
+		vezes[bloco.programa] = vezes.get(bloco.programa, 0) + 1
 		blocos.append(bloco)
 	return blocos
 

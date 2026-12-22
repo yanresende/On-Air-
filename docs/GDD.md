@@ -274,8 +274,11 @@ O anfitrião escolhe a fase na sala de espera. Todas ficam abertas desde o come�
 | --- | --- | --- |
 | Esporte | Gol (grande), bandeirinha, bola | Uniforme |
 | Novela | Sofá (grande), abajur, mesinha | Vestido |
+| Show | Bateria (grande), teclado, caixa de som | Cantora e tecladista |
 
 **Reviravolta:** na metade do bloco da novela, dois objetos trocam de marca, e só o diretor é avisado. A marca que está no ar e a próxima da câmera ainda aceitam o objeto antigo até a câmera sair delas.
+
+**Outra roupa:** na metade do bloco do show, ele pede o outro figurino, e só o diretor é avisado. O antigo ainda vale por 12 segundos. Na segunda vez que o show entra, a ordem se inverte.
 
 O camarim só oferece os figurinos dos programas da fase.
 

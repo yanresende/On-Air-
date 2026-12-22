@@ -53,21 +53,20 @@ static var todas: Dictionary[int, Dictionary] = {
 			2: Vector2(174, 180),
 		},
 	},
-	# O telejornal guarda o lugar do show, que chega na D5.
 	4: {
 		"nome": "Horário nobre",
 		"mapa": "mapa_3_estudios",
 		"blocos": 6,
-		"programas": { 2: 1, 4: 2, 1: 3 },
+		"programas": { 5: 1, 4: 2, 1: 3 },
 		"deposito": {
 			11: Vector2(175, 56),
-			5: Vector2(207, 56),
+			15: Vector2(207, 56),
 			10: Vector2(273, 51),
-			4: Vector2(230, 116),
+			13: Vector2(230, 116),
 			3: Vector2(15, 138),
 			12: Vector2(57, 138),
 			2: Vector2(103, 136),
-			6: Vector2(157, 171),
+			14: Vector2(157, 171),
 			1: Vector2(275, 171),
 		},
 	},
@@ -104,8 +103,12 @@ static func estudio_de(fase: int, programa: int) -> int:
 static func figurinos(fase: int) -> Array[int]:
 	var lista: Array[int] = []
 	for programa: Dictionary in programas(fase).values():
-		if programa["figurino"] not in lista:
-			lista.append(programa["figurino"])
+		var pedidos: Array[int] = [programa["figurino"]]
+		if programa.has("troca_de_roupa"):
+			pedidos.append(programa["troca_de_roupa"]["figurino"])
+		for figurino: int in pedidos:
+			if figurino not in lista:
+				lista.append(figurino)
 	return lista
 
 

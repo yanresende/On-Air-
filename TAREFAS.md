@@ -253,7 +253,7 @@ Quatro fases na Steam, para 2 a 4 jogadores. Cada fase nova traz uma novidade s�
 
 **Yan confere:** uma partida com 3 ou 4 pessoas. As distâncias não cansam, e ninguém se perde.
 
-### [ ] D5. Show e fase 4
+### [x] D5. Show e fase 4
 - Bateria (grande), teclado e caixa de som, com o figurino do show.
 - No meio do bloco, o show pede outro figurino. Só o diretor sabe qual e quando.
 

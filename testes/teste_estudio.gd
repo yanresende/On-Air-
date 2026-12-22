@@ -17,8 +17,8 @@ func teste_dados_batem_com_o_gdd() -> void:
 	for id: int in Objetos.TODOS:
 		if Objetos.TODOS[id]["grande"]:
 			grandes.append(Objetos.TODOS[id]["nome"])
-	verificar_igual(Objetos.TODOS.size(), 12, "três objetos por programa")
-	verificar_igual(grandes, ["Fogão", "Bancada", "Gol", "Sofá"] as Array[String], "objetos grandes")
+	verificar_igual(Objetos.TODOS.size(), 15, "três objetos por programa")
+	verificar_igual(grandes, ["Fogão", "Bancada", "Gol", "Sofá", "Bateria"] as Array[String], "objetos grandes")
 	verificar_igual(_predio.marcas.size(), 6, "três marcas por estúdio")
 	for marca: int in _predio.marcas:
 		verificar(_predio.palcos[Estudio.estudio_da_marca(marca)].has_point(_predio.marcas[marca]), "marca no palco")

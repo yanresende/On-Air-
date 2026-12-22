@@ -8,6 +8,8 @@ extends RefCounted
 ## "camera" é opcional: o ritmo próprio da câmera neste programa. Velocidade em pixels por
 ## segundo e, em segundos, o mínimo e o máximo parada em cada marca. Sem ele, valem os ajustes.
 ## "reviravolta" é opcional: em que parte do bloco, de 0 a 1, dois objetos trocam de marca.
+## "troca_de_roupa" é opcional: no meio do bloco o programa pede outro figurino. "quando" é a parte
+## do bloco, de 0 a 1, e "folga" é por quantos segundos o antigo ainda vale.
 
 const TODOS: Dictionary[int, Dictionary] = {
 	1: { "nome": "Culinária", "grade": "COZINHA", "arte": "cozinha", "objetos": [1, 2, 3], "figurino": 1 },
@@ -16,4 +18,6 @@ const TODOS: Dictionary[int, Dictionary] = {
 			"camera": { "velocidade": 125.0, "parada_minima": 3.5, "parada_maxima": 5.5 } },
 	4: { "nome": "Novela", "grade": "NOVELA", "arte": "novela", "objetos": [10, 11, 12], "figurino": 4,
 			"reviravolta": 0.5 },
+	5: { "nome": "Show", "grade": "SHOW", "arte": "show", "objetos": [13, 14, 15], "figurino": 5,
+			"troca_de_roupa": { "figurino": 6, "quando": 0.5, "folga": 12.0 } },
 }
