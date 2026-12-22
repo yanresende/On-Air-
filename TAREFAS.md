@@ -264,6 +264,29 @@ Quatro fases na Steam, para 2 a 4 jogadores. Cada fase nova traz uma novidade s�
 - [ ] Um grupo joga as 4 e quer repetir alguma
 - [ ] Ninguém fica parado por mais de 10 segundos sem ter o que fazer
 
+L1 a L3 vêm antes do equilíbrio, para a D6 já ajustar todos os modos.
+
+### [ ] L1. Jogar sozinho
+- Botão "Jogar sozinho" no menu, sem Steam e sem sala. Todas as fases ficam abertas.
+- O jogador é sempre o diretor e vê o roteiro inteiro. A câmera e a audiência seguem as mesmas regras.
+- Metas de estrelas próprias, com números iniciais que a D6 ajusta.
+
+**Yan confere:** uma partida sozinho em cada fase. Dá trabalho, mas dá para ganhar 2 estrelas nas duas primeiras.
+
+### [ ] L2. Controle completo
+- As dicas na tela mostram o botão do controle ou a tecla, conforme o que a pessoa usou por último.
+- Menus, opções e convite de amigos funcionam só com o controle.
+
+**Yan confere:** com um controle de verdade, do menu ao resultado, sem encostar no teclado nem no mouse.
+
+### [ ] L3. Co-op no mesmo PC
+- De 2 a 4 pessoas na mesma tela, sem dividir a tela: cada uma com um controle, uma no teclado ou duas dividindo o teclado.
+- Na espera, cada pessoa aperta um botão para entrar e ganha a cor dela.
+- O roteiro aparece para todos, porque a tela é uma só. O papel de diretor não existe nesse modo.
+- Só no mesmo PC: não mistura com jogadores online.
+
+**Yan confere:** uma partida com 2 pessoas e outra com 3 ou 4 no mesmo PC. Ninguém confunde o próprio personagem.
+
 ### [ ] D6. Equilíbrio
 - Velocidade, tempos e metas de estrelas por fase, a partir das anotações dos testes.
 - Ajuste para 2, 3 e 4 jogadores, se os testes mostrarem diferença.

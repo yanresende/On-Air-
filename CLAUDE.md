@@ -83,6 +83,6 @@ Os testes e as opções depois de `--` são criados nas tarefas T1, T2 e T6. `--
 ## Não faça
 
 - Arte final, animação ou música antes de o protótipo ser aprovado. Use formas coloridas.
-- Modo solo, co-op no mesmo PC, busca de partidas, voz ou história sem pedido do Yan.
+- Busca de partidas, voz ou história sem pedido do Yan.
 - Sistemas genéricos "para o futuro" que nenhuma tarefa pede.
 - Chaves, senhas ou dados de conta Steam no repositório.

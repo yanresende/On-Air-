@@ -10,7 +10,7 @@ Um co-op online caótico para PC em que a equipe de bastidores troca cenário, f
 | --- | --- |
 | Gênero | Co-op online caótico de tarefas |
 | Plataforma | PC (Steam) |
-| Jogadores | Online desde o protótipo: 2 no protótipo, até 4 no jogo completo |
+| Jogadores | Online desde o protótipo: 2 no protótipo, até 4 no jogo completo. Também sozinho ou em até 4 no mesmo PC |
 | Sessão | Turnos de cerca de 4 minutos |
 | Referências | Overcooked e General Practice |
 | Equipe | Yan dirige e testa; Claude Code programa |
@@ -104,6 +104,13 @@ Cada jogador tem a própria tela, então o jogo pode mostrar informações difer
 - **Roteiro privado:** só o diretor vê o que montar, as silhuetas do que falta, o progresso da montagem e a próxima posição da câmera. O programa do bloco e o próximo todos sabem, porque os cenários mostram. Ele também carrega objetos, e o papel troca a cada bloco.
 - **Sinalização:** quem está sem microfone ainda consegue pedir um objeto ou apontar um lugar.
 - **Voz:** o protótipo usa Discord; voz dentro do jogo fica para depois.
+
+### Outros modos
+
+O online é o modo principal. Os outros dois usam as mesmas fases e regras, e nenhum se mistura com o online.
+
+- **Sozinho:** o jogador é sempre o diretor e vê o roteiro inteiro. Vira uma corrida contra o tempo, com metas de estrelas próprias. Abrir as opções pausa a partida.
+- **No mesmo PC:** de 2 a 4 pessoas em uma tela só. O roteiro aparece para todos, e não há diretor. O desafio é dividir as tarefas e fugir da câmera.
 
 ### Pontuação e falha
 
@@ -318,7 +325,7 @@ O Claude Code faz a programação, então o tamanho do jogo depende mais de test
 
 ### Pode entrar depois do protótipo
 
-- Modo solo e co-op no mesmo PC
+- Modo solo e co-op no mesmo PC (aprovados para a demo)
 - Busca de partidas com desconhecidos
 - Voz dentro do jogo
 - História e cenas animadas
@@ -363,5 +370,5 @@ O Claude Code faz a programação, então o tamanho do jogo depende mais de test
 Antes do protótipo, vale jogar ou assistir a uma partida de Stagehands! para confirmar o que já foi feito.
 
 - [ ] itch.io depois da demo, que exige outra forma de conexão
-- [ ] O que entra depois do protótipo: modo solo, co-op no mesmo PC, busca de partidas, voz ou história
+- [ ] O que mais entra depois da demo: busca de partidas, voz ou história
 - [ ] Nome do jogo
