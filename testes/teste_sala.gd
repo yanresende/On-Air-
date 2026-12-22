@@ -1,18 +1,19 @@
 extends "res://testes/caso_de_teste.gd"
 
-const CENA: String = "res://visual/sala.tscn"
+const PRINCIPAL: String = "res://visual/principal.tscn"
 
 
-func teste_sala_e_a_cena_principal() -> void:
-	verificar_igual(ProjectSettings.get_setting("application/run/main_scene"), CENA,
-			"o jogo deve abrir na sala")
+func teste_jogo_abre_na_cena_principal() -> void:
+	verificar_igual(ProjectSettings.get_setting("application/run/main_scene"), PRINCIPAL,
+			"cena que abre o jogo")
 
 
-func teste_sala_abre() -> void:
-	var cena: PackedScene = load(CENA) as PackedScene
-	verificar(cena != null, "a cena da sala deve carregar")
+func teste_cena_principal_tem_menu_e_sala() -> void:
+	var cena: PackedScene = load(PRINCIPAL) as PackedScene
+	verificar(cena != null, "a cena principal deve carregar")
 	if cena == null:
 		return
-	var sala: Node = cena.instantiate()
-	verificar(sala.has_node("Chao"), "a sala deve ter chão")
-	sala.free()
+	var principal: Node = cena.instantiate()
+	verificar(principal.has_node("Interface/Menu"), "deve ter o menu")
+	verificar(principal.has_node("Sala/Chao"), "deve ter a sala com chão")
+	principal.free()

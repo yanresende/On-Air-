@@ -13,7 +13,7 @@ Uma sala vazia, dois quadrados e um item. Nada de TV ainda.
 
 **Yan confere:** o projeto abre e mostra a sala. O comando de testes passa.
 
-### [ ] T2. Criar e entrar em sala
+### [x] T2. Criar e entrar em sala
 - Tela com "Criar sala", campo de endereço e "Entrar".
 - Opções `--anfitriao` e `--entrar=` para abrir direto.
 - Conexão ENet, isolada em `base/rede/`.

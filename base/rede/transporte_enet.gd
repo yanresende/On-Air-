@@ -1,0 +1,12 @@
+extends RefCounted
+## Único arquivo que conhece a ENet. Devolve um MultiplayerPeer, ou null se falhar.
+
+
+static func criar(porta: int, maximo_de_convidados: int) -> MultiplayerPeer:
+	var par: ENetMultiplayerPeer = ENetMultiplayerPeer.new()
+	return par if par.create_server(porta, maximo_de_convidados) == OK else null
+
+
+static func entrar(ip: String, porta: int) -> MultiplayerPeer:
+	var par: ENetMultiplayerPeer = ENetMultiplayerPeer.new()
+	return par if par.create_client(ip, porta) == OK else null
