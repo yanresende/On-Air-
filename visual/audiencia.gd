@@ -1,0 +1,80 @@
+extends Node2D
+## A barra de audiência, embaixo do palco, e o motivo de cada mudança, dentro do quadro da câmera.
+
+const Turno: GDScript = preload("res://tv/turno.gd")
+const Audiencia: GDScript = preload("res://tv/audiencia.gd")
+const Ajustes: GDScript = preload("res://dados/ajustes.gd")
+const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
+const BARRA: Rect2 = Rect2(260, 306, 760, 26)
+const BOM: Color = Color(0.25, 0.75, 0.35)
+const MEDIO: Color = Color(0.9, 0.6, 0.1)
+const RUIM: Color = Color(0.9, 0.2, 0.2)
+const ALTURA_DO_MOTIVO: float = 28.0
+const SEGUNDOS_DO_FLAGRANTE: float = 1.8
+const MOTIVOS: Dictionary[int, String] = {
+	Audiencia.Situacao.OBJETO_CERTO: "+  Objeto certo",
+	Audiencia.Situacao.MARCA_VAZIA: "–  Marca vazia",
+	Audiencia.Situacao.OBJETO_ERRADO: "–  Objeto errado",
+	Audiencia.Situacao.JOGADOR_NO_QUADRO: "–  Jogador no quadro",
+}
+
+var _turno: Turno
+var _quadro: Rect2
+## Alcança o valor aos poucos. A diferença, ao cair, aparece em vermelho na barra.
+var _valor_mostrado: float = 0.0
+var _falta_do_flagrante: float = 0.0
+var _texto_do_flagrante: String = ""
+
+
+func mostrar(turno: Turno, quadro: Rect2, delta: float) -> void:
+	_turno = turno
+	_quadro = quadro
+	_valor_mostrado = lerpf(_valor_mostrado, turno.audiencia, minf(4.0 * delta, 1.0))
+	_falta_do_flagrante = maxf(_falta_do_flagrante - delta, 0.0)
+	queue_redraw()
+
+
+func mostrar_flagrante(fui_eu: bool) -> void:
+	_falta_do_flagrante = SEGUNDOS_DO_FLAGRANTE
+	_texto_do_flagrante = "–%d  %s no quadro!" % [Ajustes.QUEDA_POR_JOGADOR, "Você ficou" if fui_eu else "O outro jogador ficou"]
+
+
+func _draw() -> void:
+	if _turno == null or _turno.bloco == 0:
+		return
+	_desenhar_barra()
+	if _turno.fora_do_ar():
+		draw_rect(DadosDoEstudio.PALCO, Color(0.03, 0.03, 0.05, 0.85))
+		_texto("FORA DO AR", DadosDoEstudio.PALCO.get_center() + Vector2(0, 10), 70, RUIM)
+		_texto("A audiência chegou a zero. Voltamos já!", DadosDoEstudio.PALCO.get_center() + Vector2(0, 55), 22, Color.WHITE)
+	elif MOTIVOS.has(_turno.situacao):
+		var faixa: Rect2 = Rect2(_quadro.position.x, _quadro.end.y - ALTURA_DO_MOTIVO, _quadro.size.x, ALTURA_DO_MOTIVO)
+		var cor: Color = MEDIO
+		if _turno.situacao == Audiencia.Situacao.OBJETO_CERTO:
+			cor = BOM
+		elif _turno.situacao == Audiencia.Situacao.JOGADOR_NO_QUADRO:
+			cor = RUIM
+		draw_rect(faixa, cor)
+		_texto(MOTIVOS[_turno.situacao], faixa.get_center() + Vector2(0, 6), 18, Color.WHITE)
+	if _falta_do_flagrante > 0.0:
+		_texto(_texto_do_flagrante, Vector2(BARRA.get_center().x, 412), 28,
+				Color(1.0, 0.45, 0.4, minf(_falta_do_flagrante * 2.0, 1.0)))
+
+
+func _desenhar_barra() -> void:
+	var valor: float = _turno.audiencia
+	draw_rect(BARRA, Color(0.08, 0.08, 0.12))
+	draw_rect(_pedaco(maxf(valor, _valor_mostrado)), Color(1.0, 0.5, 0.45) if _valor_mostrado > valor else BOM.lightened(0.4))
+	draw_rect(_pedaco(minf(valor, _valor_mostrado)), RUIM if valor < 25.0 else (MEDIO if valor < 50.0 else BOM))
+	draw_rect(BARRA, Color(1, 1, 1, 0.5), false, 2.0)
+	_texto("AUDIÊNCIA  %d" % ceili(valor), BARRA.get_center() + Vector2(0, 7), 19, Color.WHITE)
+
+
+func _pedaco(valor: float) -> Rect2:
+	return Rect2(BARRA.position, Vector2(BARRA.size.x * valor / Audiencia.MAXIMO, BARRA.size.y))
+
+
+func _texto(texto: String, centro: Vector2, tamanho: int, cor: Color) -> void:
+	var lugar: Vector2 = centro - Vector2(400, 0)
+	draw_string_outline(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_CENTER, 800, tamanho, 6, Color(0.05, 0.05, 0.08, cor.a))
+	draw_string(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_CENTER, 800, tamanho, cor)

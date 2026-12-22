@@ -26,3 +26,15 @@ const BLOCOS_POR_TURNO: int = 4
 const SEGUNDOS_POR_BLOCO: float = 60.0
 ## Pausa entre o fim de um turno e o começo do próximo.
 const SEGUNDOS_DE_INTERVALO: float = 10.0
+
+## A audiência vai de 0 a 100. Os valores abaixo são pontos, ou pontos por segundo.
+const AUDIENCIA_INICIAL: float = 50.0
+const AUDIENCIA_SOBE: float = 2.5
+const AUDIENCIA_CAI: float = 2.0
+const QUEDA_POR_JOGADOR: float = 12.0
+## Segundos que um jogador pode ficar no quadro sem punição.
+const MARGEM_NO_QUADRO: float = 0.2
+## Quem continua no quadro é punido de novo a cada tantos segundos.
+const REPETICAO_DA_QUEDA: float = 2.0
+const SEGUNDOS_FORA_DO_AR: float = 5.0
+const AUDIENCIA_NA_VOLTA: float = 25.0

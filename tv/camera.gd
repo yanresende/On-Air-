@@ -84,6 +84,15 @@ func quadro(tempo: float) -> Rect2:
 	return Rect2(centro - _quadro / 2.0, _quadro)
 
 
+## A marca em que a câmera está parada, ou zero se está a caminho de outra.
+func marca_parada(tempo: float) -> int:
+	if _trajeto.is_empty():
+		return _marca_inicial
+	if tempo <= _trajeto[2]:
+		return _trajeto[0]
+	return _trajeto[1] if tempo >= _trajeto[2] + _trajeto[3] else 0
+
+
 ## Quem tem qualquer parte do corpo dentro do quadro.
 func jogadores_no_quadro(tempo: float, posicoes: Dictionary[int, Vector2], tamanho: float) -> Array[int]:
 	var ids: Array[int] = []

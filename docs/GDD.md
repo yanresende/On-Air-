@@ -79,7 +79,7 @@ O quadro da câmera cobre uma marca por vez e se move pelo palco. Todos veem ond
 | --- | --- |
 | Objeto e figurino certos | Sobe |
 | Marca vazia ou objeto errado | Cai aos poucos |
-| Jogador parado, correndo ou carregando algo | Cai de uma vez |
+| Jogador parado, correndo ou carregando algo | Cai de uma vez, e de novo a cada 2 segundos se ele continuar; o objeto certo não conta enquanto isso |
 | Jogador atuando | Segura a audiência por até 3 segundos; depois cai |
 
 Atuar cria a escolha principal: um jogador entra em cena para cobrir uma marca vazia, mas a equipe perde duas mãos enquanto ele está lá.

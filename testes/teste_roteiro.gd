@@ -1,17 +1,6 @@
-extends "res://testes/caso_com_rede.gd"
+extends "res://testes/caso_com_turno.gd"
 
-const Camera: GDScript = preload("res://tv/camera.gd")
-const Turno: GDScript = preload("res://tv/turno.gd")
 const Roteiro: GDScript = preload("res://tv/roteiro.gd")
-const Estudio: GDScript = preload("res://dados/estudio.gd")
-const Objetos: GDScript = preload("res://dados/objetos.gd")
-const Programas: GDScript = preload("res://dados/programas.gd")
-const Ajustes: GDScript = preload("res://dados/ajustes.gd")
-const PASSOS_DO_BLOCO: int = 60 * 60
-
-var _turnos: Dictionary[int, Turno] = {}
-## Tudo que o anfitrião pôs na rede como evento: { "para", "evento", "diretor", "tempo" }.
-var _enviados: Array[Dictionary] = []
 
 
 func teste_programas_batem_com_o_gdd() -> void:
@@ -61,6 +50,9 @@ func teste_segredos_nunca_chegam_a_quem_nao_e_diretor() -> void:
 				publicos += 1
 				verificar(evento[3] - envio["tempo"] <= Ajustes.ANTECEDENCIA_DO_TRAJETO + 0.001,
 						"o trajeto só vai a todos quando a câmera está saindo")
+			Turno.Evento.AUDIENCIA, Turno.Evento.FLAGRANTE:
+				publicos += 1
+				verificar(evento.size() <= 3, "a audiência não leva mais nada")
 			_:
 				verificar(false, "evento desconhecido na rede: %s" % [evento])
 	verificar(segredos > 10, "o convidado foi diretor e recebeu os segredos (%d)" % segredos)
@@ -136,35 +128,3 @@ func _criar(semente: int) -> Array[Roteiro.Bloco]:
 	var sorteio: RandomNumberGenerator = RandomNumberGenerator.new()
 	sorteio.seed = semente
 	return Roteiro.criar(Programas.TODOS, Estudio.MARCAS.keys(), 4, sorteio)
-
-
-func _nova_camera() -> Camera:
-	return Camera.new(Estudio.MARCAS, Ajustes.QUADRO_DA_CAMERA, Estudio.MARCA_INICIAL_DA_CAMERA)
-
-
-func _ligar_turnos(atraso: int, variacao: int, perda: float) -> void:
-	_ligar(atraso, variacao, perda)
-	for id: int in _partidas:
-		var camera: Camera = _nova_camera()
-		if id == 1:
-			camera.dirigir(7, Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
-					Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
-		_turnos[id] = Turno.new(id, camera)
-	_turnos[1].conduzir(8, Programas.TODOS, Estudio.MARCAS.keys(), 4, 60.0, 10.0)
-	_turnos[1].evento_a_enviar.connect(_partidas[1].enviar_evento)
-	_turnos[1].atualizar_jogadores([1, CONVIDADO] as Array[int])
-	_partidas[CONVIDADO].evento_recebido.connect(_turnos[CONVIDADO].receber)
-
-
-func _andar_com_turno(passos: int) -> void:
-	for i: int in passos:
-		_andar(1, false)
-		_turnos[1].passo(_partidas[1].tempo())
-
-
-func _postar(para: int, mensagem: Array, confiavel: bool, de: int) -> void:
-	if de == 1 and mensagem[0] == Partida.Mensagem.EVENTO:
-		verificar(confiavel, "eventos vão por canal confiável")
-		_enviados.append({ "para": para, "evento": mensagem[1], "diretor": _turnos[1].diretor,
-				"tempo": _partidas[1].tempo() })
-	super(para, mensagem, confiavel, de)

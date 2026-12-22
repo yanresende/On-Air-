@@ -88,7 +88,7 @@ Formas coloridas, 1 estúdio, 2 jogadores, 2 programas.
 
 **Yan confere:** jogar com alguém em chamada. A conversa é necessária para montar o palco.
 
-### [ ] P4. Audiência
+### [x] P4. Audiência
 - Sobe com tudo certo. Cai aos poucos com marca vazia ou errada. Cai de uma vez com jogador no quadro.
 - Margem de 0,2 segundo a favor do jogador.
 - Em zero, o programa sai do ar por 5 segundos e volta.

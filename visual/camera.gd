@@ -27,7 +27,7 @@ func _draw() -> void:
 	draw_circle(luz, 7, COR)
 	_texto("AO VIVO", luz + Vector2(14, 6), 100, HORIZONTAL_ALIGNMENT_LEFT, 16)
 	if _estou_no_ar:
-		_texto("VOCÊ ESTÁ NO QUADRO!", Vector2(340, 350), 600, HORIZONTAL_ALIGNMENT_CENTER, 34)
+		_texto("VOCÊ ESTÁ NO QUADRO!", Vector2(340, 374), 600, HORIZONTAL_ALIGNMENT_CENTER, 34)
 
 
 func _texto(texto: String, lugar: Vector2, largura: float, lado: HorizontalAlignment, tamanho: int) -> void:

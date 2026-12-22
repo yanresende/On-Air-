@@ -14,6 +14,7 @@ const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const DadosDosProgramas: GDScript = preload("res://dados/programas.gd")
 const DesenhoDaCamera: GDScript = preload("res://visual/camera.gd")
 const Estudio: GDScript = preload("res://visual/estudio.gd")
+const DesenhoDaAudiencia: GDScript = preload("res://visual/audiencia.gd")
 const Jogadores: GDScript = preload("res://visual/jogadores.gd")
 const Objetos: GDScript = preload("res://visual/objetos.gd")
 const Painel: GDScript = preload("res://visual/painel.gd")
@@ -22,6 +23,7 @@ var _rede: SalaDeRede
 var _comandos: Comandos = Comandos.new()
 ## Existe só enquanto o jogador está em uma sala.
 var _partida: Partida
+var _mundo: Mundo
 var _camera: Camera
 var _turno: Turno
 var _texto_da_rede_ruim: String = ""
@@ -33,6 +35,7 @@ var _convite: int = 0
 @onready var _objetos: Objetos = $Sala/Objetos
 @onready var _desenho_da_camera: DesenhoDaCamera = $Sala/Camera
 @onready var _painel: Painel = $Sala/Painel
+@onready var _audiencia: DesenhoDaAudiencia = $Sala/Audiencia
 @onready var _menu: Control = $Interface/Menu
 @onready var _aceitar: Button = $Interface/Menu/Coluna/Aceitar
 @onready var _criar_steam: Button = $Interface/Menu/Coluna/CriarSteam
@@ -91,17 +94,20 @@ func _process(delta: float) -> void:
 		var tempo: float = _partida.tempo(fracao)
 		var posicoes: Dictionary[int, Vector2] = _partida.posicoes_na_tela(fracao)
 		var no_quadro: Array[int] = _camera.jogadores_no_quadro(tempo, posicoes, Ajustes.TAMANHO_DO_JOGADOR)
+		if _turno.fora_do_ar():
+			no_quadro = []
 		_estudio.mostrar(_partida.encaixe_ao_alcance())
 		_jogadores.mostrar(posicoes, _rede.meu_id(), no_quadro)
 		_objetos.mostrar(_partida.objetos(), posicoes, _partida.objeto_ao_alcance())
 		_desenho_da_camera.mostrar(_camera.quadro(tempo), _rede.meu_id() in no_quadro)
 		_painel.mostrar(_turno, tempo, _rede.meu_id())
+		_audiencia.mostrar(_turno, _camera.quadro(tempo), delta)
 
 
 func _physics_process(_delta: float) -> void:
 	if _partida != null:
 		_partida.passo(_comandos.direcao(), _comandos.apertou_pegar_ou_soltar())
-		_turno.passo(_partida.tempo())
+		_turno.passo(_partida.tempo(), _mundo)
 
 
 func _receber(de: int, mensagem: Array) -> void:
@@ -149,6 +155,7 @@ func _convidar_amigo(conta: int, nome: String, botao: Button) -> void:
 
 func _mostrar_menu(mensagem: String) -> void:
 	_partida = null
+	_mundo = null
 	_camera = null
 	_turno = null
 	_sala.hide()
@@ -163,14 +170,16 @@ func _mostrar_menu(mensagem: String) -> void:
 
 
 func _comecar_partida() -> void:
-	_partida = Partida.new(_rede.meu_id(), _montar_mundo(), _rede.enviar)
+	_mundo = _montar_mundo()
+	_partida = Partida.new(_rede.meu_id(), _mundo, _rede.enviar)
 	_camera = Camera.new(DadosDoEstudio.MARCAS, Ajustes.QUADRO_DA_CAMERA, DadosDoEstudio.MARCA_INICIAL_DA_CAMERA)
 	_turno = Turno.new(_rede.meu_id(), _camera)
+	_turno.flagrante.connect(_mostrar_flagrante)
 	if _rede.sou_anfitriao():
 		_camera.dirigir(randi(), Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
 				Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
 		_turno.conduzir(randi(), DadosDosProgramas.TODOS, DadosDoEstudio.MARCAS.keys(), Ajustes.BLOCOS_POR_TURNO,
-				Ajustes.SEGUNDOS_POR_BLOCO, Ajustes.SEGUNDOS_DE_INTERVALO)
+				Ajustes.SEGUNDOS_POR_BLOCO, Ajustes.SEGUNDOS_DE_INTERVALO, Ajustes.TAMANHO_DO_JOGADOR)
 		_turno.evento_a_enviar.connect(_partida.enviar_evento)
 	else:
 		_partida.evento_recebido.connect(_turno.receber)
@@ -179,6 +188,10 @@ func _comecar_partida() -> void:
 	_situacao.show()
 	_aceitar.hide()
 	_convidar.visible = _rede.pode_convidar()
+
+
+func _mostrar_flagrante(jogador: int) -> void:
+	_audiencia.mostrar_flagrante(jogador == _rede.meu_id())
 
 
 func _montar_mundo() -> Mundo:
