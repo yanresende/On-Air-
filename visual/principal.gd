@@ -3,10 +3,19 @@ extends Node
 
 const SalaDeRede: GDScript = preload("res://base/rede/sala_de_rede.gd")
 const Opcoes: GDScript = preload("res://base/rede/opcoes.gd")
+const Partida: GDScript = preload("res://base/rede/partida.gd")
+const Mundo: GDScript = preload("res://base/sim/mundo.gd")
+const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
+const Ajustes: GDScript = preload("res://dados/ajustes.gd")
+const Jogadores: GDScript = preload("res://visual/jogadores.gd")
 
 var _rede: SalaDeRede
+var _comandos: Comandos = Comandos.new()
+## Existe só enquanto o jogador está em uma sala.
+var _partida: Partida
 
 @onready var _sala: Node2D = $Sala
+@onready var _jogadores: Jogadores = $Sala/Jogadores
 @onready var _menu: Control = $Interface/Menu
 @onready var _criar: Button = $Interface/Menu/Coluna/Criar
 @onready var _endereco: LineEdit = $Interface/Menu/Coluna/Endereco
@@ -17,8 +26,9 @@ var _rede: SalaDeRede
 
 func _ready() -> void:
 	_rede = SalaDeRede.new(multiplayer)
-	_rede.entrou.connect(_mostrar_sala)
+	_rede.entrou.connect(_comecar_partida)
 	_rede.jogadores_mudaram.connect(_mostrar_jogadores)
+	_rede.mensagem_recebida.connect(_receber)
 	_rede.saiu.connect(_mostrar_menu)
 	_criar.pressed.connect(_rede.criar)
 	_entrar.pressed.connect(_pedir_para_entrar)
@@ -35,6 +45,20 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_rede.atualizar(delta)
+	if _partida != null:
+		_partida.avancar_tela(delta)
+		_jogadores.mostrar(_partida.posicoes_na_tela(Engine.get_physics_interpolation_fraction()),
+				_rede.meu_id())
+
+
+func _physics_process(_delta: float) -> void:
+	if _partida != null:
+		_partida.passo(_comandos.direcao())
+
+
+func _receber(de: int, mensagem: Array) -> void:
+	if _partida != null:
+		_partida.receber(de, mensagem)
 
 
 func _pedir_para_entrar() -> void:
@@ -44,6 +68,7 @@ func _pedir_para_entrar() -> void:
 
 
 func _mostrar_menu(mensagem: String) -> void:
+	_partida = null
 	_sala.hide()
 	_situacao.hide()
 	_menu.show()
@@ -52,13 +77,17 @@ func _mostrar_menu(mensagem: String) -> void:
 	_criar.grab_focus()
 
 
-func _mostrar_sala() -> void:
+func _comecar_partida() -> void:
+	var area: Rect2 = Ajustes.CHAO.grow(-Ajustes.TAMANHO_DO_JOGADOR / 2.0)
+	var mundo: Mundo = Mundo.new(Ajustes.VELOCIDADE_DO_JOGADOR, area, Ajustes.PONTOS_DE_ENTRADA)
+	_partida = Partida.new(_rede.meu_id(), mundo, _rede.enviar_rapido)
 	_menu.hide()
 	_sala.show()
 	_situacao.show()
 
 
 func _mostrar_jogadores(ids: Array[int]) -> void:
+	_partida.atualizar_jogadores(ids)
 	_situacao.text = "%s  |  Jogadores conectados: %d de %d" % [
 		"Você é o anfitrião" if _rede.sou_anfitriao() else "Você é o convidado",
 		ids.size(), SalaDeRede.MAXIMO_DE_JOGADORES,

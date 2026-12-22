@@ -21,7 +21,7 @@ Uma sala vazia, dois quadrados e um item. Nada de TV ainda.
 
 **Yan confere:** duas janelas no mesmo PC mostram 2 jogadores conectados.
 
-### [ ] T3. Andar
+### [x] T3. Andar
 - Teclado e controle.
 - O próprio quadrado responde na hora. O do outro se move sem saltos.
 - O anfitrião corrige posições inválidas.

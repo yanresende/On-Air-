@@ -5,7 +5,7 @@ const SalaDeRede: GDScript = preload("res://base/rede/sala_de_rede.gd")
 const Opcoes: GDScript = preload("res://base/rede/opcoes.gd")
 const PORTA: int = 24681
 
-var _apis: Array[MultiplayerAPI] = []
+var _apis: Array[SceneMultiplayer] = []
 var _mensagens: Array[String] = []
 
 
@@ -20,6 +20,21 @@ func teste_dois_jogadores_se_conectam() -> void:
 	verificar_igual(convidado.jogadores(), anfitriao.jogadores(), "os dois veem os mesmos ids")
 	verificar(anfitriao.sou_anfitriao(), "quem criou é o anfitrião")
 	verificar(not convidado.sou_anfitriao(), "quem entrou não é o anfitrião")
+	_fechar([convidado, anfitriao])
+
+
+func teste_mensagem_chega_com_o_remetente() -> void:
+	var anfitriao: SalaDeRede = _nova()
+	var convidado: SalaDeRede = _nova()
+	var recebidas: Array[Array] = []
+	anfitriao.mensagem_recebida.connect(
+			func(de: int, mensagem: Array) -> void: recebidas.append([de, mensagem]))
+	anfitriao.criar(PORTA)
+	convidado.entrar("127.0.0.1", PORTA)
+	_esperar(func() -> bool: return convidado.jogadores().size() == 2)
+	convidado.enviar_rapido(1, [7, Vector2.RIGHT])
+	_esperar(func() -> bool: return not recebidas.is_empty())
+	verificar_igual(recebidas, [[convidado.meu_id(), [7, Vector2.RIGHT]]] as Array[Array], "mensagem")
 	_fechar([convidado, anfitriao])
 
 
@@ -73,7 +88,8 @@ func teste_opcoes_da_linha_de_comando() -> void:
 
 
 func _nova() -> SalaDeRede:
-	var api: MultiplayerAPI = MultiplayerAPI.create_default_interface()
+	var api: SceneMultiplayer = SceneMultiplayer.new()
+	api.root_path = ^"/root"
 	_apis.append(api)
 	var sala: SalaDeRede = SalaDeRede.new(api)
 	sala.saiu.connect(func(mensagem: String) -> void: _mensagens.append(mensagem))
@@ -83,7 +99,7 @@ func _nova() -> SalaDeRede:
 func _esperar(pronto: Callable, limite_ms: int = 3000) -> void:
 	var fim: int = Time.get_ticks_msec() + limite_ms
 	while not pronto.call() and Time.get_ticks_msec() < fim:
-		for api: MultiplayerAPI in _apis:
+		for api: SceneMultiplayer in _apis:
 			api.poll()
 		OS.delay_msec(5)
 

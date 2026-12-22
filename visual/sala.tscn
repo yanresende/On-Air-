@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://visual/jogadores.gd" id="1"]
+
 [node name="Sala" type="Node2D"]
 
 [node name="Paredes" type="ColorRect" parent="."]
@@ -15,3 +17,6 @@ offset_right = 1240.0
 offset_bottom = 680.0
 mouse_filter = 2
 color = Color(0.36, 0.38, 0.46, 1)
+
+[node name="Jogadores" type="Node2D" parent="."]
+script = ExtResource("1")

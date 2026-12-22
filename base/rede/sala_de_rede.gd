@@ -6,6 +6,8 @@ signal entrou
 signal jogadores_mudaram(ids: Array[int])
 ## A tentativa falhou ou a sala acabou. A mensagem pode ser mostrada ao jogador.
 signal saiu(mensagem: String)
+## "de" é o id de quem enviou, informado pela conexão.
+signal mensagem_recebida(de: int, mensagem: Array)
 
 enum Estado { FORA, CONECTANDO, DENTRO }
 
@@ -16,18 +18,19 @@ const ESPERA_MAXIMA: float = 5.0
 
 var estado: Estado = Estado.FORA
 
-var _api: MultiplayerAPI
+var _api: SceneMultiplayer
 var _espera: float = 0.0
 var _endereco: String = ""
 
 
-func _init(api: MultiplayerAPI) -> void:
+func _init(api: SceneMultiplayer) -> void:
 	_api = api
 	_api.peer_connected.connect(_ao_mudar_jogadores)
 	_api.peer_disconnected.connect(_ao_mudar_jogadores)
 	_api.connected_to_server.connect(_ao_entrar)
 	_api.connection_failed.connect(_ao_falhar)
 	_api.server_disconnected.connect(_ao_perder_anfitriao)
+	_api.peer_packet.connect(_ao_receber)
 
 
 func criar(porta: int = PORTA_PADRAO) -> void:
@@ -78,6 +81,16 @@ func sair() -> void:
 	_api.multiplayer_peer = OfflineMultiplayerPeer.new()
 
 
+func meu_id() -> int:
+	return _api.get_unique_id()
+
+
+## Canal não confiável: a mensagem pode se perder ou chegar fora de ordem.
+func enviar_rapido(para: int, mensagem: Array) -> void:
+	if estado == Estado.DENTRO and para in _api.get_peers():
+		_api.send_bytes(var_to_bytes(mensagem), para, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE)
+
+
 func sou_anfitriao() -> bool:
 	return estado == Estado.DENTRO and _api.is_server()
 
@@ -116,3 +129,11 @@ func _ao_perder_anfitriao() -> void:
 		return
 	sair()
 	saiu.emit("A conexão com o anfitrião terminou.")
+
+
+func _ao_receber(de: int, bytes: PackedByteArray) -> void:
+	if estado != Estado.DENTRO:
+		return
+	var mensagem: Variant = bytes_to_var(bytes)
+	if mensagem is Array:
+		mensagem_recebida.emit(de, mensagem)
