@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://visual/estudio_de_tv.gd" id="1"]
+
+[node name="EstudioDeTv" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1")
+
+[node name="Fundo" type="Node2D" parent="."]
+
+[node name="Silhuetas" type="Node2D" parent="."]
+
+[node name="Luz" type="Node2D" parent="."]
+z_index = 1
+
+[node name="Frente" type="Node2D" parent="."]
+z_index = 2

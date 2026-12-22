@@ -154,7 +154,7 @@ Um mapa com 2 estúdios e os mesmos 2 programas, com arte, som e interface finai
 ### PARE: aprovação do estilo
 Refazer a arte depois custa caro. Só seguir com o estilo fechado.
 
-### [ ] E1. Cena de estúdio
+### [x] E1. Cena de estúdio
 - Uma cena reutilizável, configurada por número, programa e estado: livre, montando, a seguir e ao vivo.
 - Silhuetas do que falta feitas por shader, a partir do sprite do objeto.
 - Tira a cena e os desenhos da F2. Panela e bolo têm desenho provisório.
