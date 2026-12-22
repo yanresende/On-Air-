@@ -4,9 +4,9 @@ extends Node2D
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Dados: GDScript = preload("res://dados/objetos.gd")
 const Formas: GDScript = preload("res://visual/formas.gd")
-const NA_MAO: Vector2 = Vector2(0, -44)
-const NA_MAO_GRANDE: Vector2 = Vector2(0, -56)
-const ALTURA_DO_VOO: float = 70.0
+const NA_MAO: Vector2 = Vector2(0, -33)
+const NA_MAO_GRANDE: Vector2 = Vector2(0, -42)
+const ALTURA_DO_VOO: float = 52.5
 const ESCURO: Color = Color(0.12, 0.12, 0.15)
 
 var _objetos: Dictionary[int, Mundo.Objeto] = {}
@@ -32,8 +32,8 @@ func _draw() -> void:
 			var centro: Vector2 = objeto.posicao
 			if objeto.voo != null:
 				# A sombra fica no chão, e o objeto sobe e desce.
-				draw_circle(centro, 14, Color(0, 0, 0, 0.35))
-				centro.y -= sin(objeto.voo.parte() * PI) * ALTURA_DO_VOO + 20.0
+				draw_circle(centro, 10.5, Color(0, 0, 0, 0.35))
+				centro.y -= sin(objeto.voo.parte() * PI) * ALTURA_DO_VOO + 15.0
 			if na_mao:
 				centro = _jogadores[objeto.dono] + (NA_MAO_GRANDE if objeto.grande else NA_MAO)
 			Formas.desenhar(self, Dados.TODOS[id]["forma"], centro)
@@ -44,10 +44,10 @@ func _draw() -> void:
 
 
 func _destacar(objeto: Mundo.Objeto, nome: String) -> void:
-	var raio: float = 50.0 if objeto.grande else 32.0
-	draw_arc(objeto.posicao, raio, 0.0, TAU, 40, Color.WHITE, 3.0)
+	var raio: float = 37.5 if objeto.grande else 24.0
+	draw_arc(objeto.posicao, raio, 0.0, TAU, 40, Color.WHITE, 2.25)
 	if objeto.quebrado:
 		nome += " (quebrou)"
-	var lugar: Vector2 = objeto.posicao + Vector2(-100, -raio - 8)
-	draw_string_outline(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 200, 18, 6, ESCURO)
-	draw_string(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 200, 18, Color.WHITE)
+	var lugar: Vector2 = objeto.posicao + Vector2(-75, -raio - 6)
+	draw_string_outline(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 150, 13, 4, ESCURO)
+	draw_string(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 150, 13, Color.WHITE)

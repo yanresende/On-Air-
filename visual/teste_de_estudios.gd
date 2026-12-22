@@ -5,7 +5,6 @@ extends Node2D
 const EstudioDeTv: GDScript = preload("res://visual/estudio_de_tv.gd")
 const Layout: GDScript = preload("res://dados/layout.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
-const TELA: Vector2i = Vector2i(960, 540)
 const SEGUNDOS: int = 12
 
 ## Por estúdio: marca -> objeto encaixado, e marca -> objeto que falta.
@@ -17,10 +16,7 @@ var _tempo: float = 0.0
 
 
 func _ready() -> void:
-	var janela: Window = get_window()
-	janela.content_scale_size = TELA
-	janela.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
-	janela.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER
+	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	for numero: int in ENCAIXADOS:
 		for marca: int in ENCAIXADOS[numero]:
 			_por_sprite(numero, Objetos.TODOS[ENCAIXADOS[numero][marca]]["sprite"],

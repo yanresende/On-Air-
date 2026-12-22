@@ -32,9 +32,9 @@ func mostrar(turno: Turno, meu_id: int, quem_saiu: String) -> void:
 func _draw() -> void:
 	if _turno == null or _turno.fase == Turno.Fase.NO_AR:
 		return
-	var area: Rect2 = DadosDoEstudio.PALCO.grow_individual(0, 6, 0, 40)
+	var area: Rect2 = DadosDoEstudio.PALCO.grow_individual(0, 4.5, 0, 30)
 	draw_rect(area, FUNDO)
-	draw_rect(area, AMARELO, false, 3.0)
+	draw_rect(area, AMARELO, false, 2.25)
 	match _turno.fase:
 		Turno.Fase.ESPERANDO, Turno.Fase.INTERROMPIDA:
 			_desenhar_espera()
@@ -50,46 +50,46 @@ func _draw() -> void:
 
 func _desenhar_espera() -> void:
 	if _turno.fase == Turno.Fase.INTERROMPIDA:
-		_texto(130, "PARTIDA ENCERRADA", 40, AMARELO)
+		_texto(97.5, "PARTIDA ENCERRADA", 30, AMARELO)
 	else:
-		_texto(130, "Esperando mais jogadores", 34, AMARELO)
+		_texto(97.5, "Esperando mais jogadores", 25, AMARELO)
 	if _quem_saiu != "":
-		_texto(180, "%s saiu ou a conexão caiu." % _quem_saiu, 22)
-		_texto(215, "A sala continua aberta para alguém entrar.", 20, FRACO)
+		_texto(135, "%s saiu ou a conexão caiu." % _quem_saiu, 16)
+		_texto(161.25, "A sala continua aberta para alguém entrar.", 15, FRACO)
 
 
 func _desenhar_controles() -> void:
-	_texto(94, "ON AIR!", 34, AMARELO)
-	var y: float = 134.0
+	_texto(70.5, "ON AIR!", 25, AMARELO)
+	var y: float = 100.5
 	for linha: Array in CONTROLES:
-		draw_string(ThemeDB.fallback_font, Vector2(270, y), linha[0], HORIZONTAL_ALIGNMENT_RIGHT, 190, 20, AMARELO)
-		draw_string(ThemeDB.fallback_font, Vector2(480, y), linha[1], HORIZONTAL_ALIGNMENT_LEFT, 530, 20)
-		y += 32.0
-	_texto(258, "No controle: A, X, Y e Start no lugar de Espaço, F, Q e Enter", 15, FRACO)
+		draw_string(ThemeDB.fallback_font, Vector2(202.5, y), linha[0], HORIZONTAL_ALIGNMENT_RIGHT, 142.5, 15, AMARELO)
+		draw_string(ThemeDB.fallback_font, Vector2(360, y), linha[1], HORIZONTAL_ALIGNMENT_LEFT, 397.5, 15)
+		y += 24.0
+	_texto(193.5, "No controle: A, X, Y e Start no lugar de Espaço, F, Q e Enter", 11, FRACO)
 
 
 func _desenhar_resultado() -> void:
-	_texto(94, "FIM DO PROGRAMA!", 32, AMARELO)
+	_texto(70.5, "FIM DO PROGRAMA!", 24, AMARELO)
 	for i: int in Audiencia.MAXIMO_DE_ESTRELAS:
-		_estrela(Vector2(540 + i * 100, 156), 42.0, AMARELO if i < _turno.estrelas else Color(1, 1, 1, 0.15))
-	_texto(240, "Audiência média: %d" % roundi(_turno.media), 26)
+		_estrela(Vector2(405 + i * 75, 117), 31.5, AMARELO if i < _turno.estrelas else Color(1, 1, 1, 0.15))
+	_texto(180, "Audiência média: %d" % roundi(_turno.media), 19)
 
 
 func _desenhar_prontos(convite: String) -> void:
 	if _meu_id in _turno.prontos:
-		_texto(290, "Você está pronto. Falta o resto da equipe...", 24, VERDE)
+		_texto(217.5, "Você está pronto. Falta o resto da equipe...", 18, VERDE)
 	else:
-		_texto(290, convite, 26, VERDE)
+		_texto(217.5, convite, 19, VERDE)
 	# Um quadrado por jogador: cheio se está pronto, só o contorno se ainda não.
-	var x: float = DadosDoEstudio.PALCO.get_center().x - _turno.quantos_jogadores() * 20.0
+	var x: float = DadosDoEstudio.PALCO.get_center().x - _turno.quantos_jogadores() * 15.0
 	for vaga: int in _turno.vagas.size():
 		var id: int = _turno.vagas[vaga]
 		if id == Turno.NENHUM:
 			continue
-		var quadrado: Rect2 = Rect2(x + 9.0, 306, 22, 22)
+		var quadrado: Rect2 = Rect2(x + 6.75, 229.5, 16.5, 16.5)
 		var cor: Color = Cores.da_vaga(vaga)["cor"]
-		draw_rect(quadrado, cor, id in _turno.prontos, -1.0 if id in _turno.prontos else 3.0)
-		x += 40.0
+		draw_rect(quadrado, cor, id in _turno.prontos, -1.0 if id in _turno.prontos else 2.25)
+		x += 30.0
 
 
 func _estrela(centro: Vector2, raio: float, cor: Color) -> void:

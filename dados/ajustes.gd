@@ -2,19 +2,19 @@ extends RefCounted
 ## Números de balanceamento.
 
 ## Pixels por segundo.
-const VELOCIDADE_DO_JOGADOR: float = 320.0
+const VELOCIDADE_DO_JOGADOR: float = 240.0
 ## Quanto da velocidade sobra ao carregar um objeto grande.
 const VELOCIDADE_COM_OBJETO_GRANDE: float = 0.6
-const TAMANHO_DO_JOGADOR: float = 48.0
+const TAMANHO_DO_JOGADOR: float = 36.0
 ## Distância máxima, do centro do jogador ao centro do objeto, para pegar.
-const ALCANCE: float = 70.0
+const ALCANCE: float = 52.5
 ## Soltar a até esta distância de uma marca livre encaixa o objeto nela.
-const RAIO_DO_ENCAIXE: float = 80.0
+const RAIO_DO_ENCAIXE: float = 60.0
 
 ## Cabe uma marca por vez.
-const QUADRO_DA_CAMERA: Vector2 = Vector2(220, 220)
+const QUADRO_DA_CAMERA: Vector2 = Vector2(165, 165)
 ## Velocidade média, em pixels por segundo. No meio do caminho é mais rápida.
-const VELOCIDADE_DA_CAMERA: float = 200.0
+const VELOCIDADE_DA_CAMERA: float = 150.0
 ## Segundos parada em cada marca, sorteados entre os dois.
 const CAMERA_PARADA_MINIMA: float = 5.0
 const CAMERA_PARADA_MAXIMA: float = 8.0
@@ -55,11 +55,11 @@ const SEGUNDOS_PARA_TROCAR_FIGURINO: float = 2.5
 const SEGUNDOS_ATE_MIRAR: float = 0.2
 ## Quanto tempo de mira leva do arremesso mais curto ao mais longo, em pixels.
 const SEGUNDOS_DE_MIRA: float = 0.8
-const ARREMESSO_MINIMO: float = 120.0
-const ARREMESSO_MAXIMO: float = 420.0
-const VELOCIDADE_DO_ARREMESSO: float = 600.0
+const ARREMESSO_MINIMO: float = 90.0
+const ARREMESSO_MAXIMO: float = 315.0
+const VELOCIDADE_DO_ARREMESSO: float = 450.0
 ## Quem está de mãos livres a esta distância do objeto no ar o agarra.
-const RAIO_DE_CAPTURA: float = 50.0
+const RAIO_DE_CAPTURA: float = 37.5
 ## De 0 a 1, a cada vez que um arremesso cai no chão.
 const CHANCE_DE_QUEBRAR: float = 0.5
 ## Quanto tempo o marcador da oficina leva para cruzar a barra, e a parte dela que conserta.

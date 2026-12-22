@@ -26,6 +26,11 @@ const Objetos: GDScript = preload("res://visual/objetos.gd")
 const Painel: GDScript = preload("res://visual/painel.gd")
 const Sinais: GDScript = preload("res://visual/sinais.gd")
 const Sons: GDScript = preload("res://visual/sons.gd")
+## O jogo só é ampliado por números inteiros. A janela começa com a maior escala que cabe, até esta.
+const MAIOR_ESCALA_DA_JANELA: int = 2
+## Espaço para a barra de título.
+const FOLGA_DA_JANELA: Vector2i = Vector2i(0, 60)
+const TAMANHO_DA_LETRA_DOS_AMIGOS: int = 12
 ## O que a câmera encontra de errado ao chegar a uma marca.
 const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Situacao.OBJETO_ERRADO,
 		Audiencia.Situacao.OBJETO_QUEBRADO, Audiencia.Situacao.FIGURINO_ERRADO]
@@ -75,6 +80,7 @@ var _situacao_anterior: int = 0
 
 
 func _ready() -> void:
+	_ajustar_janela()
 	_rede = SalaDeRede.new(multiplayer)
 	_rede.tentando.connect(_mostrar_tentativa)
 	_rede.entrou.connect(_comecar_partida)
@@ -103,6 +109,22 @@ func _ready() -> void:
 	else:
 		# Sem a Steam aberta o jogo segue por endereço; o botão da Steam explica o motivo.
 		_rede.iniciar_steam()
+
+
+func _ajustar_janela() -> void:
+	var janela: Window = get_window()
+	if janela.mode != Window.MODE_WINDOWED:
+		return
+	var tela: Rect2i = DisplayServer.screen_get_usable_rect(janela.current_screen)
+	var cabem: Vector2i = (tela.size - FOLGA_DA_JANELA) / janela.content_scale_size
+	janela.size = janela.content_scale_size * clampi(mini(cabem.x, cabem.y), 1, MAIOR_ESCALA_DA_JANELA)
+	janela.move_to_center()
+
+
+func _unhandled_key_input(evento: InputEvent) -> void:
+	if evento.is_pressed() and not evento.is_echo() and evento.keycode == KEY_F11:
+		var janela: Window = get_window()
+		janela.mode = Window.MODE_WINDOWED if janela.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 
 
 ## Sair da sala antes de fechar avisa o outro jogador na hora.
@@ -183,10 +205,12 @@ func _alternar_amigos() -> void:
 	if amigos.is_empty():
 		var vazio: Label = Label.new()
 		vazio.text = "Nenhum amigo online na Steam."
+		vazio.add_theme_font_size_override("font_size", TAMANHO_DA_LETRA_DOS_AMIGOS)
 		_lista_de_amigos.add_child(vazio)
 	for conta: int in amigos:
 		var botao: Button = Button.new()
 		botao.text = amigos[conta]
+		botao.add_theme_font_size_override("font_size", TAMANHO_DA_LETRA_DOS_AMIGOS)
 		# Sem foco, para Espaço continuar pegando o item em vez de apertar o botão.
 		botao.focus_mode = Control.FOCUS_NONE
 		botao.pressed.connect(_convidar_amigo.bind(conta, amigos[conta], botao))

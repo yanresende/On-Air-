@@ -37,21 +37,21 @@ func mostrar_resultado(certo: bool, passou: bool) -> void:
 func _draw() -> void:
 	var area: Rect2 = DadosDoEstudio.OFICINA
 	if _progresso >= 0.0:
-		var barra: Rect2 = Rect2(area.position + Vector2(20, 60), Vector2(200, 26))
+		var barra: Rect2 = Rect2(area.position + Vector2(15, 45), Vector2(150, 19.5))
 		var zona: Vector2 = Ajustes.ZONA_DO_CONSERTO
 		draw_rect(barra, Color(0.08, 0.08, 0.12))
 		draw_rect(Rect2(barra.position + Vector2(barra.size.x * zona.x, 0),
 				Vector2(barra.size.x * (zona.y - zona.x), barra.size.y)), VERDE)
-		draw_rect(barra, Color.WHITE, false, 2.0)
+		draw_rect(barra, Color.WHITE, false, 1.5)
 		var x: float = barra.position.x + barra.size.x * _progresso
-		draw_line(Vector2(x, barra.position.y - 6), Vector2(x, barra.end.y + 6), Color.WHITE, 5.0)
+		draw_line(Vector2(x, barra.position.y - 4.5), Vector2(x, barra.end.y + 4.5), Color.WHITE, 3.75)
 	if _falta_do_resultado > 0.0:
-		_texto(area.position.y + 48, _resultado, 18, _cor_do_resultado)
+		_texto(area.position.y + 36, _resultado, 13, _cor_do_resultado)
 	elif _dica != "":
-		_texto(area.position.y + 48, _dica, 15, AMARELO)
+		_texto(area.position.y + 36, _dica, 11, AMARELO)
 	if _mira != Vector2.ZERO:
-		draw_dashed_line(_de, _de + _mira, AMARELO, 4.0, 12.0)
-		draw_arc(_de + _mira, 20, 0.0, TAU, 32, AMARELO, 4.0)
+		draw_dashed_line(_de, _de + _mira, AMARELO, 3.0, 9.0)
+		draw_arc(_de + _mira, 15, 0.0, TAU, 32, AMARELO, 3.0)
 
 
 func _texto(y: float, texto: String, tamanho: int, cor: Color) -> void:

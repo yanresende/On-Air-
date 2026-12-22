@@ -38,10 +38,10 @@ func _draw() -> void:
 		if id in _atuando:
 			_desenhar_bracos(quadrado.get_center())
 		if id in _no_quadro:
-			draw_rect(quadrado.grow(9.0), COR_ATUANDO if seguro else COR_NO_QUADRO)
+			draw_rect(quadrado.grow(6.75), COR_ATUANDO if seguro else COR_NO_QUADRO)
 		draw_rect(quadrado, Cores.da_vaga(_vagas[id])["cor"])
 		if id == _meu_id:
-			draw_rect(quadrado.grow(-2.0), Color.WHITE, false, 4.0)
+			draw_rect(quadrado.grow(-1.5), Color.WHITE, false, 3.0)
 		if id in _atuando:
 			_desenhar_sorriso(quadrado.get_center())
 		if _folegos[id] < 1.0:
@@ -49,18 +49,18 @@ func _draw() -> void:
 
 
 func _desenhar_bracos(centro: Vector2) -> void:
-	var aceno: float = sin(_relogio * 12.0) * 14.0
-	draw_line(centro, centro + Vector2(-46, -26 + aceno), COR_ATUANDO, 9.0)
-	draw_line(centro, centro + Vector2(46, -26 - aceno), COR_ATUANDO, 9.0)
+	var aceno: float = sin(_relogio * 12.0) * 10.5
+	draw_line(centro, centro + Vector2(-34.5, -19.5 + aceno), COR_ATUANDO, 6.75)
+	draw_line(centro, centro + Vector2(34.5, -19.5 - aceno), COR_ATUANDO, 6.75)
 
 
 func _desenhar_sorriso(centro: Vector2) -> void:
-	draw_circle(centro + Vector2(-9, -6), 4, Color(0.1, 0.1, 0.1))
-	draw_circle(centro + Vector2(9, -6), 4, Color(0.1, 0.1, 0.1))
-	draw_arc(centro + Vector2(0, 2), 11, 0.2, PI - 0.2, 16, Color(0.1, 0.1, 0.1), 4.0)
+	draw_circle(centro + Vector2(-6.75, -4.5), 3, Color(0.1, 0.1, 0.1))
+	draw_circle(centro + Vector2(6.75, -4.5), 3, Color(0.1, 0.1, 0.1))
+	draw_arc(centro + Vector2(0, 1.5), 8.25, 0.2, PI - 0.2, 16, Color(0.1, 0.1, 0.1), 3.0)
 
 
 func _desenhar_folego(quadrado: Rect2, folego: float) -> void:
-	var barra: Rect2 = Rect2(quadrado.position + Vector2(-4, quadrado.size.y + 12), Vector2(quadrado.size.x + 8, 8))
-	draw_rect(barra.grow(2.0), Color(0.08, 0.08, 0.12))
+	var barra: Rect2 = Rect2(quadrado.position + Vector2(-3, quadrado.size.y + 9), Vector2(quadrado.size.x + 6, 6))
+	draw_rect(barra.grow(1.5), Color(0.08, 0.08, 0.12))
 	draw_rect(Rect2(barra.position, Vector2(barra.size.x * folego, barra.size.y)), COR_ATUANDO)

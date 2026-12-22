@@ -23,17 +23,17 @@ func _draw() -> void:
 		return
 	var area: Rect2 = DadosDoEstudio.CAMARIM
 	var atual: Dictionary = Figurinos.TODOS[_turno.figurino]
-	Formas.apresentador(self, area.position + Vector2(48, 92), atual["forma"])
-	_texto(area.position + Vector2(90, 60), "Vestindo:", 15, Color(1, 1, 1, 0.65))
-	_texto(area.position + Vector2(90, 84), atual["nome"], 22, Color.WHITE)
+	Formas.apresentador(self, area.position + Vector2(36, 69), atual["forma"])
+	_texto(area.position + Vector2(67.5, 45), "Vestindo:", 11, Color(1, 1, 1, 0.65))
+	_texto(area.position + Vector2(67.5, 63), atual["nome"], 16, Color.WHITE)
 	var progresso: float = _turno.progresso_do_camarim()
 	if progresso > 0.0:
-		var barra: Rect2 = Rect2(area.position + Vector2(90, 102), Vector2(155, 18))
+		var barra: Rect2 = Rect2(area.position + Vector2(67.5, 76.5), Vector2(116.25, 13.5))
 		draw_rect(barra, Color(0.08, 0.08, 0.12))
 		draw_rect(Rect2(barra.position, Vector2(barra.size.x * progresso, barra.size.y)), COR)
-		draw_rect(barra, Color.WHITE, false, 2.0)
+		draw_rect(barra, Color.WHITE, false, 1.5)
 	elif _perto:
-		_texto(area.position + Vector2(90, 116), "Segure F para trocar", 15, COR)
+		_texto(area.position + Vector2(67.5, 87), "Segure F para trocar", 11, COR)
 
 
 func _texto(lugar: Vector2, texto: String, tamanho: int, cor: Color) -> void:

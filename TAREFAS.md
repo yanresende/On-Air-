@@ -161,7 +161,7 @@ Refazer a arte depois custa caro. Só seguir com o estilo fechado.
 
 **Yan confere:** uma tela de teste com os quatro estados lado a lado, comparada com as imagens de `arte/referencia/`.
 
-### [ ] E2. Nova resolução
+### [x] E2. Nova resolução
 - O jogo atual em 960 x 540, ampliado só por números inteiros, com as medidas de `dados/` convertidas.
 - Nenhuma mudança de regra ou de mapa.
 
@@ -196,7 +196,7 @@ Refazer a arte depois custa caro. Só seguir com o estilo fechado.
 
 ### [ ] F5. Interface
 - Menu, espera, roteiro e resultado no estilo aprovado.
-- Volume e tela cheia.
+- Volume e tela cheia no menu. O F11 já existe desde a E2.
 
 **Yan confere:** uma pessoa nova cria a sala, convida e começa sem ajuda.
 

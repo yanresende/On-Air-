@@ -32,7 +32,7 @@ func teste_tres_partidas_seguidas_terminam_iguais() -> void:
 		verificar_igual(_turnos[1].estrelas, 3 if partida == 1 else 1, "partida %d, média %s" % [partida, _turnos[1].media])
 		if partida == 1:
 			for id: int in Objetos.TODOS:
-				_mundos[1].objetos[id].posicao = Vector2(130, 600)
+				_mundos[1].objetos[id].posicao = Vector2(97, 450)
 
 
 func teste_precisa_dos_dois_para_comecar() -> void:
@@ -68,7 +68,7 @@ func teste_sinal_aparece_para_os_dois() -> void:
 		[Estudio.LUGAR_DOS_OBJETOS[2], [Mundo.Alvo.OBJETO, 2]],
 		[Estudio.MARCAS[3], [Mundo.Alvo.ENCAIXE, 3]],
 		[Estudio.CAMARIM.get_center(), [Mundo.Alvo.AREA, Estudio.USO_CAMARIM]],
-		[Vector2(560, 400), [Mundo.Alvo.LUGAR, 0]],
+		[Vector2(420, 300), [Mundo.Alvo.LUGAR, 0]],
 	]:
 		_mundos[1].posicoes[CONVIDADO] = caso[0]
 		_andar_com_turno(60)
@@ -87,7 +87,7 @@ func teste_sinais_falsos_ou_em_excesso_sao_recusados() -> void:
 	_ligar_turnos(0, 0, 0.0)
 	_preparar_mundos()
 	_ouvir_sinais()
-	_mundos[1].posicoes[CONVIDADO] = Vector2(560, 400)
+	_mundos[1].posicoes[CONVIDADO] = Vector2(420, 300)
 	for falso: Array in [[], ["x"], [Turno.Pedido.SINAL], [Turno.Pedido.SINAL, "1", 2], [7, 1, 1],
 			[Turno.Pedido.SINAL, Mundo.Alvo.OBJETO, 99], [Turno.Pedido.SINAL, Mundo.Alvo.OBJETO, 4],
 			[Turno.Pedido.SINAL, Mundo.Alvo.ENCAIXE, 9], [Turno.Pedido.SINAL, Mundo.Alvo.AREA, 2],
@@ -109,14 +109,14 @@ func _preparar_mundos() -> void:
 		for id: int in Objetos.TODOS:
 			mundo.adicionar_objeto(id, Estudio.LUGAR_DOS_OBJETOS[id])
 	for id: int in _mundos[1].posicoes:
-		_mundos[1].posicoes[id] = Vector2(560, 400)
+		_mundos[1].posicoes[id] = Vector2(420, 300)
 
 
 ## Põe tudo no lugar certo, sem passar pelos jogadores.
 func _montar_o_palco() -> void:
 	_vestir_certo()
 	for id: int in Objetos.TODOS:
-		_mundos[1].objetos[id].posicao = Vector2(130, 600)
+		_mundos[1].objetos[id].posicao = Vector2(97, 450)
 	var certos: Dictionary[int, int] = _turnos[1]._blocos[_turnos[1].bloco - 1].objetos
 	for marca: int in certos:
 		_mundos[1].objetos[certos[marca]].posicao = Estudio.MARCAS[marca]

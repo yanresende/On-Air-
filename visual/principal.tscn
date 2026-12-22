@@ -19,13 +19,13 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Coluna" type="VBoxContainer" parent="Interface/Menu"]
-custom_minimum_size = Vector2(480, 0)
+custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="Titulo" type="Label" parent="Interface/Menu/Coluna"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 48
+theme_override_font_sizes/font_size = 36
 text = "On Air!"
 horizontal_alignment = 1
 
@@ -33,68 +33,69 @@ horizontal_alignment = 1
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.5, 1, 0.6, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 18
 
 [node name="CriarSteam" type="Button" parent="Interface/Menu/Coluna"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 18
 text = "Criar sala pela Steam"
 
 [node name="Separador" type="HSeparator" parent="Interface/Menu/Coluna"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 18
 
 [node name="Criar" type="Button" parent="Interface/Menu/Coluna"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 18
 text = "Criar sala por endereço"
 
 [node name="Rotulo" type="Label" parent="Interface/Menu/Coluna"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 14
 text = "Endereço da sala"
 
 [node name="Endereco" type="LineEdit" parent="Interface/Menu/Coluna"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 18
 text = "127.0.0.1"
 
 [node name="Entrar" type="Button" parent="Interface/Menu/Coluna"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 18
 text = "Entrar"
 
 [node name="Mensagem" type="Label" parent="Interface/Menu/Coluna"]
-custom_minimum_size = Vector2(480, 80)
+custom_minimum_size = Vector2(360, 60)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.8, 0.4, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
 autowrap_mode = 2
 
 [node name="Situacao" type="Label" parent="Interface"]
 visible = false
-offset_left = 40.0
-offset_top = 6.0
-offset_right = 1240.0
-offset_bottom = 36.0
-theme_override_font_sizes/font_size = 20
+offset_left = 30.0
+offset_top = 4.5
+offset_right = 930.0
+offset_bottom = 27.0
+theme_override_font_sizes/font_size = 15
 
 [node name="Convidar" type="Button" parent="Interface"]
 visible = false
-offset_left = 1040.0
-offset_top = 3.0
-offset_right = 1240.0
-offset_bottom = 37.0
+offset_left = 780.0
+offset_top = 2.25
+offset_right = 930.0
+offset_bottom = 27.75
 focus_mode = 0
+theme_override_font_sizes/font_size = 12
 text = "Convidar amigo"
 
 [node name="Amigos" type="PanelContainer" parent="Interface"]
 visible = false
-offset_left = 880.0
-offset_top = 44.0
-offset_right = 1240.0
-offset_bottom = 444.0
+offset_left = 660.0
+offset_top = 33.0
+offset_right = 930.0
+offset_bottom = 333.0
 
 [node name="Rolagem" type="ScrollContainer" parent="Interface/Amigos"]
 layout_mode = 2

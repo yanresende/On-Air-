@@ -4,7 +4,7 @@ const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Camarim: GDScript = preload("res://tv/camarim.gd")
 const DELTA: float = 1.0 / 60.0
 const NINGUEM: Array[int] = []
-const LONGE: Vector2 = Vector2(600, 400)
+const LONGE: Vector2 = Vector2(450, 300)
 
 var _trocas: Array[int] = []
 

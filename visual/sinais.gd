@@ -42,14 +42,14 @@ func _draw() -> void:
 		match sinal["tipo"]:
 			Mundo.Alvo.AREA:
 				var area: Rect2 = DadosDoEstudio.AREAS_DE_USO[id]
-				draw_rect(area.grow(3.0 + pulso * 5.0), cor, false, 6.0)
-				_texto(area.get_center() + Vector2(0, area.size.y / 2.0 - 14), DadosDoEstudio.NOMES_DAS_AREAS[id], cor)
+				draw_rect(area.grow(2.25 + pulso * 3.75), cor, false, 4.5)
+				_texto(area.get_center() + Vector2(0, area.size.y / 2.0 - 10.5), DadosDoEstudio.NOMES_DAS_AREAS[id], cor)
 			Mundo.Alvo.OBJETO:
 				# Acompanha o objeto, mesmo se alguém o levar.
 				var objeto: Mundo.Objeto = _objetos[id]
 				var centro: Vector2 = objeto.posicao
 				if _jogadores.has(objeto.dono):
-					centro = _jogadores[objeto.dono] + Vector2(0, -44)
+					centro = _jogadores[objeto.dono] + Vector2(0, -33)
 				_anel(centro, pulso, DadosDosObjetos.TODOS[id]["nome"], cor)
 			Mundo.Alvo.ENCAIXE:
 				_anel(sinal["lugar"], pulso, "Marca %d" % id, cor)
@@ -58,11 +58,11 @@ func _draw() -> void:
 
 
 func _anel(centro: Vector2, pulso: float, texto: String, cor: Color) -> void:
-	draw_arc(centro, 48.0 + pulso * 12.0, 0.0, TAU, 48, cor, 6.0)
-	_texto(centro + Vector2(0, -68), texto, cor)
+	draw_arc(centro, 36.0 + pulso * 9.0, 0.0, TAU, 48, cor, 4.5)
+	_texto(centro + Vector2(0, -51), texto, cor)
 
 
 func _texto(centro: Vector2, texto: String, cor: Color) -> void:
-	var lugar: Vector2 = centro - Vector2(150, 0)
-	draw_string_outline(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_CENTER, 300, 24, 8, ESCURO)
-	draw_string(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_CENTER, 300, 24, cor)
+	var lugar: Vector2 = centro - Vector2(112.5, 0)
+	draw_string_outline(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_CENTER, 225, 18, 6, ESCURO)
+	draw_string(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_CENTER, 225, 18, cor)

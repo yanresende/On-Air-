@@ -3,7 +3,7 @@ extends "res://testes/caso_com_turno.gd"
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const DELTA: float = 1.0 / 60.0
 const NINGUEM: Array[int] = []
-const LONGE: Vector2 = Vector2(600, 550)
+const LONGE: Vector2 = Vector2(450, 412)
 
 var _flagrantes: Array[int] = []
 
