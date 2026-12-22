@@ -182,7 +182,7 @@ Refazer a arte depois custa caro. Só seguir com o estilo fechado.
 
 **Yan confere:** 4 blocos em duas janelas, sem nunca haver dois ao vivo. Depois, uma partida com outras pessoas para sentir o ritmo, antes de investir em animação e som.
 
-### [ ] E5. Grade de programação
+### [x] E5. Grade de programação
 - No topo: audiência, tempo e programas em ordem, com número, cor e tempo até entrar.
 - O progresso da montagem aparece só para o diretor.
 

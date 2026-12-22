@@ -162,7 +162,7 @@ func _process(delta: float) -> void:
 		_objetos.mostrar(_partida.objetos(), posicoes, _partida.objeto_ao_alcance())
 		_desenho_do_camarim.mostrar(_turno, _posso_usar(DadosDoEstudio.camarim))
 		_mostrar_oficina(posicoes, usos, delta)
-		_painel.mostrar(_turno, tempo, _rede.meu_id(), delta)
+		_painel.mostrar(_turno, tempo, _rede.meu_id(), _montagem_do_proximo(), delta)
 		_audiencia.mostrar(_turno, _camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando), delta)
 		_cartaz.mostrar(_turno, _rede.meu_id(), _quem_saiu)
 		_sinais.mostrar(_partida.objetos(), posicoes, delta)
@@ -324,6 +324,12 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], tempo: float)
 				faltam[DadosDoEstudio.numero_da_marca(marca)] = _turno.roteiro[marca]
 	estudio.mostrar_o_que_falta(faltam)
 	estudio.progresso = 1.0 - float(faltam.size()) / pedidos if pedidos > 0 else -1.0
+
+
+## De 0 a 1, ou negativo para quem não pode ver ou se não há próximo.
+func _montagem_do_proximo() -> float:
+	var estudio: int = _turno.proximo_estudio()
+	return _mapa.estudios[estudio].progresso if _mapa.estudios.has(estudio) else -1.0
 
 
 func _aviso_do_quadro(no_quadro: Array[int], atuando: Array[int]) -> String:

@@ -27,6 +27,14 @@ func teste_todo_objeto_e_programa_tem_arte() -> void:
 					"%s de %s" % [parte, Programas.TODOS[id]["nome"]])
 
 
+## A fonte de pixels não tem acentos nem minúsculas. Uma letra que falta sumiria da grade.
+func teste_nomes_da_grade_cabem_na_fonte() -> void:
+	var fonte: Font = load("res://visual/provisorio/fonte.fnt")
+	for programa: Dictionary in Programas.TODOS.values():
+		for letra: String in programa["grade"]:
+			verificar(fonte.has_char(letra.unicode_at(0)), "%s em %s" % [letra, programa["grade"]])
+
+
 func teste_medidas_do_estudio() -> void:
 	var palco: Rect2 = Rect2(Vector2.ZERO, Layout.tamanho("palco"))
 	verificar_igual(Layout.marcas().size(), 3, "três marcas")

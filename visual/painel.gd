@@ -1,6 +1,6 @@
 extends Node2D
-## O painel provisório no topo: andamento, audiência e roteiro. No palco, a próxima parada da
-## câmera. Só desenha o que o turno deste jogador sabe.
+## No topo, a audiência, o tempo e a grade de programação. Embaixo dela, quem dirige e, só para o
+## diretor, o roteiro. No palco, a próxima parada da câmera. Só desenha o que este jogador sabe.
 
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
@@ -10,12 +10,21 @@ const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const Figurinos: GDScript = preload("res://dados/figurinos.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
+const Layout: GDScript = preload("res://dados/layout.gd")
+const FONTE: Font = preload("res://visual/provisorio/fonte.fnt")
+const TAMANHO_DA_FONTE: int = 7
 const AREA: Rect2 = Rect2(314, 0, 332, 76)
-const BARRA: Rect2 = Rect2(322, 26, 316, 16)
+const BARRA: Rect2 = Rect2(396, 15, 120, 7)
+## O do programa ao vivo. O do próximo fica à direita.
+const CARTAO: Rect2 = Rect2(350, 32, 126, 37)
 const FUNDO: Color = Color("#fffaf0")
 const CONTORNO: Color = Color("#2b1e34")
 const FRACO: Color = Color("#7a6a80")
 const COR_DO_DIRETOR: Color = Color("#ffd23f")
+const LINHA: Color = Color("#ddd0c0")
+const CARTAO_EM_ESPERA: Color = Color("#ebe0cf")
+const BARRA_VAZIA: Color = Color("#cbbfae")
+const PRONTO: Color = Color("#8ac926")
 const BOM: Color = Color("#5fae4e")
 const MEDIO: Color = Color("#ff9d3c")
 const RUIM: Color = Color("#e8323c")
@@ -23,14 +32,17 @@ const RUIM: Color = Color("#e8323c")
 var _turno: Turno
 var _tempo: float = 0.0
 var _sou_diretor: bool = false
+## Quanto do próximo estúdio está montado, ou negativo para quem não pode ver.
+var _montagem: float = -1.0
 ## Alcança o valor aos poucos. A diferença, ao cair, aparece em vermelho na barra.
 var _valor_mostrado: float = 0.0
 
 
-func mostrar(turno: Turno, tempo: float, meu_id: int, delta: float) -> void:
+func mostrar(turno: Turno, tempo: float, meu_id: int, montagem: float, delta: float) -> void:
 	_turno = turno
 	_tempo = tempo
 	_sou_diretor = turno.diretor == meu_id
+	_montagem = montagem
 	_valor_mostrado = lerpf(_valor_mostrado, turno.audiencia, minf(4.0 * delta, 1.0))
 	queue_redraw()
 
@@ -38,59 +50,119 @@ func mostrar(turno: Turno, tempo: float, meu_id: int, delta: float) -> void:
 func _draw() -> void:
 	if _turno == null:
 		return
-	draw_rect(AREA.grow_individual(2, 0, 2, 2), CONTORNO)
-	draw_rect(AREA, FUNDO)
+	_caixa(AREA.grow_individual(2, 0, 2, 2), CONTORNO)
+	_caixa(AREA, FUNDO)
 	if _turno.bloco == 0:
-		_texto(44, "Fora do ar", 18, FRACO)
+		_letras(Vector2(_meio("FORA DO AR", 2), 30), "FORA DO AR", FRACO, 2)
 		return
-	_desenhar_andamento()
-	_desenhar_barra()
+	_desenhar_audiencia()
+	_desenhar_relogio()
+	draw_rect(Rect2(AREA.position.x + 8, 27, AREA.size.x - 16, 1), LINHA)
+	_desenhar_ao_vivo(CARTAO)
+	_desenhar_proximo(Rect2(CARTAO.position + Vector2(CARTAO.size.x + 8, 0), CARTAO.size))
 	if _sou_diretor:
 		_desenhar_roteiro()
 		_desenhar_proxima_marca()
 	else:
-		_desenhar_programas()
+		_desenhar_quem_dirige()
 
 
-func _desenhar_andamento() -> void:
-	var falta: int = maxi(ceili(_turno.fim - _tempo), 0)
-	@warning_ignore("integer_division")
-	var relogio: String = "%d:%02d" % [falta / 60, falta % 60]
-	_texto(19, "Bloco %d de %d" % [_turno.bloco, _turno.total], 12, FRACO, HORIZONTAL_ALIGNMENT_LEFT)
-	_texto(21, relogio, 20, RUIM if falta <= 10 else CONTORNO)
-	if _sou_diretor:
-		draw_rect(Rect2(AREA.end.x - 116, 4, 110, 19), COR_DO_DIRETOR)
-		_texto(18, "Você é o diretor", 12, CONTORNO, HORIZONTAL_ALIGNMENT_RIGHT)
-	else:
-		var quem: Dictionary = Cores.da_vaga(_turno.vaga_de(_turno.diretor))
-		draw_rect(Rect2(AREA.end.x - 116, 4, 110, 19), CONTORNO)
-		_texto(18, "Diretor: %s" % quem["nome"], 12, quem["cor"], HORIZONTAL_ALIGNMENT_RIGHT)
-
-
-func _desenhar_barra() -> void:
+func _desenhar_audiencia() -> void:
 	var valor: float = _turno.audiencia
+	# O olho.
+	draw_rect(Rect2(326, 9, 10, 10), CONTORNO)
+	draw_rect(Rect2(323, 11, 16, 6), CONTORNO)
+	draw_rect(Rect2(321, 13, 20, 2), CONTORNO)
+	draw_rect(Rect2(326, 11, 10, 6), Color.WHITE)
+	draw_rect(Rect2(324, 13, 14, 2), Color.WHITE)
+	draw_rect(Rect2(328, 11, 6, 6), Color("#4c86c8"))
+	draw_rect(Rect2(330, 13, 2, 2), CONTORNO)
+	_letras(Vector2(346, 7), str(ceili(valor)), RUIM if valor < 25.0 else CONTORNO, 2)
+	_letras(Vector2(BARRA.position.x, 5), "BLOCO %d DE %d" % [_turno.bloco, _turno.total], FRACO)
 	draw_rect(BARRA.grow(1.0), CONTORNO)
 	draw_rect(_pedaco(maxf(valor, _valor_mostrado)), RUIM.lightened(0.4) if _valor_mostrado > valor else BOM.lightened(0.4))
 	draw_rect(_pedaco(minf(valor, _valor_mostrado)), RUIM if valor < 25.0 else (MEDIO if valor < 50.0 else BOM))
-	draw_string_outline(ThemeDB.fallback_font, Vector2(BARRA.position.x, 39), "Audiência  %d" % ceili(valor),
-			HORIZONTAL_ALIGNMENT_CENTER, BARRA.size.x, 13, 4, CONTORNO)
-	draw_string(ThemeDB.fallback_font, Vector2(BARRA.position.x, 39), "Audiência  %d" % ceili(valor),
-			HORIZONTAL_ALIGNMENT_CENTER, BARRA.size.x, 13, Color.WHITE)
 
 
 func _pedaco(valor: float) -> Rect2:
 	return Rect2(BARRA.position, Vector2(BARRA.size.x * valor / Audiencia.MAXIMO, BARRA.size.y))
 
 
+## Quanto falta para a partida acabar. O tempo do bloco está no cartão do próximo programa.
+func _desenhar_relogio() -> void:
+	var texto: String = _tempo_escrito(_falta_do_bloco() + (_turno.total - _turno.bloco) * Ajustes.SEGUNDOS_POR_BLOCO)
+	_letras(Vector2(612 - _largura(texto, 2), 7), texto, CONTORNO, 2)
+	# A ampulheta.
+	for y: float in [4.0, 21.0]:
+		draw_rect(Rect2(620, y, 16, 3), Color("#7a4a28"))
+	for linha: int in 7:
+		draw_rect(Rect2(622 + linha, 7 + linha, 12 - 2 * mini(linha, 5), 1), Color("#8fd3f0"))
+		draw_rect(Rect2(622 + linha, 20 - linha, 12 - 2 * mini(linha, 5), 1), Color("#f2b134"))
+
+
+func _falta_do_bloco() -> float:
+	return maxf(_turno.fim - _tempo, 0.0)
+
+
+func _tempo_escrito(segundos: float) -> String:
+	var falta: int = ceili(segundos)
+	@warning_ignore("integer_division")
+	return "%d:%02d" % [falta / 60, falta % 60]
+
+
+func _desenhar_ao_vivo(cartao: Rect2) -> void:
+	_caixa(cartao, RUIM)
+	_caixa(cartao.grow(-2.0), FUNDO)
+	_desenhar_programa(cartao, _turno.programa, "AO VIVO", RUIM)
+	_desenhar_barrinha(cartao, 1.0 - _falta_do_bloco() / Ajustes.SEGUNDOS_POR_BLOCO, RUIM)
+
+
+func _desenhar_proximo(cartao: Rect2) -> void:
+	_caixa(cartao, CARTAO_EM_ESPERA)
+	if _turno.proximo_programa == Turno.NENHUM:
+		_letras(cartao.position + Vector2(8, 6), "FIM DA PARTIDA", CONTORNO)
+		_letras(cartao.position + Vector2(8, 17), _tempo_escrito(_falta_do_bloco()), FRACO)
+		return
+	var falta: float = _falta_do_bloco()
+	_desenhar_programa(cartao, _turno.proximo_programa, "EM " + _tempo_escrito(falta),
+			RUIM if falta <= Ajustes.SEGUNDOS_A_SEGUIR else FRACO)
+	if _montagem >= 0.0:
+		_desenhar_barrinha(cartao, _montagem, PRONTO)
+
+
+func _desenhar_programa(cartao: Rect2, id: int, recado: String, cor: Color) -> void:
+	_desenhar_numero(cartao.position + Vector2(6, 5), 17, Programas.estudio_de(id))
+	_letras(cartao.position + Vector2(29, 5), Programas.TODOS[id]["grade"], CONTORNO)
+	_letras(cartao.position + Vector2(29, 15), recado, cor)
+
+
+func _desenhar_numero(lugar: Vector2, lado: int, estudio: int) -> void:
+	_caixa(Rect2(lugar, Vector2(lado, lado)), Layout.cor_do_estudio(estudio))
+	_letras(lugar + Vector2((lado - 6) / 2.0, (lado - 7) / 2.0).floor(), str(estudio), FUNDO)
+
+
+func _desenhar_barrinha(cartao: Rect2, quanto: float, cor: Color) -> void:
+	var barra: Rect2 = Rect2(cartao.position + Vector2(6, 26), Vector2(cartao.size.x - 12, 5))
+	draw_rect(barra, BARRA_VAZIA)
+	barra.size.x = roundf(barra.size.x * clampf(quanto, 0.0, 1.0))
+	draw_rect(barra, cor)
+
+
 ## Uma linha para o que está no ar e outra para o que vem depois.
 func _desenhar_roteiro() -> void:
-	_texto(56, "No ar: %s" % _pedido(_turno.programa), 10, CONTORNO)
-	_texto(70, "A seguir: %s" % _pedido(_turno.proximo_programa), 10, CONTORNO)
+	var faixa: Rect2 = Rect2(AREA.position.x, AREA.end.y + 3, AREA.size.x, 32)
+	_caixa(faixa.grow(1.0), CONTORNO)
+	_caixa(faixa, COR_DO_DIRETOR)
+	_letras(faixa.position + Vector2(5, 13), "DIRETOR", CONTORNO)
+	var linha: Vector2 = faixa.position + Vector2(60, 2)
+	for id: int in [_turno.programa, _turno.proximo_programa]:
+		if id != Turno.NENHUM:
+			_desenhar_numero(linha, 13, Programas.estudio_de(id))
+			_texto(linha + Vector2(18, 11), _pedido(id), 10, CONTORNO)
+		linha.y += 15
 
 
 func _pedido(id: int) -> String:
-	if not Programas.TODOS.has(id):
-		return "fim da partida"
 	var partes: PackedStringArray = []
 	for marca: int in _turno.roteiro:
 		if DadosDoEstudio.estudio_da_marca(marca) == Programas.estudio_de(id):
@@ -99,16 +171,12 @@ func _pedido(id: int) -> String:
 	return "%s  (%s)" % ["  ".join(partes), Figurinos.TODOS[Programas.TODOS[id]["figurino"]]["nome"]]
 
 
-func _desenhar_programas() -> void:
-	var texto: String = "No ar: %s" % _nome(_turno.programa)
-	if _turno.proximo_programa != Turno.NENHUM:
-		texto += "    A seguir: %s" % _nome(_turno.proximo_programa)
-	_texto(56, texto, 12, CONTORNO)
-	_texto(70, "Só o diretor sabe o que montar. Pergunte!", 11, FRACO)
-
-
-func _nome(id: int) -> String:
-	return Programas.TODOS[id]["nome"] if Programas.TODOS.has(id) else ""
+func _desenhar_quem_dirige() -> void:
+	var quem: Dictionary = Cores.da_vaga(_turno.vaga_de(_turno.diretor))
+	var faixa: Rect2 = Rect2(AREA.position.x, AREA.end.y + 3, AREA.size.x, 17)
+	_caixa(faixa, CONTORNO)
+	_texto(faixa.position + Vector2(8, 12), "Diretor: %s" % quem["nome"], 11, quem["cor"])
+	_texto(faixa.position + Vector2(118, 12), "Pergunte o que montar!", 11, FUNDO)
 
 
 func _desenhar_proxima_marca() -> void:
@@ -125,6 +193,27 @@ func _desenhar_proxima_marca() -> void:
 	draw_string(ThemeDB.fallback_font, lugar, "A câmera vem aqui", HORIZONTAL_ALIGNMENT_CENTER, quadro.size.x + 20.0, 11, COR_DO_DIRETOR)
 
 
-func _texto(y: float, texto: String, tamanho: int, cor: Color,
-		lado: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER) -> void:
-	draw_string(ThemeDB.fallback_font, Vector2(AREA.position.x + 10, y), texto, lado, AREA.size.x - 20, tamanho, cor)
+func _texto(lugar: Vector2, texto: String, tamanho: int, cor: Color) -> void:
+	draw_string(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, cor)
+
+
+## Um retângulo com os cantos cortados.
+func _caixa(area: Rect2, cor: Color) -> void:
+	draw_rect(area.grow_individual(0, -1, 0, -1), cor)
+	draw_rect(area.grow_individual(-1, 0, -1, 0), cor)
+
+
+## Na fonte de pixels, ampliada "vezes". "lugar" é o canto superior esquerdo da primeira letra.
+func _letras(lugar: Vector2, texto: String, cor: Color, vezes: int = 1) -> void:
+	draw_set_transform(lugar, 0.0, Vector2.ONE * vezes)
+	draw_string(FONTE, Vector2(0, FONTE.get_ascent(TAMANHO_DA_FONTE)), texto, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			TAMANHO_DA_FONTE, cor)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _largura(texto: String, vezes: int) -> float:
+	return (FONTE.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANHO_DA_FONTE).x - 1.0) * vezes
+
+
+func _meio(texto: String, vezes: int) -> float:
+	return roundf(AREA.get_center().x - _largura(texto, vezes) / 2.0)
