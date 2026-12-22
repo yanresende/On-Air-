@@ -25,3 +25,5 @@ const LUGAR_DOS_OBJETOS: Dictionary[int, Vector2] = {
 	1: Vector2(290, 610),
 	2: Vector2(450, 610),
 }
+
+const MARCA_INICIAL_DA_CAMERA: int = 2

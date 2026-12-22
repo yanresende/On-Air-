@@ -5,8 +5,11 @@ extends RefCounted
 ## Com objetos é igual: o convidado pede e já mostra, e o anfitrião confirma ou desfaz.
 ## Os dois lados começam com os mesmos objetos e encaixes no mundo.
 
-## DIRECOES e ESTADO vão por canal não confiável. PEDIDO e OBJETOS, por canal confiável.
-enum Mensagem { DIRECOES, ESTADO, PEDIDO, OBJETOS }
+## O anfitrião mandou um evento do jogo, que esta classe não interpreta.
+signal evento_recebido(dados: Array)
+
+## DIRECOES e ESTADO vão por canal não confiável. PEDIDO, OBJETOS e EVENTO, por canal confiável.
+enum Mensagem { DIRECOES, ESTADO, PEDIDO, OBJETOS, EVENTO }
 
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Interpolador: GDScript = preload("res://base/rede/interpolador.gd")
@@ -25,6 +28,9 @@ const CREDITO_MAXIMO: float = 12.0
 const FILA_MAXIMA: int = 30
 ## Quantos passos um pedido espera pela direção do momento em que foi feito.
 const ESPERA_DO_PEDIDO: int = 30
+## Diferença de relógio, em passos, a partir da qual é melhor saltar do que ajustar aos poucos.
+const DIFERENCA_MAXIMA_DO_RELOGIO: float = 18.0
+const AJUSTE_DO_RELOGIO: float = 0.1
 
 
 ## Um pedido de pegar ou soltar que ainda não foi atendido ou respondido.
@@ -83,6 +89,8 @@ var _pendentes: Array[Vector2] = []
 ## A velocidade em cada passo pendente: muda ao pegar ou soltar um objeto grande.
 var _velocidades_pendentes: Array[float] = []
 var _ultimo_estado: int = 0
+## Em que passo o anfitrião deve estar agora.
+var _passo_do_anfitriao_agora: float = 0.0
 var _pedidos_sem_resposta: Array[PedidoFeito] = []
 var _numero_do_pedido: int = 0
 
@@ -141,6 +149,19 @@ func posicoes_na_tela(fracao: float) -> Dictionary[int, Vector2]:
 	return posicoes
 
 
+## Os segundos da partida, iguais para todos no mesmo instante.
+## "fracao" é quanto já passou do passo atual, de 0 a 1.
+func tempo(fracao: float = 1.0) -> float:
+	var passos: float = float(_numero) if _sou_anfitriao() else _passo_do_anfitriao_agora
+	return (passos - 1.0 + fracao) * PASSO
+
+
+## Só o anfitrião. Chega a todos os convidados, na ordem e sem se perder.
+func enviar_a_todos(dados: Array) -> void:
+	for id: int in _convidados:
+		_enviar.call(id, [Mensagem.EVENTO, dados], true)
+
+
 ## Só para desenhar. Um objeto com dono aparece na mão dele.
 func objetos() -> Dictionary[int, Mundo.Objeto]:
 	return _mundo.objetos
@@ -177,6 +198,8 @@ func receber(de: int, mensagem: Array) -> void:
 		elif _formato(mensagem, Mensagem.OBJETOS,
 				[TYPE_INT, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_VECTOR2_ARRAY]):
 			_receber_objetos(mensagem[1], mensagem[2], mensagem[3], mensagem[4])
+		elif _formato(mensagem, Mensagem.EVENTO, [TYPE_ARRAY]):
+			evento_recebido.emit(mensagem[1])
 
 
 func _sou_anfitriao() -> bool:
@@ -300,6 +323,7 @@ func _novo_pedido() -> Mundo.Pedido:
 
 
 func _passo_do_convidado(direcao: Vector2, pegar_ou_soltar: bool) -> void:
+	_passo_do_anfitriao_agora += 1.0
 	_pendentes.append(direcao)
 	_velocidades_pendentes.append(_mundo.velocidade_de(_meu_id))
 	if _pendentes.size() > MAXIMO_PENDENTE:
@@ -360,6 +384,7 @@ func _receber_estado(numero: int, ids: PackedInt32Array, numeros: PackedInt64Arr
 	_ultimo_estado = numero
 	for i: int in ids.size():
 		if ids[i] == _meu_id:
+			_acertar_relogio(numero, numeros[i])
 			_corrigir_previsao(numeros[i], posicoes[i])
 		else:
 			_mundo.posicoes[ids[i]] = posicoes[i]
@@ -368,6 +393,16 @@ func _receber_estado(numero: int, ids: PackedInt32Array, numeros: PackedInt64Arr
 		if id not in ids:
 			_mundo.remover(id)
 			_interpoladores.erase(id)
+
+
+## Desde que o anfitrião mandou o estado, passou o tempo da vinda: metade da ida e volta.
+func _acertar_relogio(numero_do_anfitriao: int, meu_numero_processado: int) -> void:
+	var ida_e_volta: int = maxi(_numero - meu_numero_processado, 0)
+	var diferenca: float = numero_do_anfitriao + ida_e_volta / 2.0 - _passo_do_anfitriao_agora
+	if absf(diferenca) > DIFERENCA_MAXIMA_DO_RELOGIO:
+		_passo_do_anfitriao_agora += diferenca
+	else:
+		_passo_do_anfitriao_agora += diferenca * AJUSTE_DO_RELOGIO
 
 
 ## Parte da posição decidida pelo anfitrião e refaz as direções que ele ainda não viu.

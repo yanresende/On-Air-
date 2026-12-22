@@ -10,3 +10,14 @@ const TAMANHO_DO_JOGADOR: float = 48.0
 const ALCANCE: float = 70.0
 ## Soltar a até esta distância de uma marca livre encaixa o objeto nela.
 const RAIO_DO_ENCAIXE: float = 80.0
+
+## Cabe uma marca por vez.
+const QUADRO_DA_CAMERA: Vector2 = Vector2(220, 220)
+## Velocidade média, em pixels por segundo. No meio do caminho é mais rápida.
+const VELOCIDADE_DA_CAMERA: float = 200.0
+## Segundos parada em cada marca, sorteados entre os dois.
+const CAMERA_PARADA_MINIMA: float = 5.0
+const CAMERA_PARADA_MAXIMA: float = 8.0
+## Quantos segundos antes de sair o trajeto é enviado. Precisa cobrir o atraso da rede,
+## mas ser curto: só o diretor pode saber cedo para onde a câmera vai.
+const ANTECEDENCIA_DO_TRAJETO: float = 0.5

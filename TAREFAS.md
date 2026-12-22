@@ -74,7 +74,7 @@ Formas coloridas, 1 estúdio, 2 jogadores, 2 programas.
 
 **Yan confere:** montar as 3 marcas a dois. O caminho do depósito ao palco não é longo demais.
 
-### [ ] P2. Câmera
+### [x] P2. Câmera
 - O quadro cobre uma marca por vez e se move com suavidade.
 - O anfitrião envia o trajeto antes, e as duas telas o mostram juntas.
 - Ainda sem pontos: só destacar quem está no quadro.

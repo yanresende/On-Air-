@@ -6,9 +6,11 @@ const Opcoes: GDScript = preload("res://base/rede/opcoes.gd")
 const Partida: GDScript = preload("res://base/rede/partida.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
+const Camera: GDScript = preload("res://tv/camera.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
+const DesenhoDaCamera: GDScript = preload("res://visual/camera.gd")
 const Estudio: GDScript = preload("res://visual/estudio.gd")
 const Jogadores: GDScript = preload("res://visual/jogadores.gd")
 const Objetos: GDScript = preload("res://visual/objetos.gd")
@@ -17,6 +19,9 @@ var _rede: SalaDeRede
 var _comandos: Comandos = Comandos.new()
 ## Existe só enquanto o jogador está em uma sala.
 var _partida: Partida
+var _camera: Camera
+## Alguém entrou e ainda não sabe onde a câmera está. Só no anfitrião.
+var _falta_enviar_camera: bool = false
 var _texto_da_rede_ruim: String = ""
 var _convite: int = 0
 
@@ -24,6 +29,7 @@ var _convite: int = 0
 @onready var _estudio: Estudio = $Sala/Estudio
 @onready var _jogadores: Jogadores = $Sala/Jogadores
 @onready var _objetos: Objetos = $Sala/Objetos
+@onready var _desenho_da_camera: DesenhoDaCamera = $Sala/Camera
 @onready var _menu: Control = $Interface/Menu
 @onready var _aceitar: Button = $Interface/Menu/Coluna/Aceitar
 @onready var _criar_steam: Button = $Interface/Menu/Coluna/CriarSteam
@@ -78,16 +84,23 @@ func _process(delta: float) -> void:
 	_rede.atualizar(delta)
 	if _partida != null:
 		_partida.avancar_tela(delta)
-		var posicoes: Dictionary[int, Vector2] = _partida.posicoes_na_tela(
-				Engine.get_physics_interpolation_fraction())
+		var fracao: float = Engine.get_physics_interpolation_fraction()
+		var tempo: float = _partida.tempo(fracao)
+		var posicoes: Dictionary[int, Vector2] = _partida.posicoes_na_tela(fracao)
+		var no_quadro: Array[int] = _camera.jogadores_no_quadro(tempo, posicoes, Ajustes.TAMANHO_DO_JOGADOR)
 		_estudio.mostrar(_partida.encaixe_ao_alcance())
-		_jogadores.mostrar(posicoes, _rede.meu_id())
+		_jogadores.mostrar(posicoes, _rede.meu_id(), no_quadro)
 		_objetos.mostrar(_partida.objetos(), posicoes, _partida.objeto_ao_alcance())
+		_desenho_da_camera.mostrar(_camera.quadro(tempo), _rede.meu_id() in no_quadro)
 
 
 func _physics_process(_delta: float) -> void:
 	if _partida != null:
 		_partida.passo(_comandos.direcao(), _comandos.apertou_pegar_ou_soltar())
+		_camera.passo(_partida.tempo())
+		if _falta_enviar_camera:
+			_falta_enviar_camera = false
+			_partida.enviar_a_todos(_camera.trajeto_atual())
 
 
 func _receber(de: int, mensagem: Array) -> void:
@@ -135,6 +148,7 @@ func _convidar_amigo(conta: int, nome: String, botao: Button) -> void:
 
 func _mostrar_menu(mensagem: String) -> void:
 	_partida = null
+	_camera = null
 	_sala.hide()
 	_situacao.hide()
 	_aviso.hide()
@@ -148,6 +162,13 @@ func _mostrar_menu(mensagem: String) -> void:
 
 func _comecar_partida() -> void:
 	_partida = Partida.new(_rede.meu_id(), _montar_mundo(), _rede.enviar)
+	_camera = Camera.new(DadosDoEstudio.MARCAS, Ajustes.QUADRO_DA_CAMERA, DadosDoEstudio.MARCA_INICIAL_DA_CAMERA)
+	if _rede.sou_anfitriao():
+		_camera.dirigir(randi(), Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
+				Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
+		_camera.trajeto_decidido.connect(_partida.enviar_a_todos)
+	else:
+		_partida.evento_recebido.connect(_camera.receber)
 	_menu.hide()
 	_sala.show()
 	_situacao.show()
@@ -169,6 +190,7 @@ func _montar_mundo() -> Mundo:
 
 func _mostrar_jogadores(ids: Array[int]) -> void:
 	_partida.atualizar_jogadores(ids)
+	_falta_enviar_camera = _rede.sou_anfitriao()
 	var cheia: bool = ids.size() == SalaDeRede.MAXIMO_DE_JOGADORES
 	_convidar.visible = _rede.pode_convidar() and not cheia
 	if cheia:

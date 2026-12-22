@@ -1,0 +1,91 @@
+extends RefCounted
+## A câmera do programa: fica parada em uma marca e desliza até outra.
+## O anfitrião decide cada trajeto um pouco antes de ele começar e o envia aos outros.
+## Todos calculam a posição pelo mesmo relógio, então a câmera aparece igual nas telas.
+
+## [marca de origem, marca de destino, início, duração], com tempos em segundos.
+signal trajeto_decidido(trajeto: Array)
+
+var _marcas: Dictionary[int, Vector2]
+var _quadro: Vector2
+var _marca_inicial: int
+var _trajeto: Array = []
+# Só em quem dirige.
+var _sorteio: RandomNumberGenerator
+var _velocidade: float
+var _parada_minima: float
+var _parada_maxima: float
+var _antecedencia: float
+var _proxima_saida: float = -1.0
+
+
+func _init(marcas: Dictionary[int, Vector2], quadro: Vector2, marca_inicial: int) -> void:
+	_marcas = marcas
+	_quadro = quadro
+	_marca_inicial = marca_inicial
+
+
+## Faz esta câmera escolher os trajetos. "antecedencia" deve ser menor que "parada_minima".
+func dirigir(semente: int, velocidade: float, parada_minima: float, parada_maxima: float,
+		antecedencia: float) -> void:
+	_sorteio = RandomNumberGenerator.new()
+	_sorteio.seed = semente
+	_velocidade = velocidade
+	_parada_minima = parada_minima
+	_parada_maxima = parada_maxima
+	_antecedencia = antecedencia
+
+
+## Não faz nada em quem só recebe os trajetos.
+func passo(tempo: float) -> void:
+	if _sorteio == null:
+		return
+	if _proxima_saida < 0.0:
+		_proxima_saida = tempo + _sortear_parada()
+	if tempo < _proxima_saida - _antecedencia:
+		return
+	var origem: int = _marca_inicial if _trajeto.is_empty() else _trajeto[1]
+	var opcoes: Array[int] = _marcas.keys()
+	opcoes.erase(origem)
+	var destino: int = opcoes[_sorteio.randi_range(0, opcoes.size() - 1)]
+	var duracao: float = _marcas[origem].distance_to(_marcas[destino]) / _velocidade
+	_trajeto = [origem, destino, _proxima_saida, duracao]
+	_proxima_saida += duracao + _sortear_parada()
+	trajeto_decidido.emit(_trajeto)
+
+
+## Um trajeto enviado pelo anfitrião.
+func receber(trajeto: Array) -> void:
+	if (trajeto.size() == 4 and trajeto[0] is int and trajeto[1] is int
+			and trajeto[2] is float and trajeto[3] is float
+			and _marcas.has(trajeto[0]) and _marcas.has(trajeto[1])
+			and is_finite(trajeto[2]) and is_finite(trajeto[3]) and trajeto[3] > 0.0):
+		_trajeto = trajeto
+
+
+## Para quem entra no meio. Vazio se a câmera ainda não saiu da primeira marca.
+func trajeto_atual() -> Array:
+	return _trajeto
+
+
+## O que a câmera mostra: um retângulo, em pixels do estúdio.
+func quadro(tempo: float) -> Rect2:
+	var centro: Vector2 = _marcas[_marca_inicial]
+	if not _trajeto.is_empty():
+		var parte: float = clampf((tempo - _trajeto[2]) / _trajeto[3], 0.0, 1.0)
+		centro = _marcas[_trajeto[0]].lerp(_marcas[_trajeto[1]], smoothstep(0.0, 1.0, parte))
+	return Rect2(centro - _quadro / 2.0, _quadro)
+
+
+## Quem tem qualquer parte do corpo dentro do quadro.
+func jogadores_no_quadro(tempo: float, posicoes: Dictionary[int, Vector2], tamanho: float) -> Array[int]:
+	var ids: Array[int] = []
+	var area: Rect2 = quadro(tempo)
+	for id: int in posicoes:
+		if area.intersects(Rect2(posicoes[id] - Vector2.ONE * tamanho / 2.0, Vector2.ONE * tamanho)):
+			ids.append(id)
+	return ids
+
+
+func _sortear_parada() -> float:
+	return _sorteio.randf_range(_parada_minima, _parada_maxima)
