@@ -7,9 +7,11 @@ const Partida: GDScript = preload("res://base/rede/partida.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
+const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
+const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
+const Estudio: GDScript = preload("res://visual/estudio.gd")
 const Jogadores: GDScript = preload("res://visual/jogadores.gd")
 const Objetos: GDScript = preload("res://visual/objetos.gd")
-const ID_DO_ITEM: int = 1
 
 var _rede: SalaDeRede
 var _comandos: Comandos = Comandos.new()
@@ -19,6 +21,7 @@ var _texto_da_rede_ruim: String = ""
 var _convite: int = 0
 
 @onready var _sala: Node2D = $Sala
+@onready var _estudio: Estudio = $Sala/Estudio
 @onready var _jogadores: Jogadores = $Sala/Jogadores
 @onready var _objetos: Objetos = $Sala/Objetos
 @onready var _menu: Control = $Interface/Menu
@@ -77,6 +80,7 @@ func _process(delta: float) -> void:
 		_partida.avancar_tela(delta)
 		var posicoes: Dictionary[int, Vector2] = _partida.posicoes_na_tela(
 				Engine.get_physics_interpolation_fraction())
+		_estudio.mostrar(_partida.encaixe_ao_alcance())
 		_jogadores.mostrar(posicoes, _rede.meu_id())
 		_objetos.mostrar(_partida.objetos(), posicoes, _partida.objeto_ao_alcance())
 
@@ -143,18 +147,24 @@ func _mostrar_menu(mensagem: String) -> void:
 
 
 func _comecar_partida() -> void:
-	var area: Rect2 = Ajustes.CHAO.grow(-Ajustes.TAMANHO_DO_JOGADOR / 2.0)
-	var mundo: Mundo = Mundo.new(Ajustes.VELOCIDADE_DO_JOGADOR, Ajustes.ALCANCE, area,
-			Ajustes.PONTOS_DE_ENTRADA)
-	# O convidado recebe os objetos do anfitrião.
-	if _rede.sou_anfitriao():
-		mundo.adicionar_objeto(ID_DO_ITEM, Ajustes.POSICAO_DO_ITEM)
-	_partida = Partida.new(_rede.meu_id(), mundo, _rede.enviar)
+	_partida = Partida.new(_rede.meu_id(), _montar_mundo(), _rede.enviar)
 	_menu.hide()
 	_sala.show()
 	_situacao.show()
 	_aceitar.hide()
 	_convidar.visible = _rede.pode_convidar()
+
+
+func _montar_mundo() -> Mundo:
+	var area: Rect2 = DadosDoEstudio.CHAO.grow(-Ajustes.TAMANHO_DO_JOGADOR / 2.0)
+	var mundo: Mundo = Mundo.new(Ajustes.VELOCIDADE_DO_JOGADOR, Ajustes.ALCANCE, area,
+			DadosDoEstudio.PONTOS_DE_ENTRADA)
+	mundo.fator_com_objeto_grande = Ajustes.VELOCIDADE_COM_OBJETO_GRANDE
+	mundo.encaixes = DadosDoEstudio.MARCAS
+	mundo.raio_do_encaixe = Ajustes.RAIO_DO_ENCAIXE
+	for id: int in DadosDosObjetos.TODOS:
+		mundo.adicionar_objeto(id, DadosDoEstudio.LUGAR_DOS_OBJETOS[id], DadosDosObjetos.TODOS[id]["grande"])
+	return mundo
 
 
 func _mostrar_jogadores(ids: Array[int]) -> void:

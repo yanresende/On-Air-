@@ -12,3 +12,4 @@ Thumbs.db
 
 # Cópia temporária que a Godot faz dos plugins abertos
 ~*.dll
+~*.TMP

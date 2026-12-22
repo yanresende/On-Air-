@@ -67,7 +67,7 @@ Adiado pelo Yan junto com o teste da T7.
 
 Formas coloridas, 1 estúdio, 2 jogadores, 2 programas.
 
-### [ ] P1. Estúdio e objetos
+### [x] P1. Estúdio e objetos
 - Mapa de uma tela com palco (3 marcas), depósito, camarim e oficina.
 - Os 6 objetos do GDD, lidos de `dados/`. Objeto grande deixa o jogador mais lento.
 - Soltar sobre uma marca encaixa o objeto nela.

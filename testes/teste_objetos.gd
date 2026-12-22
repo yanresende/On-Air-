@@ -156,7 +156,8 @@ func _mundo_com_dois(primeiro: Vector2, segundo: Vector2) -> Mundo:
 ## Os dois jogadores começam sobre o item, já com o mundo igual dos dois lados.
 func _ligar_com_item(atraso: int, variacao: int, perda: float) -> void:
 	_ligar(atraso, variacao, perda)
-	_mundos[1].adicionar_objeto(ITEM, MEIO)
+	for mundo: Mundo in _mundos.values():
+		mundo.adicionar_objeto(ITEM, MEIO)
 	_mundos[1].posicoes[1] = MEIO
 	_mundos[1].posicoes[CONVIDADO] = MEIO
 	_andar(60, false)

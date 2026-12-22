@@ -1,7 +1,8 @@
 extends "res://testes/caso_com_rede.gd"
-## 10 minutos simulados com ações aleatórias e rede ruim.
+## 10 minutos simulados com ações aleatórias e rede ruim, com os objetos e as marcas do jogo.
 
-const ITEM: int = 1
+const Estudio: GDScript = preload("res://dados/estudio.gd")
+const Objetos: GDScript = preload("res://dados/objetos.gd")
 const PASSOS: int = 10 * 60 * 60
 
 var _direcoes: Dictionary[int, Vector2] = { 1: Vector2.ZERO, CONVIDADO: Vector2.ZERO }
@@ -12,43 +13,78 @@ func teste_dez_minutos_terminam_iguais() -> void:
 	# Só de ida, em passos: 4 a 6 dão perto de 150 ms de ida e volta.
 	_ligar(4, 2, 0.02)
 	_acoes.seed = 2026
+	for mundo: Mundo in _mundos.values():
+		mundo.fator_com_objeto_grande = 0.6
+		mundo.encaixes = Estudio.MARCAS
+		mundo.raio_do_encaixe = 80.0
+		for id: int in Objetos.TODOS:
+			# Metade do mapa, para os dois se encontrarem mais.
+			mundo.adicionar_objeto(id, Estudio.LUGAR_DOS_OBJETOS[id] * 0.9, Objetos.TODOS[id]["grande"])
 	var anfitriao: Mundo = _mundos[1]
 	var convidado: Mundo = _mundos[CONVIDADO]
-	anfitriao.adicionar_objeto(ITEM, Vector2(500, 300))
 	_andar(60, false)
 
 	var vezes: Dictionary[int, int] = { 1: 0, CONVIDADO: 0, Mundo.NENHUM: 0 }
-	var contar: Callable = func(id: int) -> void: vezes[anfitriao.objetos[id].dono] += 1
+	var encaixados: Array[int] = [0]
+	var contar: Callable = func(id: int) -> void:
+		vezes[anfitriao.objetos[id].dono] += 1
+		if anfitriao.objetos[id].dono == Mundo.NENHUM and anfitriao.objetos[id].posicao in Estudio.MARCAS.values():
+			encaixados[0] += 1
 	anfitriao.objeto_mudou.connect(contar)
-	var trancos: int = 0
+	var recusas: int = 0
+	var desde_a_recusa: int = 1000
+	var trancos_sem_recusa: int = 0
+	var maior: float = 0.0
 	for i: int in PASSOS:
 		_escolher_acoes()
+		var apertou: bool = CONVIDADO in _apertando
+		var tinha: int = convidado.objeto_na_mao(CONVIDADO)
 		var antes: Vector2 = convidado.posicoes[CONVIDADO]
 		_andar(1, true)
-		if antes.distance_to(convidado.posicoes[CONVIDADO]) > VELOCIDADE * Partida.PASSO + 0.01:
-			trancos += 1
+		desde_a_recusa += 1
+		if convidado.objeto_na_mao(CONVIDADO) != tinha and not apertou:
+			# A mão mudou sem apertar o botão: o anfitrião recusou.
+			recusas += 1
+			desde_a_recusa = 0
+		var andou: float = antes.distance_to(convidado.posicoes[CONVIDADO])
+		maior = maxf(maior, andou)
+		if andou > VELOCIDADE * Partida.PASSO + 0.01 and desde_a_recusa > 20:
+			trancos_sem_recusa += 1
 	_andar(120, false)
 	anfitriao.objeto_mudou.disconnect(contar)
 
-	verificar(vezes[1] > 50 and vezes[CONVIDADO] > 50, "os dois pegaram o item várias vezes: %s" % vezes)
-	verificar_igual(trancos, 0, "correções visíveis no quadrado do convidado")
+	verificar(vezes[1] > 50 and vezes[CONVIDADO] > 50, "os dois pegaram objetos várias vezes: %s" % vezes)
+	verificar(encaixados[0] > 20, "as marcas foram usadas (%d vezes)" % encaixados[0])
+	verificar(recusas > 0, "houve recusas (%d)" % recusas)
+	# Só uma recusa muda a velocidade já prevista, e a correção é menor que meio jogador.
+	verificar_igual(trancos_sem_recusa, 0, "correções sem motivo no quadrado do convidado")
+	verificar(maior < 24.0, "maior passo do convidado: %s" % maior)
 	verificar_igual(convidado.posicoes, anfitriao.posicoes, "posições dos jogadores")
-	verificar_igual(convidado.objetos.size(), 1, "um item só no convidado")
-	verificar_igual(anfitriao.objetos.size(), 1, "um item só no anfitrião")
-	verificar_igual(convidado.objetos[ITEM].dono, anfitriao.objetos[ITEM].dono, "dono do item")
-	verificar_igual(convidado.objetos[ITEM].posicao, anfitriao.objetos[ITEM].posicao, "lugar do item")
+	verificar_igual(convidado.objetos.size(), anfitriao.objetos.size(), "mesma quantidade de objetos")
+	var na_mao: Dictionary[int, int] = {}
+	for id: int in anfitriao.objetos:
+		var certo: Mundo.Objeto = anfitriao.objetos[id]
+		verificar_igual(convidado.objetos[id].dono, certo.dono, "dono do objeto %d" % id)
+		verificar_igual(convidado.objetos[id].posicao, certo.posicao, "lugar do objeto %d" % id)
+		if certo.dono != Mundo.NENHUM:
+			verificar(not na_mao.has(certo.dono), "ninguém segura dois objetos")
+			na_mao[certo.dono] = id
 
 
-## Cada um vai até o item, vagueia ou para, e aperta o botão de vez em quando.
+## Cada um vai até um objeto ou uma marca, vagueia ou para, e aperta o botão de vez em quando.
 func _escolher_acoes() -> void:
 	for id: int in _direcoes:
 		if _acoes.randf() < 0.05:
-			var ate_o_item: Vector2 = _mundos[id].objetos[ITEM].posicao - _mundos[id].posicoes[id]
+			var mundo: Mundo = _mundos[id]
+			var destino: Vector2 = mundo.objetos[_acoes.randi_range(1, 6)].posicao
+			if mundo.objeto_na_mao(id) != Mundo.NENHUM:
+				destino = Estudio.MARCAS[_acoes.randi_range(1, 3)]
 			_direcoes[id] = [
-				ate_o_item.normalized(),
+				(destino - mundo.posicoes[id]).normalized(),
+				(destino - mundo.posicoes[id]).normalized(),
 				Vector2.from_angle(_acoes.randf_range(0.0, TAU)) * _acoes.randf(),
 				Vector2.ZERO,
-			][_acoes.randi_range(0, 2)]
+			][_acoes.randi_range(0, 3)]
 		if _acoes.randf() < 0.05:
 			_apertando.append(id)
 

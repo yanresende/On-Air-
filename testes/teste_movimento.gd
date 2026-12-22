@@ -1,6 +1,6 @@
 extends "res://testes/caso_com_rede.gd"
 
-const Ajustes: GDScript = preload("res://dados/ajustes.gd")
+const Estudio: GDScript = preload("res://dados/estudio.gd")
 
 
 func teste_parede_segura_o_jogador() -> void:
@@ -23,7 +23,7 @@ func teste_direcao_exagerada_ou_invalida_nao_acelera() -> void:
 
 
 func teste_jogadores_entram_em_pontos_diferentes() -> void:
-	var mundo: Mundo = Mundo.new(VELOCIDADE, ALCANCE, Ajustes.CHAO, Ajustes.PONTOS_DE_ENTRADA)
+	var mundo: Mundo = Mundo.new(VELOCIDADE, ALCANCE, Estudio.CHAO, Estudio.PONTOS_DE_ENTRADA)
 	mundo.adicionar(1)
 	mundo.adicionar(2)
 	verificar(mundo.posicoes[1] != mundo.posicoes[2], "não começam um sobre o outro")
@@ -92,7 +92,7 @@ func teste_enviar_direcoes_demais_nao_acelera() -> void:
 	direcoes.resize(Partida.DIRECOES_POR_ENVIO)
 	direcoes.fill(Vector2.RIGHT)
 	for i: int in range(1, 121):
-		_partidas[1].receber(CONVIDADO, [Partida.Mensagem.DIRECOES, i * direcoes.size(), direcoes])
+		_partidas[1].receber(CONVIDADO, [Partida.Mensagem.DIRECOES, i * direcoes.size(), direcoes, PackedInt32Array()])
 		_partidas[1].passo(Vector2.ZERO)
 	var normal: float = VELOCIDADE * Partida.PASSO * 120
 	verificar(_mundos[1].posicoes[CONVIDADO].x < normal * 1.2,
@@ -103,14 +103,16 @@ func teste_mensagens_invalidas_sao_ignoradas() -> void:
 	_ligar(0, 0, 0.0)
 	var antes: Dictionary[int, Vector2] = _mundos[1].posicoes.duplicate()
 	var direita: PackedVector2Array = [Vector2.RIGHT]
+	var nenhum: PackedInt32Array = []
 	var invalidas: Array[Array] = [
-		[], ["x"], [Partida.Mensagem.DIRECOES], [Partida.Mensagem.DIRECOES, "1", direita],
-		[Partida.Mensagem.DIRECOES, 1, [Vector2.RIGHT]], [Partida.Mensagem.DIRECOES, -5, direita],
+		[], ["x"], [Partida.Mensagem.DIRECOES], [Partida.Mensagem.DIRECOES, "1", direita, nenhum],
+		[Partida.Mensagem.DIRECOES, 1, [Vector2.RIGHT], nenhum],
+		[Partida.Mensagem.DIRECOES, -5, direita, nenhum], [Partida.Mensagem.DIRECOES, 1, direita, PackedInt32Array([1])],
 		[Partida.Mensagem.ESTADO, 99, PackedInt32Array([1]), PackedInt64Array([1]), PackedVector2Array([Vector2.ONE])],
 	]
 	for mensagem: Array in invalidas:
 		_partidas[1].receber(CONVIDADO, mensagem)
-	_partidas[1].receber(77, [Partida.Mensagem.DIRECOES, 1, direita])
+	_partidas[1].receber(77, [Partida.Mensagem.DIRECOES, 1, direita, nenhum])
 	_partidas[1].passo(Vector2.ZERO)
 	verificar_igual(_mundos[1].posicoes, antes, "nada mudou no anfitrião")
 

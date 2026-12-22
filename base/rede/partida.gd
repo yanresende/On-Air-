@@ -3,6 +3,7 @@ extends RefCounted
 ## O convidado se move na hora e envia as direções. O anfitrião simula essas direções
 ## e devolve o resultado, que corrige o convidado se for diferente.
 ## Com objetos é igual: o convidado pede e já mostra, e o anfitrião confirma ou desfaz.
+## Os dois lados começam com os mesmos objetos e encaixes no mundo.
 
 ## DIRECOES e ESTADO vão por canal não confiável. PEDIDO e OBJETOS, por canal confiável.
 enum Mensagem { DIRECOES, ESTADO, PEDIDO, OBJETOS }
@@ -47,9 +48,25 @@ class Convidado:
 	var ultimo_pedido: int = 0
 	var pedido_respondido: int = 0
 	var falta_responder: bool = false
+	## Pedidos que as direções anunciaram e ainda não chegaram: número -> passo em que foi feito.
+	var a_caminho: Dictionary[int, int] = {}
+	var espera_a_caminho: int = 0
 
 	func numero_processado() -> int:
 		return numero_recebido - fila.size()
+
+	## As direções podem chegar antes de um pedido feito no meio delas. Processar sem ele
+	## usaria a velocidade errada, então o jogador espera um pouco. O tempo limite evita
+	## ficar parado para sempre.
+	func deve_esperar_pedido() -> bool:
+		for numero: int in a_caminho.keys():
+			if numero <= ultimo_pedido:
+				a_caminho.erase(numero)
+		for feito_no_passo: int in a_caminho.values():
+			if feito_no_passo <= numero_processado():
+				return espera_a_caminho < ESPERA_DO_PEDIDO
+		espera_a_caminho = 0
+		return false
 
 
 var _meu_id: int
@@ -63,6 +80,8 @@ var _interpoladores: Dictionary[int, Interpolador] = {}
 var _convidados: Dictionary[int, Convidado] = {}
 # Só no convidado.
 var _pendentes: Array[Vector2] = []
+## A velocidade em cada passo pendente: muda ao pegar ou soltar um objeto grande.
+var _velocidades_pendentes: Array[float] = []
 var _ultimo_estado: int = 0
 var _pedidos_sem_resposta: Array[PedidoFeito] = []
 var _numero_do_pedido: int = 0
@@ -132,6 +151,13 @@ func objeto_ao_alcance() -> int:
 	return _mundo.objeto_ao_alcance(_meu_id)
 
 
+## O encaixe que receberia o objeto se o jogador desta tela o soltasse agora, ou Mundo.NENHUM.
+func encaixe_ao_alcance() -> int:
+	if _mundo.objeto_na_mao(_meu_id) == Mundo.NENHUM:
+		return Mundo.NENHUM
+	return _mundo.encaixe_ao_alcance(_meu_id)
+
+
 ## "de" vem da conexão, nunca do conteúdo da mensagem.
 func receber(de: int, mensagem: Array) -> void:
 	if mensagem.is_empty():
@@ -139,8 +165,9 @@ func receber(de: int, mensagem: Array) -> void:
 	if _sou_anfitriao():
 		if not _convidados.has(de):
 			return
-		if _formato(mensagem, Mensagem.DIRECOES, [TYPE_INT, TYPE_PACKED_VECTOR2_ARRAY]):
-			_receber_direcoes(_convidados[de], mensagem[1], mensagem[2])
+		if _formato(mensagem, Mensagem.DIRECOES, [TYPE_INT, TYPE_PACKED_VECTOR2_ARRAY,
+				TYPE_PACKED_INT32_ARRAY]):
+			_receber_direcoes(_convidados[de], mensagem[1], mensagem[2], mensagem[3])
 		elif _formato(mensagem, Mensagem.PEDIDO, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT]):
 			_receber_pedido(_convidados[de], mensagem[1], mensagem[2], mensagem[3], mensagem[4])
 	elif de == ANFITRIAO:
@@ -165,10 +192,13 @@ func _passo_do_anfitriao(direcao: Vector2, pegar_ou_soltar: bool) -> void:
 		convidado.credito = minf(convidado.credito + CREDITO_POR_PASSO, CREDITO_MAXIMO)
 		var lista: Array = []
 		_juntar_pedidos_prontos(convidado, lista)
-		while convidado.credito >= 1.0 and not convidado.fila.is_empty():
+		while (convidado.credito >= 1.0 and not convidado.fila.is_empty()
+				and not convidado.deve_esperar_pedido()):
 			convidado.credito -= 1.0
 			lista.append(convidado.fila.pop_front())
 			_juntar_pedidos_prontos(convidado, lista)
+		if convidado.deve_esperar_pedido():
+			convidado.espera_a_caminho += 1
 		for feito: PedidoFeito in convidado.pedidos:
 			feito.espera += 1
 		acoes[id] = lista
@@ -243,9 +273,13 @@ func _receber_pedido(convidado: Convidado, numero: int, numero_do_passo: int, ti
 	convidado.pedidos.append(feito)
 
 
-func _receber_direcoes(convidado: Convidado, ultimo_numero: int, direcoes: PackedVector2Array) -> void:
-	if direcoes.size() > DIRECOES_POR_ENVIO:
+func _receber_direcoes(convidado: Convidado, ultimo_numero: int, direcoes: PackedVector2Array,
+		pedidos: PackedInt32Array) -> void:
+	if direcoes.size() > DIRECOES_POR_ENVIO or pedidos.size() > FILA_MAXIMA * 2 or pedidos.size() % 2 != 0:
 		return
+	for i: int in range(0, pedidos.size(), 2):
+		if pedidos[i] > convidado.ultimo_pedido and convidado.a_caminho.size() < FILA_MAXIMA:
+			convidado.a_caminho[pedidos[i]] = pedidos[i + 1]
 	var novas: int = mini(ultimo_numero - convidado.numero_recebido, direcoes.size())
 	if novas <= 0:
 		return
@@ -267,11 +301,17 @@ func _novo_pedido() -> Mundo.Pedido:
 
 func _passo_do_convidado(direcao: Vector2, pegar_ou_soltar: bool) -> void:
 	_pendentes.append(direcao)
+	_velocidades_pendentes.append(_mundo.velocidade_de(_meu_id))
 	if _pendentes.size() > MAXIMO_PENDENTE:
 		_pendentes.pop_front()
+		_velocidades_pendentes.pop_front()
 	_mundo.passo(PASSO, { _meu_id: [direcao] } as Dictionary[int, Array])
+	# Cada pedido sem resposta vai como um par: número e passo.
+	var pedidos: PackedInt32Array = []
+	for feito: PedidoFeito in _pedidos_sem_resposta.slice(-FILA_MAXIMA):
+		pedidos.append_array([feito.numero, feito.passo])
 	_enviar.call(ANFITRIAO, [Mensagem.DIRECOES, _numero,
-			PackedVector2Array(_pendentes.slice(-DIRECOES_POR_ENVIO))], false)
+			PackedVector2Array(_pendentes.slice(-DIRECOES_POR_ENVIO)), pedidos], false)
 	if pegar_ou_soltar:
 		_pedir_ao_anfitriao()
 
@@ -298,10 +338,10 @@ func _receber_objetos(pedido_respondido: int, ids: PackedInt32Array, donos: Pack
 		posicoes: PackedVector2Array) -> void:
 	if ids.size() != donos.size() or ids.size() != posicoes.size():
 		return
-	_mundo.objetos.clear()
 	for i: int in ids.size():
-		_mundo.adicionar_objeto(ids[i], posicoes[i])
-		_mundo.objetos[ids[i]].dono = donos[i]
+		if _mundo.objetos.has(ids[i]):
+			_mundo.objetos[ids[i]].posicao = posicoes[i]
+			_mundo.objetos[ids[i]].dono = donos[i]
 
 	while not _pedidos_sem_resposta.is_empty() and _pedidos_sem_resposta[0].numero <= pedido_respondido:
 		_pedidos_sem_resposta.pop_front()
@@ -337,9 +377,10 @@ func _corrigir_previsao(numero_processado: int, posicao: Vector2) -> void:
 		_posicao_anterior = posicao
 	while _pendentes.size() > maxi(_numero - numero_processado, 0):
 		_pendentes.pop_front()
+		_velocidades_pendentes.pop_front()
 	_mundo.posicoes[_meu_id] = posicao
-	for direcao: Vector2 in _pendentes:
-		_mundo.mover(_meu_id, direcao, PASSO)
+	for i: int in _pendentes.size():
+		_mundo.mover_a(_velocidades_pendentes[i], _meu_id, _pendentes[i], PASSO)
 	_posicao_anterior += _mundo.posicoes[_meu_id] - prevista
 
 

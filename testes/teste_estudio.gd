@@ -1,0 +1,128 @@
+extends "res://testes/caso_com_rede.gd"
+
+const Estudio: GDScript = preload("res://dados/estudio.gd")
+const Objetos: GDScript = preload("res://dados/objetos.gd")
+const Ajustes: GDScript = preload("res://dados/ajustes.gd")
+const LEVE: int = 1
+const PESADO: int = 2
+const MEIO: Vector2 = Vector2(500, 300)
+const MARCA: Vector2 = Vector2(500, 120)
+
+
+func teste_dados_batem_com_o_gdd() -> void:
+	var grandes: Array[String] = []
+	for id: int in Objetos.TODOS:
+		verificar(Estudio.DEPOSITO.has_point(Estudio.LUGAR_DOS_OBJETOS[id]),
+				"%s começa no depósito" % Objetos.TODOS[id]["nome"])
+		if Objetos.TODOS[id]["grande"]:
+			grandes.append(Objetos.TODOS[id]["nome"])
+	verificar_igual(Objetos.TODOS.size(), 6, "seis objetos")
+	verificar_igual(grandes, ["Fogão", "Bancada"] as Array[String], "objetos grandes")
+	verificar_igual(Estudio.MARCAS.size(), 3, "três marcas")
+	for marca: Vector2 in Estudio.MARCAS.values():
+		verificar(Estudio.PALCO.has_point(marca), "marca no palco")
+	for area: Rect2 in [Estudio.PALCO, Estudio.DEPOSITO, Estudio.OFICINA, Estudio.CAMARIM]:
+		verificar(Estudio.CHAO.encloses(area), "área dentro da sala")
+
+
+func teste_objeto_grande_deixa_mais_lento() -> void:
+	var mundo: Mundo = _preparar(_novo_mundo())
+	mundo.posicoes = { 1: MEIO } as Dictionary[int, Vector2]
+	mundo.pegar(1, LEVE)
+	verificar_igual(mundo.velocidade_de(1), VELOCIDADE, "com objeto pequeno")
+	mundo.soltar(1, LEVE)
+	mundo.pegar(1, PESADO)
+	verificar_igual(mundo.velocidade_de(1), VELOCIDADE * 0.5, "com objeto grande")
+	mundo.soltar(1, PESADO)
+	verificar_igual(mundo.velocidade_de(1), VELOCIDADE, "depois de soltar")
+
+
+func teste_soltar_perto_da_marca_encaixa() -> void:
+	var mundo: Mundo = _preparar(_novo_mundo())
+	mundo.posicoes = { 1: MEIO, 2: MEIO } as Dictionary[int, Vector2]
+	mundo.pegar(1, LEVE)
+	mundo.pegar(2, PESADO)
+	mundo.posicoes[1] = MARCA + Vector2(81, 0)
+	mundo.soltar(1, LEVE)
+	verificar_igual(mundo.objetos[LEVE].posicao, MARCA + Vector2(81, 0), "longe da marca não encaixa")
+	mundo.posicoes[1] = MARCA + Vector2(60, 0)
+	mundo.pegar(1, LEVE)
+	mundo.soltar(1, LEVE)
+	verificar_igual(mundo.objeto_no_encaixe(1), LEVE, "perto encaixa")
+
+	mundo.posicoes[2] = MARCA + Vector2(-30, 0)
+	mundo.soltar(2, PESADO)
+	verificar_igual(mundo.objetos[PESADO].posicao, MARCA + Vector2(-30, 0), "marca ocupada não recebe outro")
+	mundo.pegar(1, LEVE)
+	verificar_igual(mundo.objeto_no_encaixe(1), Mundo.NENHUM, "pegar libera a marca")
+
+
+func teste_encaixe_aparece_na_hora_e_bate_nos_dois_lados() -> void:
+	_ligar_estudio(9, 2, 0.05)
+	_mundos[1].posicoes[CONVIDADO] = MARCA + Vector2(50, 40)
+	_mundos[1].objetos[LEVE].posicao = MARCA + Vector2(50, 40)
+	_mundos[CONVIDADO].objetos[LEVE].posicao = MARCA + Vector2(50, 40)
+	_andar(60, false)
+	_apertando = [CONVIDADO]
+	_andar(30, false)
+	_apertando = [CONVIDADO]
+	_andar(1, false)
+	verificar_igual(_mundos[CONVIDADO].objeto_no_encaixe(1), LEVE, "encaixa na hora na tela do convidado")
+	_andar(60, false)
+	verificar_igual(_mundos[1].objeto_no_encaixe(1), LEVE, "e no anfitrião")
+
+
+## Pegar ou soltar algo pesado muda a velocidade no meio dos passos ainda sem resposta.
+func teste_pegar_pesado_andando_nao_da_tranco() -> void:
+	_ligar_estudio(9, 3, 0.05)
+	for mundo: Mundo in _mundos.values():
+		mundo.objetos.erase(LEVE)
+	var limite: float = VELOCIDADE * Partida.PASSO + 0.01
+	var maior: float = 0.0
+	var pegou: int = 0
+	for i: int in 1200:
+		# Vai e volta sobre o objeto, que muda de lugar a cada vez.
+		if i % 45 == 0:
+			_apertando = [CONVIDADO]
+		var antes: Vector2 = _mundos[CONVIDADO].posicoes[CONVIDADO]
+		var tinha: bool = _mundos[CONVIDADO].objeto_na_mao(CONVIDADO) != Mundo.NENHUM
+		_andar(1, true)
+		if not tinha and _mundos[CONVIDADO].objeto_na_mao(CONVIDADO) != Mundo.NENHUM:
+			pegou += 1
+		maior = maxf(maior, antes.distance_to(_mundos[CONVIDADO].posicoes[CONVIDADO]))
+	verificar(pegou >= 5, "pegou o objeto várias vezes (%d)" % pegou)
+	verificar(maior <= limite, "maior passo do convidado: %s (limite %s)" % [maior, limite])
+	_andar(90, false)
+	verificar_igual(_mundos[CONVIDADO].posicoes, _mundos[1].posicoes, "mesmas posições no fim")
+
+
+## Um jogador sozinho leva qualquer objeto a qualquer marca em poucos segundos.
+func teste_caminho_do_deposito_nao_e_longo() -> void:
+	for id: int in Objetos.TODOS:
+		var velocidade: float = Ajustes.VELOCIDADE_DO_JOGADOR
+		if Objetos.TODOS[id]["grande"]:
+			velocidade *= Ajustes.VELOCIDADE_COM_OBJETO_GRANDE
+		for marca: Vector2 in Estudio.MARCAS.values():
+			var segundos: float = Estudio.LUGAR_DOS_OBJETOS[id].distance_to(marca) / velocidade
+			verificar(segundos < 5.0, "%s até a marca em %.1f s" % [Objetos.TODOS[id]["nome"], segundos])
+
+
+func _direcao(_id: int) -> Vector2:
+	return Vector2.RIGHT if (_passo_atual / 40) % 2 == 0 else Vector2.LEFT
+
+
+func _preparar(mundo: Mundo) -> Mundo:
+	mundo.fator_com_objeto_grande = 0.5
+	mundo.encaixes = { 1: MARCA } as Dictionary[int, Vector2]
+	mundo.raio_do_encaixe = 80.0
+	mundo.adicionar_objeto(LEVE, MEIO)
+	mundo.adicionar_objeto(PESADO, MEIO, true)
+	return mundo
+
+
+func _ligar_estudio(atraso: int, variacao: int, perda: float) -> void:
+	_ligar(atraso, variacao, perda)
+	for mundo: Mundo in _mundos.values():
+		_preparar(mundo)
+	_mundos[1].posicoes[CONVIDADO] = MEIO
+	_andar(60, false)
