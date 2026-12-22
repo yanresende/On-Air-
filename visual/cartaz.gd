@@ -1,104 +1,177 @@
-extends Node2D
+extends "res://visual/desenho.gd"
 ## O cartaz no meio da tela quando o programa não está no ar: espera, controles e resultado.
+## Embaixo, uma vaga por jogador, com quem já está pronto.
 
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
+const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
-const AREA: Rect2 = Rect2(195, 45, 570, 180)
-const FUNDO: Color = Color(0.07, 0.07, 0.11)
-const AMARELO: Color = Color(1.0, 0.85, 0.3)
-const VERDE: Color = Color(0.45, 0.9, 0.5)
-const FRACO: Color = Color(1, 1, 1, 0.65)
+const Layout: GDScript = preload("res://dados/layout.gd")
+const AREA: Rect2 = Rect2(195, 94, 570, 196)
+const VAGA: Rect2 = Rect2(207, 204, 132, 54)
+const ENTRE_VAGAS: float = 138.0
+const FAIXA: Rect2 = Rect2(207, 264, 546, 20)
+## Ação, tecla e botão do controle.
 const CONTROLES: Array[Array] = [
-	["Setas ou WASD", "andar"],
-	["Espaço", "pegar e soltar; segurar arremessa objeto pequeno"],
-	["F (segurar)", "atuar no palco, trocar a roupa, consertar"],
-	["Q", "sinalizar um objeto ou lugar para a equipe"],
+	["SETAS OU WASD", "DIRECIONAL", "andar"],
+	["ESPAÇO", "A", "pegar e soltar; segurar arremessa objeto pequeno"],
+	["F", "X", "segure para atuar no palco, trocar a roupa e consertar"],
+	["Q", "Y", "sinalizar um objeto ou lugar para a equipe"],
+]
+const PASSOS_DO_CONVITE: Array[String] = [
+	"Clique em um amigo na lista à direita. Ela só mostra quem está online na Steam.",
+	"Seu amigo abre o jogo e aceita o convite no menu.",
+	"Quando todos chegarem, cada um aperta Enter e o programa começa.",
+]
+const PASSOS_POR_ENDERECO: Array[String] = [
+	"Seu amigo abre o jogo e escolhe JOGAR POR ENDEREÇO.",
+	"Ele digita o endereço deste PC e entra.",
+	"Quando todos chegarem, cada um aperta Enter e o programa começa.",
 ]
 
 var _turno: Turno
 var _meu_id: int = 0
 ## O nome de quem saiu por último, ou vazio.
 var _quem_saiu: String = ""
+var _convida_pela_steam: bool = false
+var _texturas: Dictionary[String, Texture2D] = {}
 
 
-func mostrar(turno: Turno, meu_id: int, quem_saiu: String) -> void:
+func mostrar(turno: Turno, meu_id: int, quem_saiu: String, convida_pela_steam: bool) -> void:
 	_turno = turno
 	_meu_id = meu_id
 	_quem_saiu = quem_saiu
+	_convida_pela_steam = convida_pela_steam
 	queue_redraw()
 
 
 func _draw() -> void:
 	if _turno == null or _turno.fase == Turno.Fase.NO_AR:
 		return
-	var area: Rect2 = AREA.grow_individual(0, 4.5, 0, 30)
-	draw_rect(area, FUNDO)
-	draw_rect(area, AMARELO, false, 2.25)
+	_caixa(AREA.grow(2.0), CONTORNO)
+	_caixa(AREA, FUNDO)
 	match _turno.fase:
-		Turno.Fase.ESPERANDO, Turno.Fase.INTERROMPIDA:
+		Turno.Fase.ESPERANDO:
+			_desenhar_titulo("ESPERANDO A EQUIPE")
 			_desenhar_espera()
-			if _turno.quantos_jogadores() >= Turno.JOGADORES_PARA_COMECAR:
-				_desenhar_prontos("Enter: começar outra partida")
+		Turno.Fase.INTERROMPIDA:
+			_desenhar_titulo("PARTIDA ENCERRADA")
+			_desenhar_espera()
 		Turno.Fase.INICIO:
+			_desenhar_titulo("COMO JOGAR")
 			_desenhar_controles()
-			_desenhar_prontos("Enter: estou pronto")
 		Turno.Fase.RESULTADO:
+			_desenhar_titulo("FIM DO PROGRAMA!")
 			_desenhar_resultado()
-			_desenhar_prontos("Enter: jogar de novo")
+	for vaga: int in Cores.TODOS.size():
+		_desenhar_vaga(vaga)
+	_desenhar_faixa()
+
+
+## Uma placa vermelha em cima da borda, como a do estúdio ao vivo.
+func _desenhar_titulo(titulo: String) -> void:
+	var largura: float = _largura(titulo, 2) + 28.0
+	var placa: Rect2 = Rect2(roundf(AREA.get_center().x - largura / 2.0), 83, largura, 24)
+	_caixa(placa.grow(2.0), CONTORNO)
+	_caixa(placa, RUIM)
+	_letras(placa.position + Vector2(14, 5), titulo, FUNDO, 2)
 
 
 func _desenhar_espera() -> void:
-	if _turno.fase == Turno.Fase.INTERROMPIDA:
-		_texto(97.5, "PARTIDA ENCERRADA", 30, AMARELO)
-	else:
-		_texto(97.5, "Esperando mais jogadores", 25, AMARELO)
+	var y: float = 126.0
 	if _quem_saiu != "":
-		_texto(135, "%s saiu ou a conexão caiu." % _quem_saiu, 16)
-		_texto(161.25, "A sala continua aberta para alguém entrar.", 15, FRACO)
+		_texto_no_meio(AREA, y, "%s saiu ou a conexão caiu. A sala continua aberta." % _quem_saiu, 13, RUIM)
+		y += 20.0
+	if _turno.quantos_jogadores() >= Turno.JOGADORES_PARA_COMECAR:
+		_texto_no_meio(AREA, y + 16.0, "Vocês já podem começar outra partida.", 15, CONTORNO)
+		return
+	var passos: Array[String] = PASSOS_DO_CONVITE if _convida_pela_steam else PASSOS_POR_ENDERECO
+	for i: int in passos.size():
+		var numero: Rect2 = Rect2(215, y - 6.0, 15, 15)
+		_caixa(numero, CONTORNO)
+		_letras(numero.position + Vector2(5, 4), str(i + 1), AMARELO)
+		_texto(Vector2(238, y + 6.0), passos[i], 13, CONTORNO)
+		y += 21.0
 
 
 func _desenhar_controles() -> void:
-	_texto(70.5, "ON AIR!", 25, AMARELO)
-	var y: float = 100.5
+	_letras(Vector2(268, 111), "TECLADO", FRACO)
+	_letras(Vector2(346, 111), "CONTROLE", FRACO)
+	var y: float = 122.0
 	for linha: Array in CONTROLES:
-		draw_string(ThemeDB.fallback_font, Vector2(202.5, y), linha[0], HORIZONTAL_ALIGNMENT_RIGHT, 142.5, 15, AMARELO)
-		draw_string(ThemeDB.fallback_font, Vector2(360, y), linha[1], HORIZONTAL_ALIGNMENT_LEFT, 397.5, 15)
-		y += 24.0
-	_texto(193.5, "No controle: A, X, Y e Start no lugar de Espaço, F, Q e Enter", 11, FRACO)
+		_desenhar_tecla(320.0 - _largura(linha[0]) - 10.0, y, linha[0])
+		_desenhar_tecla(roundf(375.0 - _largura(linha[1]) / 2.0 - 5.0), y, linha[1])
+		_texto(Vector2(426, y + 12.0), linha[2], 12, CONTORNO)
+		y += 20.0
+
+
+func _desenhar_tecla(x: float, y: float, nome: String) -> void:
+	var tecla: Rect2 = Rect2(x, y, _largura(nome) + 10.0, 16)
+	_caixa(tecla, CONTORNO)
+	_caixa(tecla.grow_individual(-1, -1, -1, -3), AMARELO)
+	_letras(tecla.position + Vector2(5, 4), nome, CONTORNO)
 
 
 func _desenhar_resultado() -> void:
-	_texto(70.5, "FIM DO PROGRAMA!", 24, AMARELO)
 	for i: int in Audiencia.MAXIMO_DE_ESTRELAS:
-		_estrela(Vector2(405 + i * 75, 117), 31.5, AMARELO if i < _turno.estrelas else Color(1, 1, 1, 0.15))
-	_texto(180, "Audiência média: %d" % roundi(_turno.media), 19)
-
-
-func _desenhar_prontos(convite: String) -> void:
-	if _meu_id in _turno.prontos:
-		_texto(217.5, "Você está pronto. Falta o resto da equipe...", 18, VERDE)
+		var centro: Vector2 = Vector2(415 + i * 65, 137)
+		_estrela(centro, 29.0, CONTORNO)
+		_estrela(centro, 24.0, AMARELO if i < _turno.estrelas else BARRA_VAZIA)
+	var texto: String = "AUDIÊNCIA MÉDIA: %d" % roundi(_turno.media)
+	_letras(Vector2(_meio(AREA, texto, 2), 167), texto, CONTORNO, 2)
+	if _turno.estrelas < Audiencia.MAXIMO_DE_ESTRELAS:
+		var meta: float = Ajustes.MEDIA_PARA_DUAS_ESTRELAS if _turno.estrelas < 2 else Ajustes.MEDIA_PARA_TRES_ESTRELAS
+		_texto_no_meio(AREA, 197, "Mais uma estrela com média %d." % roundi(meta), 12, FRACO)
 	else:
-		_texto(217.5, convite, 19, VERDE)
-	# Um quadrado por jogador: cheio se está pronto, só o contorno se ainda não.
-	var x: float = AREA.get_center().x - _turno.quantos_jogadores() * 15.0
-	for vaga: int in _turno.vagas.size():
-		var id: int = _turno.vagas[vaga]
-		if id == Turno.NENHUM:
-			continue
-		var quadrado: Rect2 = Rect2(x + 6.75, 229.5, 16.5, 16.5)
-		var cor: Color = Cores.da_vaga(vaga)["cor"]
-		draw_rect(quadrado, cor, id in _turno.prontos, -1.0 if id in _turno.prontos else 2.25)
-		x += 30.0
+		_texto_no_meio(AREA, 197, "Programa perfeito!", 12, FRACO)
+
+
+func _desenhar_vaga(vaga: int) -> void:
+	var cartao: Rect2 = Rect2(VAGA.position + Vector2(vaga * ENTRE_VAGAS, 0), VAGA.size)
+	var id: int = _turno.vagas[vaga] if vaga < _turno.vagas.size() else Turno.NENHUM
+	if id == Turno.NENHUM:
+		_caixa(cartao, LINHA)
+		_caixa(cartao.grow(-2.0), FUNDO)
+		_letras(Vector2(_meio(cartao, "VAGA LIVRE"), cartao.position.y + 23), "VAGA LIVRE", BARRA_VAZIA.darkened(0.15))
+		return
+	var pronto: bool = id in _turno.prontos
+	var quem: Dictionary = Cores.da_vaga(vaga)
+	_caixa(cartao, BOM if pronto else BARRA_VAZIA)
+	_caixa(cartao.grow(-2.0), CARTAO_EM_ESPERA)
+	draw_texture(_textura(quem["sprite"]), cartao.position + Vector2(4, 2))
+	var x: float = cartao.position.x + 42.0
+	_letras(Vector2(x, cartao.position.y + 10), (quem["nome"] as String).to_upper(), CONTORNO)
+	if id == _meu_id:
+		_letras(Vector2(x, cartao.position.y + 23), "É VOCÊ", FRACO)
+	if _turno.fase != Turno.Fase.ESPERANDO:
+		_letras(Vector2(x, cartao.position.y + 37), "PRONTO!" if pronto else "FALTA", BOM.darkened(0.2) if pronto else RUIM)
+
+
+## O que este jogador faz agora.
+func _desenhar_faixa() -> void:
+	var texto: String = "ESPERANDO MAIS UM JOGADOR"
+	var cor: Color = CARTAO_EM_ESPERA
+	if _turno.quantos_jogadores() >= Turno.JOGADORES_PARA_COMECAR:
+		if _meu_id in _turno.prontos:
+			texto = "VOCÊ ESTÁ PRONTO. FALTA O RESTO DA EQUIPE"
+		else:
+			texto = {
+				Turno.Fase.INICIO: "APERTE ENTER QUANDO ESTIVER PRONTO",
+				Turno.Fase.RESULTADO: "APERTE ENTER PARA JOGAR DE NOVO",
+			}.get(_turno.fase, "APERTE ENTER PARA COMEÇAR OUTRA PARTIDA")
+			cor = AMARELO
+	_caixa(FAIXA, cor)
+	_letras(Vector2(_meio(FAIXA, texto), FAIXA.position.y + 7), texto, CONTORNO)
 
 
 func _estrela(centro: Vector2, raio: float, cor: Color) -> void:
 	var pontos: PackedVector2Array = []
 	for i: int in 10:
-		pontos.append(centro + Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * (raio if i % 2 == 0 else raio * 0.42))
+		pontos.append(centro + Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * (raio if i % 2 == 0 else raio * 0.48))
 	draw_colored_polygon(pontos, cor)
 
 
-func _texto(y: float, texto: String, tamanho: int, cor: Color = Color.WHITE) -> void:
-	draw_string(ThemeDB.fallback_font, Vector2(AREA.position.x, y), texto,
-			HORIZONTAL_ALIGNMENT_CENTER, AREA.size.x, tamanho, cor)
+func _textura(sprite: String) -> Texture2D:
+	if not _texturas.has(sprite):
+		_texturas[sprite] = load(Layout.SPRITES % ("personagens/%s_frente" % sprite))
+	return _texturas[sprite]

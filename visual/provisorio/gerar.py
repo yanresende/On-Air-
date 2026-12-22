@@ -102,31 +102,59 @@ LETRAS = {
     "8": ".####. ##..## ##..## .####. ##..## ##..## .####.",
     "9": ".####. ##..## ##..## .##### ....## ....## .####.",
     ":": ".. ## ## .. ## ## ..",
+    "!": "## ## ## ## ## .. ##",
+    "?": ".####. ##..## ....## ...##. ..##.. ...... ..##..",
+    ".": ".. .. .. .. .. ## ##",
+    ",": "... ... ... ... .## .## ##.",
+    "-": "..... ..... ..... ##### ..... ..... .....",
+    "/": "....## ....## ...##. ..##.. .##... ##.... ##....",
+    "%": "##..## ##..## ...##. ..##.. .##... ##..## ##..##",
 }
+# Duas linhas em cima da letra, com uma vazia no meio. A cedilha fica embaixo.
+ACENTOS = {
+    "agudo": "...##. ..##..",
+    "grave": ".##... ..##..",
+    "chapeu": "..##.. .#..#.",
+    "til": ".##..# #..##.",
+}
+ACENTUADAS = {
+    "Á": ("A", "agudo"), "À": ("A", "grave"), "Â": ("A", "chapeu"), "Ã": ("A", "til"),
+    "É": ("E", "agudo"), "Ê": ("E", "chapeu"), "Í": ("I", "agudo"),
+    "Ó": ("O", "agudo"), "Ô": ("O", "chapeu"), "Õ": ("O", "til"), "Ú": ("U", "agudo"),
+}
+CEDILHA = "...##. ..##.."
+
+
+def desenhos():
+    """Letra -> (linhas, quantas linhas ela sobe acima das outras)."""
+    todas = {letra: (desenho.split(), 0) for letra, desenho in LETRAS.items()}
+    for letra, (base, acento) in ACENTUADAS.items():
+        todas[letra] = (ACENTOS[acento].split() + ["......"] + LETRAS[base].split(), 3)
+    todas["Ç"] = (LETRAS["C"].split() + CEDILHA.split(), 0)
+    return todas
 
 
 def fonte():
     """Folha de letras e a descrição no formato BMFont, que a Godot importa sozinha."""
-    im, _ = nova(256, 32)
+    im, _ = nova(256, 64)
     linhas, x, y = [], 0, 0
-    for letra, desenho in LETRAS.items():
-        pontos = desenho.split()
+    for letra, (pontos, sobe) in desenhos().items():
         largura = len(pontos[0])
         if x + largura > 256:
-            x, y = 0, y + 9
+            x, y = 0, y + 12
         for j, linha in enumerate(pontos):
             for i, ponto in enumerate(linha):
                 if ponto == "#":
                     im.putpixel((x + i, y + j), (255, 255, 255, 255))
-        linhas.append("char id=%d x=%d y=%d width=%d height=7 xoffset=0 yoffset=0 xadvance=%d page=0 chnl=15"
-                      % (ord(letra), x, y, largura, largura + 1))
+        linhas.append("char id=%d x=%d y=%d width=%d height=%d xoffset=0 yoffset=%d xadvance=%d page=0 chnl=15"
+                      % (ord(letra), x, y, largura, len(pontos), -sobe, largura + 1))
         x += largura + 1
     linhas.append("char id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance=5 page=0 chnl=15")
     im.save(os.path.join(PASTA, "fonte.png"))
     with open(os.path.join(PASTA, "fonte.fnt"), "w", newline="\n") as f:
         f.write('info face="On Air" size=7 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=0 aa=1 '
                 "padding=0,0,0,0 spacing=1,1\n"
-                "common lineHeight=9 base=7 scaleW=256 scaleH=32 pages=1 packed=0\n"
+                "common lineHeight=9 base=7 scaleW=256 scaleH=64 pages=1 packed=0\n"
                 'page id=0 file="fonte.png"\n'
                 "chars count=%d\n%s\n" % (len(linhas), "\n".join(linhas)))
 

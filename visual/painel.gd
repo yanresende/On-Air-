@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://visual/desenho.gd"
 ## No topo, a audiência, o tempo e a grade de programação. Embaixo dela, quem dirige e, só para o
 ## diretor, o roteiro. No palco, a próxima parada da câmera. Só desenha o que este jogador sabe.
 
@@ -11,23 +11,10 @@ const Figurinos: GDScript = preload("res://dados/figurinos.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
 const Layout: GDScript = preload("res://dados/layout.gd")
-const FONTE: Font = preload("res://visual/provisorio/fonte.fnt")
-const TAMANHO_DA_FONTE: int = 7
 const AREA: Rect2 = Rect2(314, 0, 332, 76)
 const BARRA: Rect2 = Rect2(396, 15, 120, 7)
 ## O do programa ao vivo. O do próximo fica à direita.
 const CARTAO: Rect2 = Rect2(350, 32, 126, 37)
-const FUNDO: Color = Color("#fffaf0")
-const CONTORNO: Color = Color("#2b1e34")
-const FRACO: Color = Color("#7a6a80")
-const COR_DO_DIRETOR: Color = Color("#ffd23f")
-const LINHA: Color = Color("#ddd0c0")
-const CARTAO_EM_ESPERA: Color = Color("#ebe0cf")
-const BARRA_VAZIA: Color = Color("#cbbfae")
-const PRONTO: Color = Color("#8ac926")
-const BOM: Color = Color("#5fae4e")
-const MEDIO: Color = Color("#ff9d3c")
-const RUIM: Color = Color("#e8323c")
 
 var _turno: Turno
 var _tempo: float = 0.0
@@ -53,7 +40,7 @@ func _draw() -> void:
 	_caixa(AREA.grow_individual(2, 0, 2, 2), CONTORNO)
 	_caixa(AREA, FUNDO)
 	if _turno.bloco == 0:
-		_letras(Vector2(_meio("FORA DO AR", 2), 30), "FORA DO AR", FRACO, 2)
+		_letras(Vector2(_meio(AREA, "FORA DO AR", 2), 30), "FORA DO AR", FRACO, 2)
 		return
 	_desenhar_audiencia()
 	_desenhar_relogio()
@@ -152,7 +139,7 @@ func _desenhar_barrinha(cartao: Rect2, quanto: float, cor: Color) -> void:
 func _desenhar_roteiro() -> void:
 	var faixa: Rect2 = Rect2(AREA.position.x, AREA.end.y + 3, AREA.size.x, 32)
 	_caixa(faixa.grow(1.0), CONTORNO)
-	_caixa(faixa, COR_DO_DIRETOR)
+	_caixa(faixa, AMARELO)
 	_letras(faixa.position + Vector2(5, 13), "DIRETOR", CONTORNO)
 	var linha: Vector2 = faixa.position + Vector2(60, 2)
 	for id: int in [_turno.programa, _turno.proximo_programa]:
@@ -187,33 +174,7 @@ func _desenhar_proxima_marca() -> void:
 	var direita: Vector2 = Vector2(quadro.end.x, quadro.position.y)
 	var embaixo: Vector2 = Vector2(quadro.position.x, quadro.end.y)
 	for lado: Array in [[quadro.position, direita], [direita, quadro.end], [quadro.end, embaixo], [embaixo, quadro.position]]:
-		draw_dashed_line(lado[0], lado[1], COR_DO_DIRETOR, 2.0, 8.0)
+		draw_dashed_line(lado[0], lado[1], AMARELO, 2.0, 8.0)
 	var lugar: Vector2 = embaixo + Vector2(-10, 26)
 	draw_string_outline(ThemeDB.fallback_font, lugar, "A câmera vem aqui", HORIZONTAL_ALIGNMENT_CENTER, quadro.size.x + 20.0, 11, 4, CONTORNO)
-	draw_string(ThemeDB.fallback_font, lugar, "A câmera vem aqui", HORIZONTAL_ALIGNMENT_CENTER, quadro.size.x + 20.0, 11, COR_DO_DIRETOR)
-
-
-func _texto(lugar: Vector2, texto: String, tamanho: int, cor: Color) -> void:
-	draw_string(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, cor)
-
-
-## Um retângulo com os cantos cortados.
-func _caixa(area: Rect2, cor: Color) -> void:
-	draw_rect(area.grow_individual(0, -1, 0, -1), cor)
-	draw_rect(area.grow_individual(-1, 0, -1, 0), cor)
-
-
-## Na fonte de pixels, ampliada "vezes". "lugar" é o canto superior esquerdo da primeira letra.
-func _letras(lugar: Vector2, texto: String, cor: Color, vezes: int = 1) -> void:
-	draw_set_transform(lugar, 0.0, Vector2.ONE * vezes)
-	draw_string(FONTE, Vector2(0, FONTE.get_ascent(TAMANHO_DA_FONTE)), texto, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			TAMANHO_DA_FONTE, cor)
-	draw_set_transform(Vector2.ZERO)
-
-
-func _largura(texto: String, vezes: int) -> float:
-	return (FONTE.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANHO_DA_FONTE).x - 1.0) * vezes
-
-
-func _meio(texto: String, vezes: int) -> float:
-	return roundf(AREA.get_center().x - _largura(texto, vezes) / 2.0)
+	draw_string(ThemeDB.fallback_font, lugar, "A câmera vem aqui", HORIZONTAL_ALIGNMENT_CENTER, quadro.size.x + 20.0, 11, AMARELO)

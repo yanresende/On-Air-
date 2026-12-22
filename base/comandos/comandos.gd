@@ -17,6 +17,7 @@ func _init() -> void:
 	_registrar("usar", [KEY_F], JOY_BUTTON_X)
 	_registrar("sinalizar", [KEY_Q], JOY_BUTTON_Y)
 	_registrar("confirmar", [KEY_ENTER, KEY_KP_ENTER], JOY_BUTTON_START)
+	_registrar("opcoes", [KEY_ESCAPE], JOY_BUTTON_BACK)
 
 
 ## Direção pedida pelo jogador, com comprimento de 0 a 1.
@@ -43,6 +44,10 @@ func apertou_sinalizar() -> bool:
 
 func apertou_confirmar() -> bool:
 	return Input.is_action_just_pressed("confirmar")
+
+
+func apertou_opcoes() -> bool:
+	return Input.is_action_just_pressed("opcoes")
 
 
 func _registrar(acao: StringName, teclas: Array[Key], botao: JoyButton) -> void:

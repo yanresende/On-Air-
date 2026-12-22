@@ -194,7 +194,7 @@ Refazer a arte depois custa caro. Só seguir com o estilo fechado.
 
 **Yan confere:** saber quem é quem e o que cada um está fazendo, sem ler nada.
 
-### [ ] F5. Interface
+### [x] F5. Interface
 - Menu, espera, roteiro e resultado no estilo aprovado.
 - Volume e tela cheia no menu. O F11 já existe desde a E2.
 

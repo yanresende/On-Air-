@@ -1,0 +1,38 @@
+extends "res://testes/caso_de_teste.gd"
+
+const Preferencias: GDScript = preload("res://visual/preferencias.gd")
+## Nunca o arquivo de verdade, que é de quem está rodando os testes.
+const ARQUIVO: String = "user://teste_de_preferencias.cfg"
+
+
+func teste_guarda_e_le_de_novo() -> void:
+	_apagar()
+	var preferencias: Preferencias = Preferencias.new(ARQUIVO)
+	verificar_igual(preferencias.volume, Preferencias.VOLUME_INICIAL, "volume inicial")
+	verificar_igual(preferencias.tela_cheia, false, "começa em janela")
+	preferencias.volume = 0.3
+	preferencias.tela_cheia = true
+	preferencias.salvar()
+	var de_novo: Preferencias = Preferencias.new(ARQUIVO)
+	verificar_igual(de_novo.volume, 0.3, "volume guardado")
+	verificar_igual(de_novo.tela_cheia, true, "tela cheia guardada")
+	_apagar()
+
+
+func teste_arquivo_estragado_nao_atrapalha() -> void:
+	var dados: ConfigFile = ConfigFile.new()
+	dados.set_value(Preferencias.SECAO, "volume", "alto")
+	dados.set_value(Preferencias.SECAO, "tela_cheia", 7)
+	dados.save(ARQUIVO)
+	var preferencias: Preferencias = Preferencias.new(ARQUIVO)
+	verificar_igual(preferencias.volume, Preferencias.VOLUME_INICIAL, "volume inicial")
+	verificar_igual(preferencias.tela_cheia, false, "em janela")
+	dados.set_value(Preferencias.SECAO, "volume", 50)
+	dados.save(ARQUIVO)
+	verificar_igual(Preferencias.new(ARQUIVO).volume, 1.0, "nunca acima do máximo")
+	_apagar()
+
+
+func _apagar() -> void:
+	if FileAccess.file_exists(ARQUIVO):
+		DirAccess.remove_absolute(ARQUIVO)

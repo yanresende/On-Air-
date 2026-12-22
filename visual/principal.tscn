@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://visual/principal.gd" id="1"]
 [ext_resource type="PackedScene" path="res://visual/sala.tscn" id="2"]
+[ext_resource type="Theme" path="res://visual/tema.tres" id="3"]
+[ext_resource type="Script" path="res://visual/mapa.gd" id="4"]
+[ext_resource type="Script" path="res://visual/opcoes.gd" id="5"]
 
 [node name="Principal" type="Node"]
 script = ExtResource("1")
@@ -11,64 +14,109 @@ visible = false
 
 [node name="Interface" type="CanvasLayer" parent="."]
 
+[node name="Fundo" type="Node2D" parent="Interface"]
+texture_filter = 1
+
+[node name="Mapa" type="Node2D" parent="Interface/Fundo"]
+y_sort_enabled = true
+script = ExtResource("4")
+
+[node name="Sombra" type="ColorRect" parent="Interface/Fundo"]
+z_index = 10
+offset_right = 960.0
+offset_bottom = 540.0
+mouse_filter = 2
+color = Color(0.1, 0.06, 0.16, 0.6)
+
 [node name="Menu" type="CenterContainer" parent="Interface"]
+z_index = 20
+texture_filter = 1
+theme = ExtResource("3")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 
-[node name="Coluna" type="VBoxContainer" parent="Interface/Menu"]
+[node name="Cartao" type="PanelContainer" parent="Interface/Menu"]
+layout_mode = 2
+
+[node name="Coluna" type="VBoxContainer" parent="Interface/Menu/Cartao"]
 custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
-theme_override_constants/separation = 10
 
-[node name="Titulo" type="Label" parent="Interface/Menu/Coluna"]
+[node name="Titulo" type="Label" parent="Interface/Menu/Cartao/Coluna"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 36
-text = "On Air!"
+size_flags_horizontal = 4
+theme_type_variation = &"Titulo"
+text = "ON AIR!"
+
+[node name="Frase" type="Label" parent="Interface/Menu/Cartao/Coluna"]
+layout_mode = 2
+text = "Monte o programa ao vivo sem aparecer na câmera."
 horizontal_alignment = 1
 
-[node name="Aceitar" type="Button" parent="Interface/Menu/Coluna"]
+[node name="Inicio" type="VBoxContainer" parent="Interface/Menu/Cartao/Coluna"]
+layout_mode = 2
+
+[node name="Aceitar" type="Button" parent="Interface/Menu/Cartao/Coluna/Inicio"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.5, 1, 0.6, 1)
-theme_override_font_sizes/font_size = 18
+theme_type_variation = &"Convite"
+clip_text = true
 
-[node name="CriarSteam" type="Button" parent="Interface/Menu/Coluna"]
+[node name="CriarSteam" type="Button" parent="Interface/Menu/Cartao/Coluna/Inicio"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Criar sala pela Steam"
+theme_type_variation = &"Principal"
+text = "CRIAR SALA"
 
-[node name="Separador" type="HSeparator" parent="Interface/Menu/Coluna"]
+[node name="Dica" type="Label" parent="Interface/Menu/Cartao/Coluna/Inicio"]
+custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
-theme_override_constants/separation = 18
+text = "Vai entrar na sala de um amigo? Abra a Steam, deixe o jogo nesta tela e peça o convite."
+horizontal_alignment = 1
+autowrap_mode = 2
 
-[node name="Criar" type="Button" parent="Interface/Menu/Coluna"]
+[node name="PorEndereco" type="Button" parent="Interface/Menu/Cartao/Coluna/Inicio"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Criar sala por endereço"
+text = "JOGAR POR ENDEREÇO"
 
-[node name="Rotulo" type="Label" parent="Interface/Menu/Coluna"]
+[node name="Opcoes" type="Button" parent="Interface/Menu/Cartao/Coluna/Inicio"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "Endereço da sala"
+text = "OPÇÕES"
 
-[node name="Endereco" type="LineEdit" parent="Interface/Menu/Coluna"]
+[node name="Sair" type="Button" parent="Interface/Menu/Cartao/Coluna/Inicio"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+text = "SAIR DO JOGO"
+
+[node name="PorEndereco" type="VBoxContainer" parent="Interface/Menu/Cartao/Coluna"]
+visible = false
+layout_mode = 2
+
+[node name="Criar" type="Button" parent="Interface/Menu/Cartao/Coluna/PorEndereco"]
+layout_mode = 2
+theme_type_variation = &"Principal"
+text = "CRIAR SALA AQUI"
+
+[node name="Rotulo" type="Label" parent="Interface/Menu/Cartao/Coluna/PorEndereco"]
+layout_mode = 2
+text = "Ou digite o endereço de quem criou a sala:"
+
+[node name="Endereco" type="LineEdit" parent="Interface/Menu/Cartao/Coluna/PorEndereco"]
+layout_mode = 2
 text = "127.0.0.1"
 
-[node name="Entrar" type="Button" parent="Interface/Menu/Coluna"]
+[node name="Entrar" type="Button" parent="Interface/Menu/Cartao/Coluna/PorEndereco"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Entrar"
+text = "ENTRAR"
 
-[node name="Mensagem" type="Label" parent="Interface/Menu/Coluna"]
-custom_minimum_size = Vector2(360, 60)
+[node name="Voltar" type="Button" parent="Interface/Menu/Cartao/Coluna/PorEndereco"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.8, 0.4, 1)
-theme_override_font_sizes/font_size = 14
+text = "VOLTAR"
+
+[node name="Mensagem" type="Label" parent="Interface/Menu/Cartao/Coluna"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.196, 0.235, 1)
+theme_override_font_sizes/font_size = 13
 horizontal_alignment = 1
 autowrap_mode = 2
 
@@ -80,27 +128,95 @@ offset_right = 690.0
 offset_bottom = 537.0
 theme_override_font_sizes/font_size = 12
 
+[node name="AbrirOpcoes" type="Button" parent="Interface"]
+visible = false
+texture_filter = 1
+theme = ExtResource("3")
+offset_left = 660.0
+offset_top = 3.0
+offset_right = 768.0
+offset_bottom = 27.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 7
+text = "ESC: OPÇÕES"
+
 [node name="Convidar" type="Button" parent="Interface"]
 visible = false
-offset_left = 780.0
-offset_top = 2.25
-offset_right = 930.0
-offset_bottom = 27.75
+texture_filter = 1
+theme = ExtResource("3")
+offset_left = 776.0
+offset_top = 3.0
+offset_right = 952.0
+offset_bottom = 27.0
 focus_mode = 0
-theme_override_font_sizes/font_size = 12
-text = "Convidar amigo"
+theme_override_font_sizes/font_size = 7
+theme_type_variation = &"Principal"
+text = "CONVIDAR AMIGO"
 
 [node name="Amigos" type="PanelContainer" parent="Interface"]
 visible = false
-offset_left = 660.0
+texture_filter = 1
+theme = ExtResource("3")
+offset_left = 776.0
 offset_top = 33.0
-offset_right = 930.0
-offset_bottom = 333.0
+offset_right = 952.0
+offset_bottom = 303.0
 
-[node name="Rolagem" type="ScrollContainer" parent="Interface/Amigos"]
+[node name="Coluna" type="VBoxContainer" parent="Interface/Amigos"]
 layout_mode = 2
+
+[node name="Rolagem" type="ScrollContainer" parent="Interface/Amigos/Coluna"]
+layout_mode = 2
+size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Lista" type="VBoxContainer" parent="Interface/Amigos/Rolagem"]
+[node name="Lista" type="VBoxContainer" parent="Interface/Amigos/Coluna/Rolagem"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Opcoes" type="CenterContainer" parent="Interface"]
+z_index = 20
+texture_filter = 1
+theme = ExtResource("3")
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("5")
+
+[node name="Cartao" type="PanelContainer" parent="Interface/Opcoes"]
+layout_mode = 2
+
+[node name="Coluna" type="VBoxContainer" parent="Interface/Opcoes/Cartao"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+
+[node name="Titulo" type="Label" parent="Interface/Opcoes/Cartao/Coluna"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"Titulo"
+theme_override_font_sizes/font_size = 21
+text = "OPÇÕES"
+
+[node name="RotuloDoVolume" type="Label" parent="Interface/Opcoes/Cartao/Coluna"]
+layout_mode = 2
+theme_type_variation = &"Letras"
+
+[node name="Volume" type="HSlider" parent="Interface/Opcoes/Cartao/Coluna"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+step = 10.0
+
+[node name="TelaCheia" type="Button" parent="Interface/Opcoes/Cartao/Coluna"]
+layout_mode = 2
+text = "TELA CHEIA"
+
+[node name="SairDaSala" type="Button" parent="Interface/Opcoes/Cartao/Coluna"]
+layout_mode = 2
+text = "SAIR DA SALA"
+
+[node name="Voltar" type="Button" parent="Interface/Opcoes/Cartao/Coluna"]
+layout_mode = 2
+theme_type_variation = &"Principal"
+text = "VOLTAR"

@@ -27,6 +27,7 @@ const Objetos: GDScript = preload("res://visual/objetos.gd")
 const Painel: GDScript = preload("res://visual/painel.gd")
 const Sinais: GDScript = preload("res://visual/sinais.gd")
 const Sons: GDScript = preload("res://visual/sons.gd")
+const TelaDeOpcoes: GDScript = preload("res://visual/opcoes.gd")
 ## O jogo só é ampliado por números inteiros. A janela começa com a maior escala que cabe, até esta.
 const MAIOR_ESCALA_DA_JANELA: int = 2
 ## Espaço para a barra de título.
@@ -68,20 +69,32 @@ var _situacao_anterior: int = 0
 @onready var _sinais: Sinais = $Sala/Sinais
 @onready var _sons: Sons = $Sala/Sons
 @onready var _menu: Control = $Interface/Menu
-@onready var _aceitar: Button = $Interface/Menu/Coluna/Aceitar
-@onready var _criar_steam: Button = $Interface/Menu/Coluna/CriarSteam
-@onready var _criar: Button = $Interface/Menu/Coluna/Criar
-@onready var _endereco: LineEdit = $Interface/Menu/Coluna/Endereco
-@onready var _entrar: Button = $Interface/Menu/Coluna/Entrar
-@onready var _mensagem: Label = $Interface/Menu/Coluna/Mensagem
+@onready var _fundo: Node2D = $Interface/Fundo
+@onready var _mapa_do_fundo: Mapa = $Interface/Fundo/Mapa
+@onready var _pagina_inicial: Control = $Interface/Menu/Cartao/Coluna/Inicio
+@onready var _aceitar: Button = $Interface/Menu/Cartao/Coluna/Inicio/Aceitar
+@onready var _criar_steam: Button = $Interface/Menu/Cartao/Coluna/Inicio/CriarSteam
+@onready var _por_endereco: Button = $Interface/Menu/Cartao/Coluna/Inicio/PorEndereco
+@onready var _opcoes_no_menu: Button = $Interface/Menu/Cartao/Coluna/Inicio/Opcoes
+@onready var _fechar_o_jogo: Button = $Interface/Menu/Cartao/Coluna/Inicio/Sair
+@onready var _pagina_de_endereco: Control = $Interface/Menu/Cartao/Coluna/PorEndereco
+@onready var _criar: Button = $Interface/Menu/Cartao/Coluna/PorEndereco/Criar
+@onready var _endereco: LineEdit = $Interface/Menu/Cartao/Coluna/PorEndereco/Endereco
+@onready var _entrar: Button = $Interface/Menu/Cartao/Coluna/PorEndereco/Entrar
+@onready var _voltar: Button = $Interface/Menu/Cartao/Coluna/PorEndereco/Voltar
+@onready var _mensagem: Label = $Interface/Menu/Cartao/Coluna/Mensagem
+@onready var _opcoes: TelaDeOpcoes = $Interface/Opcoes
+@onready var _abrir_opcoes: Button = $Interface/AbrirOpcoes
 @onready var _situacao: Label = $Interface/Situacao
 @onready var _convidar: Button = $Interface/Convidar
 @onready var _painel_de_amigos: Control = $Interface/Amigos
-@onready var _lista_de_amigos: VBoxContainer = $Interface/Amigos/Rolagem/Lista
+@onready var _lista_de_amigos: VBoxContainer = $Interface/Amigos/Coluna/Rolagem/Lista
 
 
 func _ready() -> void:
-	_ajustar_janela()
+	var opcoes: Opcoes = Opcoes.ler(OS.get_cmdline_user_args())
+	# Com duas janelas de teste no mesmo PC, a tela cheia de uma esconderia a outra.
+	_ajustar_janela(_opcoes.quer_tela_cheia() and not opcoes.anfitriao and not opcoes.entrar)
 	_rede = SalaDeRede.new(multiplayer)
 	_rede.tentando.connect(_mostrar_tentativa)
 	_rede.entrou.connect(_comecar_partida)
@@ -96,9 +109,16 @@ func _ready() -> void:
 	_entrar.pressed.connect(func() -> void: _rede.entrar(_endereco.text))
 	_endereco.text_submitted.connect(_rede.entrar)
 	_convidar.pressed.connect(_alternar_amigos)
+	_por_endereco.pressed.connect(_mostrar_pagina.bind(true))
+	_voltar.pressed.connect(_mostrar_pagina.bind(false))
+	_opcoes_no_menu.pressed.connect(_mostrar_opcoes)
+	_abrir_opcoes.pressed.connect(_mostrar_opcoes)
+	_fechar_o_jogo.pressed.connect(func() -> void: get_tree().quit())
+	_opcoes.fechou.connect(_ao_fechar_opcoes)
+	_opcoes.quer_sair_da_sala.connect(_sair_da_sala)
+	_montar_fundo()
 	_mostrar_menu("")
 
-	var opcoes: Opcoes = Opcoes.ler(OS.get_cmdline_user_args())
 	if opcoes.atraso > 0.0 or opcoes.perda > 0.0:
 		_rede.simular_rede_ruim(opcoes.atraso, opcoes.perda, randi())
 		_texto_da_rede_ruim = "  |  Rede simulada: %d ms, %s%%" % [opcoes.atraso, opcoes.perda]
@@ -112,7 +132,7 @@ func _ready() -> void:
 		_rede.iniciar_steam()
 
 
-func _ajustar_janela() -> void:
+func _ajustar_janela(tela_cheia: bool) -> void:
 	var janela: Window = get_window()
 	if janela.mode != Window.MODE_WINDOWED:
 		return
@@ -120,12 +140,47 @@ func _ajustar_janela() -> void:
 	var cabem: Vector2i = (tela.size - FOLGA_DA_JANELA) / janela.content_scale_size
 	janela.size = janela.content_scale_size * clampi(mini(cabem.x, cabem.y), 1, MAIOR_ESCALA_DA_JANELA)
 	janela.move_to_center()
+	if tela_cheia:
+		janela.mode = Window.MODE_FULLSCREEN
 
 
 func _unhandled_key_input(evento: InputEvent) -> void:
 	if evento.is_pressed() and not evento.is_echo() and evento.keycode == KEY_F11:
-		var janela: Window = get_window()
-		janela.mode = Window.MODE_WINDOWED if janela.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		_opcoes.alternar_tela_cheia()
+
+
+## Atrás do menu, os dois estúdios como em uma partida.
+func _montar_fundo() -> void:
+	for id: int in DadosDosProgramas.TODOS:
+		var estudio: EstudioDeTv = _mapa_do_fundo.estudios[DadosDosProgramas.estudio_de(id)]
+		estudio.programa = id
+		estudio.cenario = 1.0
+		estudio.estado = EstudioDeTv.Estado.AO_VIVO if estudio.numero == 1 else EstudioDeTv.Estado.MONTANDO
+
+
+func _mostrar_opcoes() -> void:
+	_menu.hide()
+	_opcoes.abrir(_partida != null)
+
+
+func _ao_fechar_opcoes() -> void:
+	if _partida == null:
+		_menu.show()
+		_opcoes_no_menu.grab_focus()
+
+
+func _sair_da_sala() -> void:
+	_rede.sair()
+	_mostrar_menu("")
+
+
+func _mostrar_pagina(de_endereco: bool) -> void:
+	_pagina_inicial.visible = not de_endereco
+	_pagina_de_endereco.visible = de_endereco
+	if de_endereco:
+		_criar.grab_focus()
+	else:
+		_criar_steam.grab_focus()
 
 
 ## Sair da sala antes de fechar avisa o outro jogador na hora.
@@ -135,6 +190,11 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_rede.atualizar(delta)
+	if _comandos.apertou_opcoes():
+		if _opcoes.visible:
+			_opcoes.fechar()
+		elif _partida != null:
+			_mostrar_opcoes()
 	if _partida != null:
 		_partida.avancar_tela(delta)
 		var fracao: float = Engine.get_physics_interpolation_fraction()
@@ -164,21 +224,24 @@ func _process(delta: float) -> void:
 		_mostrar_oficina(posicoes, usos, delta)
 		_painel.mostrar(_turno, tempo, _rede.meu_id(), _montagem_do_proximo(), delta)
 		_audiencia.mostrar(_turno, _camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando), delta)
-		_cartaz.mostrar(_turno, _rede.meu_id(), _quem_saiu)
+		_cartaz.mostrar(_turno, _rede.meu_id(), _quem_saiu, _convidar.visible)
 		_sinais.mostrar(_partida.objetos(), posicoes, delta)
 		_tocar_sons(tempo)
 
 
 func _physics_process(delta: float) -> void:
 	if _partida != null:
-		var direcao: Vector2 = _comandos.direcao()
+		# Com as opções abertas a partida continua, mas as teclas são da tela de opções.
+		var jogando: bool = not _opcoes.visible
+		var direcao: Vector2 = _comandos.direcao() if jogando else Vector2.ZERO
 		var na_mao: int = _mundo.objeto_na_mao(_rede.meu_id())
-		_arremesso.passo(delta, direcao, _comandos.apertou_pegar_ou_soltar(), _comandos.segurando_pegar(),
+		_arremesso.passo(delta, direcao, jogando and _comandos.apertou_pegar_ou_soltar(),
+				jogando and _comandos.segurando_pegar(),
 				na_mao != Mundo.NENHUM and not _mundo.objetos[na_mao].grande)
-		_partida.passo(direcao, _arremesso.pegar_ou_soltar, _comandos.segurando_usar(), _arremesso.arremesso)
-		if _comandos.apertou_sinalizar() and _mundo.posicoes.has(_rede.meu_id()):
+		_partida.passo(direcao, _arremesso.pegar_ou_soltar, jogando and _comandos.segurando_usar(), _arremesso.arremesso)
+		if jogando and _comandos.apertou_sinalizar() and _mundo.posicoes.has(_rede.meu_id()):
 			_turno.sinalizar(_mundo.alvo_do_sinal(_rede.meu_id()))
-		if _comandos.apertou_confirmar():
+		if jogando and _comandos.apertou_confirmar():
 			_turno.confirmar()
 		_turno.passo(_partida.tempo(), _mundo, _partida.usos())
 
@@ -190,13 +253,18 @@ func _receber(de: int, mensagem: Array) -> void:
 
 func _mostrar_tentativa() -> void:
 	_mensagem.text = "Conectando..."
+	_mensagem.show()
 	_travar_menu(true)
 
 
 func _mostrar_convite(nome: String, convite: int) -> void:
 	_convite = convite
 	_aceitar.text = "Entrar na sala de %s" % nome
+	_com_letra_comum(_aceitar)
+	_aceitar.add_theme_font_size_override("font_size", 16)
 	_aceitar.show()
+	if _menu.visible and _pagina_inicial.visible:
+		_aceitar.grab_focus()
 
 
 func _alternar_amigos() -> void:
@@ -209,26 +277,36 @@ func _alternar_amigos() -> void:
 	if amigos.is_empty():
 		var vazio: Label = Label.new()
 		vazio.text = "Nenhum amigo online na Steam."
-		vazio.add_theme_font_size_override("font_size", TAMANHO_DA_LETRA_DOS_AMIGOS)
+		vazio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_lista_de_amigos.add_child(vazio)
 	for conta: int in amigos:
 		var botao: Button = Button.new()
 		botao.text = amigos[conta]
-		botao.add_theme_font_size_override("font_size", TAMANHO_DA_LETRA_DOS_AMIGOS)
+		_com_letra_comum(botao)
+		botao.clip_text = true
 		# Sem foco, para Espaço continuar pegando o item em vez de apertar o botão.
 		botao.focus_mode = Control.FOCUS_NONE
 		botao.pressed.connect(_convidar_amigo.bind(conta, amigos[conta], botao))
 		_lista_de_amigos.add_child(botao)
 
 
+## Nomes de pessoas têm letras que a fonte de pixels não tem.
+func _com_letra_comum(botao: Button) -> void:
+	botao.add_theme_font_override("font", ThemeDB.fallback_font)
+	botao.add_theme_font_size_override("font_size", TAMANHO_DA_LETRA_DOS_AMIGOS)
+
+
 func _convidar_amigo(conta: int, nome: String, botao: Button) -> void:
 	if _rede.convidar(conta):
-		botao.text = "%s  (convite enviado)" % nome
+		botao.text = "Enviado: %s" % nome
+		botao.disabled = true
 	else:
-		botao.text = "%s  (a Steam não enviou; tente de novo)" % nome
+		botao.text = "Tente de novo: %s" % nome
 
 
 func _mostrar_menu(mensagem: String) -> void:
+	if _partida != null:
+		_mostrar_pagina(false)
 	_partida = null
 	_mundo = null
 	_camera = null
@@ -236,11 +314,15 @@ func _mostrar_menu(mensagem: String) -> void:
 	_sala.hide()
 	_situacao.hide()
 	_convidar.hide()
+	_abrir_opcoes.hide()
 	_painel_de_amigos.hide()
+	_opcoes.hide()
+	_fundo.show()
 	_menu.show()
 	_mensagem.text = mensagem
+	_mensagem.visible = mensagem != ""
 	_travar_menu(false)
-	_criar_steam.grab_focus()
+	_mostrar_pagina(_pagina_de_endereco.visible)
 
 
 func _comecar_partida() -> void:
@@ -267,10 +349,16 @@ func _comecar_partida() -> void:
 		_partida.evento_recebido.connect(_turno.receber)
 		_turno.pedido_a_enviar.connect(_partida.pedir_evento)
 	_menu.hide()
+	_fundo.hide()
+	_opcoes.hide()
 	_sala.show()
 	_situacao.show()
+	_abrir_opcoes.show()
 	_aceitar.hide()
 	_convidar.visible = _rede.pode_convidar()
+	if _convidar.visible:
+		# Quem acabou de criar a sala vai convidar: a lista já aparece aberta.
+		_alternar_amigos()
 
 
 func _mostrar_estudios(tempo: float, delta: float) -> void:
@@ -453,6 +541,9 @@ func _avisar_saida(id: int) -> void:
 func _travar_menu(travado: bool) -> void:
 	_aceitar.disabled = travado
 	_criar_steam.disabled = travado
+	_por_endereco.disabled = travado
+	_opcoes_no_menu.disabled = travado
+	_voltar.disabled = travado
 	_criar.disabled = travado
 	_entrar.disabled = travado
 	_endereco.editable = not travado
