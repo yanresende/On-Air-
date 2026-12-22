@@ -1,0 +1,1181 @@
+{
+ "_leia": "Pixels nativos, origem no canto superior esquerdo. x,y de objeto e pessoa = centro da base do sprite. Em programas, x,y e relativo ao canto do palco. Em estudios, x,y e o canto do painel de fundo.",
+ "tile": 32,
+ "viewport": [
+  960,
+  540
+ ],
+ "modulo": {
+  "painel": [
+   288,
+   82
+  ],
+  "palco": [
+   288,
+   96
+  ],
+  "palco_y_no_modulo": 82,
+  "borda_do_palco": 11,
+  "trilho_camera_y_no_palco": 130,
+  "marcas_camera_x": [
+   48,
+   144,
+   240
+  ],
+  "marca_camera_y": 62,
+  "moldura_ao_vivo": [
+   100,
+   86
+  ]
+ },
+ "cores_estudio": {
+  "1": "#2fa79c",
+  "2": "#4d86c9",
+  "3": "#5fae4e",
+  "4": "#a35fd0",
+  "5": "#e0609a",
+  "6": "#c98a2b"
+ },
+ "programas": {
+  "cozinha": {
+   "painel": "estudio/painel_cozinha",
+   "piso": "estudio/piso_cozinha",
+   "objetos": [
+    {
+     "sprite": "cenario/pia",
+     "x": 34,
+     "y": 42
+    },
+    {
+     "sprite": "cenario/fogao",
+     "x": 80,
+     "y": 44
+    },
+    {
+     "sprite": "cenario/geladeira",
+     "x": 262,
+     "y": 52
+    },
+    {
+     "sprite": "cenario/balcao",
+     "x": 150,
+     "y": 76
+    }
+   ],
+   "elenco": [
+    {
+     "sprite": "personagens/chef",
+     "x": 150,
+     "y": 50
+    }
+   ]
+  },
+  "jornal": {
+   "painel": "estudio/painel_jornal",
+   "piso": "estudio/piso_jornal",
+   "objetos": [
+    {
+     "sprite": "cenario/torre_telas",
+     "x": 30,
+     "y": 58
+    },
+    {
+     "sprite": "cenario/cadeira_azul",
+     "x": 112,
+     "y": 46
+    },
+    {
+     "sprite": "cenario/cadeira_azul",
+     "x": 176,
+     "y": 46
+    },
+    {
+     "sprite": "cenario/bancada_jornal",
+     "x": 144,
+     "y": 72
+    },
+    {
+     "sprite": "cenario/mapa_tempo",
+     "x": 244,
+     "y": 62
+    }
+   ],
+   "elenco": [
+    {
+     "sprite": "personagens/ancora_a",
+     "x": 112,
+     "y": 46
+    },
+    {
+     "sprite": "personagens/ancora_b",
+     "x": 176,
+     "y": 46
+    }
+   ]
+  },
+  "esporte": {
+   "painel": "estudio/painel_esporte",
+   "piso": "estudio/piso_esporte",
+   "objetos": [
+    {
+     "sprite": "cenario/gol",
+     "x": 24,
+     "y": 88
+    },
+    {
+     "sprite": "cenario/gol_direita",
+     "x": 264,
+     "y": 88
+    },
+    {
+     "sprite": "cenario/bandeirinha",
+     "x": 60,
+     "y": 36
+    },
+    {
+     "sprite": "cenario/bola",
+     "x": 150,
+     "y": 62
+    }
+   ],
+   "elenco": [
+    {
+     "sprite": "personagens/atacante_amarelo",
+     "x": 124,
+     "y": 58
+    },
+    {
+     "sprite": "personagens/atacante_vermelho",
+     "x": 186,
+     "y": 64
+    },
+    {
+     "sprite": "personagens/goleira",
+     "x": 62,
+     "y": 72
+    }
+   ]
+  },
+  "novela": {
+   "painel": "estudio/painel_novela",
+   "piso": "estudio/piso_novela",
+   "objetos": [
+    {
+     "sprite": "cenario/estante",
+     "x": 34,
+     "y": 54
+    },
+    {
+     "sprite": "cenario/sofa",
+     "x": 144,
+     "y": 54
+    },
+    {
+     "sprite": "cenario/abajur",
+     "x": 204,
+     "y": 54
+    },
+    {
+     "sprite": "cenario/mesinha",
+     "x": 144,
+     "y": 80
+    },
+    {
+     "sprite": "cenario/planta",
+     "x": 258,
+     "y": 54
+    }
+   ],
+   "elenco": [
+    {
+     "sprite": "personagens/atriz",
+     "x": 112,
+     "y": 72
+    },
+    {
+     "sprite": "personagens/ator",
+     "x": 182,
+     "y": 76
+    }
+   ]
+  },
+  "show": {
+   "painel": "estudio/painel_show",
+   "piso": "estudio/piso_show",
+   "objetos": [
+    {
+     "sprite": "cenario/caixa_som",
+     "x": 24,
+     "y": 56
+    },
+    {
+     "sprite": "cenario/caixa_som",
+     "x": 264,
+     "y": 56
+    },
+    {
+     "sprite": "cenario/bateria",
+     "x": 144,
+     "y": 56
+    },
+    {
+     "sprite": "cenario/teclado",
+     "x": 212,
+     "y": 66
+    },
+    {
+     "sprite": "cenario/microfone",
+     "x": 144,
+     "y": 82
+    }
+   ],
+   "elenco": [
+    {
+     "sprite": "personagens/cantora",
+     "x": 144,
+     "y": 86
+    },
+    {
+     "sprite": "personagens/tecladista",
+     "x": 212,
+     "y": 54
+    }
+   ]
+  }
+ },
+ "fases": {
+  "mapa_2_estudios": {
+   "largura": 960,
+   "altura": 540,
+   "estudios": [
+    {
+     "numero": 1,
+     "x": 8,
+     "y": 14,
+     "programa": "jornal",
+     "estado_na_imagem": "ao_vivo"
+    },
+    {
+     "numero": 2,
+     "x": 664,
+     "y": 316,
+     "programa": "esporte",
+     "estado_na_imagem": "montando"
+    }
+   ],
+   "bastidor": [
+    {
+     "sprite": "bastidor/prateleira_a",
+     "x": 710,
+     "y": 136
+    },
+    {
+     "sprite": "bastidor/prateleira_b",
+     "x": 792,
+     "y": 136
+    },
+    {
+     "sprite": "bastidor/prateleira_a",
+     "x": 874,
+     "y": 136
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 930,
+     "y": 120
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 930,
+     "y": 152
+    },
+    {
+     "sprite": "bastidor/case_cinza",
+     "x": 700,
+     "y": 196
+    },
+    {
+     "sprite": "bastidor/case_roxo",
+     "x": 748,
+     "y": 196
+    },
+    {
+     "sprite": "cenario/bola",
+     "x": 790,
+     "y": 190
+    },
+    {
+     "sprite": "cenario/bola",
+     "x": 806,
+     "y": 198
+    },
+    {
+     "sprite": "bastidor/cone",
+     "x": 834,
+     "y": 196
+    },
+    {
+     "sprite": "bastidor/mesa_diretor_2",
+     "x": 480,
+     "y": 290
+    },
+    {
+     "sprite": "bastidor/arara",
+     "x": 56,
+     "y": 360
+    },
+    {
+     "sprite": "bastidor/camarim",
+     "x": 140,
+     "y": 362
+    },
+    {
+     "sprite": "cenario/planta",
+     "x": 200,
+     "y": 360
+    },
+    {
+     "sprite": "bastidor/bancada_conserto",
+     "x": 60,
+     "y": 470
+    },
+    {
+     "sprite": "bastidor/bancada_conserto",
+     "x": 144,
+     "y": 470
+    },
+    {
+     "sprite": "bastidor/extintor",
+     "x": 196,
+     "y": 466
+    },
+    {
+     "sprite": "bastidor/lixeira",
+     "x": 228,
+     "y": 470
+    },
+    {
+     "sprite": "bastidor/case_cinza",
+     "x": 330,
+     "y": 508
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 380,
+     "y": 506
+    },
+    {
+     "sprite": "bastidor/refletor",
+     "x": 340,
+     "y": 170
+    },
+    {
+     "sprite": "bastidor/refletor_direita",
+     "x": 630,
+     "y": 330
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 500,
+     "y": 150
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 466,
+     "y": 150
+    }
+   ]
+  },
+  "mapa_3_estudios": {
+   "largura": 960,
+   "altura": 540,
+   "estudios": [
+    {
+     "numero": 1,
+     "x": 8,
+     "y": 14,
+     "programa": "show",
+     "estado_na_imagem": "ao_vivo"
+    },
+    {
+     "numero": 2,
+     "x": 664,
+     "y": 14,
+     "programa": "novela",
+     "estado_na_imagem": "a_seguir"
+    },
+    {
+     "numero": 3,
+     "x": 336,
+     "y": 316,
+     "programa": "cozinha",
+     "estado_na_imagem": "montando"
+    }
+   ],
+   "bastidor": [
+    {
+     "sprite": "bastidor/mesa_diretor_3",
+     "x": 480,
+     "y": 262
+    },
+    {
+     "sprite": "bastidor/refletor",
+     "x": 340,
+     "y": 160
+    },
+    {
+     "sprite": "bastidor/refletor_direita",
+     "x": 624,
+     "y": 160
+    },
+    {
+     "sprite": "bastidor/case_cinza",
+     "x": 440,
+     "y": 140
+    },
+    {
+     "sprite": "bastidor/case_roxo",
+     "x": 488,
+     "y": 140
+    },
+    {
+     "sprite": "bastidor/cone",
+     "x": 528,
+     "y": 136
+    },
+    {
+     "sprite": "bastidor/prateleira_a",
+     "x": 52,
+     "y": 350
+    },
+    {
+     "sprite": "bastidor/prateleira_b",
+     "x": 134,
+     "y": 350
+    },
+    {
+     "sprite": "bastidor/prateleira_b",
+     "x": 52,
+     "y": 446
+    },
+    {
+     "sprite": "bastidor/prateleira_a",
+     "x": 134,
+     "y": 446
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 210,
+     "y": 330
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 246,
+     "y": 330
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 40,
+     "y": 508
+    },
+    {
+     "sprite": "bastidor/case_cinza",
+     "x": 84,
+     "y": 512
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 240,
+     "y": 500
+    },
+    {
+     "sprite": "bastidor/arara",
+     "x": 700,
+     "y": 350
+    },
+    {
+     "sprite": "bastidor/camarim",
+     "x": 790,
+     "y": 352
+    },
+    {
+     "sprite": "bastidor/arara",
+     "x": 880,
+     "y": 350
+    },
+    {
+     "sprite": "bastidor/bancada_conserto",
+     "x": 720,
+     "y": 450
+    },
+    {
+     "sprite": "bastidor/bancada_conserto",
+     "x": 800,
+     "y": 450
+    },
+    {
+     "sprite": "bastidor/extintor",
+     "x": 676,
+     "y": 446
+    },
+    {
+     "sprite": "bastidor/lixeira",
+     "x": 860,
+     "y": 450
+    },
+    {
+     "sprite": "bastidor/case_roxo",
+     "x": 900,
+     "y": 512
+    },
+    {
+     "sprite": "cenario/planta",
+     "x": 930,
+     "y": 440
+    }
+   ]
+  },
+  "mapa_4_estudios": {
+   "largura": 960,
+   "altura": 540,
+   "estudios": [
+    {
+     "numero": 1,
+     "x": 8,
+     "y": 14,
+     "programa": "cozinha",
+     "estado_na_imagem": "ao_vivo"
+    },
+    {
+     "numero": 2,
+     "x": 664,
+     "y": 14,
+     "programa": "jornal",
+     "estado_na_imagem": "a_seguir"
+    },
+    {
+     "numero": 3,
+     "x": 8,
+     "y": 316,
+     "programa": "esporte",
+     "estado_na_imagem": "montando"
+    },
+    {
+     "numero": 4,
+     "x": 664,
+     "y": 316,
+     "programa": "novela",
+     "estado_na_imagem": "montando"
+    }
+   ],
+   "bastidor": [
+    {
+     "sprite": "bastidor/prateleira_a",
+     "x": 352,
+     "y": 164
+    },
+    {
+     "sprite": "bastidor/prateleira_b",
+     "x": 434,
+     "y": 164
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 500,
+     "y": 140
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 500,
+     "y": 172
+    },
+    {
+     "sprite": "bastidor/arara",
+     "x": 556,
+     "y": 160
+    },
+    {
+     "sprite": "bastidor/camarim",
+     "x": 622,
+     "y": 164
+    },
+    {
+     "sprite": "bastidor/mesa_diretor_4",
+     "x": 480,
+     "y": 292
+    },
+    {
+     "sprite": "bastidor/bancada_conserto",
+     "x": 480,
+     "y": 390
+    },
+    {
+     "sprite": "bastidor/extintor",
+     "x": 436,
+     "y": 384
+    },
+    {
+     "sprite": "bastidor/lixeira",
+     "x": 528,
+     "y": 390
+    },
+    {
+     "sprite": "bastidor/case_cinza",
+     "x": 452,
+     "y": 508
+    },
+    {
+     "sprite": "bastidor/case_roxo",
+     "x": 500,
+     "y": 508
+    },
+    {
+     "sprite": "bastidor/cone",
+     "x": 540,
+     "y": 500
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 352,
+     "y": 508
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 612,
+     "y": 508
+    },
+    {
+     "sprite": "bastidor/refletor",
+     "x": 326,
+     "y": 372
+    },
+    {
+     "sprite": "bastidor/refletor_direita",
+     "x": 636,
+     "y": 372
+    }
+   ]
+  },
+  "mapa_6_estudios": {
+   "largura": 1280,
+   "altura": 720,
+   "estudios": [
+    {
+     "numero": 1,
+     "x": 8,
+     "y": 14,
+     "programa": "show",
+     "estado_na_imagem": "a_seguir"
+    },
+    {
+     "numero": 2,
+     "x": 496,
+     "y": 92,
+     "programa": "jornal",
+     "estado_na_imagem": "ao_vivo"
+    },
+    {
+     "numero": 3,
+     "x": 984,
+     "y": 14,
+     "programa": "cozinha",
+     "estado_na_imagem": "montando"
+    },
+    {
+     "numero": 4,
+     "x": 8,
+     "y": 496,
+     "programa": "novela",
+     "estado_na_imagem": "montando"
+    },
+    {
+     "numero": 5,
+     "x": 496,
+     "y": 496,
+     "programa": "esporte",
+     "estado_na_imagem": "montando"
+    },
+    {
+     "numero": 6,
+     "x": 984,
+     "y": 496,
+     "programa": null,
+     "estado_na_imagem": "livre"
+    }
+   ],
+   "bastidor": [
+    {
+     "sprite": "bastidor/mesa_diretor_5",
+     "x": 640,
+     "y": 414
+    },
+    {
+     "sprite": "bastidor/prateleira_a",
+     "x": 346,
+     "y": 160
+    },
+    {
+     "sprite": "bastidor/prateleira_b",
+     "x": 442,
+     "y": 160
+    },
+    {
+     "sprite": "bastidor/prateleira_a",
+     "x": 52,
+     "y": 352
+    },
+    {
+     "sprite": "bastidor/prateleira_b",
+     "x": 134,
+     "y": 352
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 204,
+     "y": 330
+    },
+    {
+     "sprite": "bastidor/case_cinza",
+     "x": 60,
+     "y": 430
+    },
+    {
+     "sprite": "bastidor/case_roxo",
+     "x": 110,
+     "y": 430
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 160,
+     "y": 430
+    },
+    {
+     "sprite": "bastidor/arara",
+     "x": 838,
+     "y": 160
+    },
+    {
+     "sprite": "bastidor/camarim",
+     "x": 926,
+     "y": 162
+    },
+    {
+     "sprite": "bastidor/bancada_conserto",
+     "x": 1100,
+     "y": 344
+    },
+    {
+     "sprite": "bastidor/bancada_conserto",
+     "x": 1180,
+     "y": 344
+    },
+    {
+     "sprite": "bastidor/extintor",
+     "x": 1056,
+     "y": 340
+    },
+    {
+     "sprite": "bastidor/lixeira",
+     "x": 1236,
+     "y": 344
+    },
+    {
+     "sprite": "bastidor/arara",
+     "x": 1110,
+     "y": 440
+    },
+    {
+     "sprite": "bastidor/camarim",
+     "x": 1200,
+     "y": 444
+    },
+    {
+     "sprite": "bastidor/refletor",
+     "x": 340,
+     "y": 560
+    },
+    {
+     "sprite": "bastidor/refletor_direita",
+     "x": 944,
+     "y": 560
+    },
+    {
+     "sprite": "bastidor/case_cinza",
+     "x": 440,
+     "y": 560
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 830,
+     "y": 560
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 440,
+     "y": 690
+    },
+    {
+     "sprite": "bastidor/case_roxo",
+     "x": 830,
+     "y": 690
+    },
+    {
+     "sprite": "cenario/planta",
+     "x": 340,
+     "y": 700
+    },
+    {
+     "sprite": "bastidor/cone",
+     "x": 930,
+     "y": 690
+    }
+   ]
+  }
+ },
+ "tamanhos": {
+  "cenario/balcao": [
+   98,
+   38
+  ],
+  "cenario/fogao": [
+   36,
+   48
+  ],
+  "cenario/geladeira": [
+   34,
+   60
+  ],
+  "cenario/pia": [
+   42,
+   38
+  ],
+  "cenario/planta": [
+   32,
+   44
+  ],
+  "cenario/gol": [
+   42,
+   80
+  ],
+  "cenario/rolo_grama": [
+   22,
+   98
+  ],
+  "cenario/bola": [
+   14,
+   14
+  ],
+  "cenario/placar": [
+   82,
+   36
+  ],
+  "cenario/bandeirinha": [
+   18,
+   36
+  ],
+  "cenario/bancada_jornal": [
+   134,
+   46
+  ],
+  "cenario/cadeira": [
+   28,
+   40
+  ],
+  "cenario/mapa_tempo": [
+   68,
+   60
+  ],
+  "cenario/torre_telas": [
+   42,
+   64
+  ],
+  "cenario/sofa": [
+   72,
+   42
+  ],
+  "cenario/abajur": [
+   26,
+   58
+  ],
+  "cenario/estante": [
+   48,
+   62
+  ],
+  "cenario/mesinha": [
+   42,
+   30
+  ],
+  "cenario/bateria": [
+   76,
+   54
+  ],
+  "cenario/caixa_som": [
+   32,
+   60
+  ],
+  "cenario/microfone": [
+   16,
+   48
+  ],
+  "cenario/teclado": [
+   52,
+   36
+  ],
+  "cenario/gol_direita": [
+   42,
+   80
+  ],
+  "cenario/cadeira_azul": [
+   28,
+   40
+  ],
+  "cenario/fogao_fogo": [
+   36,
+   48
+  ],
+  "bastidor/prateleira_a": [
+   74,
+   64
+  ],
+  "bastidor/prateleira_b": [
+   74,
+   64
+  ],
+  "bastidor/arara": [
+   66,
+   58
+  ],
+  "bastidor/camarim": [
+   62,
+   62
+  ],
+  "bastidor/bancada_conserto": [
+   66,
+   38
+  ],
+  "bastidor/refletor": [
+   32,
+   56
+  ],
+  "bastidor/lixeira": [
+   24,
+   30
+  ],
+  "bastidor/extintor": [
+   14,
+   26
+  ],
+  "bastidor/cone": [
+   18,
+   22
+  ],
+  "bastidor/refletor_direita": [
+   32,
+   56
+  ],
+  "bastidor/caixa": [
+   32,
+   34
+  ],
+  "bastidor/case_cinza": [
+   42,
+   38
+  ],
+  "bastidor/case_roxo": [
+   42,
+   38
+  ],
+  "bastidor/camera_ao_vivo": [
+   36,
+   52
+  ],
+  "bastidor/camera_em_espera": [
+   36,
+   52
+  ],
+  "bastidor/mesa_diretor_2": [
+   78,
+   60
+  ],
+  "bastidor/mesa_diretor_3": [
+   112,
+   60
+  ],
+  "bastidor/mesa_diretor_4": [
+   146,
+   60
+  ],
+  "bastidor/mesa_diretor_5": [
+   180,
+   60
+  ],
+  "personagens/jogador1_vermelho_frente": [
+   32,
+   50
+  ],
+  "personagens/jogador1_vermelho_frente_carregando": [
+   32,
+   50
+  ],
+  "personagens/jogador1_vermelho_costas": [
+   32,
+   50
+  ],
+  "personagens/jogador1_vermelho_costas_carregando": [
+   32,
+   50
+  ],
+  "personagens/jogador1_vermelho_direita": [
+   32,
+   50
+  ],
+  "personagens/jogador1_vermelho_direita_carregando": [
+   32,
+   50
+  ],
+  "personagens/jogador1_vermelho_esquerda": [
+   32,
+   50
+  ],
+  "personagens/jogador1_vermelho_esquerda_carregando": [
+   32,
+   50
+  ],
+  "personagens/jogador2_azul_frente": [
+   32,
+   50
+  ],
+  "personagens/jogador2_azul_frente_carregando": [
+   32,
+   50
+  ],
+  "personagens/jogador2_azul_costas": [
+   32,
+   50
+  ],
+  "personagens/jogador2_azul_costas_carregando": [
+   32,
+   50
+  ],
+  "personagens/jogador2_azul_direita": [
+   32,
+   50
+  ],
+  "personagens/jogador2_azul_direita_carregando": [
+   32,
+   50
+  ],
+  "personagens/jogador2_azul_esquerda": [
+   32,
+   50
+  ],
+  "personagens/jogador2_azul_esquerda_carregando": [
+   32,
+   50
+  ],
+  "personagens/jogador3_amarelo_frente": [
+   32,
+   50
+  ],
+  "personagens/jogador3_amarelo_frente_carregando": [
+   32,
+   50
+  ],
+  "personagens/jogador3_amarelo_costas": [
+   32,
+   50
+  ],
+  "personagens/jogador3_amarelo_costas_carregando": [
+   32,
+   50
+  ],
+  "personagens/jogador3_amarelo_direita": [
+   32,
+   50
+  ],
+  "personagens/jogador3_amarelo_direita_carregando": [
+   32,
+   50
+  ],
+  "personagens/jogador3_amarelo_esquerda": [
+   32,
+   50
+  ],
+  "personagens/jogador3_amarelo_esquerda_carregando": [
+   32,
+   50
+  ],
+  "personagens/jogador4_verde_frente": [
+   32,
+   50
+  ],
+  "personagens/jogador4_verde_frente_carregando": [
+   32,
+   50
+  ],
+  "personagens/jogador4_verde_costas": [
+   32,
+   50
+  ],
+  "personagens/jogador4_verde_costas_carregando": [
+   32,
+   50
+  ],
+  "personagens/jogador4_verde_direita": [
+   32,
+   50
+  ],
+  "personagens/jogador4_verde_direita_carregando": [
+   32,
+   50
+  ],
+  "personagens/jogador4_verde_esquerda": [
+   32,
+   50
+  ],
+  "personagens/jogador4_verde_esquerda_carregando": [
+   32,
+   50
+  ],
+  "personagens/chef": [
+   32,
+   50
+  ],
+  "personagens/ancora_a": [
+   32,
+   50
+  ],
+  "personagens/ancora_b": [
+   32,
+   50
+  ],
+  "personagens/atacante_amarelo": [
+   32,
+   50
+  ],
+  "personagens/atacante_vermelho": [
+   32,
+   50
+  ],
+  "personagens/goleira": [
+   32,
+   50
+  ],
+  "personagens/atriz": [
+   32,
+   50
+  ],
+  "personagens/ator": [
+   32,
+   50
+  ],
+  "personagens/cantora": [
+   32,
+   50
+  ],
+  "personagens/tecladista": [
+   32,
+   50
+  ]
+ }
+}

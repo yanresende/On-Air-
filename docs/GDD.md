@@ -40,7 +40,9 @@ O jogo mais parecido é [Stagehands!](https://www.indiedb.com/games/stagehands/p
 
 ## Loop e mecânicas
 
-Cada turno é uma transmissão ao vivo de cerca de 4 minutos, dividida em 4 blocos de 1 minuto. Os programas se alternam a cada bloco. O palco tem 3 marcas no chão, e o roteiro diz o que deve estar em cada uma.
+Cada turno é uma transmissão ao vivo de cerca de 4 minutos, dividida em 4 blocos de 1 minuto. Os programas se alternam a cada bloco. Cada palco tem 3 marcas no chão, e o roteiro diz o que deve estar em cada uma.
+
+A partir da fatia vertical, o mapa tem 2 estúdios, e só um está ao vivo por vez. Enquanto um programa vai ao ar, a equipe monta o próximo no outro estúdio. Quando o bloco acaba, o próximo entra no ar mesmo sem estar pronto, e a audiência cai pelo que falta.
 
 1. O diretor do bloco recebe o roteiro: quais objetos, em quais marcas, e com qual figurino.
 2. Ele conta aos outros o que buscar enquanto trabalha também.
@@ -93,7 +95,7 @@ Atuar cria a escolha principal: um jogador entra em cena para cobrir uma marca v
 
 Cada jogador tem a própria tela, então o jogo pode mostrar informações diferentes a cada um. Isso não funciona no mesmo sofá e torna a conversa necessária.
 
-- **Roteiro privado:** só o diretor vê o que montar e a próxima posição da câmera. Ele também carrega objetos, e o papel troca a cada bloco.
+- **Roteiro privado:** só o diretor vê o que montar, as silhuetas do que falta, o progresso da montagem e a próxima posição da câmera. Ele também carrega objetos, e o papel troca a cada bloco.
 - **Sinalização:** quem está sem microfone ainda consegue pedir um objeto ou apontar um lugar.
 - **Voz:** o protótipo usa Discord; voz dentro do jogo fica para depois.
 
@@ -160,13 +162,7 @@ A alternativa era 2.5D, com personagens em sprite dentro de um cenário 3D. O 2D
 
 ### Estilo aprovado
 
-A cena `visual/teste_de_estilo.tscn` é a referência.
-
-- **Escala:** 1 pixel de arte vale 4 na tela de 1280 x 720. O jogador tem 20 x 26 pixels de arte.
-- **Personagens:** cabeça grande, corpo pequeno e contorno escuro e quente, nunca preto puro.
-- **Cor do jogador:** no boné e na camisa.
-- **Contraste:** palco quente e claro, bastidores frios e escuros.
-- **Produção:** a arte é própria, desenhada por código em `visual/arte/gerar_arte.py`, que guarda a paleta.
+O guia é `arte/REFERENCIA_VISUAL.md`, com sprites, medidas e imagens de referência em `arte/`. Se ele contrariar as regras deste GDD, valem as regras.
 
 ### Regras para qualquer estilo
 
@@ -302,7 +298,7 @@ O Claude Code faz a programação, então o tamanho do jogo depende mais de test
 | Rede | Implementa e simula atraso em duas janelas | Joga com outra pessoa, de outra casa |
 | Diversão | Ajusta regras e números | Joga, observa os testes e decide o que muda |
 | Conteúdo | Cria programas e objetos como arquivos de dados | Escolhe as ideias e corta as fracas |
-| Arte | Desenha por código, coloca no jogo e monta as animações | Define o estilo e aprova |
+| Arte | Coloca no jogo, monta as animações e desenha provisórios do que falta | Define o estilo e faz os sprites |
 | Som | Coloca os arquivos no jogo | Define o estilo e consegue ou aprova os arquivos |
 
 ### Regras para o Claude Code

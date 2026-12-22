@@ -4,6 +4,7 @@ Co-op online caótico em 2D para PC. A equipe de bastidores troca cenário, figu
 
 - **Regras do jogo:** `docs/GDD.md`
 - **O que fazer agora:** `TAREFAS.md`
+- **Guia visual:** `arte/REFERENCIA_VISUAL.md`
 
 O Yan dirige e testa. Você programa. Responda em português.
 
@@ -34,7 +35,8 @@ base/        reaproveitável em qualquer tema
   sim/       jogadores, objetos, estações genéricas, relógio
 tv/          só deste jogo: câmera, roteiro, audiência, atuação
 dados/       programas, objetos, figurinos e estúdios
-visual/      cenas, sprites, sons e interface
+visual/      cenas, sons, interface e desenhos provisórios
+arte/        sprites, medidas e referências do Yan
 testes/      testes automáticos
 docs/        GDD
 ```

@@ -135,7 +135,7 @@ O Yan liberou a Parte 3 em 22/12/2026: quem jogou gostou. Os itens acima ficam d
 
 ## Parte 3: fatia vertical
 
-O mesmo estúdio e os mesmos 2 programas, com arte, som e interface finais, para 2 a 4 jogadores. Nenhum programa ou estúdio novo.
+Um mapa com 2 estúdios e os mesmos 2 programas, com arte, som e interface finais, para 2 a 4 jogadores. Nenhum programa novo. O guia visual é `arte/REFERENCIA_VISUAL.md`, com a arte feita pelo Yan.
 
 ### [x] F1. De 2 a 4 jogadores
 - Sala para até 4. A partida começa quando todos que estão na sala confirmam, a partir de 2.
@@ -154,20 +154,48 @@ O mesmo estúdio e os mesmos 2 programas, com arte, som e interface finais, para
 ### PARE: aprovação do estilo
 Refazer a arte depois custa caro. Só seguir com o estilo fechado.
 
-### [ ] F3. Estúdio e objetos
-- Palco, depósito, camarim, oficina, e os 6 objetos, inteiros e quebrados.
-- O quadro da câmera continua sendo o elemento mais visível da tela.
+### [ ] E1. Cena de estúdio
+- Uma cena reutilizável, configurada por número, programa e estado: livre, montando, a seguir e ao vivo.
+- Silhuetas do que falta feitas por shader, a partir do sprite do objeto.
+- Tira a cena e os desenhos da F2. Panela e bolo têm desenho provisório.
 
-**Yan confere:** jogar uma partida e achar tudo tão rápido quanto com as formas coloridas.
+**Yan confere:** uma tela de teste com os quatro estados lado a lado, comparada com as imagens de `arte/referencia/`.
+
+### [ ] E2. Nova resolução
+- O jogo atual em 960 x 540, ampliado só por números inteiros, com as medidas de `dados/` convertidas.
+- Nenhuma mudança de regra ou de mapa.
+
+**Yan confere:** uma partida igual à de antes.
+
+### [ ] E3. Mapa de 2 estúdios
+- Mapa montado a partir de `arte/layout.json`, com os sprites dos jogadores e dos móveis.
+- Só o estúdio 1 funciona. Os móveis ainda não bloqueiam a passagem.
+- Cores dos jogadores: vermelho, azul, amarelo e verde. A bancada fica sempre na marca 2.
+- Objetos quebrados têm desenho provisório.
+
+**Yan confere:** uma partida, vendo se as distâncias cansam e se dá para achar tudo rápido.
+
+### [ ] E4. Um estúdio ao vivo por vez
+- O anfitrião decide qual estúdio está ao vivo. A cada bloco, o ao vivo troca, e a equipe já pode montar o próximo.
+- O roteiro dos dois estúdios e as silhuetas vão só ao diretor.
+- Se o próximo não estiver pronto, entra no ar assim mesmo.
+
+**Yan confere:** 4 blocos em duas janelas, sem nunca haver dois ao vivo. Depois, uma partida com outras pessoas para sentir o ritmo, antes de investir em animação e som.
+
+### [ ] E5. Grade de programação
+- No topo: audiência, tempo e programas em ordem, com número, cor e tempo até entrar.
+- O progresso da montagem aparece só para o diretor.
+
+**Yan confere:** saber qual é o próximo programa sem perguntar.
 
 ### [ ] F4. Personagens
-- 4 jogadores com visuais diferentes: parado, andando, carregando, atuando e usando estação.
-- Apresentador em camadas, com avental e terno.
+- Animação de andar, carregar, atuar e usar estação para os 4 jogadores.
+- Apresentador com avental e terno.
 
 **Yan confere:** saber quem é quem e o que cada um está fazendo, sem ler nada.
 
 ### [ ] F5. Interface
-- Menu, espera, roteiro, audiência e resultado no estilo aprovado.
+- Menu, espera, roteiro e resultado no estilo aprovado.
 - Volume e tela cheia.
 
 **Yan confere:** uma pessoa nova cria a sala, convida e começa sem ajuda.
