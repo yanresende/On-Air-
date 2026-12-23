@@ -30,10 +30,23 @@ func teste_as_ruas_sao_as_do_desenho() -> void:
 		var lugar: Dictionary = arte["fases"][str(fase)]
 		verificar_igual(Dados.LUGARES[fase]["parada"], Vector2(lugar["x"], lugar["y"]), "parada da fase %d" % fase)
 	verificar_igual(Cidade.obra(4), Vector2(arte["bloqueio_fase_4"]["x"], arte["bloqueio_fase_4"]["y"]), "a barreira")
-	for liberada: bool in [false, true]:
-		verificar(ResourceLoader.exists(Cenario.chao(liberada)), "há o chão")
-		for objeto: Dictionary in Cenario.objetos(liberada):
-			verificar(ResourceLoader.exists(Cenario.SPRITES % objeto["sprite"]), "há o desenho %s" % objeto["sprite"])
+	verificar(ResourceLoader.exists(Cenario.CHAO), "há o chão")
+	verificar_igual(Cenario.placas().keys(), TODAS, "uma placa por fase")
+	for fase: int in TODAS:
+		verificar(ResourceLoader.exists(Cenario.desenho("placa_fase_%d" % fase)), "há a placa %d" % fase)
+	for aberto: bool in [false, true]:
+		for objeto: Dictionary in Cenario.objetos(aberto):
+			verificar(ResourceLoader.exists(Cenario.desenho(objeto["sprite"])), "há o desenho %s" % objeto["sprite"])
+
+
+func teste_nada_fica_em_cima_das_ruas() -> void:
+	var pes: Array[Vector2] = Cenario.placas().values()
+	for objeto: Dictionary in Cenario.objetos(true):
+		pes.append(objeto["base"])
+	for pe: Vector2 in pes:
+		for rua: Dictionary in Dados.RUAS:
+			var perto: Vector2 = Geometry2D.get_closest_point_to_segment(pe, rua["de"], rua["ate"])
+			verificar(perto.distance_to(pe) > Cenario.ler()["largura_da_rua"] / 2.0, "%s fora da rua" % pe)
 
 
 func teste_da_para_dirigir_ate_cada_fase_e_voltar() -> void:

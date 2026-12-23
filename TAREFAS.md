@@ -437,9 +437,9 @@ O pedido do Yan está em `arte/PEDIDO.md`, com os guias em `arte/producao/`, `ar
 
 **Yan confere:** duas pessoas novas entendem o ciclo no primeiro bloco sem ninguém explicar.
 
-### [ ] D8. Arte e música finais
+### [x] D8. Arte e música finais
 - Troca do que ainda é provisório: ícone do jogo, cidade das fases 5 a 11, peças da fase 4, partes de alguns mapas e música. A lista, com tamanhos e nomes, está em `arte/PEDIDO_D8.md`.
-- O pé e a cúpula do abajur da fase 4 passam a usar o desenho que já existe em `arte/producao/itens/`.
+- A arte chegou em `arte/final/`. O pé e a cúpula do abajur continuam os recortados do abajur pronto: os de `arte/producao/itens/` são o pé da TV e uma cúpula menor.
 
 **Yan confere:** nada na tela ou no som parece provisório.
 

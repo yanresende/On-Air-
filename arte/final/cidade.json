@@ -1,0 +1,365 @@
+{
+ "_leia": "Lugares em pixels nativos. x,y = meio do pe do sprite. \"objetos\" substitui a lista de fase4_liberada em arte/mundo/mundo.json: tirei e movi enfeites que ficavam em cima das ruas, das placas e dos predios novos. As placas 1 a 4 nao mudaram; a 6 andou 7 px para a direita e a 11, 6 px para baixo, para sair de cima da calcada.",
+ "placas": {
+  "1": {
+   "x": 284,
+   "y": 390
+  },
+  "2": {
+   "x": 322,
+   "y": 204
+  },
+  "3": {
+   "x": 762,
+   "y": 206
+  },
+  "4": {
+   "x": 902,
+   "y": 388
+  },
+  "5": {
+   "x": 790,
+   "y": 512
+  },
+  "6": {
+   "x": 892,
+   "y": 208
+  },
+  "7": {
+   "x": 82,
+   "y": 208
+  },
+  "8": {
+   "x": 477,
+   "y": 128
+  },
+  "9": {
+   "x": 790,
+   "y": 128
+  },
+  "10": {
+   "x": 554,
+   "y": 352
+  },
+  "11": {
+   "x": 200,
+   "y": 506
+  }
+ },
+ "predios": [
+  {
+   "sprite": "predio_praia",
+   "fase": 5,
+   "x": 852,
+   "y": 504
+  },
+  {
+   "sprite": "predio_metro",
+   "fase": 6,
+   "x": 902,
+   "y": 138
+  },
+  {
+   "sprite": "predio_estrada",
+   "fase": 7,
+   "x": 84,
+   "y": 140
+  },
+  {
+   "sprite": "predio_castelo",
+   "fase": 8,
+   "x": 352,
+   "y": 134
+  },
+  {
+   "sprite": "predio_giratorio",
+   "fase": 9,
+   "x": 718,
+   "y": 92
+  },
+  {
+   "sprite": "predio_neve",
+   "fase": 10,
+   "x": 612,
+   "y": 376
+  },
+  {
+   "sprite": "predio_emissora",
+   "fase": 11,
+   "x": 134,
+   "y": 506
+  }
+ ],
+ "objetos": [
+  {
+   "sprite": "sede_tv",
+   "x": 190,
+   "y": 388
+  },
+  {
+   "sprite": "predio_a",
+   "x": 84,
+   "y": 384
+  },
+  {
+   "sprite": "predio_b",
+   "x": 318,
+   "y": 386
+  },
+  {
+   "sprite": "predio_c",
+   "x": 366,
+   "y": 386
+  },
+  {
+   "sprite": "predio_c",
+   "x": 70,
+   "y": 470
+  },
+  {
+   "sprite": "poste",
+   "x": 360,
+   "y": 466
+  },
+  {
+   "sprite": "arvore",
+   "x": 340,
+   "y": 496
+  },
+  {
+   "sprite": "arvore",
+   "x": 300,
+   "y": 494
+  },
+  {
+   "sprite": "arvore",
+   "x": 44,
+   "y": 420
+  },
+  {
+   "sprite": "estadio",
+   "x": 215,
+   "y": 206
+  },
+  {
+   "sprite": "arvore",
+   "x": 140,
+   "y": 284
+  },
+  {
+   "sprite": "arvore",
+   "x": 210,
+   "y": 292
+  },
+  {
+   "sprite": "arvore",
+   "x": 292,
+   "y": 286
+  },
+  {
+   "sprite": "arvore",
+   "x": 60,
+   "y": 290
+  },
+  {
+   "sprite": "arvore",
+   "x": 376,
+   "y": 184
+  },
+  {
+   "sprite": "pinheiro",
+   "x": 306,
+   "y": 96
+  },
+  {
+   "sprite": "pinheiro",
+   "x": 394,
+   "y": 58
+  },
+  {
+   "sprite": "pinheiro",
+   "x": 46,
+   "y": 70
+  },
+  {
+   "sprite": "arvore",
+   "x": 122,
+   "y": 76
+  },
+  {
+   "sprite": "arbusto",
+   "x": 330,
+   "y": 276
+  },
+  {
+   "sprite": "arbusto",
+   "x": 376,
+   "y": 284
+  },
+  {
+   "sprite": "arbusto",
+   "x": 170,
+   "y": 280
+  },
+  {
+   "sprite": "pinheiro",
+   "x": 462,
+   "y": 196
+  },
+  {
+   "sprite": "pinheiro",
+   "x": 520,
+   "y": 96
+  },
+  {
+   "sprite": "pinheiro",
+   "x": 516,
+   "y": 196
+  },
+  {
+   "sprite": "pinheiro",
+   "x": 492,
+   "y": 66
+  },
+  {
+   "sprite": "pedra",
+   "x": 484,
+   "y": 206
+  },
+  {
+   "sprite": "pinheiro",
+   "x": 460,
+   "y": 320
+  },
+  {
+   "sprite": "pinheiro",
+   "x": 464,
+   "y": 380
+  },
+  {
+   "sprite": "pinheiro",
+   "x": 640,
+   "y": 318
+  },
+  {
+   "sprite": "pedra",
+   "x": 466,
+   "y": 466
+  },
+  {
+   "sprite": "arbusto",
+   "x": 548,
+   "y": 460
+  },
+  {
+   "sprite": "arbusto",
+   "x": 452,
+   "y": 480
+  },
+  {
+   "sprite": "arvore_b",
+   "x": 520,
+   "y": 484
+  },
+  {
+   "sprite": "mansao",
+   "x": 668,
+   "y": 204
+  },
+  {
+   "sprite": "cerejeira",
+   "x": 606,
+   "y": 92
+  },
+  {
+   "sprite": "cerejeira",
+   "x": 640,
+   "y": 68
+  },
+  {
+   "sprite": "cerejeira",
+   "x": 886,
+   "y": 60
+  },
+  {
+   "sprite": "cerejeira",
+   "x": 604,
+   "y": 160
+  },
+  {
+   "sprite": "cerejeira",
+   "x": 808,
+   "y": 210
+  },
+  {
+   "sprite": "arbusto",
+   "x": 724,
+   "y": 280
+  },
+  {
+   "sprite": "arbusto",
+   "x": 770,
+   "y": 282
+  },
+  {
+   "sprite": "arbusto",
+   "x": 820,
+   "y": 284
+  },
+  {
+   "sprite": "arbusto",
+   "x": 912,
+   "y": 284
+  },
+  {
+   "sprite": "palco_show_aceso",
+   "x": 802,
+   "y": 386
+  },
+  {
+   "sprite": "palmeira",
+   "x": 700,
+   "y": 386
+  },
+  {
+   "sprite": "palmeira",
+   "x": 938,
+   "y": 452
+  },
+  {
+   "sprite": "palmeira",
+   "x": 696,
+   "y": 496
+  },
+  {
+   "sprite": "palmeira",
+   "x": 912,
+   "y": 506
+  },
+  {
+   "sprite": "guarda_sol_a",
+   "x": 896,
+   "y": 466
+  },
+  {
+   "sprite": "guarda_sol_b",
+   "x": 824,
+   "y": 460
+  },
+  {
+   "sprite": "pedra",
+   "x": 690,
+   "y": 452
+  },
+  {
+   "sprite": "barco",
+   "x": 638,
+   "y": 506
+  },
+  {
+   "sprite": "barco",
+   "x": 760,
+   "y": 326
+  }
+ ]
+}

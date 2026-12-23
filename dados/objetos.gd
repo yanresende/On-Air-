@@ -30,7 +30,7 @@ static var TODOS: Dictionary[int, Dictionary] = _com_copias(Moveis.todos().merge
 	10: { "nome": "Sofá", "sprite": "res://arte/sprites/cenario/sofa.png", "icone": "res://arte/partida/icones/sofa.png", "grande": true },
 	11: { "nome": "Abajur", "sprite": "res://arte/sprites/cenario/abajur.png", "icone": "res://arte/partida/icones/abajur.png", "grande": false, "pecas": [111, 112],
 			"gasta": { "aviso": "A lâmpada queimou!", "estado": "queimado", "volta": 12.0 } },
-	12: { "nome": "Mesinha", "sprite": "res://arte/sprites/cenario/mesinha.png", "icone": "res://visual/provisorio/icone_mesinha.png", "grande": false, "barra": true, "pecas": [121, 122],
+	12: { "nome": "Mesinha", "sprite": "res://arte/sprites/cenario/mesinha.png", "icone": "res://arte/final/icone_mesinha.png", "grande": false, "barra": true, "pecas": [121, 122],
 			"gasta": { "aviso": "O pé da mesinha soltou!", "estado": "bamba", "volta": 12.0 } },
 	# Show
 	13: { "nome": "Bateria", "sprite": "res://arte/sprites/cenario/bateria.png", "icone": "res://arte/partida/icones/bateria.png", "grande": true, "pecas": [131, 132] },
@@ -51,10 +51,10 @@ static var TODOS: Dictionary[int, Dictionary] = _com_copias(Moveis.todos().merge
 	112: { "nome": "Cúpula do abajur", "sprite": "res://visual/provisorio/cupula.png", "grande": false },
 	121: { "nome": "Tampo da mesinha", "sprite": "res://visual/provisorio/tampo.png", "grande": false },
 	122: { "nome": "Pés da mesinha", "sprite": "res://visual/provisorio/pes.png", "grande": false },
-	131: { "nome": "Tambores da bateria", "sprite": "res://visual/provisorio/tambores.png", "grande": false },
-	132: { "nome": "Pratos da bateria", "sprite": "res://visual/provisorio/pratos.png", "grande": false },
-	151: { "nome": "Caixa vazia", "sprite": "res://visual/provisorio/caixa_vazia.png", "grande": false },
-	152: { "nome": "Alto-falantes", "sprite": "res://visual/provisorio/alto_falantes.png", "grande": false },
+	131: { "nome": "Tambores da bateria", "sprite": "res://arte/final/tambores.png", "grande": false },
+	132: { "nome": "Pratos da bateria", "sprite": "res://arte/final/pratos.png", "grande": false },
+	151: { "nome": "Caixa vazia", "sprite": "res://arte/final/caixa_vazia.png", "grande": false },
+	152: { "nome": "Alto-falantes", "sprite": "res://arte/final/alto_falantes.png", "grande": false },
 } as Dictionary[int, Dictionary]))
 
 

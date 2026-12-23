@@ -1,10 +1,9 @@
-"""Cria todos os sons e a música do jogo, em WAV mono de 16 bits.
+"""Cria os efeitos do jogo, em WAV mono de 16 bits.
 
 python visual/sons/gerar.py   (precisa do numpy)
 
 Para trocar um efeito, basta pôr outro arquivo com o mesmo nome e tirar a linha dele daqui.
-A música é provisória. Para trocar, ponha musica.mp3 ou musica.ogg nesta pasta e, se houver, a
-versão acelerada como musica_pressa.mp3 ou musica_pressa.ogg. Os arquivos .wav deixam de ser usados.
+A música não sai daqui: é musica.ogg e, no fim do bloco, musica_pressa.ogg.
 """
 import os
 import wave
@@ -16,7 +15,6 @@ ACASO = np.random.default_rng(7)
 # À parte, para um som novo não mudar os antigos.
 ACASO_DA_NEVE = np.random.default_rng(10)
 ACASO_DA_PRODUCAO = np.random.default_rng(11)
-BATIDA = 0.5  # Segundos. Muda para a versão acelerada.
 
 
 def tempo(s):
@@ -167,87 +165,6 @@ def efeitos():
     }
 
 
-# Dois acordes por linha, um por compasso: lá menor, fá, dó, sol, lá menor, fá, ré menor, mi.
-ACORDES = [(-12, (0, 3, 7)), (-16, (-4, 0, 3)), (-9, (-5, -2, 3)), (-14, (-2, 2, 5)),
-           (-12, (0, 3, 7)), (-16, (-4, 0, 3)), (-7, (-4, 0, 5)), (-17, (-5, -1, 2))]
-
-
-class Faixa:
-    def __init__(self, compassos):
-        self.som = np.zeros(int(compassos * 4 * BATIDA * TAXA))
-
-    def por(self, batida, parte, volume):
-        """O que passa do fim volta para o começo, para a repetição não ter emenda."""
-        i = int(round(batida * BATIDA * TAXA))
-        lugares = (i + np.arange(len(parte))) % len(self.som)
-        np.add.at(self.som, lugares, parte * volume)
-
-
-def bumbo():
-    return cai(seno((140, 45), 0.2), 14)
-
-
-def caixa():
-    return cai(ruido(0.14, 0.05), 24) + 0.5 * cai(triangular(190, 0.14), 28)
-
-
-def prato(s=0.04):
-    r = ruido(s)
-    return cai(np.diff(r, prepend=0.0), 70)
-
-
-def musica_base():
-    f = Faixa(8)
-    for c, (baixo, acorde) in enumerate(ACORDES):
-        b = c * 4
-        for onde, quanto, oitava in ((0, 0.45, 0), (1.5, 0.3, 0), (2, 0.4, 12), (3, 0.25, 0), (3.5, 0.3, 7)):
-            f.por(b + onde, cai(triangular(nota(baixo - 12 + oitava), quanto) + 0.3 * quadrada(nota(baixo - 12 + oitava), quanto), 5), 0.55)
-        for onde in (0.5, 1.5, 2.5, 3.5):
-            for n in acorde:
-                f.por(b + onde, cai(quadrada(nota(n), 0.13, 0.25), 16), 0.13)
-        for onde in (0, 2, 2.5):
-            f.por(b + onde, bumbo(), 0.6)
-        for onde in (1, 3):
-            f.por(b + onde, caixa(), 0.22)
-        for i in range(8):
-            f.por(b + i / 2, prato(), 0.10)
-    return f.som
-
-
-def musica_melodia():
-    f = Faixa(16)
-    # (batida, meio tom, duração em batidas), quatro frases de quatro compassos.
-    a = [(0, 12, .5), (.5, 15, .5), (1, 19, 1), (2.5, 17, .5), (3, 15, 1), (4, 12, .5), (4.5, 15, .5), (5, 20, 1), (6.5, 19, .5),
-         (7, 15, 1), (8, 19, .5), (8.5, 15, .5), (9, 22, 1), (10.5, 19, .5), (11, 15, 1), (12, 14, 1), (13, 17, 1), (14, 22, 1.5)]
-    b = [(0, 24, 1), (1.5, 22, .5), (2, 19, 1), (3, 15, .5), (4, 20, 1), (5.5, 19, .5), (6, 15, 1.5), (8, 17, 1), (9.5, 20, .5),
-         (10, 17, 1), (11, 12, .5), (12, 11, 1), (13, 14, 1), (14, 16, .5), (14.5, 19, .5), (15, 23, 1)]
-    for comeco, frase, oitava in ((0, a, 0), (16, b, 0), (32, a, 0), (48, b, 0)):
-        for onde, n, dura in frase:
-            s = dura * BATIDA * 0.95
-            som = cai(quadrada(nota(n + oitava), s, 0.25), 2.2 / s, 0.008)
-            f.por(comeco + onde, som, 0.3)
-            f.por(comeco + onde + 0.75, som, 0.07)
-            if comeco >= 32:
-                f.por(comeco + onde, cai(triangular(nota(n - 12), s), 2.5 / s, 0.008), 0.18)
-    return f.som
-
-
-def musica_pressa():
-    f = Faixa(8)
-    for c, (baixo, acorde) in enumerate(ACORDES):
-        b = c * 4
-        notas = [n + 12 for n in acorde] + [acorde[0] + 24]
-        for i in range(16):
-            f.por(b + i / 4, cai(quadrada(nota(notas[(0, 1, 2, 3, 2, 1, 2, 3)[i % 8]]), 0.11, 0.12), 14), 0.26)
-            f.por(b + i / 4, prato(0.03), 0.22 if i % 4 == 2 else 0.12)
-        for i in range(4):
-            f.por(b + i, bumbo(), 0.5)
-            f.por(b + i + 0.5, cai(seno(1500 if i % 2 else 1900, 0.03), 80), 0.3)
-    return f.som
-
-
-def em_um(som):
-    return som / np.max(np.abs(som))
 
 
 def gravar(nome, som, pico):
@@ -263,9 +180,3 @@ def gravar(nome, som, pico):
 if __name__ == "__main__":
     for nome, (som, pico) in efeitos().items():
         gravar(nome, som, pico)
-    base = musica_base()
-    gravar("musica", np.tile(base, 2) / np.max(np.abs(base)) + 0.6 * em_um(musica_melodia()), 0.6)
-    # A mesma música, mais rápida e com um arpejo por cima.
-    BATIDA = 0.42
-    partes = em_um(musica_base()) + 0.6 * em_um(musica_melodia())[: len(musica_base())] + 0.7 * em_um(musica_pressa())
-    gravar("musica_pressa", partes, 0.65)

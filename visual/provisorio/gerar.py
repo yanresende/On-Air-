@@ -1,5 +1,5 @@
-"""Desenha o que ainda falta na pasta arte/: a panela, o bolo, o fogão sem panela, as peças dos
-objetos que se montam, dois ícones do painel do topo e a fonte.
+"""Desenha o que não está na pasta arte/: as peças de alguns objetos que se montam, partes de mapas
+recortadas dos fundos e as fontes.
 
 python visual/provisorio/gerar.py   (precisa do Pillow)
 """
@@ -13,55 +13,6 @@ CONTORNO = "#2B1E34"
 def nova(w, h):
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     return im, ImageDraw.Draw(im)
-
-
-def panela():
-    im, d = nova(30, 22)
-    d.rounded_rectangle((0, 7, 29, 12), 2, fill=CONTORNO)
-    d.rectangle((1, 8, 28, 11), fill="#5b6480")
-    d.rounded_rectangle((4, 4, 25, 21), 5, fill=CONTORNO)
-    d.rounded_rectangle((5, 5, 24, 20), 4, fill="#4d86c9")
-    d.rectangle((19, 10, 23, 18), fill="#3a62ac")
-    d.rectangle((7, 11, 8, 17), fill="#8fc4f0")
-    d.ellipse((4, 0, 25, 9), fill=CONTORNO)
-    d.ellipse((5, 1, 24, 8), fill="#8fc4f0")
-    d.ellipse((7, 2, 22, 7), fill="#dd3b46")
-    for x, y in ((11, 4), (17, 3), (15, 6)):
-        d.rectangle((x, y, x + 1, y), fill="#ffc05a")
-    return im
-
-
-def bolo():
-    im, d = nova(32, 30)
-    d.ellipse((0, 20, 31, 29), fill=CONTORNO)
-    d.ellipse((1, 21, 30, 28), fill="#fff8ea")
-    d.rounded_rectangle((3, 9, 28, 26), 4, fill=CONTORNO)
-    d.rounded_rectangle((4, 10, 27, 25), 3, fill="#d98a4e")
-    d.rectangle((4, 18, 27, 19), fill="#fff8ea")
-    d.ellipse((3, 6, 28, 15), fill=CONTORNO)
-    d.ellipse((4, 7, 27, 14), fill="#ff9ec4")
-    for x, h in ((4, 5), (9, 3), (14, 6), (19, 3), (24, 5)):
-        d.rectangle((x, 11, x + 3, 11 + h), fill="#ff9ec4")
-    d.ellipse((7, 8, 24, 12), fill="#ffc4dc")
-    d.rectangle((14, 2, 17, 9), fill=CONTORNO)
-    d.rectangle((15, 3, 16, 9), fill="#ffd84d")
-    d.rectangle((15, 0, 16, 2), fill="#fb8b24")
-    return im
-
-
-def fogao():
-    """O fogão de arte/, sem a panela em cima: a boca da direita é espelhada na esquerda."""
-    im = Image.open(os.path.join(PASTA, "../../arte/sprites/cenario/fogao.png")).convert("RGBA")
-    contorno = im.getpixel((30, 12))
-    for x in range(36):
-        for y in range(12):
-            im.putpixel((x, y), (0, 0, 0, 0))
-        if 2 <= x <= 33:
-            im.putpixel((x, 12), contorno)
-    for y in range(13, 29):
-        for x in range(2, 20):
-            im.putpixel((x, y), im.getpixel((35 - x if x < 16 else 33, y)))
-    return im
 
 
 def da_arte(nome):
@@ -78,28 +29,6 @@ def contornar(im):
                     maior.paste(CONTORNO, (x + dx, y + dy, x + dx + 1, y + dy + 1))
     maior.alpha_composite(im, (1, 1))
     return maior
-
-
-def massa():
-    im, d = nova(28, 20)
-    d.ellipse((0, 11, 27, 19), fill=CONTORNO)
-    d.ellipse((1, 12, 26, 18), fill="#fff8ea")
-    d.rounded_rectangle((3, 2, 24, 16), 4, fill=CONTORNO)
-    d.rounded_rectangle((4, 3, 23, 15), 3, fill="#d98a4e")
-    d.ellipse((4, 2, 23, 8), fill="#eba868")
-    return im
-
-
-def cobertura():
-    im, d = nova(26, 24)
-    d.line((17, 8, 22, 0), fill=CONTORNO, width=4)
-    d.line((17, 8, 22, 1), fill="#c98b4a", width=2)
-    d.pieslice((0, -2, 25, 23), 0, 180, fill=CONTORNO)
-    d.pieslice((1, -2, 24, 22), 0, 180, fill="#8fc4f0")
-    d.ellipse((0, 6, 25, 14), fill=CONTORNO)
-    d.ellipse((1, 7, 24, 13), fill="#ff9ec4")
-    d.ellipse((6, 8, 16, 11), fill="#ffc4dc")
-    return im
 
 
 def painel():
@@ -158,39 +87,6 @@ def cupula():
     return contornar(da_arte("abajur").crop((0, 0, 26, 19)))
 
 
-def tambores():
-    return contornar(da_arte("bateria").crop((17, 19, 59, 54)))
-
-
-def pratos():
-    prato = da_arte("bateria").crop((0, 0, 17, 12))
-    ImageDraw.Draw(prato).rectangle((12, 9, 16, 11), fill=(0, 0, 0, 0))
-    im, d = nova(30, 36)
-    for x, y in ((0, 6), (12, 0)):
-        d.rectangle((x + 6, y + 8, x + 10, 34), fill=CONTORNO)
-        d.rectangle((x + 7, y + 8, x + 9, 33), fill="#a5aec4")
-        d.rectangle((x + 3, 33, x + 13, 35), fill=CONTORNO)
-        im.alpha_composite(prato, (x, y))
-    return im
-
-
-def panela_vazia():
-    im = panela()
-    ImageDraw.Draw(im).ellipse((7, 2, 22, 7), fill="#3a62ac")
-    return im
-
-
-def molho():
-    im, d = nova(22, 24)
-    d.rounded_rectangle((2, 4, 19, 23), 4, fill=CONTORNO)
-    d.rounded_rectangle((3, 5, 18, 22), 3, fill="#dd3b46")
-    d.rectangle((3, 11, 18, 17), fill="#fff8ea")
-    d.rectangle((9, 13, 12, 15), fill="#7fd06a")
-    d.rounded_rectangle((4, 0, 17, 5), 1, fill=CONTORNO)
-    d.rectangle((5, 1, 16, 4), fill="#ffc05a")
-    return im
-
-
 def pedestal():
     return contornar(da_arte("microfone").crop((0, 13, 16, 48)))
 
@@ -204,57 +100,12 @@ def tampo():
     return contornar(da_arte("mesinha").crop((0, 0, 42, 19)))
 
 
-def icone_mesinha():
-    im, d = nova(16, 16)
-    for x in (3, 7, 11):
-        d.rectangle((x, 8, x + 2, 14), fill=CONTORNO)
-        d.rectangle((x + 1, 8, x + 1, 13), fill="#a86a3a")
-    d.ellipse((0, 2, 15, 10), fill=CONTORNO)
-    d.ellipse((1, 3, 14, 9), fill="#eeb678")
-    d.rectangle((4, 5, 6, 6), fill="#ffffff")
-    d.rectangle((9, 4, 11, 6), fill="#e8483c")
-    return im
-
-
-def icone_tecladista():
-    im, d = nova(16, 16)
-    d.polygon(((4, 1), (11, 1), (15, 4), (13, 8), (12, 7), (12, 14), (3, 14), (3, 7), (2, 8), (0, 4)), fill=CONTORNO)
-    d.polygon(((5, 2), (10, 2), (13, 4), (12, 6), (11, 5), (11, 13), (4, 13), (4, 5), (3, 6), (2, 4)), fill="#4a5478")
-    d.rectangle((5, 8, 10, 11), fill="#ffffff")
-    for x in (6, 9):
-        d.rectangle((x, 8, x, 9), fill=CONTORNO)
-    return im
-
-
 def pes():
     im, d = nova(32, 20)
     for x, cor in ((0, "#a86a3a"), (12, "#8a5a3c"), (24, "#a86a3a")):
         d.rectangle((x, 0, x + 7, 19), fill=CONTORNO)
         d.rectangle((x + 1, 1, x + 6, 18), fill=cor)
     return im
-
-
-def caixa_vazia():
-    """A caixa de som com os dois buracos, e mais baixa."""
-    caixa = da_arte("caixa_som")
-    d = ImageDraw.Draw(caixa)
-    d.ellipse((10, 8, 21, 19), fill="#14101c")
-    d.ellipse((4, 24, 27, 47), fill="#14101c")
-    im, _ = nova(32, 54)
-    im.paste(caixa.crop((0, 0, 32, 49)), (0, 0))
-    im.paste(caixa.crop((0, 55, 32, 60)), (0, 49))
-    return im
-
-
-def alto_falantes():
-    caixa = da_arte("caixa_som")
-    im, _ = nova(38, 26)
-    for area, lugar in (((4, 24, 28, 48), (0, 1)), ((10, 8, 22, 20), (25, 12))):
-        cone = caixa.crop(area)
-        forma, f = nova(*cone.size)
-        f.ellipse((0, 0, cone.width - 1, cone.height - 1), fill="#ffffff")
-        im.paste(cone, lugar, forma)
-    return contornar(im)
 
 
 # Letras de 6 x 7, com as hastes verticais de 2 pixels.
@@ -420,12 +271,6 @@ def fonte(nome, letras, espaco):
 
 
 
-def tela_reino():
-    """A telinha da mesa do diretor: o meio do cenário, bem menor."""
-    cenario = Image.open(os.path.join(PASTA, "../../arte/medieval/estudio/painel_tochas_acesas.png")).convert("RGBA")
-    return cenario.crop((82, 0, 206, 80)).resize((25, 16), Image.Resampling.BOX)
-
-
 def atalho(area, de_para, borda):
     """Um pedaço do fundo da praia com as cores trocadas: o fundo só mostra um atalho aberto e o outro fechado."""
     fundo = Image.open(os.path.join(PASTA, "../../arte/plantas/fundos/praia.png")).convert("RGBA").crop(area)
@@ -466,8 +311,6 @@ def rampa_direita_recolhida():
 
 
 PLANTAS = os.path.join(PASTA, "../../arte/plantas/sprites")
-VERDE = {(255, 216, 77): (94, 173, 74)}
-VERMELHO = {(255, 216, 77): (232, 69, 60)}
 AZUL = {(255, 216, 77): (74, 134, 207)}
 
 
@@ -520,53 +363,6 @@ def castelo_muros():
     return im
 
 
-def placa(cores, pisada):
-    im = da_planta("placa_de_pressao", cores)
-    if not pisada:
-        return im
-    # Afundada: sem o brilho e dois pixels mais baixa.
-    baixa, _ = nova(*im.size)
-    baixa.paste(im.crop((0, 0, im.width, im.height - 2)), (0, 2))
-    return Image.eval(baixa, lambda v: v).convert("RGBA").point([int(v * 0.8) for v in range(256)] * 3 + list(range(256)))
-
-
-def castelo():
-    for nome, cores in (("verde", VERDE), ("vermelho", VERMELHO)):
-        for estado in ("aberto", "fechado"):
-            da_planta("portao_lateral_" + estado, cores).save(os.path.join(PASTA, "portao_%s_%s.png" % (nome, estado)))
-        placa(cores, False).save(os.path.join(PASTA, "placa_%s.png" % nome))
-        placa(cores, True).save(os.path.join(PASTA, "placa_%s_pisada.png" % nome))
-    castelo_muros().save(os.path.join(PASTA, "castelo_muros.png"))
-
-
-def emissora():
-    """O vão da parede de vidro por onde cada esteira passa, e a porta dela."""
-    vao, _ = nova(46, 13)
-    for y in range(13):
-        for x in range(46):
-            borda = x in (0, 45) or y in (0, 12)
-            vao.putpixel((x, y), (43, 30, 52, 255) if borda or (x // 5) % 2 else (255, 216, 77, 255))
-    vao.save(os.path.join(PASTA, "vao_da_esteira.png"))
-    for nome, fechada in (("aberta", False), ("fechada", True)):
-        porta, _ = nova(44, 64)
-        for y in range(64):
-            for x in range(44):
-                batente = y < 8 or y >= 56
-                if batente:
-                    borda = x in (0, 43) or y in (0, 7, 56, 63)
-                    cor = (43, 30, 52, 255) if borda else ((255, 216, 77, 255) if y < 3 or 58 >= y else (164, 155, 187, 255))
-                elif 3 <= x < 41:
-                    if fechada:
-                        vidro = (155, 220, 240, 255) if (x + y) % 24 < 7 else (120, 190, 225, 255)
-                        cor = (43, 30, 52, 255) if x in (3, 40) else ((110, 86, 160, 255) if x < 8 or x > 35 or 31 <= y <= 32 else vidro)
-                    else:
-                        cor = (97, 80, 128, 255) if (y - 8) % 12 else (86, 70, 116, 255)
-                else:
-                    cor = (0, 0, 0, 0)
-                porta.putpixel((x, y), cor)
-        porta.save(os.path.join(PASTA, "porta_de_vidro_%s.png" % nome))
-
-
 def disco():
     """O palco giratório, recortado do fundo. O que passa da tela, em cima e embaixo, vem dos lados."""
     fundo = Image.open(os.path.join(PASTA, "..", "..", "arte", "plantas", "fundos", "giratorio.png")).convert("RGBA")
@@ -585,19 +381,12 @@ def disco():
                     longe = (dx * dx + dy * dy) ** 0.5
                     dx, dy = int(longe * 0.9 * (1 if dx > 0 else -1)), int(longe * 0.43)
             pronto.putpixel((x, y), fundo.getpixel((480 + dx, 266 + dy)))
-    pronto.save(os.path.join(PASTA, "disco.png"))
+    return pronto
 
 
 if __name__ == "__main__":
-    disco()
-    castelo()
-    emissora()
-    panela().save(os.path.join(PASTA, "panela.png"))
-    bolo().save(os.path.join(PASTA, "bolo.png"))
-    fogao().save(os.path.join(PASTA, "fogao.png"))
-    for peca in (massa, cobertura, painel, desenhos, traves, rede, pe, cupula, tambores, pratos,
-                 panela_vazia, molho, pedestal, cabeca, tampo, pes, caixa_vazia, alto_falantes,
-                 icone_mesinha, icone_tecladista, tela_reino,
+    disco().save(os.path.join(PASTA, "disco.png"))
+    for peca in (painel, desenhos, traves, rede, pe, cupula, pedestal, cabeca, tampo, pes, castelo_muros,
                  atalho_esquerdo_fechado, atalho_direito_aberto,
                  rampa_esquerda_recolhida, rampa_direita_recolhida):
         peca().save(os.path.join(PASTA, peca.__name__ + ".png"))

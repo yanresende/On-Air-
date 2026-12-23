@@ -13,6 +13,8 @@ config_version=5
 config/name="On Air!"
 run/main_scene="res://visual/principal.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
+config/icon="res://arte/final/icone.png"
+config/windows_native_icon="res://visual/icone.ico"
 
 [debug]
 

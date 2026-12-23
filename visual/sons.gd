@@ -1,5 +1,5 @@
 extends Node
-## Os efeitos e a música. Os arquivos ficam em visual/sons e são criados por visual/sons/gerar.py.
+## Os efeitos e a música. Os arquivos ficam em visual/sons. Os efeitos são criados por visual/sons/gerar.py.
 
 ## CALMA no menu e na sala, NO_AR durante o bloco, PRESSA no fim dele e MUDA com o programa fora do ar.
 enum Musica { CALMA, NO_AR, PRESSA, MUDA }
@@ -14,7 +14,8 @@ const EFEITOS: Array[StringName] = [&"pegar", &"soltar", &"encaixar", &"arremess
 ## Os que tocam muito mudam um pouco de tom a cada vez, para não cansar.
 const COM_VARIACAO: Array[StringName] = [&"pegar", &"soltar", &"encaixar", &"arremessar", &"camera", &"buzina", &"batida"]
 const FORMATOS_DA_MUSICA: Array[String] = ["mp3", "ogg", "wav"]
-const VOLUMES_DA_MUSICA: Dictionary[int, float] = { Musica.CALMA: 0.35, Musica.NO_AR: 0.6, Musica.PRESSA: 0.7,
+## Baixos porque os arquivos são bem mais altos que os efeitos.
+const VOLUMES_DA_MUSICA: Dictionary[int, float] = { Musica.CALMA: 0.12, Musica.NO_AR: 0.2, Musica.PRESSA: 0.23,
 		Musica.MUDA: 0.0 }
 ## Quanto a música acelera se não houver uma versão própria para o fim do bloco.
 const ACELERACAO: float = 1.12

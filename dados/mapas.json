@@ -56,23 +56,23 @@
     {"aberta": "res://visual/provisorio/castelo_muros.png", "fechada": "res://visual/provisorio/castelo_muros.png", "x": 0, "y": 0},
     {
      "passagem": 0,
-     "aberta": "res://visual/provisorio/portao_verde_aberto.png",
-     "fechada": "res://visual/provisorio/portao_verde_fechado.png",
+     "aberta": "res://arte/final/portao_verde_aberto.png",
+     "fechada": "res://arte/final/portao_verde_fechado.png",
      "x": 296,
      "y": 182
     },
     {
      "passagem": 1,
-     "aberta": "res://visual/provisorio/portao_vermelho_aberto.png",
-     "fechada": "res://visual/provisorio/portao_vermelho_fechado.png",
+     "aberta": "res://arte/final/portao_vermelho_aberto.png",
+     "fechada": "res://arte/final/portao_vermelho_fechado.png",
      "x": 640,
      "y": 196
     },
-    {"passagem": 0, "aberta": "res://visual/provisorio/placa_verde_pisada.png", "fechada": "res://visual/provisorio/placa_verde.png", "x": 342, "y": 268},
+    {"passagem": 0, "aberta": "res://arte/final/placa_verde_pisada.png", "fechada": "res://arte/final/placa_verde.png", "x": 342, "y": 268},
     {
      "passagem": 1,
-     "aberta": "res://visual/provisorio/placa_vermelho_pisada.png",
-     "fechada": "res://visual/provisorio/placa_vermelho.png",
+     "aberta": "res://arte/final/placa_vermelho_pisada.png",
+     "fechada": "res://arte/final/placa_vermelho.png",
      "x": 582,
      "y": 158
     }
@@ -511,8 +511,8 @@
    "trechos": [
     {
      "passagem": 1,
-     "aberta": "res://visual/provisorio/porta_de_vidro_aberta.png",
-     "fechada": "res://visual/provisorio/porta_de_vidro_fechada.png",
+     "aberta": "res://arte/final/porta_de_vidro_aberta.png",
+     "fechada": "res://arte/final/porta_de_vidro_fechada.png",
      "x": 426,
      "y": 198
     }

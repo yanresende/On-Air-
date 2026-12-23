@@ -1,5 +1,5 @@
 extends Node2D
-## O cenário do mapa de fases: chão, prédios, árvores, placas, van e nuvens, nos lugares de mundo.json.
+## O cenário do mapa de fases: chão, prédios, árvores, placas, van e nuvens, nos lugares de cidade.json.
 ## Os objetos e a van entram na mesma ordem de profundidade.
 
 const Mundo: GDScript = preload("res://dados/mundo.gd")
@@ -38,22 +38,16 @@ var _do_ceu: Array[Sprite2D] = []
 var _barreiras: Dictionary[int, Sprite2D] = {}
 ## O que já está montado, para só refazer quando mudar.
 var _montado: Array = []
-var _ruas: Node2D = Node2D.new()
 var _relogio: float = 0.0
 
 
 func _ready() -> void:
 	_chao.centered = false
+	_chao.texture = load(Mundo.CHAO)
 	_objetos.y_sort_enabled = true
 	_objetos.add_child(van)
 	_sombras.draw.connect(_desenhar_sombras)
-	for fase: int in Mundo.PROVISORIAS:
-		var rua: Sprite2D = Sprite2D.new()
-		rua.texture = load(Mundo.RUA_PROVISORIA % fase)
-		rua.centered = false
-		rua.position = Mundo.PROVISORIAS[fase]["rua"]
-		_ruas.add_child(rua)
-	for no: Node2D in [_chao, _ruas, _sombras, _objetos]:
+	for no: Node2D in [_chao, _sombras, _objetos]:
 		add_child(no)
 	for coisa: Dictionary in CEU:
 		var sprite: Sprite2D = Sprite2D.new()
@@ -88,42 +82,26 @@ func _montar(abertas: Array[int], melhores: Dictionary[int, int], abrindo: Array
 		if antigo != van:
 			antigo.free()
 	_barreiras.clear()
-	var liberada: bool = Mundo.ULTIMA_FASE in abertas
-	_chao.texture = load(Mundo.chao(liberada))
-	for objeto: Dictionary in Mundo.objetos(liberada):
-		var nome: String = objeto["sprite"]
-		if nome == "barreira" or _no_lugar_de_uma_rua(objeto["base"]):
-			continue
-		if not nome.begins_with("placa_"):
-			_por(nome, objeto["base"])
-			continue
-		var fase: int = Mundo.ULTIMA_FASE if nome == "placa_bloqueada" else int(nome.trim_prefix("placa_fase_"))
-		var placa: Sprite2D = _por(nome if fase in abertas else "placa_bloqueada", objeto["base"])
-		_por_estrelas(placa, melhores.get(fase, 0))
-	for fase: int in Mundo.PROVISORIAS:
-		var placa: Sprite2D = _por("placa_bloqueada", Mundo.PROVISORIAS[fase]["placa"])
-		if fase in abertas:
-			placa.texture = load(Mundo.PLACA_PROVISORIA % fase)
+	for objeto: Dictionary in Mundo.objetos(Mundo.FASE_DO_SHOW in abertas):
+		_por(objeto["sprite"], objeto["base"])
+	var placas: Dictionary[int, Vector2] = Mundo.placas()
+	for fase: int in placas:
+		var placa: Sprite2D = _por("placa_fase_%d" % fase if fase in abertas else "placa_bloqueada", placas[fase])
 		_por_estrelas(placa, melhores.get(fase, 0))
 	for fase: int in Cidade.Cidade.LUGARES:
 		var obra: Vector2 = Cidade.obra(fase)
 		if fase not in abertas or fase in abrindo:
 			_barreiras[fase] = _por("barreira", obra + BARREIRA)
-		# A arte já traz os cones da última fase.
-		if fase not in abertas and fase != Mundo.ULTIMA_FASE:
+		if fase not in abertas:
 			var lado: float = signf(Cidade.Cidade.LUGARES[fase]["parada"].x - obra.x)
 			for cone: Vector2 in CONES:
 				_por("cone", obra + Vector2(cone.x * lado, cone.y))
 
 
-func _no_lugar_de_uma_rua(base: Vector2) -> bool:
-	return Mundo.PROVISORIAS.values().any(func(lugar: Dictionary) -> bool: return lugar["limpa"].has_point(base))
-
-
 func _por(nome: String, base: Vector2) -> Sprite2D:
 	var sprite: Sprite2D = Sprite2D.new()
 	sprite.name = nome
-	sprite.texture = load(Mundo.SPRITES % nome)
+	sprite.texture = load(Mundo.desenho(nome))
 	sprite.centered = false
 	@warning_ignore("integer_division")
 	sprite.offset = Vector2(-(sprite.texture.get_width() / 2), -sprite.texture.get_height())
