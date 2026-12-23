@@ -90,12 +90,12 @@ func abertas() -> Array[int]:
 	return ids
 
 
-## A primeira fase ainda trancada, ou zero.
-func proxima_trancada() -> int:
+## Fase -> as melhores estrelas no modo atual.
+func melhores() -> Dictionary[int, int]:
+	var todas: Dictionary[int, int] = {}
 	for fase: int in Fases.todas:
-		if not aberta(fase):
-			return fase
-	return 0
+		todas[fase] = melhor(fase)
+	return todas
 
 
 func _salvar() -> void:

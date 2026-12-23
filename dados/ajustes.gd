@@ -74,3 +74,11 @@ const CHANCE_DE_QUEBRAR: float = 0.5
 ## Quanto tempo o marcador da oficina leva para cruzar a barra, e a parte dela que conserta.
 const SEGUNDOS_DO_CONSERTO: float = 1.6
 const ZONA_DO_CONSERTO: Vector2 = Vector2(0.6, 0.8)
+
+## A van da cidade: pixels por segundo, e por segundo ao quadrado ao arrancar e frear.
+const VELOCIDADE_DA_VAN: float = 200.0
+const ACELERACAO_DA_VAN: float = 700.0
+## Quanto a van pode sair do meio da rua.
+const FOLGA_DA_VAN: float = 13.0
+## A que distância da parada, ou da obra, a placa da fase aparece.
+const ALCANCE_DA_FASE: float = 46.0

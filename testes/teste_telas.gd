@@ -14,7 +14,7 @@ var _tela: Node
 func teste_sozinho() -> void:
 	_abrir()
 	_tela._rede.jogar_sozinho()
-	_andar(5)
+	_entrar_na_fase()
 	_tela._turno.confirmar()
 	_conferir_a_partida()
 
@@ -25,7 +25,7 @@ func teste_no_mesmo_pc() -> void:
 	_andar(5)
 	_tela._mesmo_pc.apertou_pegar(0, true)
 	_tela._mesmo_pc.apertou_pegar(-1, true)
-	_andar(5)
+	_entrar_na_fase()
 	_tela._turno.confirmar(1)
 	_tela._turno.confirmar(2)
 	_conferir_a_partida()
@@ -34,7 +34,7 @@ func teste_no_mesmo_pc() -> void:
 func teste_sala_comum() -> void:
 	_abrir()
 	_tela._rede.criar(PORTA)
-	_andar(5)
+	_entrar_na_fase()
 	verificar_igual(_tela._turno.fase, Turno.Fase.ESPERANDO, "espera a equipe")
 	# Como se outro jogador já tivesse chegado.
 	_tela._mostrar_jogadores([1, 2] as Array[int])
@@ -52,12 +52,17 @@ func teste_resultado_guarda_as_estrelas_e_abre_a_fase() -> void:
 	_tela._progresso.tudo_aberto = false
 	_tela._rede.jogar_sozinho()
 	_tela._turno._segundos_por_bloco = 1.0
-	_andar(5)
+	_entrar_na_fase()
 	_tela._turno.confirmar()
 	_andar(300)
 	verificar_igual(_tela._turno.fase, Turno.Fase.RESULTADO, "a partida terminou")
 	verificar(_tela._progresso.recorde, "é recorde")
 	verificar_igual(_tela._progresso.abriram, [2] as Array[int], "a fase 2 abriu")
+	_tela._ir_a_cidade()
+	_andar(5)
+	verificar(_tela._desenho_da_cidade.visible and not _tela._sala.visible, "voltou à cidade")
+	verificar(_tela._desenho_da_cidade._abrindo.has(2), "a rua abre na frente de todos")
+	verificar_igual(_tela._turno.fase, Turno.Fase.INICIO, "o resultado ficou para trás")
 	_tela.free()
 	var de_novo: Progresso = Progresso.new(ARQUIVO)
 	de_novo.comecar(Progresso.SOZINHO)
@@ -75,6 +80,20 @@ func _abrir() -> void:
 	_tela.com_steam = false
 	_tela._progresso = Progresso.new(ARQUIVO)
 	(Engine.get_main_loop() as SceneTree).root.add_child(_tela)
+
+
+## Da cidade, com a buzina e as placas de todas as fases, para a fase 1.
+func _entrar_na_fase() -> void:
+	_andar(5)
+	verificar(_tela._desenho_da_cidade.visible, "começa na cidade")
+	_tela._turno.buzinar()
+	for fase: int in [4, 3, 2, 1]:
+		_tela._cidade.posicao = _tela.Cidade.obra(fase)
+		_tela._mostrar_cidade(0.1)
+	_tela._cidade.posicao = Vector2(200, 410)
+	_tela._turno.entrar_na_fase(1)
+	_andar(5)
+	verificar(_tela._sala.visible and not _tela._desenho_da_cidade.visible, "entrou na fase")
 
 
 func _conferir_a_partida() -> void:

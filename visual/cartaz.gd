@@ -204,7 +204,7 @@ func _desenhar_resultado() -> void:
 			nomes.append(str(fase))
 		var titulo: String = "NOVA FASE: %s" if nomes.size() == 1 else "NOVAS: %s"
 		_desenhar_novidade(NOVIDADE_DA_DIREITA, titulo % " E ".join(nomes),
-				_com_nomes("Aperte {trocar_fase} para escolher") if _escolhe_a_fase else "Para quando você criar a sala")
+				_com_nomes("Aperte {cidade} e vá até lá") if _escolhe_a_fase else "Para quando você criar a sala")
 
 
 func _desenhar_novidade(area: Rect2, titulo: String, detalhe: String) -> void:

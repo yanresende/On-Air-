@@ -1,26 +1,20 @@
-extends "res://visual/desenho.gd"
+extends "res://visual/ficha.gd"
 ## No topo, a audiência, o tempo e a grade de programação. Embaixo dela, quem dirige e, só para o
 ## diretor, o roteiro. No palco, a próxima parada da câmera. Só desenha o que este jogador sabe.
 
 const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
-const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const Figurinos: GDScript = preload("res://dados/figurinos.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
-const Programas: GDScript = preload("res://dados/programas.gd")
-const Fases: GDScript = preload("res://dados/fases.gd")
 const Progresso: GDScript = preload("res://tv/progresso.gd")
-const Layout: GDScript = preload("res://dados/layout.gd")
 const AREA: Rect2 = Rect2(314, 0, 332, 76)
 const BARRA: Rect2 = Rect2(396, 15, 120, 7)
 ## O do programa ao vivo. Os dos próximos ficam à direita, mais estreitos se a fase tem três.
 const CARTAO: Rect2 = Rect2(350, 32, 126, 37)
 const CARTAO_DE_TRES: Rect2 = Rect2(322, 32, 100, 37)
-## As melhores estrelas da fase, ao lado do nome dela.
-const LARGURA_DAS_ESTRELAS: float = 55.0
 const ENTRE_CARTOES: float = 8.0
 ## O aviso da reviravolta, logo embaixo do roteiro.
 const AVISO: Rect2 = Rect2(314, 115, 332, 21)
@@ -71,7 +65,8 @@ func _draw() -> void:
 	_caixa(AREA.grow_individual(2, 0, 2, 2), CONTORNO)
 	_caixa(AREA, FUNDO)
 	if _turno.bloco == 0:
-		_desenhar_fase()
+		_desenhar_ficha(AREA, _turno.escolha, progresso.melhor(_turno.escolha),
+				"%s: VOLTAR À CIDADE" % Comandos.nome(&"cidade") if _sou_anfitriao else "O ANFITRIÃO ESCOLHE A FASE")
 		return
 	_desenhar_audiencia()
 	_desenhar_relogio()
@@ -91,38 +86,6 @@ func _draw() -> void:
 			_desenhar_outra_roupa()
 	else:
 		_desenhar_quem_dirige()
-
-
-## Fora do ar, a fase escolhida e os programas dela, na ordem dos estúdios.
-func _desenhar_fase() -> void:
-	var titulo: String = "FASE %d: %s" % [_turno.escolha, (Fases.todas[_turno.escolha]["nome"] as String).to_upper()]
-	var x: float = roundf(AREA.get_center().x - (_largura(titulo, 2) + LARGURA_DAS_ESTRELAS) / 2.0)
-	_letras(Vector2(x, 10), titulo, CONTORNO, 2)
-	x += _largura(titulo, 2) + 15.0
-	for i: int in Audiencia.MAXIMO_DE_ESTRELAS:
-		_estrela(Vector2(x + i * 16.0, 17), 8.0, CONTORNO)
-		_estrela(Vector2(x + i * 16.0, 17), 5.5, AMARELO if i < progresso.melhor(_turno.escolha) else BARRA_VAZIA)
-	var programas: Array[int] = Fases.programas(_turno.escolha).keys()
-	programas.sort_custom(func(a: int, b: int) -> bool: return _turno.estudio_de(a) < _turno.estudio_de(b))
-	var largura: float = -16.0
-	for id: int in programas:
-		largura += 40.0 + _largura(Programas.TODOS[id]["grade"])
-	x = roundf(AREA.get_center().x - largura / 2.0)
-	for id: int in programas:
-		_desenhar_numero(Vector2(x, 34), 17, _turno.estudio_de(id))
-		_letras(Vector2(x + 23, 39), Programas.TODOS[id]["grade"], CONTORNO)
-		x += 40.0 + _largura(Programas.TODOS[id]["grade"])
-	var recado: String = "O ANFITRIÃO ESCOLHE A FASE"
-	if _sou_anfitriao:
-		var partes: PackedStringArray = []
-		if progresso.abertas().size() > 1:
-			partes.append("%s: TROCAR DE FASE" % Comandos.nome(&"trocar_fase"))
-		var trancada: int = progresso.proxima_trancada()
-		if trancada > 0:
-			var faltam: int = Fases.estrelas_para_abrir(trancada) - progresso.total()
-			partes.append("FASE %d: %s" % [trancada, "FALTA 1 ESTRELA" if faltam == 1 else "FALTAM %d ESTRELAS" % faltam])
-		recado = "   ".join(partes)
-	_letras(Vector2(_meio(AREA, recado), 61), recado, FRACO)
 
 
 func _desenhar_audiencia() -> void:
@@ -200,11 +163,6 @@ func _desenhar_programa(cartao: Rect2, id: int, recado: String, cor: Color) -> v
 	_desenhar_numero(cartao.position + Vector2(6, 5), 17, _turno.estudio_de(id))
 	_letras(cartao.position + Vector2(29, 5), Programas.TODOS[id]["grade"], CONTORNO)
 	_letras(cartao.position + Vector2(29, 15), recado, cor)
-
-
-func _desenhar_numero(lugar: Vector2, lado: int, estudio: int) -> void:
-	_caixa(Rect2(lugar, Vector2(lado, lado)), Layout.cor_do_estudio(estudio))
-	_letras(lugar + Vector2((lado - 6) / 2.0, (lado - 7) / 2.0).floor(), str(estudio), FUNDO)
 
 
 func _desenhar_barrinha(cartao: Rect2, quanto: float, cor: Color) -> void:

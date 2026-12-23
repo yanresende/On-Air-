@@ -8,7 +8,9 @@ const USO_DO_ANALOGICO: float = 0.5
 const NOMES: Dictionary[StringName, Array] = {
 	&"usar": ["F", "X"],
 	&"confirmar": ["Enter", "Start"],
-	&"trocar_fase": ["T", "RB"],
+	&"pegar_ou_soltar": ["Espaço", "A"],
+	&"sinalizar": ["Q", "Y"],
+	&"cidade": ["T", "RB"],
 	&"convidar": ["C", "LB"],
 	&"opcoes": ["Esc", "Back"],
 }
@@ -30,7 +32,7 @@ func _init() -> void:
 	_registrar("usar", [KEY_F], JOY_BUTTON_X)
 	_registrar("sinalizar", [KEY_Q], JOY_BUTTON_Y)
 	_registrar("confirmar", [KEY_ENTER, KEY_KP_ENTER], JOY_BUTTON_START)
-	_registrar("trocar_fase", [KEY_T], JOY_BUTTON_RIGHT_SHOULDER)
+	_registrar("cidade", [KEY_T], JOY_BUTTON_RIGHT_SHOULDER)
 	_registrar("opcoes", [KEY_ESCAPE], JOY_BUTTON_BACK)
 	_registrar("convidar", [KEY_C], JOY_BUTTON_LEFT_SHOULDER)
 	_registrar("voltar", [], JOY_BUTTON_B)
@@ -85,8 +87,8 @@ func apertou_confirmar() -> bool:
 	return Input.is_action_just_pressed("confirmar")
 
 
-func apertou_trocar_fase() -> bool:
-	return Input.is_action_just_pressed("trocar_fase")
+func apertou_cidade() -> bool:
+	return Input.is_action_just_pressed("cidade")
 
 
 func apertou_opcoes() -> bool:

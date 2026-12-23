@@ -29,8 +29,10 @@ func teste_um_controle_parado_nao_muda_as_dicas() -> void:
 func teste_cada_dica_corresponde_ao_botao_registrado() -> void:
 	Comandos.new()
 	var botoes: Dictionary[String, JoyButton] = { "X": JOY_BUTTON_X, "Start": JOY_BUTTON_START,
-			"RB": JOY_BUTTON_RIGHT_SHOULDER, "LB": JOY_BUTTON_LEFT_SHOULDER, "Back": JOY_BUTTON_BACK }
-	var teclas: Dictionary[String, Key] = { "F": KEY_F, "Enter": KEY_ENTER, "T": KEY_T, "C": KEY_C, "Esc": KEY_ESCAPE }
+			"RB": JOY_BUTTON_RIGHT_SHOULDER, "LB": JOY_BUTTON_LEFT_SHOULDER, "Back": JOY_BUTTON_BACK,
+			"A": JOY_BUTTON_A, "Y": JOY_BUTTON_Y }
+	var teclas: Dictionary[String, Key] = { "F": KEY_F, "Enter": KEY_ENTER, "T": KEY_T, "C": KEY_C, "Esc": KEY_ESCAPE,
+			"Espaço": KEY_SPACE, "Q": KEY_Q }
 	for acao: StringName in Comandos.NOMES:
 		var tecla: InputEventKey = InputEventKey.new()
 		tecla.physical_keycode = teclas[Comandos.NOMES[acao][0]]

@@ -10,8 +10,8 @@ signal evento_recebido(dados: Array)
 ## Só no anfitrião: um convidado pediu algo do jogo, que esta classe também não interpreta.
 signal evento_pedido(de: int, dados: Array)
 
-## DIRECOES e ESTADO vão por canal não confiável. PEDIDO, OBJETOS e EVENTO, por canal confiável.
-enum Mensagem { DIRECOES, ESTADO, PEDIDO, OBJETOS, EVENTO }
+## DIRECOES, ESTADO e VEICULO vão por canal não confiável. PEDIDO, OBJETOS e EVENTO, por canal confiável.
+enum Mensagem { DIRECOES, ESTADO, PEDIDO, OBJETOS, EVENTO, VEICULO }
 
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Interpolador: GDScript = preload("res://base/rede/interpolador.gd")
@@ -93,6 +93,10 @@ var _interpoladores: Dictionary[int, Interpolador] = {}
 # Só no anfitrião.
 var _convidados: Dictionary[int, Convidado] = {}
 # Só no convidado.
+## O veículo que leva todos, fora do mundo. O anfitrião move, e aqui ele só aparece.
+var _veiculo: Interpolador = Interpolador.new()
+var _direcao_do_veiculo: Vector2 = Vector2.RIGHT
+var _ultimo_veiculo: int = 0
 var _pendentes: Array[Vector2] = []
 ## A velocidade em cada passo pendente: muda ao pegar ou soltar um objeto grande.
 var _velocidades_pendentes: Array[float] = []
@@ -155,6 +159,7 @@ func passo(direcao: Vector2, pegar_ou_soltar: bool = false, segurando_usar: bool
 func avancar_tela(delta: float) -> void:
 	for interpolador: Interpolador in _interpoladores.values():
 		interpolador.avancar(delta)
+	_veiculo.avancar(delta)
 
 
 ## Onde desenhar cada jogador. "fracao" é quanto já passou do passo atual, de 0 a 1.
@@ -179,6 +184,26 @@ func enviar_evento(para: int, dados: Array) -> void:
 	for id: int in _convidados:
 		if para == id or para == TODOS:
 			_enviar.call(id, [Mensagem.EVENTO, dados], true)
+
+
+## Só o anfitrião. Chamar a cada passo em que o veículo estiver na tela.
+func enviar_veiculo(posicao: Vector2, direcao: Vector2) -> void:
+	if _numero % PASSOS_ENTRE_ESTADOS == 0:
+		for id: int in _convidados:
+			_enviar.call(id, [Mensagem.VEICULO, _numero, posicao, direcao], false)
+
+
+## Só o convidado.
+func recebeu_veiculo() -> bool:
+	return _ultimo_veiculo > 0
+
+
+func posicao_do_veiculo() -> Vector2:
+	return _veiculo.posicao()
+
+
+func direcao_do_veiculo() -> Vector2:
+	return _direcao_do_veiculo
 
 
 ## Só o anfitrião. Conta de novo a todos onde estão os objetos, depois de trocar os do mundo.
@@ -241,6 +266,11 @@ func receber(de: int, mensagem: Array) -> void:
 				TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_VECTOR2_ARRAY, TYPE_PACKED_FLOAT64_ARRAY]):
 			_receber_objetos(mensagem[1], mensagem[2], mensagem[3], mensagem[4], mensagem[5], mensagem[6],
 					mensagem[7], mensagem[8])
+		elif _formato(mensagem, Mensagem.VEICULO, [TYPE_INT, TYPE_VECTOR2, TYPE_VECTOR2]):
+			if mensagem[1] > _ultimo_veiculo:
+				_ultimo_veiculo = mensagem[1]
+				_veiculo.adicionar(mensagem[1] * PASSO, mensagem[2])
+				_direcao_do_veiculo = mensagem[3]
 		elif _formato(mensagem, Mensagem.EVENTO, [TYPE_ARRAY]):
 			evento_recebido.emit(mensagem[1])
 

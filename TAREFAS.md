@@ -304,7 +304,7 @@ M1 a M3 vêm depois da D6, porque ela muda quantas estrelas as pessoas ganham.
 
 **Yan confere:** ganhar estrelas na fase 1, ver a fase 2 abrir, fechar o jogo e abrir de novo. Nada se perde.
 
-### [ ] M2. Mapa da cidade
+### [x] M2. Mapa da cidade
 - No lugar da troca com T ou RB: uma cidade vista de cima, em que a equipe dirige a van da emissora por ruas até cada fase. Referência do Yan: o mapa do Overcooked 2, sem copiar o desenho dele.
 - Cada fase é um lugar com uma antena de TV: a emissora (1), o estádio (2), o casarão da novela (3) e o teatro do show (4).
 - Perto de uma antena, uma placa mostra o número e o nome da fase, os programas e as melhores estrelas do modo. O total de estrelas fica no canto da tela.
@@ -316,8 +316,11 @@ M1 a M3 vêm depois da D6, porque ela muda quantas estrelas as pessoas ganham.
 **Yan confere:** nos três modos, dirigir até uma fase, jogar e voltar. Ninguém pergunta aonde ir.
 
 ### [ ] M3. Arte da cidade
-- Yan: a direção visual da cidade, como na arte dos estúdios.
-- O desenho final do mapa, da van e das antenas, com vida: nuvens, água, árvores e gente se mexendo.
+- A arte do Yan está em `arte/mundo/`, com o guia `MAPA_DO_MUNDO.md`. Muda só o visual: dirigir, buzinar, estrelas, bloqueio e rede continuam iguais.
+- Em 3 etapas, e o Yan testa cada uma:
+  - [x] 1. Fundo, prédios, árvores e placas, com Y-sort.
+  - [ ] 2. Van com 4 direções, sem girar o sprite.
+  - [ ] 3. Interface: estrelas, jogadores, painel da fase e teclas.
 
 **Yan confere:** o mapa parece do mesmo jogo que os estúdios e dá vontade de passear.
 

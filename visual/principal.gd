@@ -13,6 +13,7 @@ const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Camera: GDScript = preload("res://tv/camera.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
+const Cidade: GDScript = preload("res://tv/cidade.gd")
 const Progresso: GDScript = preload("res://tv/progresso.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
@@ -30,6 +31,7 @@ const Jogadores: GDScript = preload("res://visual/jogadores.gd")
 const Objetos: GDScript = preload("res://visual/objetos.gd")
 const Painel: GDScript = preload("res://visual/painel.gd")
 const Sinais: GDScript = preload("res://visual/sinais.gd")
+const DesenhoDaCidade: GDScript = preload("res://visual/cidade.gd")
 const Escuta: GDScript = preload("res://visual/escuta.gd")
 const Sons: GDScript = preload("res://visual/sons.gd")
 const TelaDeOpcoes: GDScript = preload("res://visual/opcoes.gd")
@@ -45,6 +47,8 @@ const INTERFACE_NO_MAPA_DE_3: Dictionary[String, Vector2] = {
 	"Amigos": Vector2(756, 238),
 	"Situacao": Vector2(10, 517),
 }
+## Na cidade, a ajuda fica embaixo, no meio.
+const SITUACAO_NA_CIDADE: Vector2 = Vector2(10, 517)
 ## O que a câmera encontra de errado ao chegar a uma marca.
 const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Situacao.OBJETO_ERRADO,
 		Audiencia.Situacao.OBJETO_QUEBRADO, Audiencia.Situacao.FIGURINO_ERRADO]
@@ -68,6 +72,8 @@ var _mundo: Mundo
 var _predio: DadosDoEstudio
 var _camera: Camera
 var _turno: Turno
+## A van. No convidado, só copia o que o anfitrião envia.
+var _cidade: Cidade
 var _texto_da_rede_ruim: String = ""
 var _convite: int = 0
 var _quem_saiu: String = ""
@@ -84,6 +90,7 @@ var _escuta: Escuta
 var _lugares_da_interface: Dictionary[Control, Vector2] = {}
 
 @onready var _sala: Node2D = $Sala
+@onready var _desenho_da_cidade: DesenhoDaCidade = $Cidade
 @onready var _mapa: Mapa = $Sala/Mapa
 @onready var _jogadores: Jogadores = $Sala/Jogadores
 @onready var _objetos: Objetos = $Sala/Objetos
@@ -149,6 +156,7 @@ func _ready() -> void:
 	_opcoes.quer_sair_da_sala.connect(_sair_da_sala)
 	for botao: Node in $Interface.find_children("*", "Button", true, false):
 		(botao as Button).pressed.connect(_sons.tocar.bind(&"botao"))
+	_desenho_da_cidade.fase_abriu.connect(_sons.tocar.bind(&"comeco"))
 	Input.joy_connection_changed.connect(_ao_mudar_controles)
 	_nomear_botoes()
 	_painel.progresso = _progresso
@@ -226,8 +234,8 @@ func _mostrar_opcoes() -> void:
 
 func _ao_fechar_opcoes() -> void:
 	_progresso.tudo_aberto = _opcoes.todas_as_fases()
-	if _partida != null and _rede.sou_anfitriao() and not _progresso.aberta(_turno.escolha):
-		_turno.escolher_fase(Fases.PRIMEIRA)
+	if _partida != null and _rede.sou_anfitriao() and (_turno.na_cidade or not _progresso.aberta(_turno.escolha)):
+		_ir_a_cidade()
 	if _mesmo_pc != null:
 		# O botão que fechou a tela não vale também na partida.
 		_mesmo_pc.esperar_soltar()
@@ -260,6 +268,9 @@ func _process(delta: float) -> void:
 	_atender_botoes_de_tela()
 	if _partida != null:
 		_partida.avancar_tela(delta)
+		if _turno.na_cidade:
+			_mostrar_cidade(delta)
+			return
 		var fracao: float = 1.0 if _pausada() else Engine.get_physics_interpolation_fraction()
 		var tempo: float = _partida.tempo(fracao)
 		var posicoes: Dictionary[int, Vector2] = _partida.posicoes_na_tela(fracao)
@@ -354,6 +365,9 @@ func _tecla_de_usar(jogador: int) -> String:
 
 func _physics_process(delta: float) -> void:
 	if _partida != null and not _pausada():
+		if _turno.na_cidade:
+			_passo_na_cidade(delta)
+			return
 		if _mesmo_pc != null:
 			_passo_no_mesmo_pc(delta)
 			return
@@ -368,8 +382,8 @@ func _physics_process(delta: float) -> void:
 			_turno.sinalizar(_mundo.alvo_do_sinal(_rede.meu_id()))
 		if jogando and _comandos.apertou_confirmar():
 			_turno.confirmar()
-		if jogando and _comandos.apertou_trocar_fase():
-			_turno.escolher_fase(Fases.seguinte(_turno.escolha, _progresso.abertas()))
+		if jogando and _comandos.apertou_cidade() and _rede.sou_anfitriao():
+			_ir_a_cidade()
 		_turno.passo(_partida.tempo(), _mundo, _partida.usos())
 
 
@@ -393,11 +407,80 @@ func _passo_no_mesmo_pc(delta: float) -> void:
 		if not no_ar and aparelho.apertou(&"sair"):
 			saem.append(id)
 	(_partida as PartidaLocal).passo_de_todos(entradas)
-	if _comandos.apertou_trocar_fase():
-		_turno.escolher_fase(Fases.seguinte(_turno.escolha, _progresso.abertas()))
+	if _comandos.apertou_cidade():
+		_ir_a_cidade()
 	_turno.passo(_partida.tempo(), _mundo, _partida.usos())
 	for id: int in saem:
 		_mesmo_pc.sair(id)
+
+
+## Conta a todos as fases abertas e as estrelas. Com o programa no ar, não faz nada.
+func _ir_a_cidade() -> void:
+	_turno.ir_a_cidade(_progresso.abertas(), _progresso.total(), _progresso.melhores())
+
+
+## O anfitrião dirige; no mesmo PC, todos juntos. Os personagens esperam parados no estúdio.
+func _passo_na_cidade(delta: float) -> void:
+	var direcao: Vector2 = Vector2.ZERO
+	var entrar: bool = false
+	var saem: Array[int] = []
+	if _mesmo_pc != null:
+		var paradas: Dictionary[int, PartidaLocal.Entrada] = {}
+		for id: int in _mesmo_pc.jogadores():
+			var aparelho: Aparelho = _mesmo_pc.aparelhos[id]
+			aparelho.passo()
+			direcao += aparelho.direcao()
+			entrar = entrar or aparelho.apertou(&"pegar")
+			if aparelho.apertou(&"sinalizar"):
+				_turno.buzinar(id)
+			if aparelho.apertou(&"sair"):
+				saem.append(id)
+			paradas[id] = PartidaLocal.Entrada.new(Vector2.ZERO, false, false, Vector2.ZERO)
+		(_partida as PartidaLocal).passo_de_todos(paradas)
+	else:
+		_partida.passo(Vector2.ZERO)
+		if not _opcoes.visible and not _escolhendo_amigo():
+			direcao = _comandos.direcao()
+			entrar = _comandos.apertou_pegar_ou_soltar()
+			if _comandos.apertou_sinalizar():
+				_turno.buzinar()
+	if _rede.sou_anfitriao():
+		_cidade.passo(delta, direcao)
+		_partida.enviar_veiculo(_cidade.posicao, _cidade.direcao)
+		var fase: int = _cidade.fase_por_perto()
+		if entrar and fase in _turno.fases_abertas:
+			_turno.entrar_na_fase(fase)
+		elif entrar and fase != Cidade.NENHUMA:
+			_sons.tocar(&"aviso")
+	_turno.passo(_partida.tempo(), _mundo, _partida.usos())
+	for id: int in saem:
+		_mesmo_pc.sair(id)
+
+
+func _mostrar_cidade(delta: float) -> void:
+	var van: Vector2 = _cidade.na_tela(1.0 if _pausada() else Engine.get_physics_interpolation_fraction())
+	if _partida.recebeu_veiculo():
+		_cidade.posicao = _partida.posicao_do_veiculo()
+		_cidade.direcao = _partida.direcao_do_veiculo()
+		van = _cidade.posicao
+	_desenho_da_cidade.mostrar(_turno, _cidade, van, _rede.meu_id(), _rede.sou_anfitriao(), _quem_saiu, delta)
+	_sons.tocar_musica(Sons.Musica.CALMA)
+
+
+## A equipe entrou na cidade ou em uma fase.
+func _ao_mudar_cidade() -> void:
+	_cidade.abrir(_turno.fases_abertas)
+	if _sala.visible == _turno.na_cidade:
+		_cidade.parar()
+		_sinais.limpar()
+	_sala.visible = not _turno.na_cidade
+	_desenho_da_cidade.visible = _turno.na_cidade
+	_arrumar_interface()
+
+
+func _ao_buzinar(jogador: int) -> void:
+	_desenho_da_cidade.buzinar(jogador)
+	_sons.tocar(&"buzina")
 
 
 func _leva_pequeno(jogador: int) -> bool:
@@ -479,6 +562,9 @@ func _mostrar_menu(mensagem: String) -> void:
 	_partida = null
 	_mesmo_pc = null
 	_cartaz.mesmo_pc = null
+	_desenho_da_cidade.mesmo_pc = null
+	_desenho_da_cidade.hide()
+	_cidade = null
 	_mundo = null
 	_camera = null
 	_turno = null
@@ -507,6 +593,7 @@ func _comecar_partida() -> void:
 		_mesmo_pc = MesmoPc.new(SalaDeRede.MAXIMO_DE_JOGADORES)
 		_mesmo_pc.mudou.connect(_ao_mudar_quem_joga_aqui)
 		_cartaz.mesmo_pc = _mesmo_pc
+		_desenho_da_cidade.mesmo_pc = _mesmo_pc
 		_partida = PartidaLocal.new(_mundo)
 	else:
 		_partida = Partida.new(_rede.meu_id(), _mundo, _rede.enviar)
@@ -519,7 +606,11 @@ func _comecar_partida() -> void:
 	_turno.reviravolta.connect(_mostrar_reviravolta)
 	_turno.pediu_outra_roupa.connect(_mostrar_outra_roupa)
 	_turno.escolha_mudou.connect(_trocar_objetos)
+	_turno.cidade_mudou.connect(_ao_mudar_cidade)
+	_turno.buzinou.connect(_ao_buzinar)
 	_turno.apresentado.connect(_partida.reenviar_objetos)
+	_cidade = Cidade.new(Fases.PRIMEIRA)
+	_desenho_da_cidade.comecar()
 	_sinais.limpar()
 	_quem_saiu = ""
 	_escuta = Escuta.new()
@@ -532,13 +623,15 @@ func _comecar_partida() -> void:
 		_turno.conduzir(randi(), DadosDoEstudio.MARCAS_DO_PALCO, Ajustes.SEGUNDOS_POR_BLOCO, Ajustes.CORPO_DO_JOGADOR)
 		_turno.evento_a_enviar.connect(_partida.enviar_evento)
 		_partida.evento_pedido.connect(_turno.receber_pedido)
+		_ir_a_cidade()
 	else:
 		_partida.evento_recebido.connect(_turno.receber)
 		_turno.pedido_a_enviar.connect(_partida.pedir_evento)
 	_menu.hide()
 	_fundo.hide()
 	_opcoes.hide()
-	_sala.show()
+	# O convidado só mostra a cidade ou a fase quando o anfitrião conta onde a equipe está.
+	_sala.visible = _rede.sou_anfitriao() and not _turno.na_cidade
 	_situacao.show()
 	_abrir_opcoes.show()
 	_aceitar.hide()
@@ -781,11 +874,20 @@ func _mudar_predio(fase: int) -> void:
 	_jogadores.predio = _predio
 	_oficina.predio = _predio
 	_sinais.predio = _predio
+	_arrumar_interface()
+
+
+func _arrumar_interface() -> void:
+	var na_cidade: bool = _turno != null and _turno.na_cidade
 	for controle: Control in [_abrir_opcoes, _convidar, _painel_de_amigos, _situacao]:
 		if not _lugares_da_interface.has(controle):
 			_lugares_da_interface[controle] = controle.position
-		controle.position = (INTERFACE_NO_MAPA_DE_3[controle.name] if _predio.estudios.size() == 3
-				else _lugares_da_interface[controle])
+		controle.position = _lugares_da_interface[controle]
+		if na_cidade:
+			if controle == _situacao:
+				controle.position = SITUACAO_NA_CIDADE
+		elif _predio.estudios.size() == 3:
+			controle.position = INTERFACE_NO_MAPA_DE_3[controle.name]
 
 
 func _por_objetos(mundo: Mundo, fase: int) -> void:

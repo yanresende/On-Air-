@@ -65,6 +65,9 @@ func teste_segredos_nunca_chegam_a_quem_nao_e_diretor() -> void:
 					Turno.Evento.ESCOLHA:
 				publicos += 1
 				verificar(evento.size() <= 3, "a audiência não leva mais nada")
+			Turno.Evento.CIDADE:
+				publicos += 1
+				verificar_igual(evento.size(), 5, "a cidade só leva fases e estrelas")
 			_:
 				verificar(false, "evento desconhecido na rede: %s" % [evento])
 	verificar(segredos > 10, "o convidado foi diretor e recebeu os segredos (%d)" % segredos)

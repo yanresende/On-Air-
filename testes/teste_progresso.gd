@@ -9,7 +9,6 @@ const ARQUIVO: String = "user://teste_de_progresso.cfg"
 func teste_comeca_so_com_a_primeira_fase() -> void:
 	var progresso: Progresso = _novo()
 	verificar_igual(progresso.abertas(), [Fases.PRIMEIRA] as Array[int], "só a primeira")
-	verificar_igual(progresso.proxima_trancada(), 2, "a próxima é a 2")
 	_apagar()
 
 
@@ -92,12 +91,6 @@ func teste_nenhuma_fase_fica_impossivel() -> void:
 	for fase: int in Fases.todas:
 		verificar(Fases.estrelas_para_abrir(fase) <= antes * 3, "dá para abrir a fase %d" % fase)
 		antes += 1
-
-
-func teste_trocar_de_fase_pula_as_trancadas() -> void:
-	verificar_igual(Fases.seguinte(1, [1, 3] as Array[int]), 3, "pula a 2")
-	verificar_igual(Fases.seguinte(3, [1, 3] as Array[int]), 1, "volta ao começo")
-	verificar_igual(Fases.seguinte(1, [1] as Array[int]), 1, "não há outra")
 
 
 func _novo() -> Progresso:

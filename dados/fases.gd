@@ -125,9 +125,5 @@ static func lugar_dos_objetos(fase: int) -> Dictionary[int, Vector2]:
 
 
 ## A que vem depois, voltando à primeira no fim.
-static func seguinte(fase: int, abertas: Array[int]) -> int:
-	return abertas[(abertas.find(fase) + 1) % abertas.size()]
-
-
 static func estrelas_para_abrir(fase: int) -> int:
 	return todas[fase].get("estrelas", 0)

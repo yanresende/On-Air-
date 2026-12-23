@@ -1,0 +1,22 @@
+extends RefCounted
+## A cidade em que a equipe dirige entre as partidas. As medidas são em pixels da tela de 960 x 540.
+
+## Onde cada fase de fases.gd fica. "parada" é o ponto da rua em que a van entra na fase.
+const LUGARES: Dictionary[int, Dictionary] = {
+	1: { "nome": "Emissora", "parada": Vector2(198, 413) },
+	2: { "nome": "Estádio", "parada": Vector2(228, 236) },
+	3: { "nome": "Casarão", "parada": Vector2(667, 236) },
+	4: { "nome": "Teatro", "parada": Vector2(810, 413) },
+}
+## As ruas são retas entre dois pontos. "fase" é a que precisa estar aberta para a rua ser liberada;
+## até lá, há uma obra perto do começo ("de").
+const RUAS: Array[Dictionary] = [
+	{ "de": Vector2(198, 413), "ate": Vector2(422, 413) },
+	{ "de": Vector2(422, 413), "ate": Vector2(422, 236) },
+	{ "de": Vector2(422, 236), "ate": Vector2(228, 236), "fase": 2 },
+	{ "de": Vector2(422, 236), "ate": Vector2(667, 236), "fase": 3 },
+	{ "de": Vector2(422, 413), "ate": Vector2(810, 413), "fase": 4 },
+]
+## Do começo da rua até a obra, e até onde a van chega antes dela.
+const DISTANCIA_DA_OBRA: float = 62.0
+const ANTES_DA_OBRA: float = 6.0

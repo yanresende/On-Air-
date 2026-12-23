@@ -1,0 +1,39 @@
+extends RefCounted
+## Lê o cenário do mapa de fases em arte/mundo/mundo.json. As ruas em que a van anda ficam em cidade.gd.
+
+const ARQUIVO: String = "res://arte/mundo/mundo.json"
+const PASTA: String = "res://arte/mundo/%s.png"
+const SPRITES: String = "res://arte/mundo/sprites/%s.png"
+const ULTIMA_FASE: int = 4
+
+static var _dados: Dictionary = {}
+
+
+static func ler() -> Dictionary:
+	if _dados.is_empty():
+		_dados = JSON.parse_string(FileAccess.get_file_as_string(ARQUIVO))
+	return _dados
+
+
+static func chao(liberada: bool) -> String:
+	return PASTA % _estado(liberada)["chao"]
+
+
+## Os objetos do cenário: { "sprite", "base" }. A base é o meio do pé.
+static func objetos(liberada: bool) -> Array[Dictionary]:
+	var lista: Array[Dictionary] = []
+	for objeto: Dictionary in _estado(liberada)["objetos"]:
+		lista.append({ "sprite": objeto["sprite"], "base": Vector2(objeto["x"], objeto["y"]) })
+	return lista
+
+
+## O canto de cada estrela, a partir do canto da placa.
+static func estrelas_na_placa() -> Array[Vector2]:
+	var lugares: Array[Vector2] = []
+	for x: float in ler()["estrelas_na_placa"]["x"]:
+		lugares.append(Vector2(x, ler()["estrelas_na_placa"]["y"]))
+	return lugares
+
+
+static func _estado(liberada: bool) -> Dictionary:
+	return ler()["estados"]["fase4_liberada" if liberada else "fase4_bloqueada"]

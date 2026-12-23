@@ -122,6 +122,8 @@ def efeitos():
         "outra_roupa": (juntar(1.2, *[(d, cai(quadrada(nota(n), s, 0.25), 4 / s))
                         for d, n, s in ((0, 3, 0.1), (0.1, 7, 0.1), (0.2, 10, 0.18),
                                         (0.42, 3, 0.1), (0.52, 7, 0.1), (0.62, 15, 0.5))]), 0.6),
+        # A van: dois toques curtos.
+        "buzina": (juntar(0.4, *[(d, cai(quadrada(392, s) + quadrada(494, s), 5, 0.01)) for d, s in ((0, 0.12), (0.16, 0.22))]), 0.45),
     }
 
 

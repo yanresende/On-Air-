@@ -14,6 +14,10 @@ signal sinalizado(jogador: int, tipo: int, id: int, lugar: Vector2)
 signal pedido_a_enviar(pedido: Array)
 ## A fase escolhida mudou, e com ela os objetos do mundo.
 signal escolha_mudou
+## A equipe foi à cidade, voltou dela ou soube de fases abertas.
+signal cidade_mudou
+## Um jogador buzinou na cidade.
+signal buzinou(jogador: int)
 ## Só em quem conduz: alguém chegou e recebeu tudo de novo, até a escolha da fase.
 signal apresentado
 ## Só no diretor: o roteiro mudou no meio do bloco. "mudancas" é marca -> objeto, só do que mudou.
@@ -23,11 +27,11 @@ signal pediu_outra_roupa(novo: int, ate: float)
 
 ## ROTEIRO, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
 enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO, FASE, RESULTADO,
-		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA }
+		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA, CIDADE, BUZINA }
 ## INTERROMPIDA: alguém saiu com o programa no ar. Quem ficou pode começar outro.
 enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
 ## O que um jogador pede. PRONTO vale para começar e para jogar de novo, na fase que ele viu.
-enum Pedido { PRONTO, SINAL }
+enum Pedido { PRONTO, SINAL, BUZINA }
 
 const Camarim: GDScript = preload("res://tv/camarim.gd")
 const Camera: GDScript = preload("res://tv/camera.gd")
@@ -52,6 +56,12 @@ var no_mesmo_pc: bool = false
 var fase: int = Fase.ESPERANDO
 ## O id em fases.gd da fase que o anfitrião escolheu. Não confundir com "fase", o momento da partida.
 var escolha: int = Fases.PRIMEIRA
+## A equipe está na van, escolhendo a fase. Nunca com o programa no ar.
+var na_cidade: bool = false
+## As do anfitrião: fases abertas, total de estrelas e fase -> melhores estrelas no modo.
+var fases_abertas: Array[int] = []
+var total_de_estrelas: int = 0
+var melhores: Dictionary[int, int] = {}
 ## Quem ocupa cada vaga da sala, ou NENHUM. A vaga define a cor, e não muda se outro sair.
 var vagas: PackedInt32Array = []
 ## Quem já confirmou que quer começar.
@@ -162,13 +172,39 @@ func escolher_fase(id: int) -> void:
 	_enviar(TODOS, [Evento.FASE, fase, PackedInt32Array()])
 
 
+## Só no anfitrião, e fora do ar. Chamar de novo na cidade conta a todos o que abriu.
+func ir_a_cidade(abertas: Array[int], total_de_todas: int, estrelas_do_modo: Dictionary[int, int]) -> void:
+	if _sorteio == null or fase == Fase.NO_AR:
+		return
+	fases_abertas = abertas
+	total_de_estrelas = total_de_todas
+	melhores = estrelas_do_modo
+	if not na_cidade:
+		# O resultado anterior e as confirmações ficam para trás.
+		_mudar_fase(Fase.INICIO if _jogadores.size() >= jogadores_para_comecar() else Fase.ESPERANDO)
+	_enviar(TODOS, _evento_da_cidade(true))
+
+
+## Só no anfitrião. A van entrou em uma fase aberta.
+func entrar_na_fase(id: int) -> void:
+	if _sorteio == null or not na_cidade or id not in fases_abertas:
+		return
+	escolher_fase(id)
+	_enviar(TODOS, _evento_da_cidade(false))
+
+
+func buzinar(jogador: int = _meu_id) -> void:
+	_pedir([Pedido.BUZINA], jogador)
+
+
 func sinalizar(alvo: Array[int], jogador: int = _meu_id) -> void:
 	_pedir([Pedido.SINAL, alvo[0], alvo[1]], jogador)
 
 
 ## Só no anfitrião. "de" vem da conexão. Os pedidos inválidos são ignorados.
 func receber_pedido(de: int, pedido: Array) -> void:
-	if _formato(pedido, Pedido.PRONTO, [TYPE_INT]) or _formato(pedido, Pedido.SINAL, [TYPE_INT, TYPE_INT]):
+	if _formato(pedido, Pedido.PRONTO, [TYPE_INT]) or (_formato(pedido, Pedido.SINAL, [TYPE_INT, TYPE_INT])
+			or _formato(pedido, Pedido.BUZINA, [])):
 		_pedidos[Vector2i(de, pedido[0])] = pedido
 
 
@@ -274,6 +310,16 @@ func receber(evento: Array) -> void:
 		sinalizado.emit(evento[1], evento[2], evento[3], evento[4])
 	elif _formato(evento, Evento.VAGAS, [TYPE_PACKED_INT32_ARRAY]):
 		vagas = evento[1]
+	elif _formato(evento, Evento.BUZINA, [TYPE_INT]):
+		buzinou.emit(evento[1])
+	elif _formato(evento, Evento.CIDADE, [TYPE_BOOL, TYPE_PACKED_INT32_ARRAY, TYPE_INT, TYPE_PACKED_INT32_ARRAY]):
+		na_cidade = evento[1]
+		fases_abertas.assign(Array(evento[2]).filter(func(id: int) -> bool: return Fases.todas.has(id)))
+		total_de_estrelas = evento[3]
+		melhores = {}
+		for i: int in range(0, evento[4].size() - 1, 2):
+			melhores[evento[4][i]] = evento[4][i + 1]
+		cidade_mudou.emit()
 	elif _formato(evento, Evento.ESCOLHA, [TYPE_INT]):
 		if Fases.todas.has(evento[1]) and evento[1] != escolha:
 			var antes: Estudio = Fases.mapa(escolha)
@@ -336,6 +382,13 @@ func _pedir(pedido: Array, jogador: int) -> void:
 		pedido_a_enviar.emit(pedido)
 
 
+func _evento_da_cidade(dentro: bool) -> Array:
+	var pares: PackedInt32Array = []
+	for id: int in melhores:
+		pares.append_array([id, melhores[id]])
+	return [Evento.CIDADE, dentro, PackedInt32Array(fases_abertas), total_de_estrelas, pares]
+
+
 func _acertar_vagas() -> void:
 	var novas: PackedInt32Array = vagas.duplicate()
 	var alguem_saiu: bool = false
@@ -381,6 +434,7 @@ func _apresentar(id: int) -> void:
 	for jogador: int in _folegos:
 		_enviar(id, [Evento.FOLEGO, jogador, _folegos[jogador]])
 	_enviar(id, [Evento.FASE, fase, prontos])
+	_enviar(id, _evento_da_cidade(na_cidade))
 	apresentado.emit()
 
 
@@ -404,6 +458,10 @@ func _atender_pedidos(tempo: float, mundo: Mundo) -> void:
 			continue
 		if chave.y == Pedido.SINAL:
 			_atender_sinal(jogador, _pedidos[chave], tempo, mundo)
+		elif chave.y == Pedido.BUZINA:
+			if na_cidade and tempo >= _proximo_sinal.get(jogador, 0.0):
+				_proximo_sinal[jogador] = tempo + Ajustes.SEGUNDOS_ENTRE_SINAIS
+				_enviar(TODOS, [Evento.BUZINA, jogador])
 		elif _da_para_confirmar() and jogador not in prontos and _pedidos[chave][1] == escolha:
 			var agora: PackedInt32Array = prontos.duplicate()
 			agora.append(jogador)
@@ -414,11 +472,11 @@ func _atender_pedidos(tempo: float, mundo: Mundo) -> void:
 
 
 func _da_para_confirmar() -> bool:
-	return fase in FASES_DE_CONFIRMAR and _jogadores.size() >= jogadores_para_comecar()
+	return not na_cidade and fase in FASES_DE_CONFIRMAR and _jogadores.size() >= jogadores_para_comecar()
 
 
 func _atender_sinal(jogador: int, pedido: Array, tempo: float, mundo: Mundo) -> void:
-	if tempo < _proximo_sinal.get(jogador, 0.0) or not mundo.pode_sinalizar(jogador, pedido[1], pedido[2]):
+	if na_cidade or tempo < _proximo_sinal.get(jogador, 0.0) or not mundo.pode_sinalizar(jogador, pedido[1], pedido[2]):
 		return
 	_proximo_sinal[jogador] = tempo + Ajustes.SEGUNDOS_ENTRE_SINAIS
 	var lugar: Vector2 = mundo.posicoes[jogador]
