@@ -1,6 +1,7 @@
 extends "res://visual/ficha.gd"
-## No topo, a audiência, o tempo e a grade de programação. Embaixo dela, quem dirige e, só para o
-## diretor, o roteiro. No palco, a próxima parada da câmera. Só desenha o que este jogador sabe.
+## O painel do topo: audiência, tempo e um cartão por programa. Só o diretor recebe o roteiro, então
+## só ele vê os ícones do que montar. Embaixo, por pouco tempo, os avisos. No palco, a próxima parada
+## da câmera. Fora do ar, mostra a ficha da fase. As medidas são de arte/partida/partida.json.
 
 const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
@@ -10,105 +11,181 @@ const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const Figurinos: GDScript = preload("res://dados/figurinos.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Progresso: GDScript = preload("res://tv/progresso.gd")
-const AREA: Rect2 = Rect2(314, 0, 332, 76)
-const BARRA: Rect2 = Rect2(396, 15, 120, 7)
-## O do programa ao vivo. Os dos próximos ficam à direita, mais estreitos se a fase tem três.
-const CARTAO: Rect2 = Rect2(350, 32, 126, 37)
-const CARTAO_DE_TRES: Rect2 = Rect2(322, 32, 100, 37)
-const ENTRE_CARTOES: float = 8.0
-## O aviso da reviravolta, logo embaixo do roteiro.
-const AVISO: Rect2 = Rect2(314, 115, 332, 21)
-const SEGUNDOS_DO_AVISO: float = 7.0
-const COR_DA_NOVIDADE: Color = Color("#2f6fb0")
-const SEGUNDOS_DA_NOVIDADE: float = 9.0
+const INTERFACE: String = "res://arte/partida/interface/%s.png"
+const FEITO: Texture2D = preload("res://arte/partida/interface/feito.png")
+const VAGA_DE_OBJETO: Texture2D = preload("res://arte/partida/interface/vaga_objeto.png")
+const VAGA_DE_ROUPA: Texture2D = preload("res://arte/partida/interface/vaga_roupa.png")
+## Quanto das bordas dos sprites do painel e dos cartões não estica.
+const MARGEM_DO_SPRITE: float = 6.0
+const AREA_DA_FICHA: Rect2 = Rect2(314, 0, 332, 76)
+## Com a sombra. A borda de cima fica fora da tela.
+const AREA: Rect2 = Rect2(303, -1, 354, 71)
+const BARRA: Rect2 = Rect2(427, 15, 106, 5)
+const CARTOES: Array[Rect2] = [Rect2(309, 27, 170, 36), Rect2(481, 27, 170, 36)]
+## Com três programas ou mais, só o primeiro cartão é grande.
+const COMPACTO: Rect2 = Rect2(481, 27, 56, 36)
+const PASSO_DOS_COMPACTOS: float = 57.0
+## A partir do canto do cartão: as vagas dos três objetos e a da roupa.
+const VAGAS_DOS_OBJETOS: Array[Vector2] = [Vector2(87, 4), Vector2(107, 4), Vector2(127, 4)]
+const VAGA_DA_ROUPA: Vector2 = Vector2(149, 4)
+const ROUPA_NO_COMPACTO: Vector2 = Vector2(30, 4)
+const FEITO_NA_VAGA: Vector2 = Vector2(9, 11)
+const TOPO_DO_AVISO: float = 72.0
+const ALTURA_DO_AVISO: float = 19.0
+const SEGUNDOS_DO_AVISO: float = 2.5
+## Quanto antes de um programa entrar no ar avisar.
+const SEGUNDOS_PARA_ENTRAR: float = 10.0
+## Por quanto tempo o ícone que mudou no meio do bloco pisca.
+const SEGUNDOS_DO_DESTAQUE: float = 7.0
 
 var progresso: Progresso
 var _turno: Turno
 var _tempo: float = 0.0
 var _sou_diretor: bool = false
 var _sou_anfitriao: bool = false
-## Programa -> quanto do cenário dele está montado. Só para quem pode ver.
-var _montagens: Dictionary[int, float] = {}
+## As marcas com o objeto que o roteiro pede, inteiro. Só para quem tem o roteiro.
+var _prontas: Array[int] = []
 ## Quanto falta para o primeiro programa entrar no ar, ou zero.
 var _falta_para_o_ar: float = 0.0
 ## Alcança o valor aos poucos. A diferença, ao cair, aparece em vermelho na barra.
 var _valor_mostrado: float = 0.0
-## Marca -> objeto do que mudou, e por quanto tempo ainda avisar.
-var _mudancas: Dictionary[int, int] = {}
+## Os textos na fila. O primeiro está na tela.
+var _avisos: Array[String] = []
 var _falta_do_aviso: float = 0.0
-## O figurino que o programa passou a pedir, e até quando o anterior ainda vale.
-var _roupa_nova: int = 0
+var _bloco_avisado: int = 0
+## O último programa que o painel avisou que ia entrar no ar.
+var _entrada_avisada: int = 0
+## As marcas que a reviravolta mudou, e por quanto tempo ainda piscar.
+var _mudaram: Array[int] = []
+var _falta_da_mudanca: float = 0.0
+## Até quando a roupa nova pisca: enquanto a anterior ainda vale.
 var _roupa_ate: float = 0.0
+var _estilos: Dictionary[String, StyleBoxTexture] = {}
+var _icones: Dictionary[String, Texture2D] = {}
 
 
-func mostrar(turno: Turno, tempo: float, meu_id: int, sou_anfitriao: bool, montagens: Dictionary[int, float],
+func _ready() -> void:
+	for nome: String in ["painel_topo", "cartao_ao_vivo", "cartao_proximo", "cartao_espera", "aviso"]:
+		_estilos[nome] = StyleBoxTexture.new()
+		_estilos[nome].texture = load(INTERFACE % nome)
+		_estilos[nome].set_texture_margin_all(MARGEM_DO_SPRITE)
+	for de_que: Dictionary in DadosDosObjetos.TODOS.values() + Figurinos.TODOS.values():
+		# As peças não têm ícone: o roteiro só pede objetos inteiros.
+		if de_que.has("icone"):
+			_icones[de_que["icone"]] = load(de_que["icone"])
+
+
+func mostrar(turno: Turno, tempo: float, meu_id: int, sou_anfitriao: bool, prontas: Array[int],
 		delta: float) -> void:
 	_turno = turno
 	_tempo = tempo
 	_sou_diretor = turno.diretor == meu_id
 	_sou_anfitriao = sou_anfitriao
-	_montagens = montagens
+	_prontas = prontas
 	_falta_para_o_ar = turno.falta_para_o_ar(tempo)
 	_valor_mostrado = lerpf(_valor_mostrado, turno.audiencia, minf(4.0 * delta, 1.0))
-	_falta_do_aviso = maxf(_falta_do_aviso - delta, 0.0)
+	_falta_da_mudanca = maxf(_falta_da_mudanca - delta, 0.0)
+	_falta_do_aviso -= delta
+	if _falta_do_aviso <= 0.0 and not _avisos.is_empty():
+		_avisos.pop_front()
+		_falta_do_aviso = SEGUNDOS_DO_AVISO
+	_avisar_o_que_mudou()
 	queue_redraw()
 
 
 func avisar_reviravolta(mudancas: Dictionary[int, int]) -> void:
-	_mudancas = mudancas
-	_falta_do_aviso = SEGUNDOS_DO_AVISO
+	_mudaram = mudancas.keys()
+	_falta_da_mudanca = SEGUNDOS_DO_DESTAQUE
+	var partes: PackedStringArray = []
+	for marca: int in mudancas:
+		partes.append("%d %s" % [DadosDoEstudio.numero_da_marca(marca),
+				(DadosDosObjetos.TODOS[mudancas[marca]]["nome"] as String).to_upper()])
+	_avisar_ja("REVIRAVOLTA!  AGORA: %s" % "  ".join(partes))
 
 
 func avisar_outra_roupa(nova: int, ate: float) -> void:
-	_roupa_nova = nova
 	_roupa_ate = ate
+	_avisar_ja("OUTRA ROUPA!  AGORA: %s" % (Figurinos.TODOS[nova]["nome"] as String).to_upper())
+
+
+## No lugar do que estiver na tela.
+func _avisar_ja(texto: String) -> void:
+	_avisos = [texto]
+	_falta_do_aviso = SEGUNDOS_DO_AVISO
+
+
+func _avisar(texto: String) -> void:
+	if _avisos.is_empty():
+		_falta_do_aviso = SEGUNDOS_DO_AVISO
+	_avisos.append(texto)
+
+
+## Quem dirige, a novidade do bloco e o programa que está para entrar.
+func _avisar_o_que_mudou() -> void:
+	if _turno.bloco != _bloco_avisado:
+		_bloco_avisado = _turno.bloco
+		_entrada_avisada = Turno.NENHUM
+		_avisos.clear()
+		_falta_da_mudanca = 0.0
+		_roupa_ate = 0.0
+		if _turno.bloco == 0:
+			return
+		if not _roteiro_de_todos():
+			_avisar("VOCÊ É O DIRETOR!" if _sou_diretor else "O DIRETOR AGORA É O %s" % _nome_do_diretor())
+		var novidade: String = Fases.novidade(_turno.escolha, _turno.bloco)
+		if novidade != "":
+			_avisar(novidade)
+		elif _falta_para_o_ar > 0.0:
+			_avisar("MONTE O ESTÚDIO %d!" % _turno.estudio_ao_vivo())
+	var entra: int = _turno.programa if _falta_para_o_ar > 0.0 else _turno.proximo_programa
+	var falta: float = _falta_para_o_ar if _falta_para_o_ar > 0.0 else _falta_do_bloco()
+	if _turno.bloco > 0 and entra != Turno.NENHUM and entra != _entrada_avisada and falta <= SEGUNDOS_PARA_ENTRAR:
+		_entrada_avisada = entra
+		# Com outro aviso na tela, este chegaria atrasado.
+		if _avisos.is_empty():
+			_avisar("%s ENTRA EM %d SEGUNDOS!" % [Programas.TODOS[entra]["grade"], ceili(falta)])
+
+
+func _roteiro_de_todos() -> bool:
+	return _turno.sozinho or _turno.no_mesmo_pc
+
+
+func _nome_do_diretor() -> String:
+	return (Cores.da_vaga(_turno.vaga_de(_turno.diretor))["nome"] as String).to_upper()
 
 
 func _draw() -> void:
 	if _turno == null:
 		return
-	_caixa(AREA.grow_individual(2, 0, 2, 2), CONTORNO)
-	_caixa(AREA, FUNDO)
 	if _turno.bloco == 0:
-		_desenhar_ficha(AREA, _turno.escolha, progresso.melhor(_turno.escolha),
+		_caixa(AREA_DA_FICHA.grow_individual(2, 0, 2, 2), CONTORNO)
+		_caixa(AREA_DA_FICHA, FUNDO)
+		_desenhar_ficha(AREA_DA_FICHA, _turno.escolha, progresso.melhor(_turno.escolha),
 				"%s: VOLTAR À CIDADE" % Comandos.nome(&"cidade") if _sou_anfitriao else "O ANFITRIÃO ESCOLHE A FASE")
 		return
+	if _sou_diretor:
+		_desenhar_proxima_marca()
+	draw_style_box(_estilos["painel_topo"], AREA)
 	_desenhar_audiencia()
 	_desenhar_relogio()
-	draw_rect(Rect2(AREA.position.x + 8, 27, AREA.size.x - 16, 1), LINHA)
-	var cartao: Rect2 = CARTAO if Fases.programas(_turno.escolha).size() < 3 else CARTAO_DE_TRES
-	_desenhar_ao_vivo(cartao)
-	cartao.position.x += cartao.size.x + ENTRE_CARTOES
-	_desenhar_proximo(cartao)
-	cartao.position.x += cartao.size.x + ENTRE_CARTOES
-	_desenhar_depois(cartao)
-	if _falta_para_o_ar > 0.0:
-		_desenhar_preparacao()
-	elif _turno.segundos_do_bloco - _falta_do_bloco() < SEGUNDOS_DA_NOVIDADE:
-		_desenhar_novidade()
-	if _sou_diretor:
-		_desenhar_roteiro()
-		_desenhar_proxima_marca()
-		if _falta_do_aviso > 0.0:
-			_desenhar_reviravolta()
-		elif _tempo < _roupa_ate and _turno.roupa_pedida == _roupa_nova:
-			_desenhar_outra_roupa()
-	else:
-		_desenhar_quem_dirige()
+	_desenhar_cartoes()
+	if not _avisos.is_empty():
+		_desenhar_aviso()
 
 
 func _desenhar_audiencia() -> void:
 	var valor: float = _turno.audiencia
 	# O olho.
-	draw_rect(Rect2(326, 9, 10, 10), CONTORNO)
-	draw_rect(Rect2(323, 11, 16, 6), CONTORNO)
-	draw_rect(Rect2(321, 13, 20, 2), CONTORNO)
-	draw_rect(Rect2(326, 11, 10, 6), Color.WHITE)
-	draw_rect(Rect2(324, 13, 14, 2), Color.WHITE)
-	draw_rect(Rect2(328, 11, 6, 6), Color("#4c86c8"))
-	draw_rect(Rect2(330, 13, 2, 2), CONTORNO)
-	_letras(Vector2(346, 7), str(ceili(valor)), RUIM if valor < 25.0 else CONTORNO, 2)
-	_letras(Vector2(BARRA.position.x, 5), "PREPARAÇÃO" if _falta_para_o_ar > 0.0 else "BLOCO %d DE %d" % [_turno.bloco, _turno.total], FRACO)
+	draw_rect(Rect2(317, 7, 10, 10), CONTORNO)
+	draw_rect(Rect2(314, 9, 16, 6), CONTORNO)
+	draw_rect(Rect2(312, 11, 20, 2), CONTORNO)
+	draw_rect(Rect2(317, 9, 10, 6), Color.WHITE)
+	draw_rect(Rect2(315, 11, 14, 2), Color.WHITE)
+	draw_rect(Rect2(319, 9, 6, 6), Color("#4c86c8"))
+	draw_rect(Rect2(321, 11, 2, 2), CONTORNO)
+	_letras(Vector2(336, 6), str(ceili(valor)), RUIM if valor < 25.0 else CONTORNO, 2)
+	var momento: String = "PREPARAÇÃO" if _falta_para_o_ar > 0.0 else ("FORA DO AR" if _turno.fora_do_ar() else "NO AR")
+	_letras(Vector2(_meio(BARRA, momento), 3), momento, FRACO)
 	draw_rect(BARRA.grow(1.0), CONTORNO)
 	draw_rect(_pedaco(maxf(valor, _valor_mostrado)), RUIM.lightened(0.4) if _valor_mostrado > valor else BOM.lightened(0.4))
 	draw_rect(_pedaco(minf(valor, _valor_mostrado)), RUIM if valor < 25.0 else (MEDIO if valor < 50.0 else BOM))
@@ -118,16 +195,16 @@ func _pedaco(valor: float) -> Rect2:
 	return Rect2(BARRA.position, Vector2(BARRA.size.x * valor / Audiencia.MAXIMO, BARRA.size.y))
 
 
-## Quanto falta para a partida acabar. O tempo do bloco está no cartão do próximo programa.
+## Quanto falta para a partida acabar.
 func _desenhar_relogio() -> void:
 	var texto: String = _tempo_escrito(_falta_do_bloco() + _turno.segundos_depois)
-	_letras(Vector2(612 - _largura(texto, 2), 7), texto, CONTORNO, 2)
+	_letras(Vector2(629 - _largura(texto, 2), 6), texto, CONTORNO, 2)
 	# A ampulheta.
-	for y: float in [4.0, 21.0]:
-		draw_rect(Rect2(620, y, 16, 3), Color("#7a4a28"))
+	for y: float in [3.0, 20.0]:
+		draw_rect(Rect2(635, y, 16, 3), Color("#7a4a28"))
 	for linha: int in 7:
-		draw_rect(Rect2(622 + linha, 7 + linha, 12 - 2 * mini(linha, 5), 1), Color("#8fd3f0"))
-		draw_rect(Rect2(622 + linha, 20 - linha, 12 - 2 * mini(linha, 5), 1), Color("#f2b134"))
+		draw_rect(Rect2(637 + linha, 6 + linha, 12 - 2 * mini(linha, 5), 1), Color("#8fd3f0"))
+		draw_rect(Rect2(637 + linha, 19 - linha, 12 - 2 * mini(linha, 5), 1), Color("#f2b134"))
 
 
 func _falta_do_bloco() -> float:
@@ -140,128 +217,137 @@ func _tempo_escrito(segundos: float) -> String:
 	return "%d:%02d" % [falta / 60, falta % 60]
 
 
-func _desenhar_ao_vivo(cartao: Rect2) -> void:
-	if _falta_para_o_ar > 0.0:
-		_caixa(cartao, AMARELO)
-		_caixa(cartao.grow(-2.0), FUNDO)
-		_desenhar_programa(cartao, _turno.programa, "EM " + _tempo_escrito(_falta_para_o_ar), RUIM)
-		_desenhar_montagem(cartao, _turno.programa)
+## Com dois programas, os dois mostram tudo. Com mais, só cabe um: o que se monta agora.
+func _desenhar_cartoes() -> void:
+	var agora: int = _turno.programa
+	var proximo: int = _turno.proximo_programa
+	if Fases.programas(_turno.escolha).size() < 3:
+		_desenhar_cartao(CARTOES[0], agora)
+		if proximo != Turno.NENHUM:
+			_desenhar_cartao(CARTOES[1], proximo)
+		else:
+			draw_style_box(_estilos["cartao_espera"], CARTOES[1])
+			_letras(Vector2(_meio(CARTOES[1], "FIM DA PARTIDA"), CARTOES[1].position.y + 15), "FIM DA PARTIDA", FRACO)
 		return
-	_caixa(cartao, RUIM)
-	_caixa(cartao.grow(-2.0), FUNDO)
-	_desenhar_programa(cartao, _turno.programa, "AO VIVO", RUIM)
-	_desenhar_barrinha(cartao, 1.0 - _falta_do_bloco() / maxf(_turno.segundos_do_bloco, 1.0), RUIM)
-
-
-func _desenhar_proximo(cartao: Rect2) -> void:
-	_caixa(cartao, CARTAO_EM_ESPERA)
-	if _turno.proximo_programa == Turno.NENHUM:
-		_letras(cartao.position + Vector2(8, 6), "FIM DA PARTIDA", CONTORNO)
-		_letras(cartao.position + Vector2(8, 17), _tempo_escrito(_falta_do_bloco()), FRACO)
-		return
-	var falta: float = _falta_do_bloco()
-	_desenhar_programa(cartao, _turno.proximo_programa, "EM " + _tempo_escrito(falta),
-			RUIM if falta <= Ajustes.SEGUNDOS_A_SEGUIR else FRACO)
-	_desenhar_montagem(cartao, _turno.proximo_programa)
-
-
-func _desenhar_montagem(cartao: Rect2, id: int) -> void:
-	if _montagens.has(id):
-		_desenhar_barrinha(cartao, _montagens[id], PRONTO)
-
-
-## Só existe com três programas. Ninguém tem o roteiro dele ainda.
-func _desenhar_depois(cartao: Rect2) -> void:
-	var id: int = _turno.programa_depois_do_proximo()
-	if id != Turno.NENHUM:
-		_caixa(cartao, CARTAO_EM_ESPERA)
-		_desenhar_programa(cartao, id, "EM " + _tempo_escrito(_falta_do_bloco() + _turno.segundos_do_proximo), FRACO)
-
-
-func _desenhar_programa(cartao: Rect2, id: int, recado: String, cor: Color) -> void:
-	_desenhar_numero(cartao.position + Vector2(6, 5), 17, _turno.estudio_de(id))
-	_letras(cartao.position + Vector2(29, 5), Programas.TODOS[id]["grade"], CONTORNO)
-	_letras(cartao.position + Vector2(29, 15), recado, cor)
-
-
-func _desenhar_barrinha(cartao: Rect2, quanto: float, cor: Color) -> void:
-	var barra: Rect2 = Rect2(cartao.position + Vector2(6, 26), Vector2(cartao.size.x - 12, 5))
-	draw_rect(barra, BARRA_VAZIA)
-	barra.size.x = roundf(barra.size.x * clampf(quanto, 0.0, 1.0))
-	draw_rect(barra, cor)
-
-
-## Uma linha para o que está no ar e outra para o que vem depois.
-func _desenhar_roteiro() -> void:
-	var faixa: Rect2 = Rect2(AREA.position.x, AREA.end.y + 3, AREA.size.x, 32)
-	_caixa(faixa.grow(1.0), CONTORNO)
-	_caixa(faixa, AMARELO)
-	_letras(faixa.position + Vector2(5, 13), "ROTEIRO" if _turno.no_mesmo_pc else "DIRETOR", CONTORNO)
-	var linha: Vector2 = faixa.position + Vector2(60, 2)
-	for id: int in [_turno.programa, _turno.proximo_programa]:
+	var ordem: Array[int] = [agora, proximo, _turno.programa_depois_do_proximo()]
+	if _falta_para_o_ar == 0.0 and proximo != Turno.NENHUM:
+		ordem = [proximo, agora, _turno.programa_depois_do_proximo()]
+	_desenhar_cartao(CARTOES[0], ordem[0])
+	var compacto: Rect2 = COMPACTO
+	for id: int in ordem.slice(1):
 		if id != Turno.NENHUM:
-			_desenhar_numero(linha, 13, _turno.estudio_de(id))
-			_texto(linha + Vector2(18, 11), _pedido(id), 10, CONTORNO)
-		linha.y += 15
+			_desenhar_compacto(compacto, id)
+			compacto.position.x += PASSO_DOS_COMPACTOS
 
 
-func _desenhar_reviravolta() -> void:
-	var partes: PackedStringArray = []
-	for marca: int in _mudancas:
-		partes.append("%d %s" % [DadosDoEstudio.numero_da_marca(marca),
-				(DadosDosObjetos.TODOS[_mudancas[marca]]["nome"] as String).to_upper()])
-	_faixa_de_aviso("REVIRAVOLTA!  AGORA: %s" % "  ".join(partes), _falta_do_aviso)
+func _ao_vivo(id: int) -> bool:
+	return id == _turno.programa and _falta_para_o_ar == 0.0
 
 
-## Para todos: a câmera ainda não ligou. Nos últimos segundos, pisca.
-func _desenhar_preparacao() -> void:
-	var texto: String = "MONTE O ESTÚDIO %d!  NO AR EM %s" % [_turno.estudio_ao_vivo(), _tempo_escrito(_falta_para_o_ar)]
-	if _falta_para_o_ar <= Ajustes.SEGUNDOS_DA_CONTAGEM:
-		_faixa_de_aviso(texto, _falta_para_o_ar)
+## Vermelha para o que está no ar, amarela para o próximo e bege para os outros.
+func _moldura(id: int) -> StyleBoxTexture:
+	if _ao_vivo(id):
+		return _estilos["cartao_ao_vivo"]
+	return _estilos["cartao_proximo" if _entra_agora(id) else "cartao_espera"]
+
+
+func _entra_agora(id: int) -> bool:
+	return id == (_turno.programa if _falta_para_o_ar > 0.0 else _turno.proximo_programa)
+
+
+func _quando(id: int) -> String:
+	if _ao_vivo(id):
+		return "AO VIVO"
+	if id == _turno.programa:
+		return _tempo_escrito(_falta_para_o_ar)
+	if id == _turno.proximo_programa:
+		return _tempo_escrito(_falta_do_bloco())
+	return _tempo_escrito(_falta_do_bloco() + _turno.segundos_do_proximo)
+
+
+func _desenhar_cartao(cartao: Rect2, id: int) -> void:
+	var canto: Vector2 = cartao.position
+	draw_style_box(_moldura(id), cartao)
+	_desenhar_numero(canto + Vector2(5, 5), 15, _turno.estudio_de(id))
+	_letras(canto + Vector2(24, 5), Programas.TODOS[id]["grade"], CONTORNO)
+	_letras(canto + Vector2(24, 15), _quando(id), RUIM if _ao_vivo(id) or _entra_agora(id) else FRACO)
+	var marcas: Array[int] = _marcas_de(id)
+	if marcas.is_empty():
+		if not _sou_diretor and _entra_agora(id):
+			_desenhar_a_quem_perguntar(cartao)
 		return
-	_caixa(AVISO.grow(1.0), CONTORNO)
-	_caixa(AVISO, COR_DA_NOVIDADE)
-	_letras(Vector2(_meio(AVISO, texto), AVISO.position.y + 8), texto, FUNDO)
+	var prontos: int = 0
+	for i: int in marcas.size():
+		var pronto: bool = marcas[i] in _prontas
+		prontos += int(pronto)
+		var vaga: Vector2 = canto + VAGAS_DOS_OBJETOS[i]
+		var mudou: bool = marcas[i] in _mudaram and _falta_da_mudanca > 0.0
+		_desenhar_icone(vaga, VAGA_DE_OBJETO, DadosDosObjetos.TODOS[_turno.roteiro[marcas[i]]]["icone"], pronto, mudou)
+		var numero: String = str(DadosDoEstudio.numero_da_marca(marcas[i]))
+		_letras(Vector2(_meio(Rect2(vaga, Vector2(18, 18)), numero), canto.y + 25), numero, FRACO)
+	for i: int in marcas.size():
+		draw_rect(Rect2(canto + Vector2(5 + 21 * i, 27), Vector2(19, 4)), BOM if i < prontos else BARRA_VAZIA)
+	_desenhar_roupa(canto + VAGA_DA_ROUPA, id)
 
 
-## Para todos: o que muda neste bloco.
-func _desenhar_novidade() -> void:
-	var texto: String = Fases.novidade(_turno.escolha, _turno.bloco)
-	if texto != "":
-		_caixa(AVISO.grow(1.0), CONTORNO)
-		_caixa(AVISO, COR_DA_NOVIDADE)
-		_letras(Vector2(_meio(AVISO, texto), AVISO.position.y + 8), texto, FUNDO)
+func _desenhar_compacto(cartao: Rect2, id: int) -> void:
+	var canto: Vector2 = cartao.position
+	draw_style_box(_moldura(id), cartao)
+	_desenhar_numero(canto + Vector2(5, 5), 15, _turno.estudio_de(id))
+	_letras(Vector2(_meio(cartao, Programas.TODOS[id]["grade"]), canto.y + 24), Programas.TODOS[id]["grade"],
+			RUIM if _ao_vivo(id) else CONTORNO)
+	if not _ao_vivo(id):
+		_letras(canto + Vector2(25, 9), _quando(id), RUIM if _entra_agora(id) else FRACO)
+	elif not _marcas_de(id).is_empty():
+		# O programa no ar pode pedir outra roupa, e isto é tudo que cabe dele.
+		_desenhar_roupa(canto + ROUPA_NO_COMPACTO, id)
 
 
-## Conta o tempo que resta para trocar.
-func _desenhar_outra_roupa() -> void:
-	var nome: String = (Figurinos.TODOS[_roupa_nova]["nome"] as String).to_upper()
-	_faixa_de_aviso("OUTRA ROUPA!  AGORA: %s  %s" % [nome, _tempo_escrito(_roupa_ate - _tempo)], _roupa_ate - _tempo)
-
-
-## Pisca devagar, para chamar a atenção sem atrapalhar a leitura.
-func _faixa_de_aviso(texto: String, falta: float) -> void:
-	_caixa(AVISO.grow(1.0), CONTORNO)
-	_caixa(AVISO, RUIM if fmod(falta, 1.0) > 0.35 else RUIM.darkened(0.3))
-	_letras(Vector2(_meio(AVISO, texto), AVISO.position.y + 8), texto, FUNDO)
-
-
-func _pedido(id: int) -> String:
-	var partes: PackedStringArray = []
+## As marcas do roteiro no estúdio deste programa, em ordem. Vazio para quem não tem o roteiro.
+func _marcas_de(id: int) -> Array[int]:
+	var marcas: Array[int] = []
 	for marca: int in _turno.roteiro:
 		if DadosDoEstudio.estudio_da_marca(marca) == _turno.estudio_de(id):
-			partes.append("%d %s" % [DadosDoEstudio.numero_da_marca(marca),
-					DadosDosObjetos.TODOS[_turno.roteiro[marca]]["nome"]])
+			marcas.append(marca)
+	marcas.sort()
+	return marcas
+
+
+func _desenhar_roupa(vaga: Vector2, id: int) -> void:
 	var roupa: int = _turno.roupa_pedida if id == _turno.programa else _turno.proxima_roupa
-	return "%s  (%s)" % ["  ".join(partes), Figurinos.TODOS[roupa]["nome"] if Figurinos.TODOS.has(roupa) else ""]
+	if Figurinos.TODOS.has(roupa):
+		_desenhar_icone(vaga, VAGA_DE_ROUPA, Figurinos.TODOS[roupa]["icone"], _turno.figurino == roupa,
+				id == _turno.programa and _tempo < _roupa_ate)
 
 
-func _desenhar_quem_dirige() -> void:
-	var quem: Dictionary = Cores.da_vaga(_turno.vaga_de(_turno.diretor))
-	var faixa: Rect2 = Rect2(AREA.position.x, AREA.end.y + 3, AREA.size.x, 17)
-	_caixa(faixa, CONTORNO)
-	_texto(faixa.position + Vector2(8, 12), "Diretor: %s" % quem["nome"], 11, quem["cor"])
-	_texto(faixa.position + Vector2(118, 12), "Pergunte o que montar!", 11, FUNDO)
+func _desenhar_icone(vaga: Vector2, fundo: Texture2D, icone: String, feito: bool, mudou: bool) -> void:
+	draw_texture(fundo, vaga)
+	if mudou and fmod(_tempo, 0.5) < 0.3:
+		_caixa(Rect2(vaga, fundo.get_size()), RUIM)
+		_caixa(Rect2(vaga, fundo.get_size()).grow(-1.0), FUNDO)
+	draw_texture(_icones[icone], vaga + Vector2.ONE)
+	if feito:
+		draw_texture(FEITO, vaga + FEITO_NA_VAGA)
+
+
+## Quem não dirige não sabe o que montar, mas sabe quem sabe.
+func _desenhar_a_quem_perguntar(cartao: Rect2) -> void:
+	var lado: Rect2 = Rect2(cartao.position + Vector2(84, 0), Vector2(84, cartao.size.y))
+	var nome: String = _nome_do_diretor()
+	_letras(Vector2(_meio(lado, "DIRETOR:"), lado.position.y + 9), "DIRETOR:", FRACO)
+	_letras(Vector2(_meio(lado, nome) + 5.0, lado.position.y + 20), nome, CONTORNO)
+	var cor: Rect2 = Rect2(Vector2(_meio(lado, nome) - 6.0, lado.position.y + 20), Vector2(7, 7))
+	draw_rect(cor, CONTORNO)
+	draw_rect(cor.grow(-1.0), Cores.da_vaga(_turno.vaga_de(_turno.diretor))["cor"])
+
+
+func _desenhar_aviso() -> void:
+	var largura: float = _largura(_avisos[0]) + 30.0
+	var area: Rect2 = Rect2(roundf(AREA.get_center().x - largura / 2.0), TOPO_DO_AVISO, largura, ALTURA_DO_AVISO)
+	draw_style_box(_estilos["aviso"], area)
+	draw_rect(Rect2(area.position + Vector2(8, 5), Vector2(3, 6)), AMARELO)
+	draw_rect(Rect2(area.position + Vector2(8, 12), Vector2(3, 2)), AMARELO)
+	_letras(area.position + Vector2(20, 6), _avisos[0], FUNDO)
 
 
 func _desenhar_proxima_marca() -> void:

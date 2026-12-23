@@ -68,7 +68,7 @@ O ritmo é decidido quando a partida começa e vale até ela acabar. Os números
 - A preparação dá para montar cerca de metade do primeiro cenário, e o resto fica pronto logo depois. Na fase 1, que começa sem peças, dá para montar tudo.
 - O primeiro bloco dura 15% menos, porque a equipe já vem adiantada. Na fase 1, 25% menos.
 - O último dura 40% menos, porque não há próximo programa, e nele mais objetos se gastam.
-- A fase 1 apresenta uma novidade por bloco, em uma faixa que todos veem: levar os objetos e trocar a roupa, montar peças, o bolo que é comido e, no último, mais objetos que se gastam.
+- A fase 1 apresenta uma novidade por bloco, em um aviso que todos veem: levar os objetos e trocar a roupa, montar peças, o bolo que é comido e, no último, mais objetos que se gastam.
 
 ### Onde cada ação funciona
 
@@ -145,6 +145,7 @@ Cada jogador tem a própria tela, então o jogo pode mostrar informações difer
 
 O online é o modo principal. Os outros dois usam as mesmas fases e regras, e nenhum se mistura com o online.
 
+- **Painel do topo:** um cartão por programa. O diretor vê nele os ícones dos 3 objetos e da roupa, com um ✓ no que já está certo. Com 3 programas, só um cartão é grande: o do cenário que se monta agora.
 - **Sozinho:** o jogador é sempre o diretor e vê o roteiro inteiro. Vira uma corrida contra o tempo, com metas de estrelas próprias. Abrir as opções pausa a partida.
 - **No mesmo PC:** de 2 a 4 pessoas em uma tela só. O roteiro aparece para todos, e não há diretor. O desafio é dividir as tarefas e fugir da câmera. Cada pessoa usa um controle ou metade do teclado, e entra apertando o próprio botão de pegar. Qualquer um pausa, e a partida também para se um controle desligar.
 

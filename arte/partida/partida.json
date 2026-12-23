@@ -1,0 +1,96 @@
+{
+ "_leia": "Pixels nativos em tela 960x540. x,y de objeto = centro da base. zonas = canto, largura e altura.",
+ "hud": {
+  "x": 304,
+  "y": 0,
+  "largura": 352,
+  "altura": 67,
+  "cartoes": [
+   {
+    "x": 6,
+    "y": 28,
+    "w": 170,
+    "h": 36
+   },
+   {
+    "x": 178,
+    "y": 28,
+    "w": 170,
+    "h": 36
+   }
+  ],
+  "cartao_compacto": {
+   "w": 56,
+   "h": 36,
+   "passo": 57
+  }
+ },
+ "zonas": {
+  "deposito": [
+   668,
+   144,
+   284,
+   152
+  ],
+  "camarim": [
+   22,
+   344,
+   152,
+   56
+  ],
+  "oficina": [
+   26,
+   452,
+   152,
+   56
+  ]
+ },
+ "vagas_deposito": {
+  "mapa_tempo": [
+   722,
+   220
+  ],
+  "fogao": [
+   800,
+   220
+  ],
+  "bolo": [
+   858,
+   220
+  ],
+  "panela": [
+   910,
+   220
+  ],
+  "microfone": [
+   716,
+   286
+  ],
+  "bancada_jornal": [
+   826,
+   286
+  ]
+ },
+ "marcas_no_palco": {
+  "cozinha": [
+   48,
+   144,
+   240
+  ],
+  "jornal": [
+   46,
+   152,
+   250
+  ],
+  "base_y": 76
+ },
+ "mesa_diretor": {
+  "x": 480,
+  "y": 290,
+  "_leia": "canto da tela i no sprite: x = 9 + 34*i, y = 4; faixa de cor do estudio: 25x3 em y = 22",
+  "tela": [
+   25,
+   16
+  ]
+ }
+}

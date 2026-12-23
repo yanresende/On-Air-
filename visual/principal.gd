@@ -319,7 +319,7 @@ func _process(delta: float) -> void:
 		_objetos.mostrar(_partida.objetos(), posicoes, ao_alcance, delta)
 		_desenho_do_camarim.mostrar(_turno, _tecla_de_usar(_quem_pode_usar(_predio.camarim)))
 		_mostrar_oficina(posicoes, usos, delta)
-		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _montagens(), delta)
+		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _marcas_prontas(), delta)
 		_mostrar_dicas(posicoes, 0.0 if _pausada() else delta)
 		_audiencia.mostrar(_turno, _camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando), delta)
 		_cartaz.mostrar(_turno, _rede.meu_id(), _rede.sou_anfitriao(), _quem_saiu, _convidar.visible)
@@ -785,13 +785,15 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], tempo: float)
 	estudio.progresso = 1.0 - float(faltam.size()) / pedidos if pedidos > 0 else -1.0
 
 
-## Programa -> quanto do cenário está pronto, de 0 a 1. Vazio para quem não pode ver.
-func _montagens() -> Dictionary[int, float]:
-	var prontas: Dictionary[int, float] = {}
-	for programa: int in [_turno.programa, _turno.proximo_programa]:
-		var estudio: int = _turno.estudio_de(programa)
-		if _mapa.estudios.has(estudio) and _mapa.estudios[estudio].progresso >= 0.0:
-			prontas[programa] = _mapa.estudios[estudio].progresso
+## As marcas em que o objeto do roteiro está no lugar e vale. Vazio para quem não tem o roteiro.
+func _marcas_prontas() -> Array[int]:
+	var prontas: Array[int] = []
+	var objetos: Dictionary[int, Mundo.Objeto] = _partida.objetos()
+	for marca: int in _turno.roteiro:
+		var id: int = _turno.roteiro[marca]
+		if (objetos.has(id) and _mundo.esta_solto(id) and objetos[id].posicao == _predio.marcas[marca]
+				and not objetos[id].quebrado and not objetos[id].gasto):
+			prontas.append(marca)
 	return prontas
 
 

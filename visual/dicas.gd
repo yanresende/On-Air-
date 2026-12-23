@@ -1,10 +1,10 @@
 extends "res://visual/desenho.gd"
-## O cartão das dicas de quem joga pela primeira vez, embaixo do roteiro e dos avisos.
+## O cartão das dicas de quem joga pela primeira vez, embaixo do painel e dos avisos.
 
 const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Dados: GDScript = preload("res://dados/dicas.gd")
 const Regra: GDScript = preload("res://tv/dicas.gd")
-const AREA: Rect2 = Rect2(303, 140, 384, 35)
+const AREA: Rect2 = Rect2(303, 95, 368, 35)
 const LARGURA_DA_PLACA: float = 38.0
 const MARGEM: float = 8.0
 const COR: Color = Color("#2f6fb0")

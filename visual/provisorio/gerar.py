@@ -1,5 +1,5 @@
 """Desenha o que ainda falta na pasta arte/: a panela, o bolo, o fogão sem panela, as peças dos
-objetos que se montam e a fonte.
+objetos que se montam, dois ícones do painel do topo e a fonte.
 
 python visual/provisorio/gerar.py   (precisa do Pillow)
 """
@@ -204,6 +204,28 @@ def tampo():
     return contornar(da_arte("mesinha").crop((0, 0, 42, 19)))
 
 
+def icone_mesinha():
+    im, d = nova(16, 16)
+    for x in (3, 7, 11):
+        d.rectangle((x, 8, x + 2, 14), fill=CONTORNO)
+        d.rectangle((x + 1, 8, x + 1, 13), fill="#a86a3a")
+    d.ellipse((0, 2, 15, 10), fill=CONTORNO)
+    d.ellipse((1, 3, 14, 9), fill="#eeb678")
+    d.rectangle((4, 5, 6, 6), fill="#ffffff")
+    d.rectangle((9, 4, 11, 6), fill="#e8483c")
+    return im
+
+
+def icone_tecladista():
+    im, d = nova(16, 16)
+    d.polygon(((4, 1), (11, 1), (15, 4), (13, 8), (12, 7), (12, 14), (3, 14), (3, 7), (2, 8), (0, 4)), fill=CONTORNO)
+    d.polygon(((5, 2), (10, 2), (13, 4), (12, 6), (11, 5), (11, 13), (4, 13), (4, 5), (3, 6), (2, 4)), fill="#4a5478")
+    d.rectangle((5, 8, 10, 11), fill="#ffffff")
+    for x in (6, 9):
+        d.rectangle((x, 8, x, 9), fill=CONTORNO)
+    return im
+
+
 def pes():
     im, d = nova(32, 20)
     for x, cor in ((0, "#a86a3a"), (12, "#8a5a3c"), (24, "#a86a3a")):
@@ -336,6 +358,7 @@ if __name__ == "__main__":
     bolo().save(os.path.join(PASTA, "bolo.png"))
     fogao().save(os.path.join(PASTA, "fogao.png"))
     for peca in (massa, cobertura, painel, desenhos, traves, rede, pe, cupula, tambores, pratos,
-                 panela_vazia, molho, pedestal, cabeca, tampo, pes, caixa_vazia, alto_falantes):
+                 panela_vazia, molho, pedestal, cabeca, tampo, pes, caixa_vazia, alto_falantes,
+                 icone_mesinha, icone_tecladista):
         peca().save(os.path.join(PASTA, peca.__name__ + ".png"))
     fonte()
