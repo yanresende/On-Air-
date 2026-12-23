@@ -316,7 +316,13 @@ func _process(delta: float) -> void:
 		var ao_alcance: Array[int] = []
 		for id: int in _jogadores_daqui():
 			ao_alcance.append(_partida.objeto_ao_alcance(id))
-		_objetos.mostrar(_partida.objetos(), posicoes, ao_alcance, delta)
+		var em_cima: Dictionary[int, int] = {}
+		for encaixe: int in _mundo.suportes:
+			var objeto: int = _mundo.objeto_no_encaixe(encaixe)
+			var movel: int = _mundo.objeto_no_encaixe(_mundo.suportes[encaixe])
+			if objeto != Mundo.NENHUM and movel != Mundo.NENHUM:
+				em_cima[objeto] = movel
+		_objetos.mostrar(_partida.objetos(), posicoes, ao_alcance, em_cima, delta)
 		_mapa.mostrar_vagas(_partida.objetos())
 		_desenho_do_camarim.mostrar(_turno, _tecla_de_usar(_quem_pode_usar(_predio.camarim)))
 		_mostrar_oficina(posicoes, usos, delta)
@@ -364,7 +370,7 @@ func _situacao_das_dicas(posicoes: Dictionary[int, Vector2]) -> Dicas.Situacao:
 			agora.leva_peca = _mundo.receitas.values().any(func(pecas: Array) -> bool: return id in pecas)
 		elif _mundo.receitas.has(id) and objetos[id].guardado:
 			agora.em_pecas += 1
-		elif objetos[id].dono == Mundo.NENHUM and _predio.marcas.values().has(objetos[id].posicao):
+		elif objetos[id].dono == Mundo.NENHUM and _mundo.encaixes.values().has(objetos[id].posicao):
 			agora.nas_marcas += 1
 	return agora
 
@@ -439,6 +445,7 @@ func _physics_process(delta: float) -> void:
 		var arremesso: Arremesso = _arremessos[_rede.meu_id()]
 		arremesso.passo(delta, direcao, jogando and _comandos.apertou_pegar_ou_soltar(),
 				jogando and _comandos.segurando_pegar(), _leva_pequeno(_rede.meu_id()))
+		_avisar_recusa(_rede.meu_id(), arremesso.pegar_ou_soltar)
 		_partida.passo(direcao, arremesso.pegar_ou_soltar, jogando and _comandos.segurando_usar(), arremesso.arremesso)
 		_escolher_roupa(_rede.meu_id(), direcao)
 		if jogando and _comandos.apertou_sinalizar() and _mundo.posicoes.has(_rede.meu_id()):
@@ -448,6 +455,17 @@ func _physics_process(delta: float) -> void:
 		if jogando and _comandos.apertou_cidade() and _rede.sou_anfitriao():
 			_ir_a_cidade()
 		_turno.passo(_partida.tempo(), _mundo, _partida.usos())
+
+
+## Diz por que o objeto não encaixou, a quem acabou de tentar.
+func _avisar_recusa(jogador: int, tentou: bool) -> void:
+	if not tentou or not _mundo.posicoes.has(jogador):
+		return
+	var recusa: Mundo.Recusa = _mundo.recusa(jogador)
+	if recusa == Mundo.Recusa.NENHUMA:
+		return
+	_objetos.avisar("Não encaixa aqui!" if recusa == Mundo.Recusa.ERRADO else "O móvel vem antes!", _mundo.posicoes[jogador])
+	_sons.tocar(&"conserto_errado")
 
 
 ## Quem segura o botão no camarim está parado, então esquerda e direita escolhem a roupa. Vale cada
@@ -470,6 +488,7 @@ func _passo_no_mesmo_pc(delta: float) -> void:
 		var arremesso: Arremesso = _arremessos[id]
 		arremesso.passo(delta, aparelho.direcao(), no_ar and aparelho.apertou(&"pegar"),
 				no_ar and aparelho.segurando(&"pegar"), _leva_pequeno(id))
+		_avisar_recusa(id, arremesso.pegar_ou_soltar)
 		entradas[id] = PartidaLocal.Entrada.new(aparelho.direcao(), arremesso.pegar_ou_soltar,
 				aparelho.segurando(&"usar"), arremesso.arremesso)
 		_escolher_roupa(id, aparelho.direcao())
@@ -733,9 +752,10 @@ func _mostrar_estudios(tempo: float, delta: float) -> void:
 	var no_lugar: Dictionary[int, int] = {}
 	for id: int in objetos:
 		if _mundo.esta_solto(id):
-			var marca: Variant = _predio.marcas.find_key(objetos[id].posicao)
-			if marca != null:
-				no_lugar[marca] = id
+			# Aqui entram também os encaixes em cima dos móveis.
+			var encaixe: Variant = _mundo.encaixes.find_key(objetos[id].posicao)
+			if encaixe != null:
+				no_lugar[encaixe] = id
 	var prontas: Array[int] = _marcas_prontas()
 	for numero: int in _mapa.estudios:
 		_mostrar_estudio(numero, no_lugar, prontas, tempo)
@@ -747,11 +767,16 @@ func _mostrar_estudios(tempo: float, delta: float) -> void:
 				< _predio.quadros[mais_perto].distance_to(centro)):
 			mais_perto = marca
 	_apresentador.mostrar(Vector2(centro.x, _predio.marcas[mais_perto].y), _turno.figurino,
-			no_lugar.has(mais_perto) and objetos[no_lugar[mais_perto]].grande, _turno.falta_para_o_ar(tempo) == 0.0,
+			no_lugar.get(mais_perto, _movel_da_marca(mais_perto)), _turno.falta_para_o_ar(tempo) == 0.0,
 			_turno.roupa_pedida, delta)
 
 
-## Só o diretor recebe o roteiro, então só ele vê o que falta. Os outros veem os números das marcas.
+## O móvel que vai nesta marca antes do objeto, ou Mundo.NENHUM.
+func _movel_da_marca(marca: int) -> int:
+	return _mundo.aceitos[marca][0] if _mundo.aceitos.has(marca) else Mundo.NENHUM
+
+
+## Só o diretor recebe o roteiro, então só ele vê o que falta: antes o móvel, depois o objeto. Os outros veem os números das marcas.
 func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Array[int], tempo: float) -> void:
 	var estudio: EstudioDeTv = _mapa.estudios[numero]
 	var estado: EstudioDeTv.Estado = EstudioDeTv.Estado.LIVRE
@@ -780,21 +805,25 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Arra
 			estudio.destaque = DadosDoEstudio.numero_da_marca(encaixe)
 	var faltam: Dictionary[int, int] = {}
 	var placas: Dictionary[int, int] = {}
-	var ocupadas: Dictionary[int, int] = {}
+	var ocupadas: Dictionary[int, Array] = {}
 	var prontos: int = 0
 	for marca: int in DadosDoEstudio.marcas_do_estudio(numero):
 		var qual: int = DadosDoEstudio.numero_da_marca(marca)
 		var pedido: int = _turno.roteiro.get(marca, Mundo.NENHUM)
-		if no_lugar.has(marca):
-			ocupadas[qual] = no_lugar[marca]
+		var movel: int = _movel_da_marca(marca)
+		var falta_o_movel: bool = movel != Mundo.NENHUM and no_lugar.get(marca, Mundo.NENHUM) != movel
+		var encaixe: int = DadosDoEstudio.em_cima_da_marca(marca) if movel != Mundo.NENHUM else marca
+		for ocupado: int in [marca, encaixe]:
+			if no_lugar.has(ocupado):
+				ocupadas.get_or_add(qual, []).append(no_lugar[ocupado])
 		if marca in prontas:
 			prontos += 1
 			if estado != EstudioDeTv.Estado.AO_VIVO:
 				placas[qual] = EstudioDeTv.Placa.FEITA
-		elif pedido != Mundo.NENHUM and no_lugar.get(marca, Mundo.NENHUM) != pedido:
-			faltam[qual] = pedido
+		elif pedido != Mundo.NENHUM and no_lugar.get(encaixe, Mundo.NENHUM) != pedido:
+			faltam[qual] = movel if falta_o_movel else pedido
 			placas[qual] = EstudioDeTv.Placa.NUMERO
-		elif pedido == Mundo.NENHUM and (estado != EstudioDeTv.Estado.AO_VIVO or not no_lugar.has(marca)):
+		elif pedido == Mundo.NENHUM and (estado != EstudioDeTv.Estado.AO_VIVO or not no_lugar.has(encaixe)):
 			# Sem o roteiro, a pessoa não sabe se o que está ali é o certo.
 			placas[qual] = EstudioDeTv.Placa.NUMERO
 	if estado == EstudioDeTv.Estado.LIVRE:
@@ -812,7 +841,7 @@ func _marcas_prontas() -> Array[int]:
 	var objetos: Dictionary[int, Mundo.Objeto] = _partida.objetos()
 	for marca: int in _turno.roteiro:
 		var id: int = _turno.roteiro[marca]
-		if (objetos.has(id) and _mundo.esta_solto(id) and objetos[id].posicao == _predio.marcas[marca]
+		if (objetos.has(id) and _mundo.objeto_final(marca) == id
 				and not objetos[id].quebrado and not objetos[id].gasto):
 			prontas.append(marca)
 	return prontas
@@ -876,7 +905,7 @@ func _mostrar_sinal(jogador: int, tipo: int, id: int, lugar: Vector2) -> void:
 
 
 func _tocar_sons(tempo: float) -> void:
-	for som: StringName in _escuta.passo(_partida.objetos(), _predio.marcas.values()):
+	for som: StringName in _escuta.passo(_partida.objetos(), _mundo.encaixes.values()):
 		_sons.tocar(som)
 	var marca: int = _camera.marca_parada(tempo)
 	var preparo: float = _turno.falta_para_o_ar(tempo)
@@ -1009,7 +1038,6 @@ func _montar_mundo() -> Mundo:
 
 func _por_paredes(mundo: Mundo) -> void:
 	mundo.paredes = _predio.paredes
-	mundo.encaixes = _predio.marcas
 	mundo.areas_de_uso = _predio.areas_de_uso
 
 
@@ -1041,6 +1069,9 @@ func _arrumar_interface() -> void:
 
 
 func _por_objetos(mundo: Mundo, fase: int) -> void:
+	mundo.encaixes = Fases.encaixes(fase)
+	mundo.aceitos = Fases.aceitos(fase)
+	mundo.suportes = Fases.suportes(fase)
 	var lugares: Dictionary[int, Vector2] = Fases.lugar_dos_objetos(fase)
 	var sprites: Array[String] = []
 	for id: int in Fases.todos_os_objetos(fase):

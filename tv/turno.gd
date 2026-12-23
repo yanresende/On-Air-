@@ -567,6 +567,12 @@ func _guardar_objetos(mundo: Mundo, areas: Array[Rect2]) -> void:
 			var lugar: Vector2 = mundo.objetos[id].posicao
 			if areas.any(func(area: Rect2) -> bool: return area.grow(1.0).has_point(lugar)):
 				voltam.append(id)
+	# Alguns móveis já começam montados.
+	var montados: Dictionary[int, int] = Fases.moveis_montados(escolha, _equipe)
+	for id: int in montados:
+		if id in voltam:
+			voltam.erase(id)
+			mundo.levar_objetos({ id: _predio().marcas[montados[id]] } as Dictionary[int, Vector2])
 	_levar_ao_deposito(mundo, voltam)
 
 
@@ -631,7 +637,7 @@ func _comecar_turno(tempo: float) -> void:
 	_blocos = Roteiro.criar(_programas, _marcas, _quantos_blocos, _sorteio, Fases.ordem(escolha))
 	_regra_da_audiencia = Audiencia.new()
 	_regra_da_audiencia.flagrante.connect(_enviar_flagrante)
-	_comecar_bloco(1, tempo + (0.0 if _segundos_por_bloco > 0.0 else Fases.preparo(escolha, _equipe)))
+	_comecar_bloco(1, tempo + (0.0 if _segundos_por_bloco > 0.0 else Fases.preparo(escolha, _equipe, _blocos[0].programa)))
 	_enviar_audiencia(tempo)
 
 
@@ -734,7 +740,7 @@ func _quantos_prontos(montagem: Dictionary[int, int], mundo: Mundo) -> int:
 	var quantos: int = 0
 	for marca: int in montagem:
 		var id: int = montagem[marca]
-		if mundo.objeto_no_encaixe(marca) == id and not mundo.objetos[id].quebrado and not mundo.objetos[id].gasto:
+		if mundo.objeto_final(marca) == id and not mundo.objetos[id].quebrado and not mundo.objetos[id].gasto:
 			quantos += 1
 	return quantos
 
@@ -747,9 +753,11 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 		_gastar_o_mostrado(tempo, mundo)
 		_marca_no_ar = marca
 	if marca != NENHUM:
-		var objeto: int = mundo.objeto_no_encaixe(marca)
+		var objeto: int = mundo.objeto_final(marca)
 		if objeto == Mundo.NENHUM:
 			na_marca = Audiencia.Situacao.MARCA_VAZIA
+			if mundo.objeto_no_encaixe(marca) != Mundo.NENHUM:
+				na_marca = Audiencia.Situacao.SO_O_MOVEL
 		elif objeto != _certos[marca] and objeto != _perdoados.get(marca, NENHUM):
 			na_marca = Audiencia.Situacao.OBJETO_ERRADO
 		elif mundo.objetos[objeto].quebrado:
@@ -776,7 +784,7 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 func _gastar_o_mostrado(tempo: float, mundo: Mundo) -> void:
 	var objeto: int = _mostrado
 	_mostrado = NENHUM
-	if objeto == NENHUM or objeto not in Fases.que_se_gastam(escolha, _equipe, bloco) or mundo.objeto_no_encaixe(_marca_no_ar) != objeto:
+	if objeto == NENHUM or objeto not in Fases.que_se_gastam(escolha, _equipe, bloco) or mundo.objeto_final(_marca_no_ar) != objeto:
 		return
 	var regra: Dictionary = Objetos.TODOS[objeto]["gasta"]
 	_camera.evitar(_marca_no_ar, tempo + regra["volta"])

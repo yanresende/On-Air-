@@ -40,6 +40,9 @@ var _caminhos: Dictionary[Vector4i, float] = {}
 var _sorteio: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Objeto ou peça -> onde está. Os objetos que estão em peças não aparecem.
 var _onde: Dictionary[int, Vector2] = {}
+var _encaixes: Dictionary[int, Vector2]
+## Objeto -> o móvel que precisa estar embaixo dele.
+var _moveis: Dictionary[int, int] = {}
 var _gastos: Dictionary[int, bool] = {}
 var _ocupados: Dictionary[int, bool] = {}
 var _roupa: int = 0
@@ -50,6 +53,7 @@ func _init(fase: int, equipe: int) -> void:
 	_fase = fase
 	_equipe = equipe
 	_predio = Fases.mapa(fase)
+	_encaixes = Fases.encaixes(fase)
 	_grade = AStarGrid2D.new()
 	_grade.region = Rect2i(0, 0, ceili(_predio.chao.end.x / CELULA) + 1, ceili(_predio.chao.end.y / CELULA) + 1)
 	_grade.cell_size = Vector2(CELULA, CELULA)
@@ -69,6 +73,7 @@ func jogar(semente: int) -> void:
 	_onde = _predio.lugares_no_deposito(Fases.no_deposito(_fase, _equipe), {} as Dictionary[int, Vector2], _sorteio)
 	_roupa = 0
 	_trocando = false
+	_montar_moveis()
 	var blocos: Array[Roteiro.Bloco] = Roteiro.criar(Fases.programas(_fase), Estudio.MARCAS_DO_PALCO,
 			Fases.blocos(_fase), _sorteio, Fases.ordem(_fase))
 	var camera: Camera = Camera.new(_predio.quadros, Ajustes.QUADRO_DA_CAMERA, Estudio.MARCA_INICIAL_DA_CAMERA)
@@ -78,7 +83,7 @@ func jogar(semente: int) -> void:
 	for i: int in _equipe:
 		pessoas.append(Pessoa.new())
 		pessoas[-1].lugar = _predio.pontos_de_entrada[i]
-	var comeco: float = Fases.preparo(_fase, _equipe)
+	var comeco: float = Fases.preparo(_fase, _equipe, blocos[0].programa)
 	for numero: int in range(1, blocos.size() + 1):
 		var agora: Roteiro.Bloco = blocos[numero - 1]
 		var proximo: Roteiro.Bloco = blocos[numero] if numero < blocos.size() else null
@@ -110,7 +115,7 @@ func jogar(semente: int) -> void:
 			if tempo >= comeco:
 				camera.passo(tempo)
 			var no_lugar: int = int(_roupa == roupa)
-			for id: int in certos:
+			for id: int in agora.objetos.values():
 				no_lugar += int(_onde.get(id, Vector2.INF) == certos[id])
 			if numero == 1 and no_lugar == 4:
 				atraso = minf(atraso, tempo - comeco)
@@ -120,7 +125,7 @@ func jogar(semente: int) -> void:
 			var marca: int = camera.marca_parada(tempo) if tempo >= comeco else 0
 			if marca != marca_antes:
 				if marca_antes != 0:
-					_gastar(_predio.marcas[marca_antes], que_gastam, certos, camera, marca_antes, tempo, numero)
+					_gastar(_encaixes[marca_antes + (Estudio.EM_CIMA if programa.has("moveis") else 0)], que_gastam, certos, camera, marca_antes, tempo, numero)
 				marca_antes = marca
 			var seguintes: Dictionary[int, Vector2] = {}
 			if proximo != null:
@@ -150,7 +155,13 @@ func jogar(semente: int) -> void:
 func _lugares(programa: int, objetos: Dictionary[int, int]) -> Dictionary[int, Vector2]:
 	var lugares: Dictionary[int, Vector2] = {}
 	for marca: int in objetos:
-		lugares[objetos[marca]] = _predio.marcas[Estudio.id_da_marca(Fases.estudio_de(_fase, programa), marca)]
+		var id: int = Estudio.id_da_marca(Fases.estudio_de(_fase, programa), marca)
+		if Programas.TODOS[programa].has("moveis"):
+			var movel: int = Programas.TODOS[programa]["moveis"][marca]
+			lugares[movel] = _encaixes[id]
+			_moveis[objetos[marca]] = movel
+			id = Estudio.em_cima_da_marca(id)
+		lugares[objetos[marca]] = _encaixes[id]
 	return lugares
 
 
@@ -159,9 +170,17 @@ func _tudo_no_lugar(certos: Dictionary[int, Vector2]) -> bool:
 
 
 func _guardar(saiu: Roteiro.Bloco, numero: int) -> void:
-	for id: int in saiu.objetos.values():
+	for id: int in saiu.objetos.values() + Programas.TODOS[saiu.programa].get("moveis", {}).values():
 		if not _ocupados.has(id) and _onde.has(id):
 			_ao_deposito(id, numero)
+	_montar_moveis()
+
+
+func _montar_moveis() -> void:
+	var montados: Dictionary[int, int] = Fases.moveis_montados(_fase, _equipe)
+	for id: int in montados:
+		if not _ocupados.has(id):
+			_onde[id] = _encaixes[montados[id]]
 
 
 func _ao_deposito(id: int, numero: int) -> void:
@@ -199,6 +218,8 @@ func _dar_tarefa(pessoa: Pessoa, tempo: float, certos: Dictionary[int, Vector2],
 		var melhor: int = 0
 		var menor: float = INF
 		for id: int in lugares:
+			if _moveis.has(id) and _onde.get(_moveis[id], Vector2.INF) != lugares[_moveis[id]]:
+				continue
 			var precisa: Array = [id] if _onde.has(id) else Objetos.TODOS[id].get("pecas", [])
 			for parte: int in precisa:
 				if _ocupados.has(parte) or not _onde.has(parte) or (parte == id and _onde[id] == lugares[id] and not _gastos.has(id)):

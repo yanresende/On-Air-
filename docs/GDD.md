@@ -50,8 +50,9 @@ O alvo de ritmo é o do Overcooked: ninguém fica parado, e a montagem termina n
 - Cada programa tem um estúdio fixo: telejornal no 1 e culinária no 2. O que abre a partida é sorteado, menos na fase 1, que começa pela culinária.
 - Nos últimos 15 segundos, o próximo estúdio mostra a contagem para todos. Quem ainda estiver no quadro quando ele entra no ar é pego.
 - Quando um estúdio sai do ar, os objetos do palco dele voltam ao depósito, em lugares sorteados. Cada montagem começa do zero. O que alguém carrega continua na mão.
-- Alguns objetos não vêm prontos: são duas peças no depósito, montadas na oficina. No fim do bloco, o que está no palco volta em peças, inteiras. Montado e deixado fora do palco, continua pronto.
-- Alguns objetos se gastam depois que a câmera os mostra, se estavam certos e inteiros. O bolo é comido: a marca fica vazia, e as peças voltam ao depósito. Os outros objetos pequenos ficam na marca sem valer, até serem recarregados na oficina. A câmera espera um mínimo antes de voltar àquela marca: 18 s para o bolo e 12 s para os outros. Os objetos grandes nunca se gastam.
+- Na cozinha, cada marca recebe primeiro um móvel, sempre o mesmo, e depois um objeto em cima dele: fogão, bancada e geladeira, nas marcas 1, 2 e 3. Só com os dois a marca vale.
+- Alguns objetos dos outros programas não vêm prontos: são duas peças no depósito, montadas na oficina. No fim do bloco, o que está no palco volta em peças, inteiras. Montado e deixado fora do palco, continua pronto.
+- Alguns objetos se gastam depois que a câmera os mostra, se estavam certos e inteiros. O bolo é comido: a bancada fica vazia, e outro bolo aparece no depósito. Os outros objetos pequenos ficam na marca sem valer, até serem recarregados na oficina. A câmera espera um mínimo antes de voltar àquela marca: 18 s para o bolo e 12 s para os outros. Os objetos grandes nunca se gastam.
 - O apresentador é um só e vai para o estúdio que está ao vivo. Trocar a roupa antes da hora prejudica o programa que está no ar.
 
 ### Ritmo por número de jogadores
@@ -60,15 +61,17 @@ O ritmo é decidido quando a partida começa e vale até ela acabar. Os números
 
 | Jogadores | Preparação | Bloco normal | Trabalho |
 | --- | --- | --- | --- |
-| 1 | 30 a 35 s | 56 a 65 s | Menos objetos em peças e menos que se gastam |
+| 1 | 30 a 35 s | 56 a 63 s | Menos objetos em peças e menos que se gastam |
 | 2 | 20 a 24 s | 38 a 40 s | Um objeto em peças por programa |
-| 3 | 15 a 22 s | 33 a 36 s | Mais peças e mais objetos que se gastam |
-| 4 | 12 a 20 s | 28 a 30 s | Como com 3, em menos tempo |
+| 3 | 15 a 22 s | 32 a 35 s | Mais peças e mais objetos que se gastam |
+| 4 | 12 a 20 s | 27 a 30 s | Como com 3, em menos tempo |
 
-- A preparação dá para montar cerca de metade do primeiro cenário, e o resto fica pronto logo depois. Na fase 1, que começa sem peças, dá para montar tudo.
+- A preparação dá para montar cerca de metade do primeiro cenário, e o resto fica pronto logo depois.
+- Quando a cozinha abre a partida, a preparação dobra, porque são 6 peças no lugar de 3. O número é `vezes_o_preparo`, em `dados/programas.gd`. Os outros blocos não mudam.
+- Sozinho, na fase 1, a bancada da cozinha já começa na marca.
 - O primeiro bloco dura 15% menos, porque a equipe já vem adiantada. Na fase 1, 25% menos.
 - O último dura 40% menos, porque não há próximo programa, e nele mais objetos se gastam.
-- A fase 1 apresenta uma novidade por bloco, em um aviso que todos veem: levar os objetos e trocar a roupa, montar peças, o bolo que é comido e, no último, mais objetos que se gastam.
+- A fase 1 apresenta uma novidade por bloco, em um aviso que todos veem: levar os móveis, os objetos e trocar a roupa; o microfone que perde a pilha; montar peças; e, no último, mais objetos que se gastam.
 
 ### Onde cada ação funciona
 
@@ -83,7 +86,7 @@ Listras amarelas no chão cercam o depósito, a oficina e o camarim, cada um com
 
 ### Passo a passo do bloco
 
-1. O diretor do bloco recebe o roteiro dele e o do bloco seguinte: quais objetos, em quais marcas, e com qual figurino. Os objetos são sorteados entre as marcas, menos a bancada, que só cabe na marca 2.
+1. O diretor do bloco recebe o roteiro dele e o do bloco seguinte: quais objetos, em quais marcas, e com qual figurino. Os objetos são sorteados entre as marcas, menos a bancada do telejornal, que só cabe na marca 2, e tudo da cozinha, que tem marca fixa.
 2. Ele conta aos outros o que buscar enquanto trabalha também.
 3. A equipe pega os objetos no depósito e veste o apresentador no camarim.
 4. Todos montam as marcas que a câmera não está mostrando.
@@ -111,7 +114,7 @@ O controle usa movimento e três botões, para que qualquer pessoa jogue em meno
 | Camarim | Troca o figurino do apresentador | Segurar o botão; soltar antes perde o progresso. Enquanto segura, esquerda e direita escolhem a roupa, e mudar recomeça a barra. Um jogador por vez |
 | Oficina | Conserta objeto quebrado ou recarrega um gasto | Parar no ponto certo; errar deixa o objeto quebrado, e dá para tentar de novo. Ele continua quebrado nos blocos e turnos seguintes até ser consertado |
 | Oficina | Monta um objeto a partir de duas peças | As duas peças inteiras no chão dela; segurar por 3 s de mãos livres. Duas pessoas juntas levam a metade, e parar no meio não perde o que foi feito |
-| Palco | Recebe os objetos nas 3 marcas | Soltar o objeto sobre a marca |
+| Palco | Recebe os objetos nas 3 marcas | Soltar o objeto sobre a marca. Na cozinha, só o móvel certo cabe na marca, e só o objeto certo cabe nele: o errado continua na mão, com um aviso. O objeto que chega antes do móvel pode ficar no chão, mas não conta. Um móvel só sai depois do objeto que está em cima |
 
 ### Mecânica central: a câmera
 
@@ -122,7 +125,7 @@ O quadro é maior que o alcance dos jogadores: ninguém pega nem solta um objeto
 | No quadro | Efeito na audiência |
 | --- | --- |
 | Objeto e figurino certos | Sobe |
-| Marca vazia, objeto errado, quebrado ou gasto, ou figurino errado | Cai aos poucos |
+| Marca vazia ou só com o móvel, objeto errado, quebrado ou gasto, ou figurino errado | Cai aos poucos |
 | Jogador parado, correndo ou carregando algo | Cai de uma vez, e de novo a cada 2 segundos se ele continuar; o objeto certo não conta enquanto isso |
 | Jogador atuando | Segura a audiência por até 3 segundos; depois cai |
 

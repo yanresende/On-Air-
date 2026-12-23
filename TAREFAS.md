@@ -365,6 +365,14 @@ Os ajustes do Yan estão em `arte/partida/AJUSTES.md`. Muda só a interface, sem
 - [x] Etapa 4: palco e apresentador
 - [x] Etapa 5: acabamento
 
+### [ ] M5. Cozinha com móveis e temas
+
+O guia do Yan está em `arte/cozinha/COZINHA.md`. Muda só a cozinha. O Yan testa cada etapa.
+
+- [x] Etapa 1: um móvel por marca e um objeto em cima, só com o tema de aniversário
+- [ ] Etapa 2: cartão do topo com a próxima peça, barra de 6 partes e o enfeite do tema com tudo pronto
+- [ ] Etapa 3: tema sorteado pelo anfitrião, com objetos de outros temas no depósito
+
 ### [x] D7. Primeira partida
 - Dicas curtas durante a fase 1, para quem nunca jogou: o que é o diretor, como montar e por que fugir da câmera.
 - Aparecem só na primeira partida de cada PC e podem ser desligadas nas opções.

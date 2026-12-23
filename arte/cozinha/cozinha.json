@@ -1,0 +1,93 @@
+{
+ "_leia": "Pixels nativos. A geladeira aberta e mais larga por causa da porta: desenhe com geladeira_aberta_dx para o corpo nao pular. Encaixe: dx,dy do centro da base do movel ate o centro da base do objeto.",
+ "programa": "cozinha",
+ "base_y_no_palco": 78,
+ "moveis": [
+  {
+   "id": "fogao",
+   "nome": "Fogão",
+   "vapor": true,
+   "marca": 1,
+   "x": 48,
+   "encaixe": [
+    0,
+    -23
+   ],
+   "sprite": "fogao",
+   "sprite_com_objeto": "fogao_aceso"
+  },
+  {
+   "id": "bancada",
+   "nome": "Bancada da cozinha",
+   "apresentador": [-18, -25],
+   "marca": 2,
+   "x": 144,
+   "encaixe": [
+    12,
+    -18
+   ],
+   "sprite": "bancada",
+   "sprite_com_objeto": "bancada"
+  },
+  {
+   "id": "geladeira",
+   "nome": "Geladeira",
+   "apresentador": [-33, -1],
+   "marca": 3,
+   "x": 240,
+   "encaixe": [
+    0,
+    -8
+   ],
+   "sprite": "geladeira_fechada",
+   "sprite_com_objeto": "geladeira_aberta"
+  }
+ ],
+ "geladeira_aberta_dx": 6,
+ "apresentador": {
+  "x": 126,
+  "base_y": 53,
+  "_leia": "atras da bancada"
+ },
+ "_objetos": "O nome de cada objeto dos temas. gasta e opcional: o que acontece depois que a camera mostra o objeto (veja dados/objetos.gd). vela e opcional: a chama se mexe quando ele esta no movel.",
+ "objetos": {
+  "panela_brigadeiro": { "nome": "Panela de brigadeiro", "gasta": { "aviso": "A panela esvaziou!", "estado": "vazia", "volta": 12.0 } },
+  "bolo_aniversario": { "nome": "Bolo", "vela": true, "gasta": { "aviso": "Comeram o bolo!", "some": true, "volta": 18.0 } },
+  "refrigerante": { "nome": "Refrigerante" },
+  "panela_sopa": { "nome": "Panela de sopa" },
+  "cesta_legumes": { "nome": "Cesta de legumes" },
+  "leite": { "nome": "Leite" },
+  "frigideira_molho": { "nome": "Frigideira com molho" },
+  "pizza": { "nome": "Pizza" },
+  "queijo": { "nome": "Queijo" }
+ },
+ "temas": {
+  "aniversario": {
+   "nome": "Especial de aniversário",
+   "enfeite": "enfeites/aniversario",
+   "objetos": {
+    "fogao": "panela_brigadeiro",
+    "bancada": "bolo_aniversario",
+    "geladeira": "refrigerante"
+   }
+  },
+  "sopa": {
+   "nome": "Sopa da vovó",
+   "enfeite": "enfeites/sopa",
+   "objetos": {
+    "fogao": "panela_sopa",
+    "bancada": "cesta_legumes",
+    "geladeira": "leite"
+   }
+  },
+  "pizza": {
+   "nome": "Noite da pizza",
+   "enfeite": "enfeites/pizza",
+   "objetos": {
+    "fogao": "frigideira_molho",
+    "bancada": "pizza",
+    "geladeira": "queijo"
+   }
+  }
+ }
+}

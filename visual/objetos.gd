@@ -39,7 +39,13 @@ var _nos: Dictionary[int, Node2D] = {}
 var _contornos: Dictionary[int, Node2D] = {}
 var _texturas: Dictionary[int, Texture2D] = {}
 
-## O que acabou de se gastar: [texto, lugar, quantos segundos faltam].
+## Objeto -> o móvel embaixo dele. Os dois mudam de desenho.
+var _em_cima: Dictionary[int, int] = {}
+## Os móveis com algo em cima: o fogão aceso e a geladeira aberta.
+var _texturas_com_objeto: Dictionary[int, Texture2D] = {}
+var _relogio: float = 0.0
+
+## Os avisos no lugar em que algo aconteceu: [texto, lugar, quantos segundos faltam].
 var _avisos: Array[Array] = []
 
 ## Por cima de tudo, para a mão e os avisos não ficarem atrás de nada.
@@ -52,6 +58,8 @@ func _ready() -> void:
 	material_do_contorno.set_shader_parameter("cor", COR_DO_ALCANCE)
 	for id: int in Dados.TODOS:
 		_texturas[id] = load(Dados.TODOS[id]["sprite"])
+		if Dados.TODOS[id].has("com_objeto"):
+			_texturas_com_objeto[id] = load(Dados.TODOS[id]["com_objeto"])
 		_nos[id] = Node2D.new()
 		_nos[id].draw.connect(_desenhar.bind(id))
 		add_child(_nos[id])
@@ -63,8 +71,12 @@ func _ready() -> void:
 
 
 ## "destaques" são os objetos que os jogadores desta tela pegariam agora: ganham o contorno e a mão.
-func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, Vector2], destaques: Array[int], delta: float) -> void:
+## "em_cima" diz em que móvel está cada objeto encaixado em um.
+func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, Vector2], destaques: Array[int],
+		em_cima: Dictionary[int, int], delta: float) -> void:
 	_objetos = objetos
+	_em_cima = em_cima
+	_relogio += delta
 	_destaques = destaques
 	for id: int in _objetos:
 		var objeto: Mundo.Objeto = _objetos[id]
@@ -82,6 +94,8 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 			_alturas[id] = -NA_MAO.y
 		else:
 			lugar = _no_caminho(id, lugar, delta).round()
+			if _em_cima.has(id):
+				_alturas[id] = lugar.y - _objetos[_em_cima[id]].posicao.y - Dados.TODOS[id]["em_cima"].y
 		if objeto.voo != null or objeto.dono != Mundo.NENHUM:
 			_soltos.erase(id)
 			_saltos.erase(id)
@@ -105,7 +119,13 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 
 func avisar_que_gastou(id: int, lugar: Vector2) -> void:
 	if Dados.TODOS.has(id) and Dados.TODOS[id].has("gasta"):
-		_avisos.append([Dados.TODOS[id]["gasta"]["aviso"], lugar, SEGUNDOS_DO_AVISO])
+		avisar(Dados.TODOS[id]["gasta"]["aviso"], lugar)
+
+
+## Um aviso igual e recente dá lugar a este.
+func avisar(texto: String, lugar: Vector2) -> void:
+	_avisos = _avisos.filter(func(aviso: Array) -> bool: return aviso[0] != texto)
+	_avisos.append([texto, lugar, SEGUNDOS_DO_AVISO])
 
 
 ## Onde desenhar um objeto solto: no lugar dele ou, se acabou de ser levado, a caminho.
@@ -138,7 +158,7 @@ func _desenhar(id: int) -> void:
 	var objeto: Mundo.Objeto = _objetos[id]
 	var area: Rect2 = _area(id)
 	var tamanho: Vector2 = area.size
-	if objeto.dono == Mundo.NENHUM:
+	if objeto.dono == Mundo.NENHUM and not _em_cima.has(id):
 		no.draw_set_transform(Vector2(0, -2), 0.0, Vector2(1.0, 6.0 / tamanho.x))
 		no.draw_circle(Vector2.ZERO, tamanho.x / 2.0 + 2.0, SOMBRA)
 		no.draw_set_transform(Vector2.ZERO)
@@ -147,7 +167,12 @@ func _desenhar(id: int) -> void:
 		cor = COR_DO_GASTO
 	elif objeto.quebrado:
 		cor = COR_DO_QUEBRADO
-	no.draw_texture(_texturas[id], area.position, cor)
+	no.draw_texture(_textura(id), area.position, cor)
+	if _em_cima.has(id) and not objeto.precisa_de_conserto():
+		if Dados.TODOS[id].get("vapor", false):
+			_desenhar_vapor(no, area)
+		if Dados.TODOS[id].get("vela", false):
+			_desenhar_chama(no, area)
 	if objeto.gasto:
 		var balao: Rect2 = Rect2(Vector2(-6, area.position.y - 17), Vector2(12, 14))
 		no.draw_rect(balao.grow(1.5), CONTORNO)
@@ -160,14 +185,35 @@ func _desenhar(id: int) -> void:
 
 ## O desenho do objeto, a partir do lugar dele.
 func _area(id: int) -> Rect2:
-	var tamanho: Vector2 = _texturas[id].get_size()
-	return Rect2(Vector2(-floorf(tamanho.x / 2.0), -tamanho.y - _alturas[id]), tamanho)
+	var tamanho: Vector2 = _textura(id).get_size()
+	var para_o_lado: float = Dados.TODOS[id].get("com_objeto_dx", 0.0) if id in _em_cima.values() else 0.0
+	return Rect2(Vector2(para_o_lado - floorf(tamanho.x / 2.0), -tamanho.y - _alturas[id]), tamanho)
+
+
+func _textura(id: int) -> Texture2D:
+	return _texturas_com_objeto[id] if _texturas_com_objeto.has(id) and id in _em_cima.values() else _texturas[id]
+
+
+## Três quadradinhos que sobem da panela e somem.
+func _desenhar_vapor(no: Node2D, area: Rect2) -> void:
+	for i: int in 3:
+		var parte: float = fmod(_relogio * 0.6 + i / 3.0, 1.0)
+		var lugar: Vector2 = Vector2(area.get_center().x - 2.0 + sin(parte * 6.0 + i) * 3.0, area.position.y - 1.0 - parte * 16.0)
+		no.draw_rect(Rect2(lugar.round(), Vector2(4, 4)), Color(1.0, 1.0, 1.0, 0.75 * (1.0 - parte)))
+
+
+func _desenhar_chama(no: Node2D, area: Rect2) -> void:
+	var alta: bool = fmod(_relogio, 0.4) < 0.2
+	var pavio: Vector2 = Vector2(roundf(area.get_center().x) - 1.0, area.position.y + 1.0)
+	no.draw_circle(pavio + Vector2(1, 0), 6.0, Color(1.0, 0.85, 0.3, 0.3))
+	no.draw_rect(Rect2(pavio - Vector2(0, 3 if alta else 2), Vector2(2, 4 if alta else 3)), Color("#ff8a2b"))
+	no.draw_rect(Rect2(pavio - Vector2(0, 0), Vector2(2, 1)), AMARELO)
 
 
 func _desenhar_contorno(id: int) -> void:
 	if _objetos.has(id):
-		var folga: Rect2 = Rect2(Vector2.ZERO, _texturas[id].get_size()).grow(FOLGA_DO_CONTORNO)
-		_contornos[id].draw_texture_rect_region(_texturas[id], _area(id).grow(FOLGA_DO_CONTORNO), folga, Color.WHITE, false, false)
+		var folga: Rect2 = Rect2(Vector2.ZERO, _textura(id).get_size()).grow(FOLGA_DO_CONTORNO)
+		_contornos[id].draw_texture_rect_region(_textura(id), _area(id).grow(FOLGA_DO_CONTORNO), folga, Color.WHITE, false, false)
 
 
 func _desenhar_rachadura(no: Node2D, area: Rect2) -> void:

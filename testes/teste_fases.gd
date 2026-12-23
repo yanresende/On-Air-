@@ -12,6 +12,7 @@ func teste_dados_de_cada_fase() -> void:
 		var pedidos: Array[int] = []
 		var estudios: Array[int] = []
 		for programa: int in Fases.programas(fase):
+			pedidos.append_array(Fases.programas(fase)[programa].get("moveis", {}).values())
 			pedidos.append_array(Fases.programas(fase)[programa]["objetos"])
 			estudios.append(Fases.estudio_de(fase, programa))
 			verificar(Fases.mapa(fase).palcos.has(estudios[-1]), "%s: o estúdio existe" % nome)

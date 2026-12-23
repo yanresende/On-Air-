@@ -1,0 +1,47 @@
+extends RefCounted
+## Os móveis e os objetos da cozinha, lidos de arte/cozinha/cozinha.json. Cada marca recebe um móvel
+## fixo, e cada móvel recebe um objeto, que depende do tema.
+## Os móveis têm os ids 1, 2 e 3. Os objetos do primeiro tema são 201, 202 e 203; os do segundo, 211...
+
+const ARQUIVO: String = "res://arte/cozinha/cozinha.json"
+const PASTA: String = "res://arte/cozinha/%s.png"
+const PRIMEIRO_OBJETO: int = 200
+const ENTRE_TEMAS: int = 10
+
+static var _dados: Dictionary = {}
+
+
+## No formato de objetos.gd, com mais alguns campos:
+## - "com_objeto" e "com_objeto_dx", nos móveis: o sprite quando há um objeto em cima, e quanto ele anda para o lado.
+## - "apresentador", nos móveis: onde ele fica, a partir da base. Sem isso, ao lado.
+## - "em_cima", nos objetos: de onde a base do móvel está até a do objeto.
+static func todos() -> Dictionary[int, Dictionary]:
+	var lista: Dictionary[int, Dictionary] = {}
+	for movel: Dictionary in _ler()["moveis"]:
+		var dados: Dictionary = { "nome": movel["nome"], "sprite": PASTA % ("moveis/%s" % movel["sprite"]),
+				"icone": PASTA % ("icones/%s" % movel["id"]), "grande": true,
+				"com_objeto": PASTA % ("moveis/%s" % movel["sprite_com_objeto"]),
+				"com_objeto_dx": _ler().get("%s_dx" % movel["sprite_com_objeto"], 0.0) }
+		if movel.has("apresentador"):
+			dados["apresentador"] = _vetor(movel["apresentador"])
+		lista[int(movel["marca"])] = dados
+	var temas: Array = _ler()["temas"].keys()
+	for tema: int in temas.size():
+		var do_tema: Dictionary = _ler()["temas"][temas[tema]]["objetos"]
+		for movel: Dictionary in _ler()["moveis"]:
+			var nome: String = do_tema[movel["id"]]
+			var dados: Dictionary = { "sprite": PASTA % ("objetos/%s" % nome), "icone": PASTA % ("icones/%s" % nome),
+					"grande": false, "em_cima": _vetor(movel["encaixe"]), "vapor": movel.get("vapor", false) }
+			dados.merge(_ler()["objetos"][nome])
+			lista[PRIMEIRO_OBJETO + tema * ENTRE_TEMAS + int(movel["marca"])] = dados
+	return lista
+
+
+static func _vetor(par: Array) -> Vector2:
+	return Vector2(par[0], par[1])
+
+
+static func _ler() -> Dictionary:
+	if _dados.is_empty():
+		_dados = JSON.parse_string(FileAccess.get_file_as_string(ARQUIVO))
+	return _dados

@@ -11,6 +11,7 @@ extends RefCounted
 ## - "pecas" são os objetos que não vêm prontos. Mais peças enchem o depósito, e há um limite. Precisam de "pecas" em objetos.gd.
 ## - "gastam" são os que se gastam depois que a câmera os mostra. Precisam de "gasta" em objetos.gd.
 ## - "gastam_no_fim" vale no lugar de "gastam" no último bloco, quando não há próximo programa a montar.
+## - "moveis_montados" é opcional: os móveis que já começam na marca, sempre que o cenário recomeça.
 ## "pecas_desde" e "gastam_desde" são opcionais: o bloco em que isso começa.
 ## "estrelas" é quantas a equipe precisa ter para abrir a fase, somando o melhor de cada uma.
 
@@ -19,6 +20,8 @@ const Programas: GDScript = preload("res://dados/programas.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const PRIMEIRA: int = 1
+## Um objeto em cima de um móvel fica um pouco à frente da base dele, para ser desenhado depois.
+const NA_FRENTE_DO_MOVEL: float = 1.0
 const ULTIMO_BLOCO: String = "ÚLTIMO BLOCO: MAIS OBJETOS SE GASTAM!"
 ## Antes de começar, ninguém sabe quantos vão jogar. A arrumação certa vem com a partida.
 const JOGADORES_NA_ESPERA: int = 2
@@ -31,15 +34,16 @@ static var todas: Dictionary[int, Dictionary] = {
 		"mapa": "mapa_2_estudios",
 		"programas": { 1: 2, 2: 1 },
 		"ordem": [1, 2],
-		"novidades": ["LEVE OS OBJETOS ÀS MARCAS E TROQUE A ROUPA", "NOVO: MONTE AS PEÇAS NA BANCADA DA OFICINA",
-				"NOVO: O BOLO É COMIDO! FAÇA OUTRO A TEMPO"],
-		"pecas_desde": 2,
-		"gastam_desde": 3,
+		"novidades": ["LEVE OS MÓVEIS, DEPOIS OS OBJETOS, E A ROUPA", "NOVO: O MICROFONE PERDE A PILHA! RECARREGUE",
+				"NOVO: MONTE AS PEÇAS NA BANCADA DA OFICINA"],
+		"pecas_desde": 3,
+		"gastam_desde": 2,
 		"preparo": [30.0, 20.0, 15.0, 12.0],
-		"segundos": [57.0, 38.0, 32.0, 28.0],
-		"pecas": [[3, 6], [3, 6], [3, 6, 5], [3, 6, 5]],
-		"gastam": [[3], [3], [3, 5], [2, 3, 5, 6]],
-		"gastam_no_fim": [[3, 5], [3, 2, 5, 6], [3, 2, 5, 6], [3, 2, 5, 6]],
+		"segundos": [57.0, 38.0, 32.0, 27.0],
+		"moveis_montados": [[2], [], [], []],
+		"pecas": [[6], [6], [6, 5], [6, 5]],
+		"gastam": [[202, 5], [202, 5], [202, 5], [201, 202, 5, 6]],
+		"gastam_no_fim": [[202, 5], [201, 202, 5, 6], [201, 202, 5, 6], [201, 202, 5, 6]],
 	},
 	2: {
 		"nome": "Dia de jogo",
@@ -58,10 +62,10 @@ static var todas: Dictionary[int, Dictionary] = {
 		"mapa": "mapa_2_estudios",
 		"programas": { 1: 2, 4: 1 },
 		"preparo": [35.0, 22.0, 22.0, 20.0],
-		"segundos": [62.0, 38.0, 36.0, 30.0],
-		"pecas": [[3], [3, 11], [3, 11, 2, 12], [3, 11, 2, 12]],
-		"gastam": [[3], [3, 11], [2, 3, 11, 12], [2, 3, 11, 12]],
-		"gastam_no_fim": [[3, 11], [2, 3, 11, 12], [2, 3, 11, 12], [2, 3, 11, 12]],
+		"segundos": [60.0, 38.0, 34.0, 30.0],
+		"pecas": [[], [11], [11, 12], [11, 12]],
+		"gastam": [[202], [202, 11], [201, 202, 11, 12], [201, 202, 11, 12]],
+		"gastam_no_fim": [[202, 11], [201, 202, 11, 12], [201, 202, 11, 12], [201, 202, 11, 12]],
 	},
 	4: {
 		"nome": "Horário nobre",
@@ -70,10 +74,10 @@ static var todas: Dictionary[int, Dictionary] = {
 		"blocos": 6,
 		"programas": { 5: 1, 4: 2, 1: 3 },
 		"preparo": [35.0, 22.0, 18.0, 16.0],
-		"segundos": [65.0, 38.0, 34.0, 30.0],
-		"pecas": [[3, 13], [3, 11, 13], [3, 11, 13, 15], [3, 11, 13, 15]],
-		"gastam": [[3, 14], [3, 11, 14], [2, 3, 11, 12, 14, 15], [2, 3, 11, 12, 14, 15]],
-		"gastam_no_fim": [[3, 11, 14], [2, 3, 11, 12, 14, 15], [2, 3, 11, 12, 14, 15], [2, 3, 11, 12, 14, 15]],
+		"segundos": [63.0, 38.0, 33.0, 29.0],
+		"pecas": [[13], [11, 13], [11, 13, 15], [11, 13, 15]],
+		"gastam": [[202, 14], [202, 11, 14], [201, 202, 11, 12, 14, 15], [201, 202, 11, 12, 14, 15]],
+		"gastam_no_fim": [[202, 11, 14], [201, 202, 11, 12, 14, 15], [201, 202, 11, 12, 14, 15], [201, 202, 11, 12, 14, 15]],
 	},
 }
 
@@ -121,13 +125,64 @@ static func figurinos(fase: int) -> Array[int]:
 static func objetos(fase: int) -> Array[int]:
 	var lista: Array[int] = []
 	for programa: Dictionary in programas(fase).values():
+		lista.append_array(programa.get("moveis", {}).values())
 		lista.append_array(programa["objetos"])
 	return lista
 
 
-## Quanto a equipe tem para montar o primeiro cenário, antes de a câmera ligar.
-static func preparo(fase: int, jogadores: int) -> float:
-	return _do_ritmo(fase, "preparo", jogadores)
+## Id do encaixe -> lugar: as marcas e, nos programas com móveis, em cima deles.
+static func encaixes(fase: int) -> Dictionary[int, Vector2]:
+	var lugares: Dictionary[int, Vector2] = mapa(fase).marcas.duplicate()
+	for marca: int in _marcas_com_movel(fase):
+		var objeto: int = _marcas_com_movel(fase)[marca][1]
+		lugares[Estudio.em_cima_da_marca(marca)] = lugares[marca] + Vector2(Objetos.TODOS[objeto]["em_cima"].x, NA_FRENTE_DO_MOVEL)
+	return lugares
+
+
+## Encaixe -> os únicos objetos que cabem nele. Os outros encaixes aceitam qualquer um.
+static func aceitos(fase: int) -> Dictionary[int, Array]:
+	var lista: Dictionary[int, Array] = {}
+	var com_movel: Dictionary[int, Array] = _marcas_com_movel(fase)
+	for marca: int in com_movel:
+		lista[marca] = [com_movel[marca][0]]
+		lista[Estudio.em_cima_da_marca(marca)] = [com_movel[marca][1]]
+	return lista
+
+
+## Encaixe em cima de um móvel -> o encaixe do móvel.
+static func suportes(fase: int) -> Dictionary[int, int]:
+	var lista: Dictionary[int, int] = {}
+	for marca: int in _marcas_com_movel(fase):
+		lista[Estudio.em_cima_da_marca(marca)] = marca
+	return lista
+
+
+## Id da marca -> [móvel, objeto].
+static func _marcas_com_movel(fase: int) -> Dictionary[int, Array]:
+	var lista: Dictionary[int, Array] = {}
+	for id: int in programas(fase):
+		var programa: Dictionary = Programas.TODOS[id]
+		for marca: int in programa.get("moveis", {}):
+			lista[Estudio.id_da_marca(estudio_de(fase, id), marca)] = [programa["moveis"][marca], programa["fixos"][marca]]
+	return lista
+
+
+## Móvel -> a marca em que ele já começa montado, para a fase não pesar demais.
+static func moveis_montados(fase: int, jogadores: int) -> Dictionary[int, int]:
+	var lista: Dictionary[int, int] = {}
+	if not todas[fase].has("moveis_montados"):
+		return lista
+	var quais: Array = _do_ritmo(fase, "moveis_montados", jogadores)
+	var com_movel: Dictionary[int, Array] = _marcas_com_movel(fase)
+	for marca: int in com_movel:
+		if com_movel[marca][0] in quais:
+			lista[com_movel[marca][0]] = marca
+	return lista
+
+
+## Quanto a equipe tem para montar o cenário do primeiro programa, antes de a câmera ligar.
+static func preparo(fase: int, jogadores: int, primeiro: int) -> float:
+	return _do_ritmo(fase, "preparo", jogadores) * Programas.TODOS[primeiro].get("vezes_o_preparo", 1.0)
 
 
 ## A duração de um bloco. O primeiro vem depois da preparação, e no último não há próximo cenário.

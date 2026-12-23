@@ -21,6 +21,7 @@ const SEGUNDOS_DO_FLAGRANTE: float = 1.8
 const MOTIVOS: Dictionary[int, String] = {
 	Audiencia.Situacao.OBJETO_CERTO: "+  Tudo certo",
 	Audiencia.Situacao.MARCA_VAZIA: "–  Marca vazia",
+	Audiencia.Situacao.SO_O_MOVEL: "–  Falta o objeto",
 	Audiencia.Situacao.OBJETO_ERRADO: "–  Objeto errado",
 	Audiencia.Situacao.OBJETO_QUEBRADO: "–  Objeto quebrado",
 	Audiencia.Situacao.OBJETO_GASTO: "–  Objeto gasto",

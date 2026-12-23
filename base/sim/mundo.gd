@@ -7,6 +7,8 @@ signal objeto_mudou(id: int)
 signal conserto_terminou(jogador: int, certo: bool, passou: bool)
 
 enum Tipo { PEGAR, SOLTAR, ARREMESSAR }
+## Por que um objeto não encaixa onde o jogador está: ali só cabe outro, ou falta o que vai embaixo dele.
+enum Recusa { NENHUMA, ERRADO, FALTA_O_SUPORTE }
 ## O que um jogador pode apontar para os outros.
 enum Alvo { LUGAR, OBJETO, ENCAIXE, AREA }
 
@@ -78,6 +80,10 @@ var posicoes: Dictionary[int, Vector2] = {}
 var objetos: Dictionary[int, Objeto] = {}
 ## Lugares do chão que puxam para si um objeto solto por perto. Cada um cabe um objeto.
 var encaixes: Dictionary[int, Vector2] = {}
+## Encaixe -> os únicos objetos que cabem nele. Os que não estão aqui aceitam qualquer um.
+var aceitos: Dictionary[int, Array] = {}
+## Encaixe em cima de outro -> o de baixo, que precisa estar ocupado antes.
+var suportes: Dictionary[int, int] = {}
 var raio_do_encaixe: float = 0.0
 ## Onde ninguém pisa e nenhum objeto cai.
 var paredes: Array[Rect2] = []
@@ -141,7 +147,7 @@ func adicionar(id: int) -> void:
 
 ## O que o jogador segurava cai onde ele estava, para nenhum objeto sumir.
 func remover(id: int) -> void:
-	soltar(id, objeto_na_mao(id))
+	_largar(objeto_na_mao(id), posicoes.get(id, Vector2.ZERO))
 	posicoes.erase(id)
 	segurando.erase(id)
 	_consertos.erase(id)
@@ -324,13 +330,38 @@ func pegar(jogador: int, id_objeto: int) -> void:
 	objeto_mudou.emit(id_objeto)
 
 
-## Cai aos pés do jogador ou, se houver um encaixe livre por perto, no centro dele.
+## Cai aos pés do jogador ou, se houver um encaixe livre por perto, no centro dele. Perto de um encaixe
+## que só aceita outros, continua na mão.
 func soltar(jogador: int, id_objeto: int) -> void:
-	if id_objeto == NENHUM or objeto_na_mao(jogador) != id_objeto:
+	if (id_objeto == NENHUM or objeto_na_mao(jogador) != id_objeto
+			or recusa(jogador) == Recusa.ERRADO):
 		return
-	objetos[id_objeto].posicao = _onde_fica(posicoes[jogador])
+	_largar(id_objeto, posicoes[jogador])
+
+
+func _largar(id_objeto: int, lugar: Vector2) -> void:
+	if id_objeto == NENHUM:
+		return
+	objetos[id_objeto].posicao = _onde_fica(lugar, id_objeto)
 	objetos[id_objeto].dono = NENHUM
 	objeto_mudou.emit(id_objeto)
+
+
+## Por que o que o jogador carrega não encaixaria aqui. Sem um encaixe exigente por perto, NENHUMA.
+func recusa(jogador: int) -> Recusa:
+	var na_mao: int = objeto_na_mao(jogador)
+	if na_mao == NENHUM or encaixe_ao_alcance(jogador) != NENHUM:
+		return Recusa.NENHUMA
+	for id: int in aceitos:
+		if suportes.has(id) or posicoes[jogador].distance_to(encaixes[id]) > raio_do_encaixe:
+			continue
+		if na_mao in aceitos[id]:
+			return Recusa.NENHUMA
+		for em_cima: int in suportes:
+			if suportes[em_cima] == id and na_mao in aceitos.get(em_cima, []):
+				return Recusa.FALTA_O_SUPORTE
+		return Recusa.ERRADO
+	return Recusa.NENHUMA
 
 
 ## Só objetos pequenos. "vetor" é para onde, a partir do jogador.
@@ -349,20 +380,43 @@ func arremessar(jogador: int, id_objeto: int, vetor: Vector2) -> void:
 	objeto_mudou.emit(id_objeto)
 
 
-## O encaixe livre mais próximo em que o jogador soltaria um objeto agora, ou NENHUM.
+## O encaixe livre mais próximo em que o jogador soltaria o que carrega agora, ou NENHUM.
 func encaixe_ao_alcance(jogador: int) -> int:
-	return encaixe_perto(posicoes[jogador])
+	return encaixe_perto(posicoes[jogador], objeto_na_mao(jogador))
 
 
-func encaixe_perto(lugar: Vector2) -> int:
+## O encaixe livre mais próximo em que este objeto cabe, ou NENHUM.
+func encaixe_perto(lugar: Vector2, id_objeto: int) -> int:
 	var melhor: int = NENHUM
 	var menor: float = raio_do_encaixe
 	for id: int in encaixes:
 		var distancia: float = lugar.distance_to(encaixes[id])
-		if distancia <= menor and objeto_no_encaixe(id) == NENHUM:
+		if distancia <= menor and _cabe(id_objeto, id):
 			menor = distancia
 			melhor = id
 	return melhor
+
+
+func _cabe(id_objeto: int, encaixe: int) -> bool:
+	return (objeto_no_encaixe(encaixe) == NENHUM
+			and (not aceitos.has(encaixe) or id_objeto in aceitos[encaixe])
+			and (not suportes.has(encaixe) or objeto_no_encaixe(suportes[encaixe]) != NENHUM))
+
+
+## O que completa este encaixe: o objeto em cima do que está nele ou, se nada vai em cima, ele mesmo.
+func objeto_final(encaixe: int) -> int:
+	for em_cima: int in suportes:
+		if suportes[em_cima] == encaixe:
+			return objeto_no_encaixe(em_cima)
+	return objeto_no_encaixe(encaixe)
+
+
+## Se há outro objeto em cima deste. Assim, ninguém o tira dali.
+func tem_algo_em_cima(id_objeto: int) -> bool:
+	for em_cima: int in suportes:
+		if objetos[id_objeto].posicao == encaixes[suportes[em_cima]] and objeto_no_encaixe(em_cima) != NENHUM:
+			return true
+	return false
 
 
 func objeto_no_encaixe(encaixe: int) -> int:
@@ -398,7 +452,7 @@ func alvo_do_sinal(jogador: int) -> Array[int]:
 	if objeto != NENHUM:
 		return [Alvo.OBJETO, objeto]
 	for id: int in encaixes:
-		if posicoes[jogador].distance_to(encaixes[id]) <= raio_do_encaixe:
+		if not suportes.has(id) and posicoes[jogador].distance_to(encaixes[id]) <= raio_do_encaixe:
 			return [Alvo.ENCAIXE, id]
 	if objeto_na_mao(jogador) != NENHUM:
 		return [Alvo.OBJETO, objeto_na_mao(jogador)]
@@ -497,8 +551,8 @@ func _avancar_voo(id: int, delta: float) -> void:
 			objeto_mudou.emit(id)
 			return
 	if objeto.voo.parte() >= 1.0:
-		var acertou: bool = encaixe_perto(objeto.voo.destino) != NENHUM
-		objeto.posicao = _onde_fica(objeto.voo.destino)
+		var acertou: bool = encaixe_perto(objeto.voo.destino, id) != NENHUM
+		objeto.posicao = _onde_fica(objeto.voo.destino, id)
 		objeto.voo = null
 		# Acertar um encaixe livre é o prêmio da boa mira: ali nada quebra.
 		if not acertou and sorteio.randf() < chance_de_quebrar:
@@ -521,13 +575,13 @@ func _na_frente_da_parede(lugar: Vector2) -> Vector2:
 
 
 ## Um objeto deixado neste lugar fica ali ou no encaixe livre mais próximo.
-func _onde_fica(lugar: Vector2) -> Vector2:
-	var encaixe: int = encaixe_perto(lugar)
+func _onde_fica(lugar: Vector2, id_objeto: int) -> Vector2:
+	var encaixe: int = encaixe_perto(lugar, id_objeto)
 	return encaixes[encaixe] if encaixe != NENHUM else lugar
 
 
 func _alcanca(jogador: int, id_objeto: int) -> bool:
-	return esta_solto(id_objeto) and _distancia(jogador, id_objeto) <= _alcance
+	return esta_solto(id_objeto) and _distancia(jogador, id_objeto) <= _alcance and not tem_algo_em_cima(id_objeto)
 
 
 func _distancia(jogador: int, id_objeto: int) -> float:

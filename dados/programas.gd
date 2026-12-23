@@ -1,6 +1,9 @@
 extends RefCounted
 ## Os programas de TV. "objetos" usa os ids de objetos.gd, um para cada marca do palco.
 ## "fixos" é opcional: a marca de cada objeto que não é sorteado. A bancada só cabe no meio.
+## "moveis" é opcional: marca -> o móvel que ela recebe antes do objeto, que encaixa em cima dele. Nessas
+## marcas, nada mais encaixa.
+## "vezes_o_preparo" é opcional: quanto cresce a preparação da partida quando este programa a abre.
 ## O estúdio de cada programa depende da fase e está em fases.gd.
 ## "grade" é o nome curto da grade, só com as letras da fonte de pixels.
 ## "arte" é o nome do programa em arte/layout.json. "figurino" usa os ids de figurinos.gd.
@@ -13,7 +16,8 @@ extends RefCounted
 ## pedido vem antes, para restarem pelo menos "sobra" segundos em que só o novo vale.
 
 const TODOS: Dictionary[int, Dictionary] = {
-	1: { "nome": "Culinária", "grade": "COZINHA", "arte": "cozinha", "objetos": [1, 2, 3], "figurino": 1 },
+	1: { "nome": "Culinária", "grade": "COZINHA", "arte": "cozinha", "objetos": [201, 202, 203], "fixos": { 1: 201, 2: 202, 3: 203 },
+			"moveis": { 1: 1, 2: 2, 3: 3 }, "vezes_o_preparo": 2.0, "figurino": 1 },
 	2: { "nome": "Telejornal", "grade": "JORNAL", "arte": "jornal", "objetos": [4, 5, 6], "fixos": { 2: 4 }, "figurino": 2 },
 	3: { "nome": "Esporte", "grade": "ESPORTE", "arte": "esporte", "objetos": [7, 8, 9], "figurino": 3,
 			"camera": { "velocidade": 125.0, "parada_minima": 3.5, "parada_maxima": 5.5 } },

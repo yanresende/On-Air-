@@ -33,7 +33,7 @@ static func criar(programas: Dictionary[int, Dictionary], marcas: Array[int], qu
 		objetos.assign(programas[bloco.programa]["objetos"].filter(
 				func(objeto: int) -> bool: return objeto not in fixos.values()))
 		_embaralhar(objetos, sorteio)
-		if objetos == anterior:
+		if objetos == anterior and objetos.size() > 1:
 			# Girar uma posição muda todas as marcas livres.
 			objetos.push_back(objetos.pop_front())
 		for marca: int in marcas:

@@ -8,6 +8,8 @@ const Objetos: GDScript = preload("res://dados/objetos.gd")
 ## número do estúdio na frente: 23 é a marca 3 do estúdio 2.
 const MARCAS_DO_PALCO: Array[int] = [1, 2, 3]
 const MARCA_DO_MEIO: int = 2
+## O encaixe em cima do móvel da marca 23 é o 123.
+const EM_CIMA: int = 100
 ## Onde a câmera fica antes da primeira partida.
 const MARCA_INICIAL_DA_CAMERA: int = 12
 
@@ -51,7 +53,9 @@ const MARGEM_DO_DEPOSITO: int = 9
 const PASSO_DA_ZONA: float = 12.0
 const CANTOS_DA_ZONA: float = 8.0
 ## Quantas arrumações são sorteadas até uma em que tudo cabe.
-const TENTATIVAS: int = 100
+const TENTATIVAS: int = 60
+## Depois destas, os objetos ficam encostados uns nos outros ou na borda.
+const TENTATIVAS_LIVRES: int = 20
 
 ## Objeto -> largura do desenho dele. Ler o arquivo a cada sorteio seria lento.
 static var _larguras: Dictionary[int, float] = {}
@@ -104,7 +108,12 @@ static func numero_da_marca(id: int) -> int:
 
 static func estudio_da_marca(id: int) -> int:
 	@warning_ignore("integer_division")
-	return id / 10
+	return id % EM_CIMA / 10
+
+
+## O id do encaixe em cima do móvel desta marca.
+static func em_cima_da_marca(id: int) -> int:
+	return EM_CIMA + id
 
 
 static func marcas_do_estudio(estudio: int) -> Array[int]:
@@ -130,6 +139,9 @@ func lugares_no_deposito(quais: Array[int], ja_la: Dictionary[int, Vector2], sor
 			if livres.is_empty():
 				apertados += 1
 				livres = _vagas_para(id, {} as Dictionary[int, Vector2])
+			if tentativa >= TENTATIVAS_LIVRES:
+				# Está difícil de caber: encostado em um lado, sobra mais lugar.
+				livres = _encostados(livres)
 			lugares[id] = livres[sorteio.randi_range(0, livres.size() - 1)]
 		if apertados < menos_apertados:
 			menos_apertados = apertados
@@ -163,6 +175,16 @@ func _vagas_para(id: int, ocupados: Dictionary[int, Vector2]) -> Array[Vector2]:
 			if cabe:
 				livres.append(Vector2(x, y))
 	return livres
+
+
+## Só as pontas de cada trecho livre.
+static func _encostados(livres: Array[Vector2]) -> Array[Vector2]:
+	var pontas: Array[Vector2] = []
+	for i: int in livres.size():
+		if (i == 0 or i == livres.size() - 1 or livres[i].distance_to(livres[i - 1]) > 3.0
+				or livres[i].distance_to(livres[i + 1]) > 3.0):
+			pontas.append(livres[i])
+	return pontas
 
 
 ## Se um objeto neste lugar foi posto ali pelo depósito.

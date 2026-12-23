@@ -3,18 +3,15 @@ extends RefCounted
 ## "pecas" é opcional: nas fases que pedem isso, o objeto não vem pronto, e a equipe monta essas peças
 ## na bancada da oficina.
 ## "gasta" é opcional: o que acontece depois que a câmera mostra o objeto, nas fases que pedem isso.
-## "aviso" aparece no palco na hora, e "estado", ao lado do nome. "some" quer dizer que ele volta a
-## ser peças no depósito; sem isso, basta recarregar na oficina. "volta" é o mínimo de segundos até
+## "aviso" aparece no palco na hora, e "estado", ao lado do nome. "some" quer dizer que ele volta
+## ao depósito, em peças se for o caso; sem isso, basta recarregar na oficina. "volta" é o mínimo de segundos até
 ## a câmera chegar de novo àquela marca: o tempo de repor.
 ## O id de uma peça é o do objeto com mais um algarismo.
 
-const TODOS: Dictionary[int, Dictionary] = {
-	# Culinária
-	1: { "nome": "Fogão", "sprite": "res://visual/provisorio/fogao.png", "icone": "res://arte/partida/icones/fogao.png", "grande": true },
-	2: { "nome": "Panela", "sprite": "res://visual/provisorio/panela.png", "icone": "res://arte/partida/icones/panela.png", "grande": false, "pecas": [21, 22],
-			"gasta": { "aviso": "A panela esvaziou!", "estado": "vazia", "volta": 12.0 } },
-	3: { "nome": "Bolo", "sprite": "res://visual/provisorio/bolo.png", "icone": "res://arte/partida/icones/bolo.png", "grande": false, "pecas": [31, 32],
-			"gasta": { "aviso": "Comeram o bolo!", "some": true, "volta": 18.0 } },
+const Cozinha: GDScript = preload("res://dados/cozinha.gd")
+
+## Os da cozinha vêm de cozinha.gd.
+static var TODOS: Dictionary[int, Dictionary] = Cozinha.todos().merged({
 	# Telejornal
 	4: { "nome": "Bancada", "sprite": "res://arte/sprites/cenario/bancada_jornal.png", "icone": "res://arte/partida/icones/bancada_jornal.png", "grande": true },
 	5: { "nome": "Microfone", "sprite": "res://arte/sprites/cenario/microfone.png", "icone": "res://arte/partida/icones/microfone.png", "grande": false, "pecas": [51, 52],
@@ -40,10 +37,6 @@ const TODOS: Dictionary[int, Dictionary] = {
 	15: { "nome": "Caixa de som", "sprite": "res://arte/sprites/cenario/caixa_som.png", "icone": "res://arte/partida/icones/caixa_som.png", "grande": false, "pecas": [151, 152],
 			"gasta": { "aviso": "A caixa de som pifou!", "estado": "pifada", "volta": 12.0 } },
 	# Peças
-	21: { "nome": "Panela vazia", "sprite": "res://visual/provisorio/panela_vazia.png", "grande": false },
-	22: { "nome": "Molho da panela", "sprite": "res://visual/provisorio/molho.png", "grande": false },
-	31: { "nome": "Massa do bolo", "sprite": "res://visual/provisorio/massa.png", "grande": false },
-	32: { "nome": "Cobertura do bolo", "sprite": "res://visual/provisorio/cobertura.png", "grande": false },
 	51: { "nome": "Pedestal do microfone", "sprite": "res://visual/provisorio/pedestal.png", "grande": false },
 	52: { "nome": "Cabeça do microfone", "sprite": "res://visual/provisorio/cabeca.png", "grande": false },
 	61: { "nome": "Painel do mapa", "sprite": "res://visual/provisorio/painel.png", "grande": false },
@@ -58,7 +51,7 @@ const TODOS: Dictionary[int, Dictionary] = {
 	132: { "nome": "Pratos da bateria", "sprite": "res://visual/provisorio/pratos.png", "grande": false },
 	151: { "nome": "Caixa vazia", "sprite": "res://visual/provisorio/caixa_vazia.png", "grande": false },
 	152: { "nome": "Alto-falantes", "sprite": "res://visual/provisorio/alto_falantes.png", "grande": false },
-}
+} as Dictionary[int, Dictionary])
 
 
 ## Objeto -> as peças dele, só para os que se montam.

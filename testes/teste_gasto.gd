@@ -4,7 +4,7 @@ extends "res://testes/caso_com_turno.gd"
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const CULINARIA: int = 1
 const TELEJORNAL: int = 2
-const BOLO: int = 3
+const BOLO: int = 202
 const MICROFONE: int = 5
 const LONGE: Vector2 = Vector2(420, 300)
 
@@ -22,7 +22,7 @@ func teste_dados_do_que_se_gasta() -> void:
 		verificar(not Objetos.TODOS[id]["grande"], "a câmera sempre tem uma marca livre: a do objeto grande")
 
 
-func teste_comem_o_bolo_e_as_pecas_voltam() -> void:
+func teste_comem_o_bolo_e_outro_aparece_no_deposito() -> void:
 	_no_ar(1, CULINARIA)
 	var marca: int = _montar_tudo(BOLO)
 	_ate_a_camera_sair_de(marca)
@@ -31,10 +31,8 @@ func teste_comem_o_bolo_e_as_pecas_voltam() -> void:
 	for aviso: Array in _avisos:
 		verificar_igual(aviso.slice(1), [BOLO, _predio.marcas[marca]], "o aviso é do bolo, na marca")
 	for id: int in _mundos:
-		verificar(_mundos[id].objetos[BOLO].guardado, "o bolo sumiu na tela de %d" % id)
-		for peca: int in Objetos.TODOS[BOLO]["pecas"]:
-			verificar(not _mundos[id].objetos[peca].guardado, "as peças voltaram na tela de %d" % id)
-			verificar(_predio.deposito.has_point(_mundos[id].objetos[peca].posicao), "ao depósito")
+		verificar(not _mundos[id].objetos[BOLO].guardado, "há outro bolo na tela de %d" % id)
+		verificar(_predio.deposito.has_point(_mundos[id].objetos[BOLO].posicao), "no depósito, na tela de %d" % id)
 	_ate_a_camera_chegar_a(marca)
 	verificar_igual(_turnos[1]._regra_da_audiencia.situacao, Audiencia.Situacao.MARCA_VAZIA, "a marca ficou vazia")
 
@@ -146,7 +144,7 @@ func _no_ar(fase: int, programa: int) -> void:
 		for objeto: int in Fases.todos_os_objetos(fase):
 			mundo.adicionar_objeto(objeto, LONGE)
 	_andar_com_turno(1)
-	# Na fase 1, o bolo só se gasta do bloco 3 em diante.
+	# Na fase 1, nem tudo se gasta no começo. O bolo só se gasta do bloco 3 em diante.
 	while _turnos[1].bloco < 3 or _turnos[1].programa != programa:
 		_turnos[1].fim = minf(_turnos[1].fim, _partidas[1].tempo() + 0.2)
 		_andar_com_turno(10)

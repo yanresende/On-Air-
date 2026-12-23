@@ -132,11 +132,12 @@ func mostrar_o_que_falta(faltam: Dictionary[int, int]) -> void:
 		_montar_silhuetas()
 
 
-## "placas" é marca -> Placa, e "no_lugar", marca -> objeto que está nela: a placa fica em cima dele.
-func mostrar_placas(placas: Dictionary[int, int], no_lugar: Dictionary[int, int]) -> void:
+## "placas" é marca -> Placa, e "no_lugar", marca -> os objetos que estão nela: a placa fica em cima deles.
+func mostrar_placas(placas: Dictionary[int, int], no_lugar: Dictionary[int, Array]) -> void:
 	var alturas: Dictionary[int, float] = {}
 	for marca: int in no_lugar:
-		alturas[marca] = _altura(no_lugar[marca])
+		for objeto: int in no_lugar[marca]:
+			alturas[marca] = maxf(alturas.get(marca, 0.0), _altura(objeto))
 	if placas == _placas and alturas == _alturas:
 		return
 	_placas = placas
@@ -144,8 +145,13 @@ func mostrar_placas(placas: Dictionary[int, int], no_lugar: Dictionary[int, int]
 	_redesenhar()
 
 
+## Do chão ao topo dele, já em cima do móvel se for o caso.
 func _altura(objeto: int) -> float:
-	return _textura(Objetos.TODOS[objeto]["sprite"]).get_height()
+	return _textura(Objetos.TODOS[objeto]["sprite"]).get_height() - _em_cima(objeto).y
+
+
+static func _em_cima(objeto: int) -> Vector2:
+	return Objetos.TODOS[objeto].get("em_cima", Vector2.ZERO)
 
 
 func _montar_silhuetas() -> void:
@@ -161,6 +167,11 @@ func _montar_silhuetas() -> void:
 		silhueta.region_rect = Rect2(Vector2.ZERO, textura.get_size()).grow(1.0)
 		silhueta.offset = Vector2(-textura.get_width() / 2 - 1, -textura.get_height() - 1)
 		silhueta.position = base_da_marca(marca)
+		var em_cima: Vector2 = _em_cima(_faltam[marca])
+		if em_cima != Vector2.ZERO:
+			# Na frente do móvel, que já está ali.
+			silhueta.position += Vector2(em_cima.x, 1.0)
+			silhueta.offset.y += em_cima.y - 1.0
 		silhueta.material = ShaderMaterial.new()
 		silhueta.material.shader = SILHUETA
 		_silhuetas.add_child(silhueta)

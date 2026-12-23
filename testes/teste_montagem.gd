@@ -1,9 +1,9 @@
 extends "res://testes/caso_com_turno.gd"
 ## Objetos que se montam na bancada a partir de peças.
 
-const BOLO: int = 3
-const MASSA: int = 31
-const COBERTURA: int = 32
+const MAPA: int = 6
+const PAINEL: int = 61
+const DESENHOS: int = 62
 const LONGE: Vector2 = Vector2(420, 300)
 const PASSOS_DA_MONTAGEM: int = 180
 
@@ -13,7 +13,7 @@ func teste_montar_com_uma_rede_ruim() -> void:
 	_na_bancada(CONVIDADO)
 	_usando.append(CONVIDADO)
 	_andar(60, false)
-	verificar(_mundos[1].objetos[BOLO].guardado, "ainda não ficou pronto")
+	verificar(_mundos[1].objetos[MAPA].guardado, "ainda não ficou pronto")
 	for id: int in _mundos:
 		var parte: float = _mundos[id].progresso_da_montagem(Estudio.USO_OFICINA)
 		verificar(parte > 0.1 and parte < 0.5, "a barra anda na tela de %d (%s)" % [id, parte])
@@ -25,7 +25,7 @@ func teste_montar_com_uma_rede_ruim() -> void:
 	_apertando.append(CONVIDADO)
 	_andar(40, false)
 	for id: int in _mundos:
-		verificar_igual(_mundos[id].objetos[BOLO].dono, CONVIDADO, "quem montou já pode levar")
+		verificar_igual(_mundos[id].objetos[MAPA].dono, CONVIDADO, "quem montou já pode levar")
 
 
 func teste_duas_pessoas_levam_a_metade() -> void:
@@ -35,7 +35,7 @@ func teste_duas_pessoas_levam_a_metade() -> void:
 		_na_bancada(CONVIDADO)
 		_usando.assign([1, CONVIDADO].slice(0, quantos))
 		var passos: int = 0
-		while _mundos[1].objetos[BOLO].guardado and passos < 400:
+		while _mundos[1].objetos[MAPA].guardado and passos < 400:
 			_andar(1, false)
 			passos += 1
 		@warning_ignore("integer_division")
@@ -64,11 +64,11 @@ func teste_o_que_impede_de_montar() -> void:
 		var mundo: Mundo = _mundos[1]
 		match caso:
 			"falta peça":
-				mundo.objetos[COBERTURA].posicao = LONGE
+				mundo.objetos[DESENHOS].posicao = LONGE
 			"peça quebrada":
-				mundo.objetos[COBERTURA].quebrado = true
+				mundo.objetos[DESENHOS].quebrado = true
 			"peça na mão de outro":
-				mundo.objetos[COBERTURA].dono = CONVIDADO
+				mundo.objetos[DESENHOS].dono = CONVIDADO
 			"longe":
 				mundo.posicoes[1] = LONGE
 			"mãos ocupadas":
@@ -83,12 +83,12 @@ func teste_o_que_impede_de_montar() -> void:
 func teste_objeto_guardado_nao_existe_para_ninguem() -> void:
 	_preparar(0, 0, 0.0)
 	var mundo: Mundo = _mundos[1]
-	mundo.objetos[BOLO].posicao = Vector2(800, 560)
+	mundo.objetos[MAPA].posicao = Vector2(800, 560)
 	mundo.posicoes[1] = Vector2(800, 560)
 	verificar_igual(mundo.objeto_ao_alcance(1), Mundo.NENHUM, "ninguém pega")
-	mundo.pegar(1, BOLO)
-	verificar_igual(mundo.objetos[BOLO].dono, Mundo.NENHUM, "nem pedindo")
-	verificar(not mundo.pode_sinalizar(1, Mundo.Alvo.OBJETO, BOLO), "ninguém aponta")
+	mundo.pegar(1, MAPA)
+	verificar_igual(mundo.objetos[MAPA].dono, Mundo.NENHUM, "nem pedindo")
+	verificar(not mundo.pode_sinalizar(1, Mundo.Alvo.OBJETO, MAPA), "ninguém aponta")
 
 
 func teste_no_fim_do_bloco_volta_em_pecas() -> void:
@@ -98,12 +98,12 @@ func teste_no_fim_do_bloco_volta_em_pecas() -> void:
 	_andar_com_turno(30)
 	for id: int in _mundos:
 		_montado(id, true, "na fase 1, a partida começa com tudo pronto")
-	while _turnos[1].programa != 1:
+	while _turnos[1].programa != 2:
 		_andar_com_turno(30)
 	# Pronto na marca, como se a equipe tivesse montado.
-	_mundos[1].objetos[BOLO].guardado = false
-	_mundos[1].objetos[BOLO].posicao = _predio.marcas[_marca_ao_vivo()]
-	for peca: int in [MASSA, COBERTURA]:
+	_mundos[1].objetos[MAPA].guardado = false
+	_mundos[1].objetos[MAPA].posicao = _predio.marcas[_marca_ao_vivo()]
+	for peca: int in [PAINEL, DESENHOS]:
 		_mundos[1].objetos[peca].guardado = true
 	_partidas[1].reenviar_objetos()
 	_andar_com_turno(30)
@@ -114,7 +114,7 @@ func teste_no_fim_do_bloco_volta_em_pecas() -> void:
 	_andar_com_turno(30)
 	for id: int in _mundos:
 		_montado(id, false, "desmontou na tela de %d" % id)
-		for peca: int in [MASSA, COBERTURA]:
+		for peca: int in [PAINEL, DESENHOS]:
 			verificar(_predio.deposito.has_point(_mundos[id].objetos[peca].posicao), "as peças voltam ao depósito")
 
 
@@ -125,7 +125,7 @@ func _preparar(atraso: int, variacao: int, perda: float) -> void:
 	_ligar(atraso, variacao, perda)
 	for mundo: Mundo in _mundos.values():
 		_por_objetos(mundo)
-		for peca: int in [MASSA, COBERTURA]:
+		for peca: int in [PAINEL, DESENHOS]:
 			mundo.objetos[peca].posicao = _predio.oficina.get_center()
 	_andar(30, false)
 
@@ -150,6 +150,6 @@ func _na_bancada(jogador: int) -> void:
 
 func _montado(tela: int, pronto: bool, texto: String = "montado") -> void:
 	var objetos: Dictionary[int, Mundo.Objeto] = _mundos[tela].objetos
-	verificar_igual(objetos[BOLO].guardado, not pronto, "%s: bolo na tela de %d" % [texto, tela])
-	for peca: int in [MASSA, COBERTURA]:
+	verificar_igual(objetos[MAPA].guardado, not pronto, "%s: mapa do tempo na tela de %d" % [texto, tela])
+	for peca: int in [PAINEL, DESENHOS]:
 		verificar_igual(objetos[peca].guardado, pronto, "%s: peça %d na tela de %d" % [texto, peca, tela])

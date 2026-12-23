@@ -3,12 +3,13 @@ extends Node2D
 ## Com a roupa errada, um balão mostra ao diretor qual é a certa. Anda até o lugar, fala quando está parado e some em uma nuvem ao trocar de roupa.
 
 const Boneco: GDScript = preload("res://visual/boneco.gd")
+const Objetos: GDScript = preload("res://dados/objetos.gd")
 const Figurinos: GDScript = preload("res://dados/figurinos.gd")
 ## A partir da base do objeto na marca.
 const ATRAS: Vector2 = Vector2(0, -26)
 ## Antes de entrar no ar, um pouco para o lado, para o visto do objeto não cobrir o rosto.
 const ATRAS_FORA_DO_AR: Vector2 = Vector2(24, -26)
-## Por trás da linha das bases, para nunca cobrir uma silhueta.
+## Sem um lugar próprio nos dados do objeto. Por trás da linha das bases, para nunca cobrir uma silhueta.
 const AO_LADO: Vector2 = Vector2(33, -1)
 const BALAO: Texture2D = preload("res://arte/partida/interface/balao_roupa.png")
 const ICONE_NO_BALAO: Vector2 = Vector2(6, 5)
@@ -45,9 +46,9 @@ func _ready() -> void:
 		_icones[id] = load(Figurinos.TODOS[id]["icone"])
 
 
-## "base" é a do objeto que está, ou estaria, no meio do quadro. "pedido" é a roupa do roteiro, ou zero
+## "base" é a do objeto que está, ou estaria, no meio do quadro, e "objeto" é ele, ou zero. "pedido" é a roupa do roteiro, ou zero
 ## para quem não o tem.
-func mostrar(base: Vector2, figurino: int, objeto_grande: bool, no_ar: bool, pedido: int, delta: float) -> void:
+func mostrar(base: Vector2, figurino: int, objeto: int, no_ar: bool, pedido: int, delta: float) -> void:
 	visible = Figurinos.TODOS.has(figurino)
 	if not visible:
 		return
@@ -60,7 +61,7 @@ func mostrar(base: Vector2, figurino: int, objeto_grande: bool, no_ar: bool, ped
 	_relogio += delta
 	_falta_da_nuvem = maxf(_falta_da_nuvem - delta, 0.0)
 	_falta_para_parar = maxf(_falta_para_parar - delta, 0.0)
-	_lugar = _lugar.lerp((ATRAS if no_ar else ATRAS_FORA_DO_AR) if objeto_grande else AO_LADO, minf(RAPIDEZ * delta, 1.0))
+	_lugar = _lugar.lerp(_onde_ficar(objeto, no_ar), minf(RAPIDEZ * delta, 1.0))
 	var andou: float = _posicao.distance_to(base + _lugar)
 	_posicao = base + _lugar
 	if andou > 10.0 * delta and andou < MAIOR_PASSO:
@@ -70,6 +71,16 @@ func mostrar(base: Vector2, figurino: int, objeto_grande: bool, no_ar: bool, ped
 	_boneco.queue_redraw()
 	_balao.position = _boneco.position
 	_balao.queue_redraw()
+
+
+static func _onde_ficar(objeto: int, no_ar: bool) -> Vector2:
+	var dados: Dictionary = Objetos.TODOS.get(objeto, {})
+	if dados.has("apresentador"):
+		return dados["apresentador"]
+	# Os móveis da cozinha sem lugar próprio são estreitos: ele fica ao lado.
+	if dados.get("grande", false) and not dados.has("com_objeto"):
+		return ATRAS if no_ar else ATRAS_FORA_DO_AR
+	return AO_LADO
 
 
 func _desenhar() -> void:

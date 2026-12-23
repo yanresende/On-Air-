@@ -8,8 +8,8 @@ const Objetos: GDScript = preload("res://dados/objetos.gd")
 const SEGUNDOS: int = 12
 
 ## Por estúdio: marca -> objeto encaixado, e marca -> objeto que falta.
-const ENCAIXADOS: Dictionary[int, Dictionary] = { 1: { 1: 5, 2: 4, 3: 6 }, 2: { 1: 1, 2: 3 }, 3: { 1: 5 } }
-const FALTAM: Dictionary[int, Dictionary] = { 2: { 3: 2 }, 3: { 2: 4, 3: 6 } }
+const ENCAIXADOS: Dictionary[int, Dictionary] = { 1: { 1: 5, 2: 4, 3: 6 }, 2: { 1: 1, 2: 2 }, 3: { 1: 5 } }
+const FALTAM: Dictionary[int, Dictionary] = { 2: { 1: 201, 2: 202, 3: 3 }, 3: { 2: 4, 3: 6 } }
 
 var _diretor: bool = true
 var _tempo: float = 0.0
@@ -46,8 +46,9 @@ func _mostrar() -> void:
 		var placas: Dictionary[int, int] = {}
 		for marca: int in [1, 2, 3]:
 			placas[marca] = EstudioDeTv.Placa.NUMERO if marca in FALTAM[numero] or not _diretor else EstudioDeTv.Placa.FEITA
-		var no_lugar: Dictionary[int, int] = {}
-		no_lugar.assign(ENCAIXADOS[numero])
+		var no_lugar: Dictionary[int, Array] = {}
+		for marca: int in ENCAIXADOS[numero]:
+			no_lugar[marca] = [ENCAIXADOS[numero][marca]]
 		_estudio(numero).mostrar_placas(placas, no_lugar)
 		_estudio(numero).prontos = ENCAIXADOS[numero].size()
 

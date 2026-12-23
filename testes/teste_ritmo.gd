@@ -3,7 +3,7 @@ extends "res://testes/caso_com_turno.gd"
 
 const Equipe: GDScript = preload("res://testes/equipe_simulada.gd")
 const LONGE: Vector2 = Vector2(420, 300)
-const SORTEIOS: int = 8
+const SORTEIOS: int = 16
 
 
 func teste_arrumacoes_do_deposito() -> void:
@@ -127,7 +127,7 @@ func teste_ritmo_muda_com_a_equipe() -> void:
 ## Antes do primeiro programa, a câmera fica desligada e a audiência não muda, nem com alguém no palco.
 func teste_preparacao_antes_de_entrar_no_ar() -> void:
 	_no_ar_com_tudo()
-	var preparo: float = Fases.preparo(1, 2)
+	var preparo: float = Fases.preparo(1, 2, 1)
 	var sobra: float = _turnos[1].falta_para_o_ar(_partidas[1].tempo())
 	verificar(sobra > preparo - 2.0 and sobra <= preparo, "%.1f s para montar" % sobra)
 	verificar(not _turnos[_turnos[1].diretor].roteiro.is_empty(), "o diretor já tem o roteiro")
@@ -155,9 +155,10 @@ func teste_novidades_da_primeira_fase() -> void:
 	var fonte: Font = load("res://visual/provisorio/fonte.fnt")
 	for jogadores: int in range(1, 5):
 		verificar(Fases.em_pecas(1, jogadores, 1).is_empty(), "bloco 1: tudo pronto")
-		verificar(not Fases.em_pecas(1, jogadores, 2).is_empty(), "bloco 2: peças")
-		verificar(Fases.que_se_gastam(1, jogadores, 2).is_empty(), "bloco 2: nada se gasta")
-		verificar(3 in Fases.que_se_gastam(1, jogadores, 3), "bloco 3: o bolo")
+		verificar(Fases.que_se_gastam(1, jogadores, 1).is_empty(), "bloco 1: nada se gasta")
+		verificar(5 in Fases.que_se_gastam(1, jogadores, 2), "bloco 2: o microfone")
+		verificar(Fases.em_pecas(1, jogadores, 2).is_empty(), "bloco 2: ainda sem peças")
+		verificar(not Fases.em_pecas(1, jogadores, 3).is_empty(), "bloco 3: peças")
 	for fase: int in Fases.todas:
 		for bloco: int in range(1, Fases.blocos(fase) + 1):
 			var texto: String = Fases.novidade(fase, bloco)
@@ -172,20 +173,20 @@ func teste_pecas_e_duracao_na_partida() -> void:
 	_no_ar_com_tudo()
 	for rodada: int in 2:
 		verificar_igual(_turnos[1].programa, 1, "a fase 1 começa pela culinária")
-		verificar(not _mundos[CONVIDADO].objetos[3].guardado, "o bolo começa pronto")
-		verificar(_mundos[CONVIDADO].objetos[31].guardado, "sem peças")
+		verificar(not _mundos[CONVIDADO].objetos[6].guardado, "o mapa do tempo começa pronto")
+		verificar(_mundos[CONVIDADO].objetos[61].guardado, "sem peças")
 		verificar_igual(_turnos[CONVIDADO].segundos_do_bloco, Fases.segundos(1, 2, 1), "a duração chega ao convidado")
 		verificar_igual(_turnos[CONVIDADO].segundos_depois, Fases.segundos(1, 2, 2) * 2.0 + Fases.segundos(1, 2, 4), "e o resto")
-		if rodada == 0:
-			# Na segunda, ninguém leva o bolo ao palco, e ele vira peças do mesmo jeito.
-			_por(3, _predio.marcas[_marca_ao_vivo()])
+		_por(202, _predio.marcas[_marca_ao_vivo()])
 		_ate_o_bloco(2)
-		verificar(_mundos[CONVIDADO].objetos[3].guardado, "o bolo volta em peças")
-		verificar(not _mundos[CONVIDADO].objetos[31].guardado, "a massa aparece")
+		verificar(_predio.deposito.has_point(_mundos[CONVIDADO].objetos[202].posicao), "o bolo volta inteiro")
 		verificar(not _mundos[CONVIDADO].objetos[6].guardado, "o mapa do tempo ainda está pronto")
-		_por(6, _predio.marcas[_marca_ao_vivo(1)])
+		if rodada == 0:
+			# Na segunda, ninguém leva o mapa ao palco, e ele vira peças do mesmo jeito.
+			_por(6, _predio.marcas[_marca_ao_vivo(1)])
 		_ate_o_bloco(3)
 		verificar(_mundos[CONVIDADO].objetos[6].guardado, "o mapa do tempo volta em peças")
+		verificar(not _mundos[CONVIDADO].objetos[61].guardado, "o painel aparece")
 		if rodada == 0:
 			while _turnos[1].fase == Turno.Fase.NO_AR:
 				_turnos[1].fim = minf(_turnos[1].fim, _partidas[1].tempo() + 0.2)

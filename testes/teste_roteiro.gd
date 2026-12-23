@@ -31,7 +31,7 @@ func teste_roteiro_alterna_programas_e_nunca_repete_a_montagem() -> void:
 				verificar(blocos[i].programa != blocos[i - 1].programa, "programas alternados")
 				verificar(Fases.estudio_de(1, blocos[i].programa) != Fases.estudio_de(1, blocos[i - 1].programa),
 						"o próximo é montado em outro estúdio")
-			if i > 1:
+			if i > 1 and fixos.size() < Estudio.MARCAS_DO_PALCO.size():
 				verificar(blocos[i].objetos != blocos[i - 2].objetos, "montagem diferente")
 	verificar_igual(primeiros.size(), 2, "qualquer programa pode abrir")
 	verificar_igual(_criar(5)[2].objetos, _criar(5)[2].objetos, "mesma semente, mesmo roteiro")
