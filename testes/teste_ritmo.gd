@@ -38,11 +38,12 @@ func teste_objetos_voltam_quando_o_estudio_sai_do_ar() -> void:
 	var anfitriao: Mundo = _mundos[1]
 	var saindo: Array = Fases.programas(1)[_turnos[1].programa]["objetos"]
 	var entrando: Array = Fases.programas(1)[_turnos[1].proximo_programa]["objetos"]
+	_trazer_os_produzidos()
 	var estudio: int = _turnos[1].estudio_ao_vivo()
 	# Um no palco, um quebrado no palco e um na mão. No outro estúdio, um já montado.
 	_por(saindo[0], _predio.marcas[Estudio.id_da_marca(estudio, 1)])
 	_por(saindo[1], _predio.marcas[Estudio.id_da_marca(estudio, 2)])
-	anfitriao.objetos[saindo[1]].quebrado = true
+	anfitriao.objetos[saindo[0]].quebrado = true
 	_por(saindo[2], LONGE)
 	anfitriao.posicoes[1] = LONGE
 	anfitriao.pegar(1, saindo[2])
@@ -53,9 +54,9 @@ func teste_objetos_voltam_quando_o_estudio_sai_do_ar() -> void:
 	_andar_com_turno(60)
 	for id: int in _mundos:
 		var objetos: Dictionary[int, Mundo.Objeto] = _mundos[id].objetos
-		for voltou: int in [saindo[0], saindo[1]]:
-			verificar(_predio.deposito.has_point(objetos[voltou].posicao), "voltou, na tela de %d" % id)
-		verificar(objetos[saindo[1]].quebrado, "continua quebrado")
+		verificar(_predio.deposito.has_point(objetos[saindo[0]].posicao), "voltou, na tela de %d" % id)
+		verificar(objetos[saindo[0]].quebrado, "continua quebrado")
+		verificar(objetos[saindo[1]].guardado, "o que a equipe fez some, na tela de %d" % id)
 		verificar_igual(objetos[saindo[2]].dono, 1, "continua na mão")
 		verificar_igual(objetos[entrando[0]].posicao, marca_pronta, "o que já estava montado fica")
 		for objeto: int in objetos:
@@ -65,7 +66,7 @@ func teste_objetos_voltam_quando_o_estudio_sai_do_ar() -> void:
 func teste_cada_partida_comeca_arrumada_de_outro_jeito() -> void:
 	_no_ar()
 	var antes: Dictionary[int, Vector2] = {}
-	for id: int in Fases.objetos(1):
+	for id: int in Fases.no_deposito(1):
 		antes[id] = _mundos[1].objetos[id].posicao
 		verificar(_predio.deposito.has_point(antes[id]), "a partida começa no depósito")
 	_turnos[1]._segundos_por_bloco = 1.0
@@ -182,9 +183,10 @@ func teste_pecas_e_duracao_na_partida() -> void:
 		verificar_igual(_turnos[CONVIDADO].segundos_do_bloco, Fases.segundos(1, 2, 1), "a duração chega ao convidado")
 		verificar_igual(_turnos[CONVIDADO].segundos_depois, Fases.segundos(1, 2, 2) * 2.0 + Fases.segundos(1, 2, 4)
 				+ Fases.intervalo(1, 2) * 3.0, "e o resto, com os intervalos")
+		_trazer_os_produzidos()
 		_por(202, _predio.marcas[_marca_ao_vivo()])
 		_ate_o_bloco(2)
-		verificar(_predio.deposito.has_point(_mundos[CONVIDADO].objetos[202].posicao), "o bolo volta inteiro")
+		verificar(_mundos[CONVIDADO].objetos[202].guardado, "o bolo some")
 		verificar(not _mundos[CONVIDADO].objetos[6].guardado, "o mapa do tempo ainda está pronto")
 		if rodada == 0:
 			# Na segunda, ninguém leva o mapa ao palco, e ele vira peças do mesmo jeito.

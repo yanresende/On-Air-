@@ -4,6 +4,8 @@ extends RefCounted
 ## Os móveis têm os ids 1, 2 e 3. Os objetos do primeiro tema são 201, 202 e 203; os do segundo, 211...
 
 const ARQUIVO: String = "res://arte/cozinha/cozinha.json"
+## O que o jogo acrescenta a ele.
+const COMPLEMENTO: String = "res://dados/cozinha.json"
 const PASTA: String = "res://arte/cozinha/%s.png"
 const PRIMEIRO_OBJETO: int = 200
 const ENTRE_TEMAS: int = 10
@@ -49,6 +51,16 @@ static func montagens() -> Array[Dictionary]:
 	return lista
 
 
+## O id de um objeto pelo nome dele no arquivo, ou zero.
+static func id_do_objeto(nome: String) -> int:
+	var temas: Array = _ler()["temas"].values()
+	for tema: int in temas.size():
+		for movel: Dictionary in _ler()["moveis"]:
+			if temas[tema]["objetos"][movel["id"]] == nome:
+				return PRIMEIRO_OBJETO + tema * ENTRE_TEMAS + int(movel["marca"])
+	return 0
+
+
 static func tema_do_objeto(id: int) -> int:
 	@warning_ignore("integer_division")
 	return (id - PRIMEIRO_OBJETO) / ENTRE_TEMAS
@@ -66,4 +78,8 @@ static func _vetor(par: Array) -> Vector2:
 static func _ler() -> Dictionary:
 	if _dados.is_empty():
 		_dados = JSON.parse_string(FileAccess.get_file_as_string(ARQUIVO))
+		var complemento: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(COMPLEMENTO))
+		for movel: Dictionary in _dados["moveis"]:
+			movel.merge(complemento["moveis"][movel["id"]])
+		_dados.merge(complemento)
 	return _dados

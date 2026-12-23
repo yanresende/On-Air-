@@ -1,0 +1,651 @@
+{
+ "_leia": "Pixels nativos, mapas de 960x540. x,y = centro da base do sprite. Tempos em segundos: sao ponto de partida, ajuste jogando.",
+ "maquinas": {
+  "batedeira": {
+   "modo": "automatico",
+   "tempo": 4,
+   "sprites": {
+    "vazia": "batedeira_vazia",
+    "esperando": "batedeira_cheia",
+    "trabalhando": "batedeira_ligada",
+    "pronta": "batedeira_cheia"
+   }
+  },
+  "forno": {
+   "modo": "automatico",
+   "tempo": 8,
+   "queima_apos": 6,
+   "sprites": {
+    "vazia": "forno_vazio",
+    "trabalhando": "forno_assando",
+    "pronta": "forno_assando",
+    "queimando": "forno_queimando"
+   }
+  },
+  "mesa_preparo": {
+   "modo": "segurar",
+   "tempo": 3,
+   "sprites": {
+    "vazia": "mesa_preparo_vazia",
+    "trabalhando": "mesa_preparo_em_uso"
+   }
+  },
+  "oficina": {
+   "modo": "segurar",
+   "tempo": 3,
+   "sprites": {
+    "vazia": "oficina",
+    "trabalhando": "oficina"
+   }
+  },
+  "fornalha": {
+   "modo": "automatico",
+   "tempo": 5,
+   "sprites": {
+    "vazia": "fornalha_apagada",
+    "trabalhando": "fornalha_acesa",
+    "pronta": "fornalha_acesa"
+   }
+  },
+  "bigorna": {
+   "modo": "bater",
+   "batidas": 6,
+   "sprites": {
+    "vazia": "bigorna_vazia",
+    "trabalhando": "bigorna_em_uso"
+   }
+  },
+  "caldeirao": {
+   "modo": "automatico",
+   "tempo": 6,
+   "sprites": {
+    "vazia": "caldeirao_vazio",
+    "trabalhando": "caldeirao_fervendo",
+    "pronta": "caldeirao_fervendo"
+   }
+  }
+ },
+ "esfria": {
+  "lamina_quente": {
+   "vira": "lamina",
+   "tempo": 10
+  },
+  "ouro_quente": {
+   "vira": "ouro",
+   "tempo": 10
+  }
+ },
+ "tempo_extra_de_preparo": {
+  "receita_de_1_etapa": 15,
+  "receita_de_2_etapas": 25
+ },
+ "receitas": [
+  {
+   "programa": "cozinha",
+   "tema": "aniversario",
+   "objeto": "bolo_aniversario",
+   "etapas": [
+    {
+     "entradas": [
+      "farinha",
+      "ovos"
+     ],
+     "maquina": "batedeira",
+     "saida": "massa"
+    },
+    {
+     "entradas": [
+      "massa"
+     ],
+     "maquina": "forno",
+     "saida": "bolo_aniversario"
+    }
+   ]
+  },
+  {
+   "programa": "cozinha",
+   "tema": "pizza",
+   "objeto": "pizza",
+   "etapas": [
+    {
+     "entradas": [
+      "farinha",
+      "tomate"
+     ],
+     "maquina": "mesa_preparo",
+     "saida": "pizza_crua"
+    },
+    {
+     "entradas": [
+      "pizza_crua"
+     ],
+     "maquina": "forno",
+     "saida": "pizza"
+    }
+   ]
+  },
+  {
+   "programa": "cozinha",
+   "tema": "sopa",
+   "objeto": "cesta_legumes",
+   "etapas": [
+    {
+     "entradas": [
+      "cenoura",
+      "tomate"
+     ],
+     "maquina": "mesa_preparo",
+     "saida": "cesta_legumes"
+    }
+   ]
+  },
+  {
+   "programa": "reino",
+   "tema": "dragao",
+   "objeto": "espada",
+   "etapas": [
+    {
+     "entradas": [
+      "lamina"
+     ],
+     "maquina": "fornalha",
+     "saida": "lamina_quente"
+    },
+    {
+     "entradas": [
+      "lamina_quente",
+      "cabo"
+     ],
+     "maquina": "bigorna",
+     "saida": "espada"
+    }
+   ]
+  },
+  {
+   "programa": "reino",
+   "tema": "coroacao",
+   "objeto": "coroa",
+   "etapas": [
+    {
+     "entradas": [
+      "ouro"
+     ],
+     "maquina": "fornalha",
+     "saida": "ouro_quente"
+    },
+    {
+     "entradas": [
+      "ouro_quente",
+      "joia"
+     ],
+     "maquina": "bigorna",
+     "saida": "coroa"
+    }
+   ]
+  },
+  {
+   "programa": "reino",
+   "tema": "feitico",
+   "objeto": "pocao",
+   "etapas": [
+    {
+     "entradas": [
+      "erva",
+      "cristal"
+     ],
+     "maquina": "caldeirao",
+     "saida": "pocao"
+    }
+   ]
+  },
+  {
+   "programa": "jornal",
+   "tema": null,
+   "objeto": "mapa_tempo",
+   "etapas": [
+    {
+     "entradas": [
+      "tela",
+      "pe"
+     ],
+     "maquina": "oficina",
+     "saida": "mapa_tempo"
+    }
+   ]
+  },
+  {
+   "programa": "novela",
+   "tema": null,
+   "objeto": "abajur",
+   "etapas": [
+    {
+     "entradas": [
+      "cupula",
+      "base"
+     ],
+     "maquina": "oficina",
+     "saida": "abajur"
+    }
+   ]
+  },
+  {
+   "programa": "show",
+   "tema": null,
+   "objeto": "microfone",
+   "etapas": [
+    {
+     "entradas": [
+      "capsula",
+      "pedestal"
+     ],
+     "maquina": "oficina",
+     "saida": "microfone"
+    }
+   ]
+  },
+  {
+   "programa": "esporte",
+   "tema": null,
+   "objeto": "bandeirinha",
+   "etapas": [
+    {
+     "entradas": [
+      "pano",
+      "haste"
+     ],
+     "maquina": "oficina",
+     "saida": "bandeirinha"
+    }
+   ]
+  }
+ ],
+ "mapas": {
+  "atual": {
+   "caixas": [
+    {
+     "item": "farinha",
+     "programa": "cozinha",
+     "x": 290,
+     "y": 410
+    },
+    {
+     "item": "ovos",
+     "programa": "cozinha",
+     "x": 290,
+     "y": 510
+    },
+    {
+     "item": "pe",
+     "programa": "jornal",
+     "x": 340,
+     "y": 170
+    },
+    {
+     "item": "tela",
+     "programa": "jornal",
+     "x": 226,
+     "y": 522
+    }
+   ],
+   "maquinas": [
+    {
+     "id": "batedeira",
+     "x": 400,
+     "y": 430
+    },
+    {
+     "id": "forno",
+     "x": 480,
+     "y": 430
+    },
+    {
+     "id": "oficina",
+     "x": 62,
+     "y": 472
+    },
+    {
+     "id": "oficina",
+     "x": 142,
+     "y": 472
+    }
+   ],
+   "lixeira": [
+    540,
+    424
+   ],
+   "temas": {
+    "cozinha": "aniversario"
+   }
+  },
+  "praia": {
+   "caixas": [
+    {
+     "item": "capsula",
+     "programa": "show",
+     "x": 44,
+     "y": 404
+    },
+    {
+     "item": "cenoura",
+     "programa": "cozinha",
+     "x": 262,
+     "y": 404
+    },
+    {
+     "item": "pedestal",
+     "programa": "show",
+     "x": 700,
+     "y": 404
+    },
+    {
+     "item": "tomate",
+     "programa": "cozinha",
+     "x": 918,
+     "y": 404
+    }
+   ],
+   "maquinas": [
+    {
+     "id": "mesa_preparo",
+     "x": 852,
+     "y": 402
+    },
+    {
+     "id": "oficina",
+     "x": 480,
+     "y": 460
+    }
+   ],
+   "lixeira": [
+    412,
+    462
+   ],
+   "temas": {
+    "cozinha": "sopa"
+   }
+  },
+  "metro": {
+   "caixas": [
+    {
+     "item": "tela",
+     "programa": "jornal",
+     "x": 380,
+     "y": 240
+    },
+    {
+     "item": "cupula",
+     "programa": "novela",
+     "x": 586,
+     "y": 240
+    },
+    {
+     "item": "pe",
+     "programa": "jornal",
+     "x": 34,
+     "y": 512
+    },
+    {
+     "item": "base",
+     "programa": "novela",
+     "x": 186,
+     "y": 512
+    }
+   ],
+   "maquinas": [
+    {
+     "id": "oficina",
+     "x": 800,
+     "y": 420
+    },
+    {
+     "id": "oficina",
+     "x": 884,
+     "y": 420
+    }
+   ],
+   "lixeira": [
+    760,
+    424
+   ],
+   "temas": {}
+  },
+  "neve": {
+   "caixas": [
+    {
+     "item": "tela",
+     "programa": "jornal",
+     "x": 30,
+     "y": 406
+    },
+    {
+     "item": "cupula",
+     "programa": "novela",
+     "x": 178,
+     "y": 418
+    },
+    {
+     "item": "pe",
+     "programa": "jornal",
+     "x": 892,
+     "y": 512
+    },
+    {
+     "item": "base",
+     "programa": "novela",
+     "x": 812,
+     "y": 512
+    }
+   ],
+   "maquinas": [
+    {
+     "id": "oficina",
+     "x": 826,
+     "y": 440
+    }
+   ],
+   "lixeira": [
+    948,
+    330
+   ],
+   "temas": {}
+  },
+  "estrada": {
+   "caixas": [
+    {
+     "item": "tela",
+     "programa": "jornal",
+     "x": 206,
+     "y": 244
+    },
+    {
+     "item": "tomate",
+     "programa": "cozinha",
+     "x": 398,
+     "y": 272
+    },
+    {
+     "item": "pe",
+     "programa": "jornal",
+     "x": 398,
+     "y": 436
+    },
+    {
+     "item": "farinha",
+     "programa": "cozinha",
+     "x": 750,
+     "y": 438
+    }
+   ],
+   "maquinas": [
+    {
+     "id": "forno",
+     "x": 560,
+     "y": 284
+    },
+    {
+     "id": "mesa_preparo",
+     "x": 540,
+     "y": 434
+    },
+    {
+     "id": "oficina",
+     "x": 890,
+     "y": 384
+    }
+   ],
+   "lixeira": [
+    836,
+    438
+   ],
+   "temas": {
+    "cozinha": "pizza"
+   }
+  },
+  "giratorio": {
+   "caixas": [
+    {
+     "item": "erva",
+     "programa": "reino",
+     "x": 34,
+     "y": 384
+    },
+    {
+     "item": "pano",
+     "programa": "esporte",
+     "x": 90,
+     "y": 384
+    },
+    {
+     "item": "cristal",
+     "programa": "reino",
+     "x": 856,
+     "y": 520
+    },
+    {
+     "item": "haste",
+     "programa": "esporte",
+     "x": 920,
+     "y": 520
+    }
+   ],
+   "maquinas": [
+    {
+     "id": "caldeirao",
+     "x": 50,
+     "y": 476
+    },
+    {
+     "id": "oficina",
+     "x": 880,
+     "y": 300
+    }
+   ],
+   "lixeira": [
+    938,
+    390
+   ],
+   "temas": {
+    "reino": "feitico"
+   }
+  },
+  "castelo": {
+   "caixas": [
+    {
+     "item": "lamina",
+     "programa": "reino",
+     "x": 196,
+     "y": 516
+    },
+    {
+     "item": "tomate",
+     "programa": "cozinha",
+     "x": 256,
+     "y": 516
+    },
+    {
+     "item": "cabo",
+     "programa": "reino",
+     "x": 700,
+     "y": 516
+    },
+    {
+     "item": "cenoura",
+     "programa": "cozinha",
+     "x": 760,
+     "y": 516
+    }
+   ],
+   "maquinas": [
+    {
+     "id": "fornalha",
+     "x": 250,
+     "y": 424
+    },
+    {
+     "id": "bigorna",
+     "x": 860,
+     "y": 512
+    },
+    {
+     "id": "mesa_preparo",
+     "x": 374,
+     "y": 164
+    },
+    {
+     "id": "oficina",
+     "x": 900,
+     "y": 384
+    }
+   ],
+   "lixeira": [
+    924,
+    512
+   ],
+   "temas": {
+    "cozinha": "sopa",
+    "reino": "dragao"
+   },
+   "esfria_em": 20
+  },
+  "emissora": {
+   "caixas": [
+    {
+     "item": "cupula",
+     "programa": "novela",
+     "x": 178,
+     "y": 512
+    },
+    {
+     "item": "tela",
+     "programa": "jornal",
+     "x": 236,
+     "y": 512
+    },
+    {
+     "item": "base",
+     "programa": "novela",
+     "x": 612,
+     "y": 140
+    },
+    {
+     "item": "pe",
+     "programa": "jornal",
+     "x": 622,
+     "y": 300
+    }
+   ],
+   "maquinas": [
+    {
+     "id": "oficina",
+     "x": 62,
+     "y": 490
+    }
+   ],
+   "lixeira": [
+    300,
+    490
+   ],
+   "temas": {}
+  }
+ }
+}

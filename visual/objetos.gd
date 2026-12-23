@@ -19,6 +19,8 @@ const NA_MAO: Vector2 = Vector2(0, -40)
 const NAS_GARRAS: Vector2 = Vector2(0, -21)
 const ALTURA_DO_VOO: float = 52.0
 ## Um objeto solto que aparece mais longe que isto foi levado ao depósito: a tela mostra o caminho.
+## Quanto o que está na mão balança ao andar.
+const BALANCO: float = 14.0
 const SALTO: float = 60.0
 const SEGUNDOS_DO_SALTO: float = 0.7
 const CONTORNO: Color = Color("#2b1e34")
@@ -39,6 +41,8 @@ var _alturas: Dictionary[int, float] = {}
 var _soltos: Dictionary[int, Vector2] = {}
 ## Objeto -> [de onde saiu, há quantos segundos].
 var _saltos: Dictionary[int, Array] = {}
+## Quem carrega -> onde estava no quadro anterior.
+var _com_quem: Dictionary[int, Vector2] = {}
 var _receitas: Dictionary[int, Array] = Dados.receitas()
 var _nos: Dictionary[int, Node2D] = {}
 var _contornos: Dictionary[int, Node2D] = {}
@@ -96,6 +100,9 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 		elif jogadores.has(objeto.dono):
 			# Um pouco à frente, para aparecer por cima de quem carrega.
 			lugar = jogadores[objeto.dono].round() + Vector2(0, 0.1)
+			if _com_quem.get(objeto.dono, lugar).distance_to(lugar) > 0.5 and not objeto.grande:
+				lugar.x += roundf(sin(_relogio * BALANCO))
+			_com_quem[objeto.dono] = jogadores[objeto.dono]
 			_alturas[id] = -NAS_GARRAS.y if objeto.dono == Caranguejo.BICHO else -NA_MAO.y
 		else:
 			lugar = _no_caminho(id, lugar, delta).round()

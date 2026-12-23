@@ -23,7 +23,7 @@ func teste_dados_de_cada_fase() -> void:
 		no_deposito.sort()
 		var prontos: Array[int] = []
 		var em_pecas: Array[int] = Fases.em_pecas(fase, Fases.JOGADORES_NA_ESPERA, 1)
-		for id: int in pedidos:
+		for id: int in pedidos.filter(func(pedido: int) -> bool: return pedido not in Fases.produzidos(fase)):
 			prontos.append_array(Objetos.TODOS[id]["pecas"] if id in em_pecas else [id])
 		prontos.sort()
 		verificar_igual(no_deposito, prontos, "%s: só os objetos dos programas, em peças" % nome)

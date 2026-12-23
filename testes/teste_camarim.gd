@@ -110,6 +110,7 @@ func teste_figurino_vale_na_audiencia_e_aparece_nas_duas_telas() -> void:
 	# Começa com a roupa errada e o objeto certo.
 	_andar_com_turno(1)
 	_vestir_certo()
+	_trazer_os_produzidos()
 	_turnos[1]._camarim.figurino = _turnos[1]._camarim.proximo(_turnos[1]._camarim.figurino)
 	_turnos[1]._enviar_figurino(_turnos[1]._camarim.figurino)
 	var errado: int = _turnos[1].figurino

@@ -1,5 +1,7 @@
 # Mapas com desafio próprio
 
+**As posições deste pacote foram substituídas por `arte/plantas/`.** Use daqui os sprites, os avisos, os tempos e as regras de segurança.
+
 Seis lugares. Em cada um, **uma coisa se mexe** e muda o caminho da equipe. Tudo o mais (estúdios, móveis, câmera, grade) funciona igual aos outros mapas.
 
 | Mapa | O que se mexe | O que a equipe precisa fazer | Dificuldade |
@@ -33,9 +35,9 @@ Seis lugares. Em cada um, **uma coisa se mexe** e muda o caminho da equipe. Tudo
 
 Crie um componente de "passagem" com três estados: aberta, avisando e fechada. Praia, metrô, estrada, palco e castelo usam o mesmo. Neve usa um componente de piso e um de visão.
 
-Ordem sugerida: praia, metrô, estrada, castelo, palco giratório, neve. A praia testa a passagem no caso mais simples, porque sempre existe outro caminho.
 
-**Faça um mapa por vez. Só passe para o próximo depois de o Yan jogar e aprovar.**
+
+A ordem e as pausas estão em `arte/PEDIDO.md`.
 
 ## Arquivos
 

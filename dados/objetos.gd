@@ -9,9 +9,10 @@ extends RefCounted
 ## O id de uma peça é o do objeto com mais um algarismo.
 
 const Cozinha: GDScript = preload("res://dados/cozinha.gd")
+const Producao: GDScript = preload("res://dados/producao.gd")
 
-## Os da cozinha vêm de cozinha.gd.
-static var TODOS: Dictionary[int, Dictionary] = Cozinha.todos().merged({
+## Os da cozinha vêm de cozinha.gd, e os ingredientes, de producao.gd.
+static var TODOS: Dictionary[int, Dictionary] = _com_copias(Cozinha.todos().merged(Producao.itens()).merged({
 	# Telejornal
 	4: { "nome": "Bancada", "sprite": "res://arte/sprites/cenario/bancada_jornal.png", "icone": "res://arte/partida/icones/bancada_jornal.png", "grande": true },
 	5: { "nome": "Microfone", "sprite": "res://arte/sprites/cenario/microfone.png", "icone": "res://arte/partida/icones/microfone.png", "grande": false, "pecas": [51, 52],
@@ -51,7 +52,7 @@ static var TODOS: Dictionary[int, Dictionary] = Cozinha.todos().merged({
 	132: { "nome": "Pratos da bateria", "sprite": "res://visual/provisorio/pratos.png", "grande": false },
 	151: { "nome": "Caixa vazia", "sprite": "res://visual/provisorio/caixa_vazia.png", "grande": false },
 	152: { "nome": "Alto-falantes", "sprite": "res://visual/provisorio/alto_falantes.png", "grande": false },
-} as Dictionary[int, Dictionary])
+} as Dictionary[int, Dictionary]))
 
 
 ## Objeto -> as peças dele, só para os que se montam.
@@ -60,4 +61,13 @@ static func receitas() -> Dictionary[int, Array]:
 	for id: int in TODOS:
 		if TODOS[id].has("pecas"):
 			lista[id] = TODOS[id]["pecas"]
+	return lista
+
+
+## Os outros exemplares de um objeto que se produz são iguais ao primeiro.
+static func _com_copias(lista: Dictionary[int, Dictionary]) -> Dictionary[int, Dictionary]:
+	var copias: Dictionary[int, Array] = Producao.copias()
+	for id: int in copias:
+		for copia: int in copias[id]:
+			lista[copia] = lista[id]
 	return lista

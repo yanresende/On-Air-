@@ -93,6 +93,7 @@ func teste_palco_certo_vazio_e_errado_nas_duas_telas() -> void:
 	_andar_com_turno(60)
 	_mesma_situacao(Audiencia.Situacao.MARCA_VAZIA)
 	_vestir_certo()
+	_trazer_os_produzidos()
 	var certo: int = _turnos[1].roteiro[_marca_ao_vivo()]
 	_por_na_marca(certo)
 	_andar_com_turno(30)
@@ -107,6 +108,7 @@ func teste_montar_tudo_leva_a_audiencia_ao_alto() -> void:
 	_ligar_audiencia()
 	_andar_com_turno(10)
 	_vestir_certo()
+	_trazer_os_produzidos()
 	for marca: int in _turnos[1]._certos:
 		_mundos[1].objetos[_turnos[1].roteiro[marca]].posicao = _predio.marcas[marca]
 	_andar_com_turno(50 * 60)

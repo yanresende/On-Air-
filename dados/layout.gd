@@ -5,6 +5,9 @@ const ARQUIVO: String = "res://arte/layout.json"
 const SPRITES: String = "res://arte/sprites/%s.png"
 ## Os mapas com desafio próprio ficam em outro arquivo.
 const ARQUIVO_DOS_MAPAS: String = "res://arte/mapas/mapas.json"
+## O que o jogo acrescenta a ele.
+const COMPLEMENTO_DOS_MAPAS: String = "res://dados/mapas.json"
+const Producao: GDScript = preload("res://dados/producao.gd")
 const SPRITES_DOS_MAPAS: String = "res://arte/mapas/sprites/%s.png"
 const FUNDOS: String = "res://arte/mapas/fundos/%s_%s.png"
 ## A base de um objeto encaixado fica um pouco abaixo do meio da marca.
@@ -62,6 +65,10 @@ static func da_fase(fase: String) -> Dictionary:
 static func dos_mapas() -> Dictionary:
 	if _dos_mapas.is_empty():
 		_dos_mapas = JSON.parse_string(FileAccess.get_file_as_string(ARQUIVO_DOS_MAPAS))
+		var complemento: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(COMPLEMENTO_DOS_MAPAS))
+		for mapa: String in complemento["mapas"]:
+			_dos_mapas["mapas"][mapa].merge(complemento["mapas"][mapa])
+		_dos_mapas.merge(complemento)
 	return _dos_mapas
 
 
@@ -78,6 +85,8 @@ static func moveis(fase: String) -> Array[Dictionary]:
 	var lista: Array[Dictionary] = []
 	for grupo: Array in [["bastidor", SPRITES], ["enfeites", SPRITES_DOS_MAPAS]]:
 		for movel: Dictionary in da_fase(fase).get(grupo[0], []):
+			if Vector2(movel["x"], movel["y"]) in Producao.SEM_ENFEITES.get(fase, []):
+				continue
 			lista.append({ "sprite": movel["sprite"], "arquivo": grupo[1] % movel["sprite"], "base": Vector2(movel["x"], movel["y"]) })
 	return lista
 

@@ -55,9 +55,16 @@ O alvo de ritmo é o do Overcooked: ninguém fica parado, e a montagem termina n
 - Nos últimos 15 segundos, o próximo estúdio mostra a contagem para todos. Quem ainda estiver no quadro quando ele entra no ar é pego.
 - Quando um estúdio sai do ar, os objetos do palco dele voltam ao depósito, em lugares sorteados. Cada montagem começa do zero. O que alguém carrega continua na mão.
 - Na cozinha, cada marca recebe primeiro um móvel, sempre o mesmo, e depois um objeto em cima dele: fogão, bancada e geladeira, nas marcas 1, 2 e 3. Só com os dois a marca vale. Com as 6 peças prontas, um enfeite aparece no alto do cenário, e some se algo se gasta.
-- Cada episódio da cozinha tem um tema, que muda os 3 objetos e o enfeite, mas não os móveis: especial de aniversário, sopa da vovó ou noite da pizza. O anfitrião sorteia o tema de cada bloco no começo da partida, sem repetir o anterior. O depósito tem os objetos do tema da próxima cozinha e mais 1 (fase 3) ou 2 (fase 4) de outros temas, para confundir. Eles são trocados quando a cozinha sai do ar. Na fase 1, é sempre o aniversário, sem distração. Os temas ficam em `arte/cozinha/cozinha.json`; as distrações, em `dados/fases.gd`.
+- Cada episódio da cozinha tem um tema, que muda os 3 objetos e o enfeite, mas não os móveis: especial de aniversário, sopa da vovó ou noite da pizza. O anfitrião sorteia o tema de cada bloco no começo da partida, sem repetir o anterior. O depósito tem os objetos do tema da próxima cozinha e, na fase 4, mais 2 de outros temas, para confundir. Eles são trocados quando a cozinha sai do ar. Nas fases 1 e 3, em que a equipe faz o bolo, é sempre o aniversário, sem distração. Os temas ficam em `arte/cozinha/cozinha.json`; as distrações, em `dados/fases.gd`.
 - Alguns objetos dos outros programas não vêm prontos: são duas peças no depósito, montadas na oficina. No fim do bloco, o que está no palco volta em peças, inteiras. Montado e deixado fora do palco, continua pronto.
-- Alguns objetos se gastam depois que a câmera os mostra, se estavam certos e inteiros. O bolo é comido: a bancada fica vazia, e outro bolo aparece no depósito. Os outros objetos pequenos ficam na marca sem valer, até serem recarregados na oficina. A câmera espera um mínimo antes de voltar àquela marca: 18 s para o bolo e 12 s para os outros. Os objetos grandes nunca se gastam.
+- **Produção:** nas fases 1 e 3, o bolo não vem do depósito. A equipe pega farinha e ovos nas caixas, põe os dois na batedeira (4 s), leva a massa ao forno (8 s) e tira o bolo. As receitas, os tempos e as posições ficam em `arte/producao/producao.json`.
+  - Tudo usa o botão de pegar ou soltar. A caixa nunca acaba e aceita o ingrediente de volta. De mãos livres, a máquina devolve o último ingrediente, se ainda não começou.
+  - A máquina só aceita o que serve em uma receita. O que não serve continua na mão, com um aviso. A ordem não importa, e ela começa sozinha.
+  - As caixas e os balões aparecem para todos: a equipe sabe como fazer, e só o diretor sabe o que o programa pede.
+  - O bolo esquecido no forno queima 6 s depois de pronto, com aviso nos 3 finais. Sozinho, 12 s. Queimado, só serve para a lixeira. Na fase 1, não queima.
+  - A lixeira aceita ingrediente, massa e queimado, mas não móvel nem objeto pronto. Ingredientes não quebram ao cair.
+  - Quando a cozinha sai do ar, o bolo que está no palco some. O que está nas máquinas ou no chão continua lá. Dá para deixar um segundo bolo pronto.
+- Alguns objetos se gastam depois que a câmera os mostra, se estavam certos e inteiros. O bolo é comido: a bancada fica vazia, e a equipe leva outro. Onde há produção, faz um novo; nas outras fases, ele aparece no depósito. Os outros objetos pequenos ficam na marca sem valer, até serem recarregados na oficina. A câmera espera um mínimo antes de voltar àquela marca: 18 s para o bolo e 12 s para os outros. Os objetos grandes nunca se gastam.
 - O apresentador é um só e vai para o estúdio que está ao vivo. Trocar a roupa antes da hora prejudica o programa que está no ar.
 
 ### Ritmo por número de jogadores
@@ -66,17 +73,17 @@ O ritmo é decidido quando a partida começa e vale até ela acabar. Os números
 
 | Jogadores | Preparação | Bloco normal | Trabalho |
 | --- | --- | --- | --- |
-| 1 | 30 a 40 s | 56 a 63 s | Menos objetos em peças e menos que se gastam |
-| 2 | 20 a 28 s | 36 a 40 s | Um objeto em peças por programa |
-| 3 | 15 a 24 s | 28 a 35 s | Mais peças e mais objetos que se gastam |
-| 4 | 12 a 22 s | 24 a 32 s | Como com 3, em menos tempo |
+| 1 | 30 a 40 s | 43 a 78 s | Menos objetos em peças e menos que se gastam |
+| 2 | 20 a 28 s | 26 a 38 s | Um objeto em peças por programa |
+| 3 | 15 a 24 s | 21 a 28 s | Mais peças e mais objetos que se gastam |
+| 4 | 12 a 22 s | 18 a 25 s | Como com 3, em menos tempo |
 
 - A preparação dá para montar cerca de metade do primeiro cenário, e o resto fica pronto logo depois.
-- Quando a cozinha abre a partida, a preparação dobra, porque são 6 peças no lugar de 3. O número é `vezes_o_preparo`, em `dados/programas.gd`. Os outros blocos não mudam.
+- Quando a cozinha abre a partida, a preparação dobra, porque são 6 peças no lugar de 3. O número é `vezes_o_preparo`, em `dados/programas.gd`. Os outros blocos não mudam. Com receita de duas etapas, somam-se 25 s; de uma, 15 s.
 - Sozinho, na fase 1, a bancada da cozinha já começa na marca.
 - O primeiro bloco dura 15% menos, porque a equipe já vem adiantada. Na fase 1, 25% menos.
 - O último dura 40% menos, porque não há próximo programa, e nele mais objetos se gastam.
-- A fase 1 apresenta uma novidade por bloco, em um aviso que todos veem: levar os móveis, os objetos e trocar a roupa; o microfone que perde a pilha; montar peças; e, no último, mais objetos que se gastam.
+- A fase 1 apresenta uma novidade por bloco, em um aviso que todos veem: fazer o bolo; o microfone que perde a pilha; montar peças; e, no último, mais objetos que se gastam.
 
 ### Onde cada ação funciona
 
@@ -84,7 +91,7 @@ Listras amarelas no chão cercam o depósito, a oficina e o camarim, cada um com
 
 ### Dicas da primeira partida
 
-- Só na fase 1, um cartão mostra dicas curtas, uma por vez: o papel de cada um, pegar e levar, fugir da câmera, montar o próximo programa, trocar a roupa, montar peças e repor o que se gastou.
+- Só na fase 1, um cartão mostra dicas curtas, uma por vez: o papel de cada um, pegar e levar, fugir da câmera, fazer o bolo, montar o próximo programa, trocar a roupa, montar peças e repor o que se gastou.
 - Cada dica aparece quando faz sentido, uma vez por partida. As de pegar, levar, trocar a roupa e montar peças somem antes se a pessoa já fez o que elas pedem.
 - A de montar peças fica até alguém conseguir, com uma seta em cima da oficina, e dá a vez às outras.
 - Elas desligam sozinhas quando a primeira partida com dicas termina naquele PC, e podem ser ligadas ou desligadas nas opções.

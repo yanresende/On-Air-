@@ -621,6 +621,8 @@ func _atender_pedidos(tempo: float, mundo: Mundo) -> void:
 		_na_agua.clear()
 		if caranguejo != null:
 			_enviar(TODOS, [Evento.CARANGUEJO] + caranguejo.recomecar(tempo, mundo))
+		if mundo.producao != null:
+			mundo.producao.esvaziar()
 		for id: int in Fases.objetos(escolha):
 			if id not in Fases.em_pecas(escolha, _equipe, bloco):
 				mundo.recompor(id)
@@ -723,12 +725,15 @@ func _apresentar_as_pecas(mundo: Mundo, programa_que_saiu: int) -> void:
 	_levar_ao_deposito(mundo, inteiros)
 
 
-## Alguns voltam em peças, conforme a fase e o tamanho da equipe.
+## Alguns voltam em peças, conforme a fase e o tamanho da equipe. O que se produz some: a equipe faz outro.
 func _levar_ao_deposito(mundo: Mundo, quais: Array[int]) -> void:
 	var voltam: Array[int] = []
 	var em_pecas: Array[int] = Fases.em_pecas(escolha, _equipe, bloco)
+	var da_producao: Array[int] = Fases.da_producao(escolha)
 	for id: int in quais:
-		if id in em_pecas and mundo.desmontar(id):
+		if id in da_producao:
+			mundo.guardar(id)
+		elif id in em_pecas and mundo.desmontar(id):
 			voltam.append_array(mundo.receitas[id])
 		else:
 			voltam.append(id)
@@ -916,7 +921,8 @@ func _quantos_prontos(montagem: Dictionary[int, int], mundo: Mundo) -> int:
 		var id: int = montagem[marca]
 		# Na cozinha, o móvel também conta.
 		quantos += int(mundo.tem_o_suporte(marca))
-		if mundo.objeto_final(marca) == id and not mundo.objetos[id].quebrado and not mundo.objetos[id].gasto:
+		var presente: int = mundo.objeto_final(marca)
+		if mundo.tipo(presente) == id and not mundo.objetos[presente].precisa_de_conserto():
 			quantos += 1
 	return quantos
 
@@ -934,7 +940,7 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 			na_marca = Audiencia.Situacao.MARCA_VAZIA
 			if mundo.objeto_no_encaixe(marca) != Mundo.NENHUM:
 				na_marca = Audiencia.Situacao.SO_O_MOVEL
-		elif objeto != _certos[marca] and objeto != _perdoados.get(marca, NENHUM):
+		elif mundo.tipo(objeto) != _certos[marca] and mundo.tipo(objeto) != _perdoados.get(marca, NENHUM):
 			na_marca = Audiencia.Situacao.OBJETO_ERRADO
 		elif mundo.objetos[objeto].quebrado:
 			na_marca = Audiencia.Situacao.OBJETO_QUEBRADO
@@ -964,7 +970,7 @@ func _enviar_audiencia_se_mudou(tempo: float) -> void:
 func _gastar_o_mostrado(tempo: float, mundo: Mundo) -> void:
 	var objeto: int = _mostrado
 	_mostrado = NENHUM
-	if objeto == NENHUM or objeto not in Fases.que_se_gastam(escolha, _equipe, bloco) or mundo.objeto_final(_marca_no_ar) != objeto:
+	if objeto == NENHUM or mundo.tipo(objeto) not in Fases.que_se_gastam(escolha, _equipe, bloco) or mundo.objeto_final(_marca_no_ar) != objeto:
 		return
 	var regra: Dictionary = Objetos.TODOS[objeto]["gasta"]
 	_camera.evitar(_marca_no_ar, tempo + regra["volta"])

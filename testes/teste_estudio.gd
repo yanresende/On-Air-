@@ -5,6 +5,7 @@ const Fases: GDScript = preload("res://dados/fases.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const LEVE: int = 1
+const Producao: GDScript = preload("res://dados/producao.gd")
 const PESADO: int = 2
 const MEIO: Vector2 = Vector2(500, 300)
 const MARCA: Vector2 = Vector2(500, 120)
@@ -17,7 +18,8 @@ func teste_dados_batem_com_o_gdd() -> void:
 	for id: int in Objetos.TODOS:
 		if Objetos.TODOS[id]["grande"]:
 			grandes.append(Objetos.TODOS[id]["nome"])
-	verificar_igual(Objetos.TODOS.size() - Objetos.receitas().size() * 2, 24,
+	var da_producao: int = Producao.itens().size() + Producao.copias().size() * (Producao.EXEMPLARES_PRONTOS - 1)
+	verificar_igual(Objetos.TODOS.size() - Objetos.receitas().size() * 2 - da_producao, 24,
 			"12 dos outros programas, 3 móveis e 3 objetos por tema da cozinha")
 	verificar_igual(grandes, ["Fogão", "Bancada da cozinha", "Geladeira", "Bancada", "Gol", "Sofá", "Bateria"] as Array[String], "objetos grandes")
 	verificar_igual(_predio.marcas.size(), 6, "três marcas por estúdio")

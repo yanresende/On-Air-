@@ -16,6 +16,7 @@ signal soltar_recusado
 enum Mensagem { DIRECOES, ESTADO, PEDIDO, OBJETOS, EVENTO, VEICULO }
 
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
+const Producao: GDScript = preload("res://base/sim/producao.gd")
 const Interpolador: GDScript = preload("res://base/rede/interpolador.gd")
 
 ## No lugar do id de um jogador, em enviar_evento().
@@ -37,7 +38,7 @@ const ESPERA_DO_PEDIDO: int = 30
 ## Diferença de relógio, em passos, a partir da qual é melhor saltar do que ajustar aos poucos.
 const DIFERENCA_MAXIMA_DO_RELOGIO: float = 18.0
 const AJUSTE_DO_RELOGIO: float = 0.1
-## No lugar da hora em que um voo começou.
+## No lugar da hora em que um voo ou uma máquina começou.
 const SEM_VOO: float = -1000.0
 ## O estado de um objeto, somado em um byte.
 const QUEBRADO: int = 1
@@ -269,7 +270,9 @@ func receber(de: int, mensagem: Array) -> void:
 			_receber_estado(mensagem[1], mensagem[2], mensagem[3], mensagem[4], mensagem[5], mensagem[6])
 		elif _formato(mensagem, Mensagem.OBJETOS,
 				[TYPE_INT, TYPE_INT, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_VECTOR2_ARRAY,
-				TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_VECTOR2_ARRAY, TYPE_PACKED_FLOAT64_ARRAY, TYPE_INT]):
+				TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_VECTOR2_ARRAY, TYPE_PACKED_FLOAT64_ARRAY, TYPE_INT,
+				TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_FLOAT64_ARRAY]):
+			_receber_maquinas(mensagem[10], mensagem[11])
 			_receber_objetos(mensagem[1], mensagem[2], mensagem[3], mensagem[4], mensagem[5], mensagem[6],
 					mensagem[7], mensagem[8], mensagem[9])
 		elif _formato(mensagem, Mensagem.VEICULO, [TYPE_INT, TYPE_VECTOR2, TYPE_VECTOR2]):
@@ -364,9 +367,15 @@ func _enviar_objetos(para: int) -> void:
 		posicoes.append(objeto.voo.origem if objeto.voo != null else objeto.posicao)
 		destinos.append(objeto.voo.destino if objeto.voo != null else Vector2.ZERO)
 		inicios.append(tempo() - objeto.voo.decorrido if objeto.voo != null else SEM_VOO)
+	var maquinas: PackedInt32Array = []
+	var ligadas_em: PackedFloat64Array = []
+	if _mundo.producao != null:
+		maquinas = _mundo.producao.resumo()
+		for maquina: Producao.Maquina in _mundo.producao.maquinas().values():
+			ligadas_em.append(tempo() - maquina.decorrido if maquina.decorrido != Producao.PARADA else SEM_VOO)
 	_enviar.call(para, [Mensagem.OBJETOS, _convidados[para].pedido_respondido,
 			_convidados[para].numero_processado(), ids, donos, posicoes, estados,
-			destinos, inicios, _numero], true)
+			destinos, inicios, _numero, maquinas, ligadas_em], true)
 
 
 ## Avisa mesmo quando não deu certo, caso o convidado tenha visto outro resultado.
@@ -433,6 +442,11 @@ func _novo_pedido(arremesso: Vector2, jogador: int = _meu_id) -> Mundo.Pedido:
 		return Mundo.Pedido.new(Mundo.Tipo.ARREMESSAR, na_mao, _mundo.alvo - _mundo.posicoes[jogador])
 	if arremesso != Vector2.ZERO:
 		return Mundo.Pedido.new(Mundo.Tipo.ARREMESSAR, na_mao, arremesso) if na_mao != Mundo.NENHUM else null
+	var posto: int = _mundo.posto_ao_alcance(jogador)
+	if posto != Mundo.NENHUM:
+		return Mundo.Pedido.new(Mundo.Tipo.INTERAGIR, posto)
+	if _mundo.posto_que_recusa(jogador) != Mundo.NENHUM:
+		return null
 	if na_mao != Mundo.NENHUM:
 		return Mundo.Pedido.new(Mundo.Tipo.SOLTAR, na_mao)
 	var perto: int = _mundo.objeto_ao_alcance(jogador)
@@ -484,6 +498,16 @@ func _pedir_ao_anfitriao(arremesso: Vector2) -> void:
 func _ao_consertar(jogador: int, certo: bool, _passou: bool) -> void:
 	if certo and jogador == _meu_id:
 		_consertados[_mundo.objeto_na_mao(jogador)] = _numero
+
+
+## Antes dos objetos, porque refazer os pedidos sem resposta mexe nelas.
+func _receber_maquinas(maquinas: PackedInt32Array, ligadas_em: PackedFloat64Array) -> void:
+	if _mundo.producao == null:
+		return
+	var decorridos: Array[float] = []
+	for quando: float in ligadas_em:
+		decorridos.append(maxf(tempo() - quando, 0.0) if quando != SEM_VOO else Producao.PARADA)
+	_mundo.producao.adotar(maquinas, decorridos)
 
 
 ## Adota o que o anfitrião decidiu e refaz por cima só os pedidos que ele ainda não viu.

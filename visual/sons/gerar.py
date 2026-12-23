@@ -15,6 +15,7 @@ TAXA = 22050
 ACASO = np.random.default_rng(7)
 # À parte, para um som novo não mudar os antigos.
 ACASO_DA_NEVE = np.random.default_rng(10)
+ACASO_DA_PRODUCAO = np.random.default_rng(11)
 BATIDA = 0.5  # Segundos. Muda para a versão acelerada.
 
 
@@ -156,8 +157,12 @@ def efeitos():
         "disco_aviso": (juntar(1.2, *[(i * 0.2, sino(660 if i % 2 else 880, 0.3)) for i in range(5)]), 0.35),
         "disco": (juntar(1.95, *[(i * 0.12, 0.6 * cai(triangular((75 + 25 * np.sin(np.pi * i / 16), 60), 0.13), 6, 0.01)) for i in range(15)],
                          (1.75, cai(triangular((160, 50), 0.15), 14))), 0.5),
-
-
+        # A máquina liga, apita quando acaba, avisa que vai queimar, e queima.
+        "maquina": (juntar(0.7, (0, cai(triangular((70, 130), 0.6), 3, 0.05)), (0, 0.5 * cai(seno((140, 260), 0.6), 4, 0.05))), 0.3),
+        "pronto": (juntar(0.7, (0, sino(1047, 0.35)), (0.14, sino(1319, 0.5))), 0.4),
+        "perigo": (juntar(0.9, *[(i * 0.22, cai(quadrada(880, 0.12, 0.25), 9)) for i in range(4)]), 0.3),
+        "queimou": (juntar(0.9, (0, ruido(0.85, 0.5, ACASO_DA_PRODUCAO) * np.linspace(1, 0, len(tempo(0.85))) ** 2),
+                           (0, 0.6 * cai(triangular((220, 70), 0.6), 5))), 0.4),
     }
 
 

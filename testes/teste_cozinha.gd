@@ -29,7 +29,7 @@ func teste_dados_da_cozinha() -> void:
 		verificar_igual(suportes.size(), 3 if Fases.estudio_de(fase, COZINHA) != 0 else 0, "fase %d: só na cozinha" % fase)
 		for em_cima: int in suportes:
 			verificar(encaixes[em_cima].distance_to(encaixes[suportes[em_cima]]) < Ajustes.RAIO_DO_ENCAIXE, "logo ali")
-			verificar_igual(Fases.aceitos(fase)[em_cima].size(), 1 if fase == 1 else 3, "fase %d: um objeto por tema" % fase)
+			verificar_igual(Fases.aceitos(fase)[em_cima].size(), 3 if Fases.todas[fase].has("temas") else 1, "fase %d: um objeto por tema" % fase)
 
 
 func teste_o_movel_vem_antes_do_objeto() -> void:
@@ -89,6 +89,7 @@ func teste_montar_pela_rede_e_o_que_a_audiencia_ve() -> void:
 	for mundo: Mundo in _mundos.values():
 		_por_palco(mundo)
 	_andar_com_turno(60)
+	_trazer_os_produzidos()
 	_vestir_certo()
 	verificar_igual(_turnos[1].programa, COZINHA, "a fase 1 começa pela cozinha")
 	var no_ar: int = _marca_ao_vivo()
@@ -134,8 +135,8 @@ func teste_moveis_que_ja_comecam_montados() -> void:
 
 
 func teste_o_tema_e_sorteado_e_nunca_repete_seguido() -> void:
-	verificar(Fases.dos_temas(1).is_empty(), "a fase 1 é sempre o aniversário")
-	for fase: int in [3, 4]:
+	verificar(Fases.dos_temas(1).is_empty() and Fases.dos_temas(3).is_empty(), "onde se faz o bolo, é sempre o aniversário")
+	for fase: int in [4, 5]:
 		var vistos: Dictionary[int, bool] = {}
 		for semente: int in 40:
 			var anterior: int = -1
@@ -153,12 +154,12 @@ func teste_o_tema_e_sorteado_e_nunca_repete_seguido() -> void:
 
 
 func teste_distracoes_cabem_no_deposito() -> void:
-	for fase: int in [3, 4]:
+	for fase: int in [4]:
 		for semente: int in 60:
 			var sorteio: RandomNumberGenerator = _sorteio_com(semente)
 			var pedidos: Array = Cozinha.montagens()[semente % 3].values()
 			var presentes: Array[int] = Fases.presentes(fase, pedidos, sorteio)
-			verificar_igual(presentes.size(), 3 + int(Fases.todas[fase]["distracoes"]), "os do tema e as distrações")
+			verificar_igual(presentes.size(), 3 + int(Fases.todas[fase].get("distracoes", 0)), "os do tema e as distrações")
 			verificar(pedidos.all(func(id: int) -> bool: return id in presentes), "nenhum do tema falta")
 			var quais: Array[int] = presentes.duplicate()
 			for id: int in Fases.no_deposito(fase, 4):
@@ -175,11 +176,11 @@ func teste_distracoes_cabem_no_deposito() -> void:
 
 
 func teste_objeto_de_outro_tema_nao_encaixa() -> void:
-	var mundo: Mundo = _novo_palco(3)
-	var em_cima: int = Estudio.em_cima_da_marca(_marca(1, 3))
+	var mundo: Mundo = _novo_palco(4)
+	var em_cima: int = Estudio.em_cima_da_marca(_marca(1, 4))
 	mundo.exigidos = { em_cima: 211 } as Dictionary[int, int]
-	mundo.objetos[FOGAO].posicao = mundo.encaixes[_marca(1, 3)]
-	_levar(mundo, PANELA, 1, 3)
+	mundo.objetos[FOGAO].posicao = mundo.encaixes[_marca(1, 4)]
+	_levar(mundo, PANELA, 1, 4)
 	verificar_igual(mundo.recusa(1), Mundo.Recusa.ERRADO, "é de outro tema")
 	mundo.soltar(1, PANELA)
 	verificar_igual(mundo.objetos[PANELA].dono, 1, "continua na mão")
@@ -206,11 +207,11 @@ func teste_objeto_de_outro_tema_nao_encaixa() -> void:
 func teste_o_convidado_recebe_a_recusa() -> void:
 	_ligar(9, 2, 0.05)
 	for mundo: Mundo in _mundos.values():
-		_por_palco(mundo, 3)
-		mundo.objetos[FOGAO].posicao = mundo.encaixes[_marca(1, 3)]
+		_por_palco(mundo, 4)
+		mundo.objetos[FOGAO].posicao = mundo.encaixes[_marca(1, 4)]
 		mundo.objetos[PANELA].dono = CONVIDADO
-		mundo.posicoes[CONVIDADO] = mundo.encaixes[_marca(1, 3)]
-	var em_cima: int = Estudio.em_cima_da_marca(_marca(1, 3))
+		mundo.posicoes[CONVIDADO] = mundo.encaixes[_marca(1, 4)]
+	var em_cima: int = Estudio.em_cima_da_marca(_marca(1, 4))
 	_mundos[1].exigidos = { em_cima: 211 } as Dictionary[int, int]
 	var recusas: Array[int] = [0]
 	_partidas[CONVIDADO].soltar_recusado.connect(func() -> void: recusas[0] += 1)
@@ -222,7 +223,7 @@ func teste_o_convidado_recebe_a_recusa() -> void:
 	verificar_igual(recusas[0], 1, "um aviso só")
 
 
-## Uma partida inteira da fase 3, com o tema trocando depois de cada cozinha.
+## Uma partida inteira da fase 4, com o tema trocando depois de cada cozinha.
 func teste_os_objetos_acompanham_o_tema() -> void:
 	_ligar(9, 2, 0.0)
 	var turno: Turno = Turno.new(1, _nova_camera())
@@ -230,11 +231,11 @@ func teste_os_objetos_acompanham_o_tema() -> void:
 			Ajustes.ANTECEDENCIA_DO_TRAJETO)
 	turno.sozinho = true
 	turno.conduzir(5, Estudio.MARCAS_DO_PALCO, 5.0, Ajustes.CORPO_DO_JOGADOR)
-	turno.escolher_fase(3)
+	turno.escolher_fase(4)
 	turno.atualizar_jogadores([1] as Array[int])
 	var mundo: Mundo = _mundos[1]
-	_por_palco(mundo, 3)
-	for id: int in Fases.dos_temas(3):
+	_por_palco(mundo, 4)
+	for id: int in Fases.dos_temas(4):
 		mundo.objetos[id].guardado = Cozinha.tema_do_objeto(id) != 0
 	var tempo: float = 0.0
 	var conferidos: Dictionary[int, bool] = {}
@@ -248,13 +249,13 @@ func teste_os_objetos_acompanham_o_tema() -> void:
 		conferidos[turno.bloco] = true
 		for pedido: Roteiro.Bloco in turno._blocos.slice(turno.bloco - 1):
 			if pedido.programa == COZINHA:
-				var em_cena: Array = Fases.dos_temas(3).filter(func(id: int) -> bool: return not mundo.objetos[id].guardado)
-				verificar_igual(em_cena.size(), 3 + int(Fases.todas[3]["distracoes"]), "bloco %d: só estes" % turno.bloco)
+				var em_cena: Array = Fases.dos_temas(4).filter(func(id: int) -> bool: return not mundo.objetos[id].guardado)
+				verificar_igual(em_cena.size(), 3 + int(Fases.todas[4]["distracoes"]), "bloco %d: só estes" % turno.bloco)
 				for marca: int in pedido.objetos:
 					verificar(pedido.objetos[marca] in em_cena, "bloco %d: a do tema está lá" % turno.bloco)
-					verificar_igual(mundo.exigidos[Estudio.em_cima_da_marca(_marca(marca, 3))], pedido.objetos[marca], "e é a que encaixa")
+					verificar_igual(mundo.exigidos[Estudio.em_cima_da_marca(_marca(marca, 4))], pedido.objetos[marca], "e é a que encaixa")
 				break
-	verificar_igual(conferidos.size(), Fases.blocos(3), "a partida inteira")
+	verificar_igual(conferidos.size(), Fases.blocos(4), "a partida inteira")
 
 
 func _sorteio_com(semente: int) -> RandomNumberGenerator:

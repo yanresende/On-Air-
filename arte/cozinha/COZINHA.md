@@ -1,6 +1,6 @@
 # Cozinha: 3 móveis e temas por episódio
 
-Substitui panela, bolo e fogão soltos no chão. Este é um teste **só na cozinha**. Não mude os outros programas antes de o Yan jogar e aprovar.
+Substitui panela, bolo e fogão soltos no chão. A ordem e as pausas estão em `arte/PEDIDO.md`. O bolo, a pizza e a cesta de legumes são produzidos: veja `arte/producao/PRODUCAO.md`.
 
 ## Regra
 
@@ -17,7 +17,7 @@ Substitui panela, bolo e fogão soltos no chão. Este é um teste **só na cozin
 
 ## Sorteio
 
-- O servidor sorteia o tema quando o programa entra na grade e envia a todos os sistemas que precisam dele.
+- Nos mapas com tema fixo em `producao.json`, não há sorteio. Nos outros, o servidor sorteia o tema quando o programa entra na grade e envia a todos os sistemas que precisam dele.
 - O tema não muda durante a montagem e não se repete duas vezes seguidas na mesma partida.
 - O depósito tem os objetos do tema atual e 1 ou 2 de outros temas, como distração.
 - Nas primeiras fases, fixe o tema de aniversário e não ponha distração.

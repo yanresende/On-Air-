@@ -1,0 +1,378 @@
+{
+ "_leia": "Pixels nativos em 960x540. Estudio: x,y = canto do painel de 288x82. Retangulos: x, y, largura, altura. Camarim, oficina e diretor: centro da base.",
+ "plantas": {
+  "praia": {
+   "estudios": [
+    {
+     "numero": 1,
+     "x": 10,
+     "y": 124
+    },
+    {
+     "numero": 2,
+     "x": 662,
+     "y": 124
+    }
+   ],
+   "planta": "meio e pontas",
+   "painel": "topo_centro",
+   "deposito": [
+    394,
+    108,
+    176,
+    116
+   ],
+   "camarim": [
+    420,
+    392
+   ],
+   "oficina": [
+    480,
+    460
+   ],
+   "diretor": [
+    480,
+    312
+   ],
+   "passagens": {
+    "atalho_esquerdo": [
+     312,
+     224,
+     60,
+     64
+    ],
+    "atalho_direito": [
+     592,
+     224,
+     60,
+     64
+    ]
+   },
+   "sempre_aberto": "jangada para 1 jogador, em 618,352"
+  },
+  "metro": {
+   "estudios": [
+    {
+     "numero": 1,
+     "x": 14,
+     "y": 14
+    },
+    {
+     "numero": 2,
+     "x": 658,
+     "y": 14
+    }
+   ],
+   "planta": "dois em cima, bastidor embaixo",
+   "painel": "topo_centro",
+   "deposito": [
+    248,
+    376,
+    464,
+    128
+   ],
+   "camarim": [
+    100,
+    420
+   ],
+   "oficina": [
+    842,
+    420
+   ],
+   "diretor": [
+    480,
+    190
+   ],
+   "passagens": {
+    "porta_1": [
+     100,
+     262,
+     44,
+     74
+    ],
+    "porta_2": [
+     438,
+     262,
+     44,
+     74
+    ],
+    "porta_3": [
+     772,
+     262,
+     44,
+     74
+    ]
+   }
+  },
+  "neve": {
+   "estudios": [
+    {
+     "numero": 1,
+     "x": 336,
+     "y": 152
+    }
+   ],
+   "planta": "um no meio",
+   "painel": "topo_centro",
+   "deposito": [
+    6,
+    150,
+    176,
+    188
+   ],
+   "camarim": [
+    864,
+    190
+   ],
+   "oficina": [
+    826,
+    440
+   ],
+   "diretor": [
+    862,
+    330
+   ],
+   "sempre_aberto": "caminho de neve ao sul, 434,392,96,120",
+   "palco_unico": true
+  },
+  "estrada": {
+   "estudios": [
+    {
+     "numero": 1,
+     "x": 18,
+     "y": 308
+    },
+    {
+     "numero": 2,
+     "x": 656,
+     "y": 106
+    }
+   ],
+   "planta": "tres colunas",
+   "painel": "topo_centro",
+   "deposito": [
+    20,
+    104,
+    284,
+    152
+   ],
+   "camarim": [
+    745,
+    390
+   ],
+   "oficina": [
+    890,
+    384
+   ],
+   "diretor": [
+    480,
+    320
+   ],
+   "passagens": {
+    "rampa_esquerda": [
+     316,
+     262,
+     50,
+     54
+    ],
+    "rampa_direita": [
+     596,
+     330,
+     52,
+     54
+    ]
+   }
+  },
+  "giratorio": {
+   "estudios": [
+    {
+     "numero": 2,
+     "x": 336,
+     "y": 16
+    },
+    {
+     "numero": 1,
+     "x": 336,
+     "y": 318
+    }
+   ],
+   "planta": "frente e verso",
+   "painel": "canto_esquerdo",
+   "deposito": [
+    6,
+    160,
+    176,
+    164
+   ],
+   "camarim": [
+    877,
+    180
+   ],
+   "oficina": [
+    880,
+    300
+   ],
+   "diretor": [
+    886,
+    430
+   ],
+   "disco": {
+    "x": 480,
+    "y": 266,
+    "raio": 284
+   },
+   "passagens": {
+    "esquerda": [
+     172,
+     236,
+     30,
+     60
+    ],
+    "direita": [
+     760,
+     236,
+     30,
+     60
+    ]
+   }
+  },
+  "castelo": {
+   "estudios": [
+    {
+     "numero": 1,
+     "x": 340,
+     "y": 316
+    },
+    {
+     "numero": 2,
+     "x": 656,
+     "y": 14
+    }
+   ],
+   "planta": "salas com portoes",
+   "painel": "topo_centro",
+   "deposito": [
+    24,
+    132,
+    260,
+    140
+   ],
+   "camarim": [
+    763,
+    390
+   ],
+   "oficina": [
+    900,
+    384
+   ],
+   "diretor": [
+    470,
+    200
+   ],
+   "catapulta": [
+    70,
+    440
+   ],
+   "alvo": [
+    560,
+    250
+   ],
+   "passagens": {
+    "portao_deposito": [
+     300,
+     192,
+     16,
+     60
+    ],
+    "portao_torre": [
+     644,
+     206,
+     16,
+     60
+    ],
+    "portao_patio": [
+     100,
+     296,
+     64,
+     32
+    ],
+    "portao_camarim": [
+     756,
+     268,
+     68,
+     32
+    ]
+   },
+   "placas": {
+    "vermelha": [
+     600,
+     170
+    ],
+    "verde": [
+     360,
+     280
+    ]
+   }
+  },
+  "emissora": {
+   "estudios": [
+    {
+     "numero": 1,
+     "x": 664,
+     "y": 14
+    },
+    {
+     "numero": 2,
+     "x": 664,
+     "y": 316
+    }
+   ],
+   "planta": "equipe dividida",
+   "painel": "topo_centro",
+   "deposito": [
+    14,
+    110,
+    284,
+    176
+   ],
+   "camarim": [
+    94,
+    390
+   ],
+   "oficina": [
+    62,
+    490
+   ],
+   "diretor": [
+    236,
+    400
+   ],
+   "esteiras": [
+    [
+     330,
+     150,
+     250,
+     32
+    ],
+    [
+     330,
+     276,
+     250,
+     32
+    ],
+    [
+     330,
+     402,
+     250,
+     32
+    ]
+   ],
+   "parede": [
+    430,
+    0,
+    36,
+    540
+   ]
+  }
+ }
+}

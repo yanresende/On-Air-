@@ -26,6 +26,9 @@ const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
+const DadosDaProducao: GDScript = preload("res://dados/producao.gd")
+const Producao: GDScript = preload("res://base/sim/producao.gd")
+const DesenhoDaProducao: GDScript = preload("res://visual/producao.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
 const Cozinha: GDScript = preload("res://dados/cozinha.gd")
 const DadosDasDicas: GDScript = preload("res://dados/dicas.gd")
@@ -77,6 +80,8 @@ const ACIMA_DA_ALAVANCA: Vector2 = Vector2(0, -38)
 ## Nestes mapas, o lugar de sempre já tem algo desenhado.
 const SITUACAO_NO_MAPA: Dictionary[String, float] = { "giratorio": 335.0, "neve": 365.0 }
 const ACIMA_DA_MESA: Vector2 = Vector2(0, -50)
+## A que distância de uma máquina vazia quem traz um ingrediente vê o que ela pede.
+const PERTO_DA_MAQUINA: float = 110.0
 const ACIMA_DO_TEXTO: Vector2 = Vector2(0, -12)
 var com_steam: bool = true
 ## Os testes automáticos trocam por outro, para não mexer no de quem joga.
@@ -127,6 +132,7 @@ var _lugares_da_interface: Dictionary[Control, Vector2] = {}
 @onready var _mapa: Mapa = $Sala/Mapa
 @onready var _jogadores: Jogadores = $Sala/Jogadores
 @onready var _objetos: Objetos = $Sala/Objetos
+@onready var _producao: DesenhoDaProducao = $Sala/Producao
 @onready var _caranguejo: Node2D = $Sala/Caranguejo
 @onready var _nevasca: Node2D = $Sala/Nevasca
 @onready var _maquinas: Maquinas = $Sala/Maquinas
@@ -343,7 +349,8 @@ func _process(delta: float) -> void:
 				_mesmo_pc != null)
 		var ao_alcance: Array[int] = []
 		for id: int in _jogadores_daqui():
-			ao_alcance.append(_partida.objeto_ao_alcance(id))
+			if _mundo.posto_ao_alcance(id) == Mundo.NENHUM:
+				ao_alcance.append(_partida.objeto_ao_alcance(id))
 		var em_cima: Dictionary[int, int] = {}
 		for encaixe: int in _mundo.suportes:
 			var objeto: int = _mundo.objeto_no_encaixe(encaixe)
@@ -356,6 +363,7 @@ func _process(delta: float) -> void:
 			_caranguejo.position = _turno.caranguejo.posicao(tempo).round()
 			quem_carrega[Caranguejo.BICHO] = _caranguejo.position
 		_objetos.mostrar(_partida.objetos(), quem_carrega, ao_alcance, em_cima, delta)
+		_mostrar_producao(delta)
 		_mapa.mostrar_vagas(_partida.objetos())
 		_desenho_do_camarim.mostrar(_turno, _tecla_de_usar(_quem_pode_usar(_predio.camarim)))
 		_mostrar_oficina(posicoes, usos, delta)
@@ -410,10 +418,15 @@ func _situacao_das_dicas(posicoes: Dictionary[int, Vector2]) -> Dicas.Situacao:
 		if posicoes.has(id) and _predio.palcos[_turno.estudio_ao_vivo()].has_point(posicoes[id]):
 			agora.no_palco = true
 	var objetos: Dictionary[int, Mundo.Objeto] = _partida.objetos()
+	var produzidos: Array[int] = Fases.produzidos(_turno.escolha)
+	agora.falta_produzir = not produzidos.is_empty()
 	for id: int in objetos:
+		if _mundo.tipo(id) in produzidos and not objetos[id].guardado:
+			agora.falta_produzir = false
 		if objetos[id].dono in daqui:
 			agora.carregando = true
-			agora.leva_peca = _mundo.receitas.values().any(func(pecas: Array) -> bool: return id in pecas)
+			agora.leva_peca = (DadosDaProducao.e_item(id)
+					or _mundo.receitas.values().any(func(pecas: Array) -> bool: return id in pecas))
 		elif _mundo.receitas.has(id) and objetos[id].guardado:
 			agora.em_pecas += 1
 		elif objetos[id].dono == Mundo.NENHUM and _mundo.encaixes.values().has(objetos[id].posicao):
@@ -512,6 +525,12 @@ func _passo_do_turno() -> void:
 ## Diz por que o objeto não encaixou, a quem acabou de tentar.
 func _avisar_recusa(jogador: int, tentou: bool) -> void:
 	if not tentou or not _mundo.posicoes.has(jogador):
+		return
+	if _mundo.posto_ao_alcance(jogador) != Mundo.NENHUM:
+		return
+	if _mundo.posto_que_recusa(jogador) != Mundo.NENHUM:
+		_objetos.avisar("Não serve aqui!", _mundo.posicoes[jogador])
+		_sons.tocar(&"conserto_errado")
 		return
 	var recusa: Mundo.Recusa = _mundo.recusa(jogador)
 	if recusa == Mundo.Recusa.NENHUMA:
@@ -901,7 +920,7 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Arra
 		if marca in prontas:
 			if estado != EstudioDeTv.Estado.AO_VIVO:
 				placas[qual] = EstudioDeTv.Placa.FEITA
-		elif pedido != Mundo.NENHUM and no_lugar.get(encaixe, Mundo.NENHUM) != pedido:
+		elif pedido != Mundo.NENHUM and _mundo.tipo(no_lugar.get(encaixe, Mundo.NENHUM)) != pedido:
 			faltam[qual] = movel if falta_o_movel else pedido
 			placas[qual] = EstudioDeTv.Placa.NUMERO
 		elif pedido == Mundo.NENHUM and (estado != EstudioDeTv.Estado.AO_VIVO or not no_lugar.has(encaixe)):
@@ -926,7 +945,7 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Arra
 		for marca: int in DadosDoEstudio.marcas_do_estudio(numero):
 			var objeto: int = no_lugar.get(DadosDoEstudio.em_cima_da_marca(marca), Mundo.NENHUM)
 			if objeto != Mundo.NENHUM:
-				estudio.enfeite = Cozinha.enfeite(Cozinha.tema_do_objeto(objeto))
+				estudio.enfeite = Cozinha.enfeite(Cozinha.tema_do_objeto(_mundo.tipo(objeto)))
 
 
 ## As marcas em que o objeto do roteiro está no lugar e vale. Vazio para quem não tem o roteiro.
@@ -935,8 +954,8 @@ func _marcas_prontas() -> Array[int]:
 	var objetos: Dictionary[int, Mundo.Objeto] = _partida.objetos()
 	for marca: int in _turno.roteiro:
 		var id: int = _turno.roteiro[marca]
-		if (objetos.has(id) and _mundo.objeto_final(marca) == id
-				and not objetos[id].quebrado and not objetos[id].gasto):
+		var presente: int = _mundo.objeto_final(marca)
+		if objetos.has(presente) and _mundo.tipo(presente) == id and not objetos[presente].precisa_de_conserto():
 			prontas.append(marca)
 	return prontas
 
@@ -1144,6 +1163,24 @@ func _mostrar_maquinas(tempo: float, delta: float) -> void:
 			return objeto.voo != null and objeto.voo.destino == _predio.alvo))
 
 
+func _mostrar_producao(delta: float) -> void:
+	if _mundo.producao == null:
+		return
+	var ao_alcance: Array[int] = []
+	var trazem: Dictionary[int, int] = {}
+	for id: int in _jogadores_daqui():
+		ao_alcance.append(_mundo.posto_ao_alcance(id))
+		var na_mao: int = _mundo.tipo(_mundo.objeto_na_mao(id))
+		if na_mao == Mundo.NENHUM or not _mundo.posicoes.has(id):
+			continue
+		var maquinas: Dictionary[int, Producao.Maquina] = _mundo.producao.maquinas()
+		for maquina: int in maquinas:
+			if maquinas[maquina].aceita(na_mao) and _mundo.posicoes[id].distance_to(maquinas[maquina].lugar) <= PERTO_DA_MAQUINA:
+				trazem[maquina] = na_mao
+	for som: StringName in _producao.mostrar(ao_alcance, trazem, delta):
+		_sons.tocar(som)
+
+
 ## O que falta para montar algo na bancada, para quem está nela.
 func _dica_da_montagem(jogador: int) -> String:
 	var area: int = DadosDoEstudio.USO_OFICINA
@@ -1246,6 +1283,11 @@ func _por_objetos(mundo: Mundo, fase: int) -> void:
 		mundo.objetos[id].guardado = not lugares.has(id)
 		sprites.append(DadosDosObjetos.TODOS[id]["sprite"])
 	_mapa.esconder_iguais(sprites)
+	mundo.tipos = DadosDaProducao.tipos()
+	mundo.inquebraveis.assign(DadosDaProducao.itens().keys())
+	mundo.producao = Fases.producao(fase, _rede.sozinho)
+	_producao.montar(mundo.producao, DadosDaProducao.desenhos(_predio.mapa, mundo.producao) if mundo.producao != null
+			else {} as Dictionary[int, Dictionary])
 	_objetos.esquecer()
 
 

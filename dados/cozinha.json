@@ -1,0 +1,84 @@
+{
+ "_leia": "O que o jogo precisa e arte/cozinha/cozinha.json nao traz. Aqui, a arte nova nao apaga.",
+ "moveis": {
+  "fogao": {
+   "nome": "Fogão",
+   "vapor": true
+  },
+  "bancada": {
+   "nome": "Bancada da cozinha",
+   "apresentador": [
+    -18,
+    -25
+   ]
+  },
+  "geladeira": {
+   "nome": "Geladeira",
+   "apresentador": [
+    -33,
+    -1
+   ]
+  }
+ },
+ "_objetos": "O nome de cada objeto dos temas. gasta e opcional: o que acontece depois que a camera mostra o objeto (veja dados/objetos.gd). vela e opcional: a chama se mexe quando ele esta no movel.",
+ "objetos": {
+  "panela_brigadeiro": {
+   "nome": "Panela de brigadeiro",
+   "gasta": {
+    "aviso": "A panela esvaziou!",
+    "estado": "vazia",
+    "volta": 12.0
+   }
+  },
+  "bolo_aniversario": {
+   "nome": "Bolo",
+   "vela": true,
+   "gasta": {
+    "aviso": "Comeram o bolo!",
+    "some": true,
+    "volta": 18.0
+   }
+  },
+  "refrigerante": {
+   "nome": "Refrigerante"
+  },
+  "panela_sopa": {
+   "nome": "Panela de sopa",
+   "gasta": {
+    "aviso": "A sopa acabou!",
+    "estado": "vazia",
+    "volta": 12.0
+   }
+  },
+  "cesta_legumes": {
+   "nome": "Cesta de legumes",
+   "gasta": {
+    "aviso": "Levaram os legumes!",
+    "some": true,
+    "volta": 18.0
+   }
+  },
+  "leite": {
+   "nome": "Leite"
+  },
+  "frigideira_molho": {
+   "nome": "Frigideira com molho",
+   "gasta": {
+    "aviso": "O molho acabou!",
+    "estado": "vazia",
+    "volta": 12.0
+   }
+  },
+  "pizza": {
+   "nome": "Pizza",
+   "gasta": {
+    "aviso": "Comeram a pizza!",
+    "some": true,
+    "volta": 18.0
+   }
+  },
+  "queijo": {
+   "nome": "Queijo"
+  }
+ }
+}

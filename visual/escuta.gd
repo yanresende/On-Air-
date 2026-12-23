@@ -19,6 +19,12 @@ func passo(objetos: Dictionary[int, Mundo.Objeto], encaixes: Array[Vector2]) -> 
 		var som: StringName = &""
 		if antes[3] == agora[3]:
 			som = _som(antes, agora, objeto.posicao in encaixes)
+		elif agora[0] != Mundo.NENHUM:
+			# Tirou de uma caixa ou de uma máquina.
+			som = &"pegar"
+		elif antes[0] != Mundo.NENHUM and agora[3]:
+			# Deixou em uma delas.
+			som = &"encaixar"
 		elif antes[3] and DadosDosObjetos.TODOS[id].has("pecas"):
 			# Acabou de ser montado. As peças que voltam ao depósito não fazem som.
 			som = &"consertar"

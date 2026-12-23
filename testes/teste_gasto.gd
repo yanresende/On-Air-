@@ -22,7 +22,7 @@ func teste_dados_do_que_se_gasta() -> void:
 		verificar(not Objetos.TODOS[id]["grande"], "a câmera sempre tem uma marca livre: a do objeto grande")
 
 
-func teste_comem_o_bolo_e_outro_aparece_no_deposito() -> void:
+func teste_comem_o_bolo_e_a_equipe_faz_outro() -> void:
 	_no_ar(1, CULINARIA)
 	var marca: int = _montar_tudo(BOLO)
 	_ate_a_camera_sair_de(marca)
@@ -31,8 +31,7 @@ func teste_comem_o_bolo_e_outro_aparece_no_deposito() -> void:
 	for aviso: Array in _avisos:
 		verificar_igual(aviso.slice(1), [BOLO, _predio.marcas[marca]], "o aviso é do bolo, na marca")
 	for id: int in _mundos:
-		verificar(not _mundos[id].objetos[BOLO].guardado, "há outro bolo na tela de %d" % id)
-		verificar(_predio.deposito.has_point(_mundos[id].objetos[BOLO].posicao), "no depósito, na tela de %d" % id)
+		verificar(_mundos[id].objetos[BOLO].guardado, "sumiu, na tela de %d" % id)
 	_ate_a_camera_chegar_a(marca)
 	verificar_igual(_turnos[1]._regra_da_audiencia.situacao, Audiencia.Situacao.MARCA_VAZIA, "a marca ficou vazia")
 

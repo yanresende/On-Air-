@@ -1,0 +1,89 @@
+{
+ "_leia": "Mesmo formato de cozinha.json. Pixels nativos. Encaixe: dx,dy do centro da base do movel ate o centro da base do objeto.",
+ "programa": "reino",
+ "base_y_no_palco": 80,
+ "moveis": [
+  {
+   "id": "mesa",
+   "marca": 1,
+   "x": 48,
+   "encaixe": [
+    0,
+    -24
+   ],
+   "sprite": "mesa",
+   "sprite_com_objeto": "mesa"
+  },
+  {
+   "id": "trono",
+   "marca": 2,
+   "x": 144,
+   "encaixe": [
+    0,
+    -15
+   ],
+   "sprite": "trono",
+   "sprite_com_objeto": "trono"
+  },
+  {
+   "id": "bau",
+   "marca": 3,
+   "x": 240,
+   "encaixe": [
+    0,
+    -17
+   ],
+   "sprite": "bau_fechado",
+   "sprite_com_objeto": "bau_aberto"
+  }
+ ],
+ "apresentador": {
+  "sprite": "personagens/rei",
+  "x": 112,
+  "base_y": 82,
+  "roupa": "manto",
+  "_leia": "ao lado do trono, na frente dele no Y-sort"
+ },
+ "temas": {
+  "coroacao": {
+   "nome": "Coroação do rei",
+   "enfeite": "enfeites/coroacao",
+   "painel": "painel_tochas_acesas",
+   "objetos": {
+    "mesa": "banquete",
+    "trono": "coroa",
+    "bau": "moedas"
+   }
+  },
+  "dragao": {
+   "nome": "Caça ao dragão",
+   "enfeite": "enfeites/dragao",
+   "painel": "painel_dragao",
+   "objetos": {
+    "mesa": "mapa",
+    "trono": "espada",
+    "bau": "ovo_dragao"
+   }
+  },
+  "feitico": {
+   "nome": "Feitiço do mago",
+   "enfeite": "enfeites/feitico",
+   "painel": "painel_tochas_verdes",
+   "objetos": {
+    "mesa": "pocao",
+    "trono": "livro_magico",
+    "bau": "bola_cristal"
+   }
+  }
+ },
+ "tochas": [
+  {
+   "x": 96,
+   "y": 52
+  },
+  {
+   "x": 191,
+   "y": 52
+  }
+ ]
+}

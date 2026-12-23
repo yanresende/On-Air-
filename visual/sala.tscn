@@ -19,6 +19,8 @@
 [ext_resource type="Script" path="res://visual/nevasca.gd" id="16"]
 [ext_resource type="Shader" path="res://visual/nevasca.gdshader" id="17"]
 
+[ext_resource type="Script" path="res://visual/producao.gd" id="18"]
+
 [sub_resource type="ShaderMaterial" id="nevoa"]
 shader = ExtResource("17")
 
@@ -29,6 +31,13 @@ y_sort_enabled = true
 [node name="Mapa" type="Node2D" parent="."]
 y_sort_enabled = true
 script = ExtResource("1")
+
+[node name="Producao" type="Node2D" parent="."]
+y_sort_enabled = true
+script = ExtResource("18")
+
+[node name="PorCima" type="Node2D" parent="Producao"]
+z_index = 4
 
 [node name="Jogadores" type="Node2D" parent="."]
 y_sort_enabled = true

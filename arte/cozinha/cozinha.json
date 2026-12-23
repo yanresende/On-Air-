@@ -5,8 +5,6 @@
  "moveis": [
   {
    "id": "fogao",
-   "nome": "Fogão",
-   "vapor": true,
    "marca": 1,
    "x": 48,
    "encaixe": [
@@ -18,8 +16,6 @@
   },
   {
    "id": "bancada",
-   "nome": "Bancada da cozinha",
-   "apresentador": [-18, -25],
    "marca": 2,
    "x": 144,
    "encaixe": [
@@ -31,8 +27,6 @@
   },
   {
    "id": "geladeira",
-   "nome": "Geladeira",
-   "apresentador": [-33, -1],
    "marca": 3,
    "x": 240,
    "encaixe": [
@@ -48,18 +42,6 @@
   "x": 126,
   "base_y": 53,
   "_leia": "atras da bancada"
- },
- "_objetos": "O nome de cada objeto dos temas. gasta e opcional: o que acontece depois que a camera mostra o objeto (veja dados/objetos.gd). vela e opcional: a chama se mexe quando ele esta no movel.",
- "objetos": {
-  "panela_brigadeiro": { "nome": "Panela de brigadeiro", "gasta": { "aviso": "A panela esvaziou!", "estado": "vazia", "volta": 12.0 } },
-  "bolo_aniversario": { "nome": "Bolo", "vela": true, "gasta": { "aviso": "Comeram o bolo!", "some": true, "volta": 18.0 } },
-  "refrigerante": { "nome": "Refrigerante" },
-  "panela_sopa": { "nome": "Panela de sopa", "gasta": { "aviso": "A sopa acabou!", "estado": "vazia", "volta": 12.0 } },
-  "cesta_legumes": { "nome": "Cesta de legumes", "gasta": { "aviso": "Levaram os legumes!", "some": true, "volta": 18.0 } },
-  "leite": { "nome": "Leite" },
-  "frigideira_molho": { "nome": "Frigideira com molho", "gasta": { "aviso": "O molho acabou!", "estado": "vazia", "volta": 12.0 } },
-  "pizza": { "nome": "Pizza", "gasta": { "aviso": "Comeram a pizza!", "some": true, "volta": 18.0 } },
-  "queijo": { "nome": "Queijo" }
  },
  "temas": {
   "aniversario": {

@@ -9,9 +9,9 @@ const NENHUMA: int = -1
 const URGENTES: Array[int] = [Dica.CORTE, Dica.FUJA, Dica.REFACA, Dica.RECARREGUE]
 ## As outras, na ordem em que aparecem se mais de uma servir.
 const EM_ORDEM: Array[int] = [Dica.DIRETOR, Dica.EQUIPE, Dica.ROTEIRO, Dica.PEGUE, Dica.LEVE, Dica.ROUPA, Dica.PROXIMO,
-		Dica.MONTE]
-## Fica até a pessoa conseguir, mas dá a vez a qualquer outra.
-const DE_FUNDO: int = Dica.MONTE
+		Dica.PRODUZA, Dica.MONTE]
+## Ficam até a pessoa conseguir, mas dão a vez a qualquer outra.
+const DE_FUNDO: Array[int] = [Dica.PRODUZA, Dica.MONTE]
 
 
 ## O que se vê nesta tela agora.
@@ -21,7 +21,9 @@ class Situacao:
 	var roteiro_de_todos: bool = false
 	## Alguém desta tela carrega um objeto, ou está no palco ao vivo.
 	var carregando: bool = false
-	## O que se carrega é uma peça, que vai para a oficina, e não para o palco.
+	## Nenhum objeto que se faz nas máquinas está pronto.
+	var falta_produzir: bool = false
+	## O que se carrega é uma peça ou um ingrediente, que não vai para o palco.
 	var leva_peca: bool = false
 	var no_palco: bool = false
 	## Quantos objetos estão nas marcas.
@@ -48,6 +50,7 @@ var _marcas_antes: int = 0
 var _figurino_antes: int = 0
 var _pecas_antes: int = 0
 var _faltava_o_corte: bool = false
+var _faltava_produzir: bool = false
 
 
 ## "aviso_da_roupa" é quantos segundos antes do fim do bloco lembrar do figurino.
@@ -74,7 +77,7 @@ func passo(delta: float, situacao: Situacao) -> int:
 			if _serve(dica, situacao):
 				_agora = dica
 				break
-	if _agora == NENHUMA or _agora == DE_FUNDO:
+	if _agora == NENHUMA or _agora in DE_FUNDO:
 		for dica: int in EM_ORDEM:
 			if _serve(dica, situacao):
 				_agora = dica
@@ -93,6 +96,9 @@ func _notar(situacao: Situacao) -> void:
 		_prontas[Dica.ROUPA] = true
 	if situacao.em_pecas < _pecas_antes:
 		_prontas[Dica.MONTE] = true
+	if _faltava_produzir and not situacao.falta_produzir:
+		_prontas[Dica.PRODUZA] = true
+	_faltava_produzir = situacao.falta_produzir
 	if situacao.no_palco:
 		_chamadas[Dica.FUJA] = true
 	if _faltava_o_corte and not situacao.falta_o_corte:
@@ -122,6 +128,8 @@ func _serve(dica: int, situacao: Situacao) -> bool:
 			return situacao.carregando and not situacao.leva_peca
 		Dica.ROUPA:
 			return situacao.tem_proximo and situacao.falta_do_bloco <= _aviso_da_roupa
+		Dica.PRODUZA:
+			return situacao.falta_produzir
 		Dica.MONTE:
 			return situacao.em_pecas > 0
 		Dica.PROXIMO:

@@ -3,7 +3,7 @@ extends RefCounted
 ## Cada linha do texto é uma linha do cartão.
 ## "segundos" é o máximo que cada uma fica na tela: várias somem antes, quando a pessoa faz o que pedem.
 
-enum Dica { CORTE, FUJA, REFACA, RECARREGUE, DIRETOR, EQUIPE, ROTEIRO, PEGUE, LEVE, ROUPA, MONTE, PROXIMO }
+enum Dica { CORTE, FUJA, REFACA, RECARREGUE, DIRETOR, EQUIPE, ROTEIRO, PEGUE, LEVE, ROUPA, MONTE, PROXIMO, PRODUZA }
 
 ## A única fase que mostra dicas.
 const FASE: int = 1
@@ -14,7 +14,7 @@ const TODAS: Dictionary[int, Dictionary] = {
 	Dica.FUJA: { "titulo": "FUJA DO QUADRO VERMELHO!", "segundos": 7.0,
 			"texto": "Aparecer custa audiência. Se ficar, segure {usar}." },
 	Dica.REFACA: { "titulo": "O BOLO SOME DEPOIS DE APARECER", "segundos": 8.0,
-			"texto": "Traga outro do depósito antes de a câmera voltar." },
+			"texto": "Faça outro antes de a câmera voltar.\nDá para já deixar um pronto!" },
 	Dica.RECARREGUE: { "titulo": "O OBJETO COM \"!\" PAROU DE VALER", "segundos": 8.0,
 			"texto": "Leve à oficina, segure {usar} e solte no verde." },
 	Dica.DIRETOR: { "titulo": "VOCÊ É O DIRETOR DESTE BLOCO", "segundos": 7.0,
@@ -31,6 +31,8 @@ const TODAS: Dictionary[int, Dictionary] = {
 			"texto": "Quando este acabar, segure {usar} no camarim." },
 	Dica.MONTE: { "titulo": "JUNTE AS DUAS PEÇAS NA OFICINA", "segundos": INF,
 			"texto": "Solte as duas dentro das listras, embaixo da seta.\nDepois, de mãos vazias, segure {usar} ali." },
+	Dica.PRODUZA: { "titulo": "O BOLO NÃO VEM PRONTO: FAÇA UM", "segundos": INF,
+			"texto": "Leve farinha e ovos à batedeira, com {pegar_ou_soltar}.\nDepois, leve a massa ao forno, e o bolo ao palco." },
 	Dica.PROXIMO: { "titulo": "JÁ MONTE O PRÓXIMO PROGRAMA", "segundos": 7.0,
 			"texto": "Ele entra no ar no outro estúdio depois deste." },
 }

@@ -43,6 +43,15 @@ func _ligar_convidado(id: int) -> void:
 	_turnos[id].pedido_a_enviar.connect(_partidas[id].pedir_evento)
 
 
+## Nos testes que não fazem o bolo, ele já existe.
+func _trazer_os_produzidos() -> void:
+	for mundo: Mundo in _mundos.values():
+		for id: int in Fases.produzidos(1):
+			if mundo.objetos.has(id):
+				mundo.objetos[id].guardado = false
+	_partidas[1].reenviar_objetos()
+
+
 ## Se é hora, corta para o próximo programa sem ninguém ir à mesa.
 func _cortar() -> void:
 	if _turnos[1].corte != Turno.Corte.FEITO:

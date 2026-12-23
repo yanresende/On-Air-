@@ -11,6 +11,8 @@ const Fases: GDScript = preload("res://dados/fases.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
+const Producao: GDScript = preload("res://base/sim/producao.gd")
+const DadosDaProducao: GDScript = preload("res://dados/producao.gd")
 const PASSO: float = 0.25
 const CELULA: float = 16.0
 ## Ninguém anda em linha perfeita nem decide na hora.
@@ -61,6 +63,10 @@ var _encaixes: Dictionary[int, Vector2]
 var _moveis: Dictionary[int, int] = {}
 var _gastos: Dictionary[int, bool] = {}
 var _ocupados: Dictionary[int, bool] = {}
+## As caixas e as máquinas da fase, ou null.
+var _producao: Producao
+## O que está a caminho de cada máquina, ou já entrou nela.
+var _reservas: Dictionary[int, Array] = {}
 var _roupa: int = 0
 var _trocando: bool = false
 ## Alguém já está indo cortar.
@@ -77,6 +83,7 @@ func _init(fase: int, equipe: int, fechar_passagens: bool = false) -> void:
 	_predio = Fases.mapa(fase)
 	_passagens = _predio.novas_passagens()
 	_encaixes = Fases.encaixes(fase)
+	_producao = Fases.producao(fase, equipe == 1)
 	_grade = AStarGrid2D.new()
 	_grade.region = Rect2i(0, 0, ceili(_predio.chao.end.x / CELULA) + 1, ceili(_predio.chao.end.y / CELULA) + 1)
 	_grade.cell_size = Vector2(CELULA, CELULA)
@@ -102,6 +109,9 @@ func jogar(semente: int) -> void:
 	_sorteio.seed = semente
 	_gastos.clear()
 	_ocupados.clear()
+	_reservas.clear()
+	if _producao != null:
+		_producao.esvaziar()
 	_onde = _predio.lugares_no_deposito(Fases.no_deposito(_fase, _equipe), {} as Dictionary[int, Vector2], _sorteio)
 	_roupa = 0
 	_trocando = false
@@ -197,6 +207,8 @@ func jogar(semente: int) -> void:
 			if pronto_em < 0.0 and proximo != null and _tudo_no_lugar(seguintes):
 				pronto_em = tempo
 			tempo += PASSO
+			if _producao != null:
+				_producao.passo(PASSO)
 			# O intervalo ainda serve para acabar o cenário que vai entrar.
 			if not contou_o_anterior and (comeco < INF or _tudo_no_lugar(certos)):
 				contou_o_anterior = true
@@ -261,6 +273,8 @@ func _montar_moveis() -> void:
 func _ao_deposito(id: int, numero: int) -> void:
 	var voltam: Array[int] = [id]
 	_onde.erase(id)
+	if id in Fases.produzidos(_fase):
+		return
 	if id in Fases.em_pecas(_fase, _equipe, numero):
 		voltam.assign(Objetos.TODOS[id]["pecas"])
 		_gastos.erase(id)
@@ -313,7 +327,11 @@ func _dar_tarefa(pessoa: Pessoa, tempo: float, certos: Dictionary[int, Vector2],
 		var menor: float = INF
 		for id: int in lugares:
 			if _moveis.has(id) and _onde.get(_moveis[id], Vector2.INF) != lugares[_moveis[id]]:
+				if _produzir(pessoa, tempo, id):
+					return true
 				continue
+			if not _onde.has(id) and _produzir(pessoa, tempo, id):
+				return true
 			var precisa: Array = [id] if _onde.has(id) else Objetos.TODOS[id].get("pecas", [])
 			for parte: int in precisa:
 				if _ocupados.has(parte) or not _onde.has(parte) or (parte == id and _onde[id] == lugares[id] and not _gastos.has(id)):
@@ -330,6 +348,60 @@ func _dar_tarefa(pessoa: Pessoa, tempo: float, certos: Dictionary[int, Vector2],
 			_mandar(pessoa, tempo, melhor, menor, lugares)
 			return true
 	return false
+
+
+## Dá o próximo passo da receita deste objeto que ninguém está fazendo, começando pelo fim.
+func _produzir(pessoa: Pessoa, tempo: float, id: int) -> bool:
+	if _producao == null or _onde.has(id) or _ocupados.has(id):
+		return false
+	var maquinas: Dictionary[int, Producao.Maquina] = _producao.maquinas()
+	for posto: int in maquinas:
+		var maquina: Producao.Maquina = maquinas[posto]
+		if maquina.receitas[0].saida != id:
+			continue
+		if maquina.estado() == Producao.Estado.QUEIMADA:
+			_ocupados[id] = true
+			_ocupar(pessoa, _chegar(tempo + SEGUNDOS_PENSANDO, pessoa.lugar, maquina.lugar, 1.0), maquina.lugar, func() -> void:
+				_ocupados.erase(id)
+				_soltar_a_maquina(posto, maquina))
+			return true
+		if maquina.decorrido != Producao.PARADA:
+			# Quem chega cedo espera, em vez de ir e voltar.
+			var falta: float = maquina.segundos - maquina.decorrido
+			var chega: float = _chegar(tempo + SEGUNDOS_PENSANDO, pessoa.lugar, maquina.lugar, 1.0)
+			if chega < tempo + falta:
+				return false
+			_ocupados[id] = true
+			_ocupar(pessoa, chega, maquina.lugar, func() -> void:
+				_ocupados.erase(id)
+				if maquina.estado() != Producao.Estado.QUEIMADA:
+					_soltar_a_maquina(posto, maquina)
+					_onde[id] = maquina.lugar)
+			return true
+		for entrada: int in maquina.receitas[0].entradas:
+			if entrada in _reservas.get(posto, []):
+				continue
+			var de: Vector2 = _onde.get(entrada, Vector2.INF)
+			for caixa: Producao.Posto in _producao.postos.values():
+				if caixa is Producao.Caixa and caixa.item == entrada:
+					de = caixa.lugar
+			if de == Vector2.INF:
+				if _produzir(pessoa, tempo, entrada):
+					return true
+				continue
+			_reservas.get_or_add(posto, []).append(entrada)
+			_ocupados[entrada] = true
+			_ocupar(pessoa, _chegar(_chegar(tempo + SEGUNDOS_PENSANDO, pessoa.lugar, de, 1.0), de, maquina.lugar, 1.0), maquina.lugar, func() -> void:
+				_ocupados.erase(entrada)
+				_onde.erase(entrada)
+				maquina.por(entrada))
+			return true
+	return false
+
+
+func _soltar_a_maquina(posto: int, maquina: Producao.Maquina) -> void:
+	maquina.esvaziar()
+	_reservas.erase(posto)
 
 
 ## Se há algo para levar ao palco sem esperar o disco.

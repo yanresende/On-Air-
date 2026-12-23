@@ -8,13 +8,17 @@ signal conserto_terminou(jogador: int, certo: bool, passou: bool)
 
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Gelo: GDScript = preload("res://base/sim/gelo.gd")
+const Producao: GDScript = preload("res://base/sim/producao.gd")
 
-enum Tipo { PEGAR, SOLTAR, ARREMESSAR }
+## INTERAGIR é com um posto: caixa, máquina ou lixeira.
+enum Tipo { PEGAR, SOLTAR, ARREMESSAR, INTERAGIR }
 ## Por que um objeto não encaixa onde o jogador está: ali só cabe outro, falta o que vai embaixo dele,
 ## ou é o caminho de uma passagem.
 enum Recusa { NENHUMA, ERRADO, FALTA_O_SUPORTE, NA_PASSAGEM }
 ## O que um jogador pode apontar para os outros.
 enum Alvo { LUGAR, OBJETO, ENCAIXE, AREA }
+## O que mexer em um posto faria: tirar algo dele ou deixar nele o que está na mão.
+enum Troca { NADA, TIRAR, DEIXAR }
 
 ## No lugar do id de um jogador ou de um objeto.
 const NENHUM: int = 0
@@ -74,7 +78,7 @@ class Objeto:
 class Pedido:
 	var tipo: Tipo
 	var objeto: int
-	## Só para arremessar: para onde, a partir do jogador.
+	## Para interagir, é o id do posto. "vetor" é só para arremessar: para onde, a partir do jogador.
 	var vetor: Vector2
 
 	func _init(novo_tipo: Tipo, novo_objeto: int, novo_vetor: Vector2 = Vector2.ZERO) -> void:
@@ -123,6 +127,12 @@ var segundos_do_conserto: float = 1.0
 var zona_do_conserto: Vector2 = Vector2.ZERO
 ## Objeto -> as peças que o formam. Ou o objeto está em jogo, ou as peças dele estão.
 var receitas: Dictionary[int, Array] = {}
+## As caixas, as máquinas e a lixeira, ou null.
+var producao: Producao = null
+## Objeto -> o tipo dele, se há vários iguais. Os outros são o próprio tipo.
+var tipos: Dictionary[int, int] = {}
+## Os que não quebram ao cair.
+var inquebraveis: Array[int] = []
 ## Áreas de conserto que também montam: as peças no chão dela, e alguém de mãos livres usando.
 var areas_de_montagem: Array[int] = []
 ## Com uma pessoa. Com mais, o tempo se divide.
@@ -219,6 +229,7 @@ func esta_solto(id: int) -> bool:
 ## Para trocar todos por outros. Quem segurava algo fica de mãos vazias.
 func tirar_objetos() -> void:
 	objetos.clear()
+	producao = null
 	_caidos.clear()
 	_consertos.clear()
 	_montagens.clear()
@@ -251,6 +262,8 @@ func passo(delta: float, acoes: Dictionary[int, Array]) -> void:
 	for id: int in objetos:
 		if objetos[id].voo != null:
 			_avancar_voo(id, delta)
+	if producao != null:
+		producao.passo(delta)
 	if decide_voos and not (aguas.is_empty() and passagens.is_empty()):
 		_perder_na_agua()
 
@@ -345,6 +358,117 @@ func atender(jogador: int, pedido: Pedido) -> void:
 			soltar(jogador, pedido.objeto)
 		Tipo.ARREMESSAR:
 			arremessar(jogador, pedido.objeto, pedido.vetor)
+		Tipo.INTERAGIR:
+			interagir(jogador, pedido.objeto)
+
+
+## O tipo de um objeto: o mesmo para todos os iguais a ele.
+func tipo(id: int) -> int:
+	return tipos.get(id, id)
+
+
+## O que o jogador faria com este posto agora.
+func troca_com(jogador: int, id_posto: int) -> Troca:
+	if (producao == null or not producao.postos.has(id_posto) or not posicoes.has(jogador) or uso_de(jogador) != NENHUM
+			or _fechada_em(posicoes[jogador]) != null or posicoes[jogador].distance_to(producao.postos[id_posto].lugar) > _alcance):
+		return Troca.NADA
+	var posto: Producao.Posto = producao.postos[id_posto]
+	var na_mao: int = objeto_na_mao(jogador)
+	if na_mao == NENHUM:
+		var sai: int = _o_que_sai(posto)
+		return Troca.TIRAR if sai != NENHUM and _exemplar_livre(sai, posicoes[jogador]) != NENHUM else Troca.NADA
+	var aceita: bool = false
+	if posto is Producao.Caixa:
+		aceita = tipo(na_mao) == posto.item
+	elif posto is Producao.Maquina:
+		aceita = posto.aceita(tipo(na_mao)) and not objetos[na_mao].quebrado
+	elif posto is Producao.Lixeira:
+		aceita = tipo(na_mao) in posto.aceita
+	return Troca.DEIXAR if aceita else Troca.NADA
+
+
+static func _o_que_sai(posto: Producao.Posto) -> int:
+	if posto is Producao.Caixa:
+		return posto.item
+	return posto.na_saida() if posto is Producao.Maquina else NENHUM
+
+
+## O posto que o botão de pegar ou soltar usaria agora, ou NENHUM: o mais perto dos que servem. De mãos
+## livres, só se nenhum objeto está mais perto que ele. Um encaixe ao alcance passa na frente.
+func posto_ao_alcance(jogador: int) -> int:
+	var melhor: int = _posto_mais_perto(jogador, true)
+	if melhor == NENHUM:
+		return NENHUM
+	if objeto_na_mao(jogador) != NENHUM:
+		return melhor if encaixe_ao_alcance(jogador) == NENHUM else NENHUM
+	var objeto: int = objeto_ao_alcance(jogador)
+	return NENHUM if objeto != NENHUM and _distancia(jogador, objeto) < posicoes[jogador].distance_to(producao.postos[melhor].lugar) else melhor
+
+
+## O posto que recusaria o que o jogador carrega, ou NENHUM. Perto dele, nada é solto.
+func posto_que_recusa(jogador: int) -> int:
+	if (not posicoes.has(jogador) or objeto_na_mao(jogador) == NENHUM or uso_de(jogador) != NENHUM
+			or posto_ao_alcance(jogador) != NENHUM or encaixe_ao_alcance(jogador) != NENHUM):
+		return NENHUM
+	return _posto_mais_perto(jogador, false)
+
+
+func _posto_mais_perto(jogador: int, que_serve: bool) -> int:
+	var melhor: int = NENHUM
+	if producao == null or not posicoes.has(jogador):
+		return melhor
+	var menor: float = _alcance
+	for id: int in producao.postos:
+		var distancia: float = posicoes[jogador].distance_to(producao.postos[id].lugar)
+		if distancia <= menor and (not que_serve or troca_com(jogador, id) != Troca.NADA):
+			menor = distancia
+			melhor = id
+	return melhor
+
+
+## Tira algo do posto ou deixa nele o que está na mão. Se não dá, nada muda.
+func interagir(jogador: int, id_posto: int) -> void:
+	var troca: Troca = troca_com(jogador, id_posto)
+	if troca == Troca.NADA:
+		return
+	var posto: Producao.Posto = producao.postos[id_posto]
+	var id: int = objeto_na_mao(jogador)
+	if troca == Troca.DEIXAR:
+		objetos[id].dono = NENHUM
+		objetos[id].guardado = true
+		if posto is Producao.Maquina:
+			posto.por(tipo(id))
+	else:
+		id = _exemplar_livre(_o_que_sai(posto), posicoes[jogador])
+		objetos[id].guardado = false
+		objetos[id].quebrado = false
+		objetos[id].gasto = false
+		objetos[id].posicao = posicoes[jogador]
+		objetos[id].dono = jogador
+		if posto is Producao.Maquina:
+			posto.tirar()
+	objeto_mudou.emit(id)
+
+
+## Um exemplar guardado deste tipo ou, se não há, o esquecido no chão mais longe daqui. Os que estão
+## em um encaixe não contam.
+func _exemplar_livre(qual: int, daqui: Vector2) -> int:
+	var melhor: int = NENHUM
+	for id: int in objetos:
+		if tipo(id) != qual:
+			continue
+		if objetos[id].guardado:
+			return id
+		if (esta_solto(id) and objetos[id].posicao not in encaixes.values()
+				and (melhor == NENHUM or daqui.distance_to(objetos[id].posicao) > daqui.distance_to(objetos[melhor].posicao))):
+			melhor = id
+	return melhor
+
+
+## O que o jogador leva, se é este objeto ou um igual: o convidado pode ter previsto outro exemplar.
+func _na_mao_como(jogador: int, id_objeto: int) -> int:
+	var na_mao: int = objeto_na_mao(jogador)
+	return na_mao if na_mao != NENHUM and id_objeto != NENHUM and tipo(na_mao) == tipo(id_objeto) else NENHUM
 
 
 ## Chamar a cada passo, depois de passo(). "usos" diz que área cada jogador está usando.
@@ -463,7 +587,8 @@ func pegar(jogador: int, id_objeto: int) -> void:
 ## Cai aos pés do jogador ou, se houver um encaixe livre por perto, no centro dele. Perto de um encaixe
 ## que só aceita outros, continua na mão.
 func soltar(jogador: int, id_objeto: int) -> void:
-	if (id_objeto == NENHUM or objeto_na_mao(jogador) != id_objeto or viajando(jogador)
+	id_objeto = _na_mao_como(jogador, id_objeto)
+	if (id_objeto == NENHUM or viajando(jogador)
 			or recusa(jogador) in [Recusa.ERRADO, Recusa.NA_PASSAGEM]):
 		return
 	_largar(id_objeto, posicoes[jogador])
@@ -491,10 +616,10 @@ func recusa(jogador: int) -> Recusa:
 	for id: int in aceitos:
 		if suportes.has(id) or posicoes[jogador].distance_to(encaixes[id]) > raio_do_encaixe:
 			continue
-		if na_mao in aceitos[id]:
+		if tipo(na_mao) in aceitos[id]:
 			return Recusa.NENHUMA
 		for em_cima: int in suportes:
-			if suportes[em_cima] == id and na_mao in aceitos.get(em_cima, []):
+			if suportes[em_cima] == id and tipo(na_mao) in aceitos.get(em_cima, []):
 				return Recusa.FALTA_O_SUPORTE
 		return Recusa.ERRADO
 	return Recusa.NENHUMA
@@ -508,7 +633,8 @@ func pode_lancar(jogador: int) -> bool:
 
 ## Só objetos pequenos. "vetor" é para onde, a partir do jogador. Na catapulta, não importa: é sempre o alvo.
 func arremessar(jogador: int, id_objeto: int, vetor: Vector2) -> void:
-	if (id_objeto == NENHUM or objeto_na_mao(jogador) != id_objeto or objetos[id_objeto].grande
+	id_objeto = _na_mao_como(jogador, id_objeto)
+	if (id_objeto == NENHUM or objetos[id_objeto].grande
 			or uso_de(jogador) != NENHUM or viajando(jogador) or not vetor.is_finite()):
 		return
 	var de: Vector2 = posicoes[jogador]
@@ -545,12 +671,12 @@ func encaixe_perto(lugar: Vector2, id_objeto: int) -> int:
 
 
 func _serve(id_objeto: int, encaixe: int) -> bool:
-	return exigidos.get(encaixe, id_objeto) == id_objeto
+	return exigidos.get(encaixe, tipo(id_objeto)) == tipo(id_objeto)
 
 
 func _cabe(id_objeto: int, encaixe: int) -> bool:
 	return (objeto_no_encaixe(encaixe) == NENHUM
-			and (not aceitos.has(encaixe) or id_objeto in aceitos[encaixe])
+			and (not aceitos.has(encaixe) or tipo(id_objeto) in aceitos[encaixe])
 			and (not suportes.has(encaixe) or objeto_no_encaixe(suportes[encaixe]) != NENHUM))
 
 
@@ -739,7 +865,7 @@ func _avancar_voo(id: int, delta: float) -> void:
 				objeto.posicao.x += ENTRE_LANCADOS
 		objeto.voo = null
 		# Acertar um encaixe livre é o prêmio da boa mira: ali nada quebra.
-		if not acertou and sorteio.randf() < chance_de_quebrar:
+		if not acertou and tipo(id) not in inquebraveis and sorteio.randf() < chance_de_quebrar:
 			objeto.quebrado = true
 		objeto_mudou.emit(id)
 

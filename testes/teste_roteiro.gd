@@ -95,6 +95,7 @@ func teste_a_equipe_so_sabe_quantos_estao_prontos() -> void:
 		for id: int in Fases.objetos(1):
 			mundo.adicionar_objeto(id, Vector2(420, 300))
 	_andar_com_turno(60)
+	_trazer_os_produzidos()
 	var diretor: int = _turnos[1].diretor
 	var outro: int = CONVIDADO if diretor == 1 else 1
 	verificar(_turnos[outro].roteiro.is_empty(), "sem o roteiro")

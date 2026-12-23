@@ -403,6 +403,17 @@ Ideia do Yan: a equipe também precisa cuidar da troca de programa. Muda a regra
 
 **Yan confere:** alguém sempre corre para a mesa, a tela preta assusta sem estragar a partida, e quem joga sozinho dá conta.
 
+### [ ] M8. Produção, reino e plantas novas
+
+O pedido do Yan está em `arte/PEDIDO.md`, com os guias em `arte/producao/`, `arte/medieval/` e `arte/plantas/`. Um commit local por etapa e por mapa.
+
+- [x] Etapa 0: plano. A arte nova apagou campos que o jogo lia em `cozinha.json` e `mapas.json`: agora eles ficam em `dados/`
+- [ ] Etapa 1: o bolo no mapa de 2 estúdios (fases 1 e 3), com caixas, batedeira, forno, queimado e lixeira
+- **PARE:** o Yan joga sozinho e com dois jogadores, e diz se pode seguir
+- [ ] Etapa 2: as outras máquinas, a peça que esfria, as dez receitas, a TV do tempo por peças e o programa Reino
+- [ ] Etapa 3: tudo do mapa lido dos dados
+- [ ] Etapa 4: Metrô, Praia, Estrada, Neve, Castelo, Emissora e Palco giratório, um de cada vez
+
 ### [x] D7. Primeira partida
 - Dicas curtas durante a fase 1, para quem nunca jogou: o que é o diretor, como montar e por que fugir da câmera.
 - Aparecem só na primeira partida de cada PC e podem ser desligadas nas opções.

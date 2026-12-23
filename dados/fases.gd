@@ -15,10 +15,13 @@ extends RefCounted
 ## - "temas" é opcional: se o tema da cozinha é sorteado. Sem isso, é sempre o primeiro.
 ## - "distracoes" é quantos objetos de outros temas ficam no depósito, para confundir.
 ## - "moveis_montados" é opcional: os móveis que já começam na marca, sempre que o cenário recomeça.
+## - "forno_queima" é opcional: se o que fica esquecido na máquina queima.
 ## "pecas_desde" e "gastam_desde" são opcionais: o bloco em que isso começa.
 ## "estrelas" é quantas a equipe precisa ter para abrir a fase, somando o melhor de cada uma.
 
 const Estudio: GDScript = preload("res://dados/estudio.gd")
+const DadosDaProducao: GDScript = preload("res://dados/producao.gd")
+const Producao: GDScript = preload("res://base/sim/producao.gd")
 const Cozinha: GDScript = preload("res://dados/cozinha.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
@@ -39,12 +42,12 @@ static var todas: Dictionary[int, Dictionary] = {
 		"mapa": "mapa_2_estudios",
 		"programas": { 1: 2, 2: 1 },
 		"ordem": [1, 2],
-		"novidades": ["LEVE OS MÓVEIS, DEPOIS OS OBJETOS, E A ROUPA", "NOVO: O MICROFONE PERDE A PILHA! RECARREGUE",
+		"novidades": ["FAÇA O BOLO: FARINHA E OVOS NA BATEDEIRA", "NOVO: O MICROFONE PERDE A PILHA! RECARREGUE",
 				"NOVO: MONTE AS PEÇAS NA BANCADA DA OFICINA"],
 		"pecas_desde": 3,
 		"gastam_desde": 2,
 		"preparo": [30.0, 20.0, 15.0, 12.0],
-		"segundos": [44.0, 26.0, 21.0, 18.0],
+		"segundos": [56.0, 26.0, 21.0, 18.0],
 		"moveis_montados": [[2], [], [], []],
 		"pecas": [[6], [6], [6, 5], [6, 5]],
 		"gastam": [[202, 5], [202, 5], [202, 5], [201, 202, 5, 6]],
@@ -66,10 +69,9 @@ static var todas: Dictionary[int, Dictionary] = {
 		"estrelas": 4,
 		"mapa": "mapa_2_estudios",
 		"programas": { 1: 2, 4: 1 },
-		"temas": true,
-		"distracoes": 1,
+		"forno_queima": true,
 		"preparo": [35.0, 22.0, 22.0, 20.0],
-		"segundos": [47.0, 28.0, 22.0, 20.0],
+		"segundos": [53.0, 28.0, 22.0, 20.0],
 		"pecas": [[], [11], [11, 12], [11, 12]],
 		"gastam": [[202], [202, 11], [201, 202, 11, 12], [201, 202, 11, 12]],
 		"gastam_no_fim": [[202, 11], [201, 202, 11, 12], [201, 202, 11, 12], [201, 202, 11, 12]],
@@ -299,7 +301,8 @@ static func moveis_montados(fase: int, jogadores: int) -> Dictionary[int, int]:
 
 ## Quanto a equipe tem para montar o cenário do primeiro programa, antes de a câmera ligar.
 static func preparo(fase: int, jogadores: int, primeiro: int) -> float:
-	return _do_ritmo(fase, "preparo", jogadores) * Programas.TODOS[primeiro].get("vezes_o_preparo", 1.0)
+	return (_do_ritmo(fase, "preparo", jogadores) * Programas.TODOS[primeiro].get("vezes_o_preparo", 1.0)
+			+ DadosDaProducao.tempo_extra(todas[fase]["mapa"], primeiro))
 
 
 ## Quanto a equipe tem para cortar na mesa do diretor, entre um programa e o seguinte.
@@ -374,8 +377,25 @@ static func no_deposito(fase: int, jogadores: int = JOGADORES_NA_ESPERA) -> Arra
 	var lista: Array[int] = []
 	var separados: Array[int] = em_pecas(fase, jogadores, 1)
 	for id: int in objetos(fase):
+		if id in produzidos(fase):
+			continue
 		lista.append_array(Objetos.TODOS[id]["pecas"] if id in separados else [id])
 	return lista
+
+
+## Os objetos que a equipe faz nas máquinas. Nunca estão no depósito.
+static func produzidos(fase: int) -> Array[int]:
+	return DadosDaProducao.produzidos(todas[fase]["mapa"], todas[fase]["programas"].keys())
+
+
+## Os produzidos, os ingredientes e o que mais sai das máquinas: tudo que some em vez de voltar ao depósito.
+static func da_producao(fase: int) -> Array[int]:
+	return DadosDaProducao.exemplares(todas[fase]["mapa"], todas[fase]["programas"].keys())
+
+
+## As caixas, as máquinas e a lixeira da fase, vazias, ou null. Cada partida tem as suas.
+static func producao(fase: int, sozinho: bool) -> Producao:
+	return DadosDaProducao.postos(todas[fase]["mapa"], todas[fase]["programas"].keys(), todas[fase].get("forno_queima", false), sozinho)
 
 
 ## Tudo que pode aparecer na fase, com qualquer número de jogadores: os objetos e as peças.
@@ -385,7 +405,7 @@ static func todos_os_objetos(fase: int) -> Array[int]:
 		for pecas: Array in todas[fase]["pecas"]:
 			if id in pecas and Objetos.TODOS[id]["pecas"][0] not in lista:
 				lista.append_array(Objetos.TODOS[id]["pecas"])
-	for id: int in dos_temas(fase):
+	for id: int in dos_temas(fase) + da_producao(fase):
 		if id not in lista:
 			lista.append(id)
 	return lista
