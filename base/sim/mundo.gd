@@ -51,10 +51,15 @@ class Objeto:
 	## Deixa mais lento quem carrega.
 	var grande: bool = false
 	var quebrado: bool = false
+	## Já foi usado e precisa de recarga. Volta a valer do mesmo jeito que um quebrado.
+	var gasto: bool = false
 	## Fora do jogo: um objeto ainda não montado, ou as peças de um que já foi.
 	var guardado: bool = false
 	## null se não está no ar.
 	var voo: Voo = null
+
+	func precisa_de_conserto() -> bool:
+		return quebrado or gasto
 
 
 class Pedido:
@@ -235,7 +240,7 @@ func montagem_pronta(area: int) -> int:
 func pecas_que_faltam(area: int, id: int) -> Array[int]:
 	var faltam: Array[int] = []
 	for peca: int in receitas[id]:
-		if not esta_solto(peca) or objetos[peca].quebrado or not areas_de_uso[area].has_point(objetos[peca].posicao):
+		if not esta_solto(peca) or objetos[peca].precisa_de_conserto() or not areas_de_uso[area].has_point(objetos[peca].posicao):
 			faltam.append(peca)
 	return faltam
 
@@ -244,6 +249,13 @@ func pecas_que_faltam(area: int, id: int) -> Array[int]:
 func progresso_da_montagem(area: int) -> float:
 	var id: int = montagem_pronta(area)
 	return minf(_montagens[id] / segundos_da_montagem, 1.0) if _montagens.has(id) else -1.0
+
+
+## Só um objeto solto se gasta.
+func gastar(id: int) -> void:
+	if esta_solto(id):
+		objetos[id].gasto = true
+		objeto_mudou.emit(id)
 
 
 ## O objeto volta a ser peças, inteiras e no mesmo lugar. Falso se ele não está solto ou não tem peças.
@@ -257,6 +269,7 @@ func desmontar(id: int) -> bool:
 	for peca: int in receitas[id]:
 		objetos[peca].guardado = false
 		objetos[peca].quebrado = false
+		objetos[peca].gasto = false
 		objetos[peca].posicao = objetos[id].posicao
 	objeto_mudou.emit(id)
 	return true
@@ -269,6 +282,7 @@ func _montar(id: int) -> void:
 		meio += objetos[peca].posicao / receitas[id].size()
 	objetos[id].guardado = false
 	objetos[id].quebrado = false
+	objetos[id].gasto = false
 	objetos[id].posicao = meio
 	_montagens.erase(id)
 	objeto_mudou.emit(id)
@@ -286,7 +300,7 @@ func uso_de(jogador: int) -> int:
 		var pronto: bool = na_mao == NENHUM
 		if id in areas_de_conserto:
 			if na_mao != NENHUM:
-				pronto = objetos[na_mao].quebrado
+				pronto = objetos[na_mao].precisa_de_conserto()
 			else:
 				pronto = id in areas_de_montagem and montagem_pronta(id) != NENHUM
 		if pronto:
@@ -457,6 +471,7 @@ func _avancar_conserto(jogador: int, delta: float) -> void:
 		var certo: bool = tempo >= zona_do_conserto.x * segundos_do_conserto - FOLGA
 		if certo:
 			objetos[na_mao].quebrado = false
+			objetos[na_mao].gasto = false
 			objeto_mudou.emit(na_mao)
 		conserto_terminou.emit(jogador, certo, false)
 

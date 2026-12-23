@@ -23,6 +23,8 @@ var _parada_maxima: float
 var _antecedencia: float
 var _proxima_saida: float = -1.0
 var _proxima_marca: int = 0
+## Marca -> a partir de quando ela pode chegar lá.
+var _livre_em: Dictionary[int, float] = {}
 
 
 func _init(marcas: Dictionary[int, Vector2], quadro: Vector2, marca_inicial: int) -> void:
@@ -78,10 +80,16 @@ func passo(tempo: float) -> void:
 ## Só em quem dirige: pula na hora para "marca" e passa a passear só entre "opcoes".
 func cortar(tempo: float, marca: int, opcoes: Array[int]) -> void:
 	_opcoes = opcoes
+	_livre_em.clear()
 	_trajeto = [marca, marca, tempo, DURACAO_DO_CORTE]
 	_proxima_saida = tempo + _sortear_parada()
 	_proxima_marca = _sortear_marca()
 	trajeto_decidido.emit(_trajeto)
+
+
+## Só em quem dirige: a câmera não chega a "marca" antes de "ate". Vale até o próximo corte.
+func evitar(marca: int, ate: float) -> void:
+	_livre_em[marca] = ate
 
 
 ## Segredo do diretor. Escolhida quando a câmera chega a uma marca, e vale até ela
@@ -140,6 +148,11 @@ func _marca_atual() -> int:
 func _sortear_marca() -> int:
 	var opcoes: Array[int] = _opcoes.duplicate()
 	opcoes.erase(_marca_atual())
+	var livres: Array[int] = opcoes.filter(func(marca: int) -> bool:
+		var chegada: float = _proxima_saida + _marcas[_marca_atual()].distance_to(_marcas[marca]) / _velocidade
+		return chegada >= _livre_em.get(marca, 0.0))
+	if not livres.is_empty():
+		opcoes = livres
 	return opcoes[_sorteio.randi_range(0, opcoes.size() - 1)]
 
 

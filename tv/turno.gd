@@ -24,10 +24,12 @@ signal apresentado
 signal reviravolta(mudancas: Dictionary[int, int])
 ## Só no diretor: o programa pede outro figurino. O antigo ainda vale até "ate", em segundos da partida.
 signal pediu_outra_roupa(novo: int, ate: float)
+## Um objeto se gastou depois de aparecer. "lugar" é a marca dele.
+signal gastou(objeto: int, lugar: Vector2)
 
 ## ROTEIRO, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
 enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO, FASE, RESULTADO,
-		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA, CIDADE, BUZINA }
+		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA, CIDADE, BUZINA, GASTOU }
 ## INTERROMPIDA: alguém saiu com o programa no ar. Quem ficou pode começar outro.
 enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
 ## O que um jogador pede. PRONTO vale para começar e para jogar de novo, na fase que ele viu.
@@ -39,6 +41,7 @@ const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Estudio: GDScript = preload("res://dados/estudio.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
+const Objetos: GDScript = preload("res://dados/objetos.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const Roteiro: GDScript = preload("res://tv/roteiro.gd")
 const TODOS: int = 0
@@ -47,6 +50,8 @@ const JOGADORES_PARA_COMECAR: int = 2
 ## Quando todos confirmam em uma destas, o programa começa.
 const FASES_DE_CONFIRMAR: Array[int] = [Fase.INICIO, Fase.RESULTADO, Fase.INTERROMPIDA]
 const MAIOR_PASSO: float = 0.1
+## Com a roupa errada, o objeto certo também foi ao ar.
+const VALEM_COMO_MOSTRADO: Array[int] = [Audiencia.Situacao.OBJETO_CERTO, Audiencia.Situacao.FIGURINO_ERRADO]
 const SEGUNDOS_ENTRE_AUDIENCIAS: float = 0.2
 
 ## Um jogador só, sem rede. Basta ele confirmar, e as metas de estrelas são outras.
@@ -115,6 +120,8 @@ var _virou: bool = false
 ## Marca -> objeto que estava certo antes da reviravolta e ainda vale, até a câmera sair dela.
 var _perdoados: Dictionary[int, int] = {}
 var _marca_no_ar: int = NENHUM
+## O objeto que a câmera está mostrando e valeu, ou NENHUM.
+var _mostrado: int = NENHUM
 var _roupa_certa: int = NENHUM
 ## Depois da troca, o figurino anterior ainda vale até esta hora.
 var _roupa_antiga: int = NENHUM
@@ -312,6 +319,8 @@ func receber(evento: Array) -> void:
 		sinalizado.emit(evento[1], evento[2], evento[3], evento[4])
 	elif _formato(evento, Evento.VAGAS, [TYPE_PACKED_INT32_ARRAY]):
 		vagas = evento[1]
+	elif _formato(evento, Evento.GASTOU, [TYPE_INT, TYPE_VECTOR2]):
+		gastou.emit(evento[1], evento[2])
 	elif _formato(evento, Evento.BUZINA, [TYPE_INT]):
 		buzinou.emit(evento[1])
 	elif _formato(evento, Evento.CIDADE, [TYPE_BOOL, TYPE_PACKED_INT32_ARRAY, TYPE_INT, TYPE_PACKED_INT32_ARRAY]):
@@ -478,21 +487,29 @@ func _predio() -> Estudio:
 	return Fases.mapa(escolha)
 
 
-## Os objetos soltos nestas áreas voltam ao depósito, em lugares sorteados. Os montados voltam em peças.
+## Os objetos soltos nestas áreas voltam ao depósito, em lugares sorteados.
 func _guardar_objetos(mundo: Mundo, areas: Array[Rect2]) -> void:
 	var voltam: Array[int] = []
+	for id: int in Fases.todos_os_objetos(escolha):
+		if mundo.esta_solto(id):
+			var lugar: Vector2 = mundo.objetos[id].posicao
+			if areas.any(func(area: Rect2) -> bool: return area.grow(1.0).has_point(lugar)):
+				voltam.append(id)
+	_levar_ao_deposito(mundo, voltam)
+
+
+## Os montados voltam em peças.
+func _levar_ao_deposito(mundo: Mundo, quais: Array[int]) -> void:
+	var voltam: Array[int] = []
+	for id: int in quais:
+		if mundo.desmontar(id):
+			voltam.append_array(mundo.receitas[id])
+		else:
+			voltam.append(id)
 	var ficam: Dictionary[int, Vector2] = {}
 	for id: int in Fases.todos_os_objetos(escolha):
-		if not mundo.esta_solto(id) or id in voltam:
-			continue
-		var lugar: Vector2 = mundo.objetos[id].posicao
-		if areas.any(func(area: Rect2) -> bool: return area.grow(1.0).has_point(lugar)):
-			if mundo.desmontar(id):
-				voltam.append_array(mundo.receitas[id])
-			else:
-				voltam.append(id)
-		else:
-			ficam[id] = lugar
+		if mundo.esta_solto(id) and id not in voltam:
+			ficam[id] = mundo.objetos[id].posicao
 	mundo.levar_objetos(_predio().lugares_no_deposito(voltam, ficam, _sorteio))
 
 
@@ -546,6 +563,7 @@ func _comecar_bloco(numero: int, tempo: float) -> void:
 	_virou = false
 	_perdoados = {}
 	_marca_no_ar = NENHUM
+	_mostrado = NENHUM
 	_certos = _montagem(numero)
 	_enviar(novo_diretor, [Evento.ROTEIRO, _pares_do_roteiro()])
 	_roupa_certa = _blocos[numero - 1].figurino
@@ -614,6 +632,7 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 	var marca: int = _camera.marca_parada(tempo)
 	if marca != _marca_no_ar:
 		_perdoados.erase(_marca_no_ar)
+		_gastar_o_mostrado(tempo, mundo)
 		_marca_no_ar = marca
 	if marca != NENHUM:
 		var objeto: int = mundo.objeto_no_encaixe(marca)
@@ -623,10 +642,13 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 			na_marca = Audiencia.Situacao.OBJETO_ERRADO
 		elif mundo.objetos[objeto].quebrado:
 			na_marca = Audiencia.Situacao.OBJETO_QUEBRADO
+		elif mundo.objetos[objeto].gasto:
+			na_marca = Audiencia.Situacao.OBJETO_GASTO
 		elif not _roupa_vale(tempo):
 			na_marca = Audiencia.Situacao.FIGURINO_ERRADO
 		else:
 			na_marca = Audiencia.Situacao.OBJETO_CERTO
+		_mostrado = objeto if na_marca in VALEM_COMO_MOSTRADO else NENHUM
 	_regra_da_audiencia.passo(delta, na_marca,
 			_camera.jogadores_no_quadro(tempo, mundo.posicoes, _corpo_do_jogador), atuando)
 	_audiencia_somada += _regra_da_audiencia.valor * delta
@@ -636,6 +658,21 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 			or (_regra_da_audiencia.valor != audiencia
 			and tempo - _audiencia_enviada_em >= SEGUNDOS_ENTRE_AUDIENCIAS)):
 		_enviar_audiencia(tempo)
+
+
+## A câmera saiu da marca. Alguns objetos só valem uma vez, e a equipe precisa repor.
+func _gastar_o_mostrado(tempo: float, mundo: Mundo) -> void:
+	var objeto: int = _mostrado
+	_mostrado = NENHUM
+	if objeto == NENHUM or not Fases.gasta(escolha, objeto) or mundo.objeto_no_encaixe(_marca_no_ar) != objeto:
+		return
+	var regra: Dictionary = Objetos.TODOS[objeto]["gasta"]
+	_camera.evitar(_marca_no_ar, tempo + regra["volta"])
+	_enviar(TODOS, [Evento.GASTOU, objeto, mundo.encaixes[_marca_no_ar]])
+	if regra.get("some", false):
+		_levar_ao_deposito(mundo, [objeto] as Array[int])
+	else:
+		mundo.gastar(objeto)
 
 
 func _enviar_audiencia(tempo: float) -> void:

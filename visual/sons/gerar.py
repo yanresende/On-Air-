@@ -124,6 +124,9 @@ def efeitos():
                                         (0.42, 3, 0.1), (0.52, 7, 0.1), (0.62, 15, 0.5))]), 0.6),
         # A van: dois toques curtos.
         "buzina": (juntar(0.4, *[(d, cai(quadrada(392, s) + quadrada(494, s), 5, 0.01)) for d, s in ((0, 0.12), (0.16, 0.22))]), 0.45),
+        # Um objeto se gastou: duas mordidas e uma nota que murcha. Sem ruído, para não mudar os sons seguintes.
+        "gastou": (juntar(0.6, (0, cai(quadrada((420, 160), 0.07, 0.3), 25)), (0.1, cai(quadrada((420, 160), 0.07, 0.3), 25)),
+                          (0.22, cai(triangular((520, 170), 0.34), 5))), 0.5),
     }
 
 

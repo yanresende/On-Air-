@@ -109,3 +109,5 @@ func _montar(certos: Dictionary[int, int]) -> void:
 	_vestir_certo()
 	for marca: int in certos:
 		_mundos[1].objetos[certos[marca]].posicao = _predio.marcas[marca]
+		# Aqui só interessa a marca: a lâmpada do abajur não atrapalha.
+		_mundos[1].objetos[certos[marca]].gasto = false

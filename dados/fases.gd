@@ -3,6 +3,7 @@ extends RefCounted
 ## "mapa" é o nome dele em arte/layout.json. "blocos" é opcional: sem ele, vale o dos ajustes.
 ## "programas" diz em que estúdio fica cada um: id de programas.gd -> número do estúdio. Eles se
 ## alternam no ar, por isso precisam de estúdios diferentes.
+## "gastam" são os objetos que se gastam depois que a câmera os mostra. Precisam de "gasta" em objetos.gd.
 ## "estrelas" é quantas a equipe precisa ter para abrir a fase, somando o melhor de cada uma.
 
 const Estudio: GDScript = preload("res://dados/estudio.gd")
@@ -18,18 +19,21 @@ static var todas: Dictionary[int, Dictionary] = {
 		"nome": "Estreia",
 		"mapa": "mapa_2_estudios",
 		"programas": { 1: 2, 2: 1 },
+		"gastam": [3],
 	},
 	2: {
 		"nome": "Dia de jogo",
 		"estrelas": 2,
 		"mapa": "mapa_2_estudios",
 		"programas": { 2: 1, 3: 2 },
+		"gastam": [5, 9],
 	},
 	3: {
 		"nome": "Reviravolta",
 		"estrelas": 4,
 		"mapa": "mapa_2_estudios",
 		"programas": { 1: 2, 4: 1 },
+		"gastam": [3, 11],
 	},
 	4: {
 		"nome": "Horário nobre",
@@ -37,6 +41,7 @@ static var todas: Dictionary[int, Dictionary] = {
 		"mapa": "mapa_3_estudios",
 		"blocos": 6,
 		"programas": { 5: 1, 4: 2, 1: 3 },
+		"gastam": [3, 11, 14],
 	},
 }
 
@@ -86,6 +91,11 @@ static func objetos(fase: int) -> Array[int]:
 	for programa: Dictionary in programas(fase).values():
 		lista.append_array(programa["objetos"])
 	return lista
+
+
+## Se o objeto se gasta nesta fase depois que a câmera o mostra.
+static func gasta(fase: int, objeto: int) -> bool:
+	return objeto in todas[fase].get("gastam", [])
 
 
 ## O que fica no depósito quando nada está montado: as peças no lugar dos objetos que se montam.

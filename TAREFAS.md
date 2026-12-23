@@ -305,7 +305,7 @@ L1 a L3 vêm antes do equilíbrio, para a D6 já ajustar todos os modos.
 
 **Yan confere:** a equipe divide o trabalho falando, e montar é divertido, não uma obrigação.
 
-### [ ] R3. Objetos que se gastam
+### [x] R3. Objetos que se gastam
 - Depois que a câmera mostra um desses objetos, ele se gasta: o bolo é comido, a pilha do microfone acaba. Se a câmera voltar àquela marca, conta como objeto errado.
 - A equipe faz outro ou recarrega enquanto a câmera está longe. Assim, o programa no ar também dá trabalho, e não só o próximo.
 - Fase 1: só o bolo. As outras fases têm mais.

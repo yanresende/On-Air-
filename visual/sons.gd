@@ -8,7 +8,7 @@ const PASTA: String = "res://visual/sons/"
 const EFEITOS: Array[StringName] = [&"pegar", &"soltar", &"encaixar", &"arremessar", &"quebrar", &"consertar",
 		&"conserto_errado", &"trocar_roupa", &"camera", &"erro", &"aviso", &"fim_de_bloco", &"fora_do_ar", &"sinal",
 		&"contagem", &"comeco", &"estrela", &"botao", &"reviravolta",
-		&"outra_roupa", &"buzina"]
+		&"outra_roupa", &"buzina", &"gastou"]
 ## Os que tocam muito mudam um pouco de tom a cada vez, para não cansar.
 const COM_VARIACAO: Array[StringName] = [&"pegar", &"soltar", &"encaixar", &"arremessar", &"camera", &"buzina"]
 const FORMATOS_DA_MUSICA: Array[String] = ["mp3", "ogg", "wav"]

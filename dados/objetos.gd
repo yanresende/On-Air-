@@ -1,28 +1,37 @@
 extends RefCounted
 ## Os objetos dos programas. O número é o id do objeto na partida.
 ## "pecas" é opcional: o objeto não vem pronto, e a equipe monta essas peças na bancada da oficina.
+## "gasta" é opcional: o que acontece depois que a câmera mostra o objeto, nas fases que pedem isso.
+## "aviso" aparece no palco na hora, e "estado", ao lado do nome. "some" quer dizer que ele volta a
+## ser peças no depósito; sem isso, basta recarregar na oficina. "volta" é o mínimo de segundos até
+## a câmera chegar de novo àquela marca: o tempo de repor.
 ## O id de uma peça é o do objeto com mais um algarismo.
 
 const TODOS: Dictionary[int, Dictionary] = {
 	# Culinária
 	1: { "nome": "Fogão", "sprite": "res://visual/provisorio/fogao.png", "grande": true },
 	2: { "nome": "Panela", "sprite": "res://visual/provisorio/panela.png", "grande": false },
-	3: { "nome": "Bolo", "sprite": "res://visual/provisorio/bolo.png", "grande": false, "pecas": [31, 32] },
+	3: { "nome": "Bolo", "sprite": "res://visual/provisorio/bolo.png", "grande": false, "pecas": [31, 32],
+			"gasta": { "aviso": "Comeram o bolo!", "some": true, "volta": 18.0 } },
 	# Telejornal
 	4: { "nome": "Bancada", "sprite": "res://arte/sprites/cenario/bancada_jornal.png", "grande": true },
-	5: { "nome": "Microfone", "sprite": "res://arte/sprites/cenario/microfone.png", "grande": false },
+	5: { "nome": "Microfone", "sprite": "res://arte/sprites/cenario/microfone.png", "grande": false,
+			"gasta": { "aviso": "Acabou a pilha!", "estado": "sem pilha", "volta": 12.0 } },
 	6: { "nome": "Mapa do tempo", "sprite": "res://arte/sprites/cenario/mapa_tempo.png", "grande": false, "pecas": [61, 62] },
 	# Esporte
 	7: { "nome": "Gol", "sprite": "res://arte/sprites/cenario/gol.png", "grande": true, "pecas": [71, 72] },
 	8: { "nome": "Bandeirinha", "sprite": "res://arte/sprites/cenario/bandeirinha.png", "grande": false },
-	9: { "nome": "Bola", "sprite": "res://arte/sprites/cenario/bola.png", "grande": false },
+	9: { "nome": "Bola", "sprite": "res://arte/sprites/cenario/bola.png", "grande": false,
+			"gasta": { "aviso": "A bola murchou!", "estado": "murcha", "volta": 12.0 } },
 	# Novela
 	10: { "nome": "Sofá", "sprite": "res://arte/sprites/cenario/sofa.png", "grande": true },
-	11: { "nome": "Abajur", "sprite": "res://arte/sprites/cenario/abajur.png", "grande": false, "pecas": [111, 112] },
+	11: { "nome": "Abajur", "sprite": "res://arte/sprites/cenario/abajur.png", "grande": false, "pecas": [111, 112],
+			"gasta": { "aviso": "A lâmpada queimou!", "estado": "queimado", "volta": 12.0 } },
 	12: { "nome": "Mesinha", "sprite": "res://arte/sprites/cenario/mesinha.png", "grande": false },
 	# Show
 	13: { "nome": "Bateria", "sprite": "res://arte/sprites/cenario/bateria.png", "grande": true, "pecas": [131, 132] },
-	14: { "nome": "Teclado", "sprite": "res://arte/sprites/cenario/teclado.png", "grande": false },
+	14: { "nome": "Teclado", "sprite": "res://arte/sprites/cenario/teclado.png", "grande": false,
+			"gasta": { "aviso": "Acabou a pilha!", "estado": "sem pilha", "volta": 12.0 } },
 	15: { "nome": "Caixa de som", "sprite": "res://arte/sprites/cenario/caixa_som.png", "grande": false },
 	# Peças
 	31: { "nome": "Massa do bolo", "sprite": "res://visual/provisorio/massa.png", "grande": false },

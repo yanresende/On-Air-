@@ -40,6 +40,7 @@ const SEM_VOO: float = -1000.0
 ## O estado de um objeto, somado em um byte.
 const QUEBRADO: int = 1
 const GUARDADO: int = 2
+const GASTO: int = 4
 
 
 ## Um pedido de pegar ou soltar que ainda não foi atendido ou respondido.
@@ -354,7 +355,8 @@ func _enviar_objetos(para: int) -> void:
 		var objeto: Mundo.Objeto = _mundo.objetos[id]
 		ids.append(id)
 		donos.append(objeto.dono)
-		estados.append((QUEBRADO if objeto.quebrado else 0) + (GUARDADO if objeto.guardado else 0))
+		estados.append((QUEBRADO if objeto.quebrado else 0) + (GUARDADO if objeto.guardado else 0)
+				+ (GASTO if objeto.gasto else 0))
 		posicoes.append(objeto.voo.origem if objeto.voo != null else objeto.posicao)
 		destinos.append(objeto.voo.destino if objeto.voo != null else Vector2.ZERO)
 		inicios.append(tempo() - objeto.voo.decorrido if objeto.voo != null else SEM_VOO)
@@ -496,10 +498,12 @@ func _receber_objetos(pedido_respondido: int, meu_numero_processado: int, ids: P
 			objeto.dono = donos[i]
 			objeto.quebrado = estados[i] & QUEBRADO != 0
 			objeto.guardado = estados[i] & GUARDADO != 0
+			objeto.gasto = estados[i] & GASTO != 0
 			if _consertados.has(ids[i]):
 				if _consertados[ids[i]] > meu_numero_processado and objeto.dono == _meu_id:
 					# O anfitrião enviou isto antes de ver o conserto.
 					objeto.quebrado = false
+					objeto.gasto = false
 				else:
 					_consertados.erase(ids[i])
 			objeto.voo = null

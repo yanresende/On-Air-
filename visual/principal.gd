@@ -56,7 +56,7 @@ const INTERFACE_NA_CIDADE: Dictionary[String, Vector2] = {
 }
 ## O que a câmera encontra de errado ao chegar a uma marca.
 const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Situacao.OBJETO_ERRADO,
-		Audiencia.Situacao.OBJETO_QUEBRADO, Audiencia.Situacao.FIGURINO_ERRADO]
+		Audiencia.Situacao.OBJETO_QUEBRADO, Audiencia.Situacao.OBJETO_GASTO, Audiencia.Situacao.FIGURINO_ERRADO]
 
 ## Os testes automáticos desligam, para não abrir a Steam.
 var com_steam: bool = true
@@ -488,6 +488,11 @@ func _ao_buzinar(jogador: int) -> void:
 	_sons.tocar(&"buzina")
 
 
+func _ao_gastar(objeto: int, lugar: Vector2) -> void:
+	_objetos.avisar_que_gastou(objeto, lugar)
+	_sons.tocar(&"gastou")
+
+
 func _leva_pequeno(jogador: int) -> bool:
 	var na_mao: int = _mundo.objeto_na_mao(jogador)
 	return na_mao != Mundo.NENHUM and not _mundo.objetos[na_mao].grande
@@ -613,6 +618,7 @@ func _comecar_partida() -> void:
 	_turno.escolha_mudou.connect(_trocar_objetos)
 	_turno.cidade_mudou.connect(_ao_mudar_cidade)
 	_turno.buzinou.connect(_ao_buzinar)
+	_turno.gastou.connect(_ao_gastar)
 	_turno.apresentado.connect(_partida.reenviar_objetos)
 	_cidade = Cidade.new(Fases.PRIMEIRA)
 	_desenho_da_cidade.comecar()
@@ -840,7 +846,7 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 			miras[posicoes[id]] = _arremessos[id].mira()
 		if _predio.oficina.has_point(_mundo.posicoes[id]):
 			var na_mao: int = _mundo.objeto_na_mao(id)
-			if na_mao != Mundo.NENHUM and _mundo.objetos[na_mao].quebrado:
+			if na_mao != Mundo.NENHUM and _mundo.objetos[na_mao].precisa_de_conserto():
 				dica = "Segure %s e solte no verde" % _tecla_de_usar(id)
 			elif dica == "":
 				dica = _dica_da_montagem(id)
@@ -863,7 +869,7 @@ func _dica_da_montagem(jogador: int) -> String:
 		var faltam: Array[int] = _mundo.pecas_que_faltam(area, id)
 		if not faltam.is_empty() and faltam.size() < _mundo.receitas[id].size():
 			return "Falta: %s" % DadosDosObjetos.TODOS[faltam[0]]["nome"]
-	return "Traga peças ou algo quebrado"
+	return "Traga peças ou algo para consertar"
 
 
 func _montar_mundo() -> Mundo:

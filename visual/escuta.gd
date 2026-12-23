@@ -5,7 +5,7 @@ extends RefCounted
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 
-## Objeto -> [dono, voando, quebrado, guardado].
+## Objeto -> [dono, voando, quebrado, guardado, gasto].
 var _antes: Dictionary[int, Array] = {}
 
 
@@ -13,7 +13,7 @@ func passo(objetos: Dictionary[int, Mundo.Objeto], encaixes: Array[Vector2]) -> 
 	var sons: Array[StringName] = []
 	for id: int in objetos:
 		var objeto: Mundo.Objeto = objetos[id]
-		var agora: Array = [objeto.dono, objeto.voo != null, objeto.quebrado, objeto.guardado]
+		var agora: Array = [objeto.dono, objeto.voo != null, objeto.quebrado, objeto.guardado, objeto.gasto]
 		var antes: Array = _antes.get(id, agora)
 		_antes[id] = agora
 		var som: StringName = &""
@@ -28,6 +28,8 @@ func passo(objetos: Dictionary[int, Mundo.Objeto], encaixes: Array[Vector2]) -> 
 
 
 func _som(antes: Array, agora: Array, encaixado: bool) -> StringName:
+	if antes[4] and not agora[4]:
+		return &"consertar"
 	if agora[2] != antes[2]:
 		return &"quebrar" if agora[2] else &"consertar"
 	if agora[1] and not antes[1]:

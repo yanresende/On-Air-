@@ -50,6 +50,7 @@ O alvo de ritmo é o do Overcooked: ninguém fica parado, e a montagem termina n
 - Nos últimos 15 segundos, o próximo estúdio mostra a contagem para todos. Quem ainda estiver no quadro quando ele entra no ar é pego.
 - Quando um estúdio sai do ar, os objetos do palco dele voltam ao depósito, em lugares sorteados. Cada montagem começa do zero. O que alguém carrega continua na mão.
 - Um objeto de cada programa não vem pronto: são duas peças no depósito, montadas na oficina. No fim do bloco, o que está no palco volta em peças, inteiras. Montado e deixado fora do palco, continua pronto.
+- Alguns objetos se gastam depois que a câmera os mostra, se estavam certos e inteiros. O bolo é comido: a marca fica vazia, e as peças voltam ao depósito. O microfone, a bola, o abajur e o teclado ficam na marca sem valer, até serem recarregados na oficina. A câmera espera um mínimo antes de voltar àquela marca: 18 s para o bolo e 12 s para os outros. Cada fase diz quais se gastam, no máximo um por programa.
 - O apresentador é um só e vai para o estúdio que está ao vivo. Trocar a roupa antes da hora prejudica o programa que está no ar.
 
 1. O diretor do bloco recebe o roteiro dele e o do bloco seguinte: quais objetos, em quais marcas, e com qual figurino. Os objetos são sorteados entre as marcas, menos a bancada, que só cabe na marca 2.
@@ -78,7 +79,7 @@ O controle usa movimento e três botões, para que qualquer pessoa jogue em meno
 | --- | --- | --- |
 | Depósito | Guarda os objetos de todos os programas, misturados | Pegar e devolver |
 | Camarim | Troca o figurino do apresentador | Segurar o botão; soltar antes perde o progresso. Um jogador por vez |
-| Oficina | Conserta objeto quebrado | Parar no ponto certo; errar deixa o objeto quebrado, e dá para tentar de novo. Ele continua quebrado nos blocos e turnos seguintes até ser consertado |
+| Oficina | Conserta objeto quebrado ou recarrega um gasto | Parar no ponto certo; errar deixa o objeto quebrado, e dá para tentar de novo. Ele continua quebrado nos blocos e turnos seguintes até ser consertado |
 | Oficina | Monta um objeto a partir de duas peças | As duas peças inteiras no chão dela; segurar por 3 s de mãos livres. Duas pessoas juntas levam a metade, e parar no meio não perde o que foi feito |
 | Palco | Recebe os objetos nas 3 marcas | Soltar o objeto sobre a marca |
 
@@ -91,7 +92,7 @@ O quadro é maior que o alcance dos jogadores: ninguém pega nem solta um objeto
 | No quadro | Efeito na audiência |
 | --- | --- |
 | Objeto e figurino certos | Sobe |
-| Marca vazia, objeto errado, objeto quebrado ou figurino errado | Cai aos poucos |
+| Marca vazia, objeto errado, quebrado ou gasto, ou figurino errado | Cai aos poucos |
 | Jogador parado, correndo ou carregando algo | Cai de uma vez, e de novo a cada 2 segundos se ele continuar; o objeto certo não conta enquanto isso |
 | Jogador atuando | Segura a audiência por até 3 segundos; depois cai |
 

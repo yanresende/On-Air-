@@ -1,5 +1,6 @@
 extends Node2D
-## Os objetos: no chão, no ar ou acima de quem os carrega. Os quebrados têm uma rachadura provisória.
+## Os objetos: no chão, no ar ou acima de quem os carrega. Os quebrados têm uma rachadura
+## provisória, e os gastos, um balão de aviso.
 
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Dados: GDScript = preload("res://dados/objetos.gd")
@@ -12,6 +13,10 @@ const SEGUNDOS_DO_SALTO: float = 0.7
 const CONTORNO: Color = Color("#2b1e34")
 const SOMBRA: Color = Color(0.17, 0.12, 0.2, 0.35)
 const COR_DO_QUEBRADO: Color = Color(0.72, 0.66, 0.72)
+const COR_DO_GASTO: Color = Color(0.5, 0.5, 0.58)
+const AMARELO: Color = Color("#ffd84d")
+const SEGUNDOS_DO_AVISO: float = 2.2
+const MARGEM_DO_AVISO: float = 80.0
 
 var _objetos: Dictionary[int, Mundo.Objeto] = {}
 ## O que cada jogador desta tela pegaria agora.
@@ -25,6 +30,9 @@ var _saltos: Dictionary[int, Array] = {}
 var _receitas: Dictionary[int, Array] = Dados.receitas()
 var _nos: Dictionary[int, Node2D] = {}
 var _texturas: Dictionary[int, Texture2D] = {}
+
+## O que acabou de se gastar: [texto, lugar, quantos segundos faltam].
+var _avisos: Array[Array] = []
 
 ## Por cima de tudo, para o nome não ficar atrás de nada.
 @onready var _nome: Node2D = $Nome
@@ -71,7 +79,15 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 			# Se ele for desmontado, as peças saem de onde ele estava.
 			for peca: int in _receitas[id]:
 				_soltos[peca] = _soltos[id]
+	for aviso: Array in _avisos:
+		aviso[2] -= delta
+	_avisos = _avisos.filter(func(aviso: Array) -> bool: return aviso[2] > 0.0)
 	_nome.queue_redraw()
+
+
+func avisar_que_gastou(id: int, lugar: Vector2) -> void:
+	if Dados.TODOS.has(id) and Dados.TODOS[id].has("gasta"):
+		_avisos.append([Dados.TODOS[id]["gasta"]["aviso"], lugar, SEGUNDOS_DO_AVISO])
 
 
 ## Onde desenhar um objeto solto: no lugar dele ou, se acabou de ser levado, a caminho.
@@ -94,6 +110,7 @@ func _no_caminho(id: int, lugar: Vector2, delta: float) -> Vector2:
 func esquecer() -> void:
 	_soltos.clear()
 	_saltos.clear()
+	_avisos.clear()
 
 
 func _desenhar(id: int) -> void:
@@ -107,7 +124,18 @@ func _desenhar(id: int) -> void:
 		no.draw_set_transform(Vector2(0, -2), 0.0, Vector2(1.0, 6.0 / tamanho.x))
 		no.draw_circle(Vector2.ZERO, tamanho.x / 2.0 + 2.0, SOMBRA)
 		no.draw_set_transform(Vector2.ZERO)
-	no.draw_texture(_texturas[id], area.position, COR_DO_QUEBRADO if objeto.quebrado else Color.WHITE)
+	var cor: Color = Color.WHITE
+	if objeto.gasto:
+		cor = COR_DO_GASTO
+	elif objeto.quebrado:
+		cor = COR_DO_QUEBRADO
+	no.draw_texture(_texturas[id], area.position, cor)
+	if objeto.gasto:
+		var balao: Rect2 = Rect2(Vector2(-6, area.position.y - 17), Vector2(12, 14))
+		no.draw_rect(balao.grow(1.5), CONTORNO)
+		no.draw_rect(balao, AMARELO)
+		no.draw_rect(Rect2(balao.position + Vector2(5, 2), Vector2(2, 6)), CONTORNO)
+		no.draw_rect(Rect2(balao.position + Vector2(5, 10), Vector2(2, 2)), CONTORNO)
 	if objeto.quebrado:
 		_desenhar_rachadura(no, area)
 	if id in _destaques:
@@ -124,12 +152,23 @@ func _desenhar_rachadura(no: Node2D, area: Rect2) -> void:
 
 
 func _desenhar_nome() -> void:
+	for aviso: Array in _avisos:
+		# Sobe devagar e some no fim.
+		var cor: Color = Color(AMARELO, minf(aviso[2] * 2.0, 1.0))
+		var meio: Vector2 = aviso[1]
+		# Na marca da ponta, o texto não pode sair da tela.
+		meio.x = clampf(meio.x, MARGEM_DO_AVISO, get_viewport_rect().size.x - MARGEM_DO_AVISO)
+		var onde: Vector2 = meio + Vector2(-100, -50 - (SEGUNDOS_DO_AVISO - aviso[2]) * 8.0)
+		_nome.draw_string_outline(ThemeDB.fallback_font, onde, aviso[0], HORIZONTAL_ALIGNMENT_CENTER, 200, 14, 5, Color(CONTORNO, cor.a))
+		_nome.draw_string(ThemeDB.fallback_font, onde, aviso[0], HORIZONTAL_ALIGNMENT_CENTER, 200, 14, cor)
 	for id: int in _destaques:
 		if not _objetos.has(id):
 			continue
 		var nome: String = Dados.TODOS[id]["nome"]
 		if _objetos[id].quebrado:
 			nome += " (quebrou)"
+		elif _objetos[id].gasto:
+			nome += " (%s)" % Dados.TODOS[id]["gasta"]["estado"]
 		var lugar: Vector2 = _nos[id].position + Vector2(-75, -_texturas[id].get_height() - 8)
 		_nome.draw_string_outline(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 150, 13, 4, CONTORNO)
 		_nome.draw_string(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 150, 13, Color.WHITE)

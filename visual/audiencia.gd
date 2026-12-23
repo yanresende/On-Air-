@@ -22,6 +22,7 @@ const MOTIVOS: Dictionary[int, String] = {
 	Audiencia.Situacao.MARCA_VAZIA: "–  Marca vazia",
 	Audiencia.Situacao.OBJETO_ERRADO: "–  Objeto errado",
 	Audiencia.Situacao.OBJETO_QUEBRADO: "–  Objeto quebrado",
+	Audiencia.Situacao.OBJETO_GASTO: "–  Objeto gasto",
 	Audiencia.Situacao.FIGURINO_ERRADO: "–  Figurino errado",
 	Audiencia.Situacao.ATUACAO: "=  Atuação segurando",
 	Audiencia.Situacao.JOGADOR_NO_QUADRO: "–  Jogador no quadro",
