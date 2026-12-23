@@ -1,5 +1,5 @@
 extends RefCounted
-## Um caminho que abre e fecha: maré, trem, ponte. Serve a qualquer mapa e não sabe o que ela é.
+## Um caminho que abre e fecha: maré, trem, portão. Serve a qualquer mapa e não sabe o que ela é.
 ## Quem conduz decide a hora de cada mudança e a conta a todos; aqui só fica o que foi decidido.
 
 enum Estado { ABERTA, AVISANDO, FECHADA }
@@ -11,6 +11,8 @@ const FORA: float = 4.0
 var zona: Rect2
 ## O que fecha. Ninguém entra, e quem estava dentro é levado para fora.
 var cobre: Rect2
+## Com ela, é um portão: abre com peso aqui, em vez de ter hora. Sem tamanho, segue o relógio.
+var placa: Rect2 = Rect2()
 ## Se o caminho atravessa de um lado para o outro. Senão, atravessa de cima para baixo.
 var horizontal: bool = true
 ## Quem fica dentro some com ela e volta quando abrir, no mesmo lugar, em vez de ir para fora. É um trem.

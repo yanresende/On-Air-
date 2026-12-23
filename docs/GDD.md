@@ -385,13 +385,13 @@ Quem fica no vagão vai embora com o trem e volta na próxima parada, na mesma p
 
 Objetos pequenos podem ser arremessados de um caminhão ao outro. O que cai na estrada volta ao depósito. Jogando sozinho, os três móveis da cozinha já começam montados; em dupla, a bancada e a geladeira.
 
-**Fase 8, Castelo:** cozinha e novela, separadas por um fosso, com 14 estrelas para abrir. Só se cruza pela ponte levadiça: ela fica abaixada por 20 segundos, avisa por 3 e fica erguida por 15. O depósito fica à esquerda, e o camarim e a oficina, à direita. Metade da equipe começa em cada lado. Quem está na ponte quando ela sobe vai para a margem mais próxima, sem o objeto.
+**Fase 8, Castelo:** cozinha e reino em cinco salas com muros, com 14 estrelas para abrir. A sala do meio tem a cozinha, a mesa do diretor, a mesa de preparo e duas placas no chão. A placa verde abre o portão do depósito, e a vermelha, o da torre, onde fica o reino. O portão fica aberto enquanto alguém está na placa ou um móvel a segura. Depois, avisa e fecha em 2,5 segundos, em 3 com duas pessoas e em 8 para quem joga sozinho. Quem está na sala do meio consegue abrir para si; quem quer entrar nela depende de um colega.
 
-Há uma alavanca em cada margem. Apertar o botão de usar em qualquer uma, mesmo carregando algo, baixa a ponte antes da hora por um ciclo inteiro. Quando essa ponte sobe de novo, as alavancas esperam 10 segundos. Segurar o botão não puxa de novo.
+Ninguém fica preso: o portão não fecha em cima de ninguém, e os dois ficam abertos enquanto não há ninguém na sala do meio. Os portões do pátio e do camarim nunca fecham. A equipe começa com dois no meio, um no depósito e um no camarim.
 
-Na catapulta, o botão de pegar ou soltar lança o objeto pequeno que está na mão até o alvo, na outra margem. Ele sempre cai no alvo, nunca quebra, e só quem está perto do alvo o agarra no ar. Se o alvo está ocupado, cai ao lado. Móveis só passam pela ponte. O arremesso comum por cima do fosso continua valendo, com o risco de quebrar.
+A espada é feita na fornalha, no pátio, e na bigorna, ao lado do camarim: a lâmina quente esfria em 20 segundos no caminho. A cozinha é sempre a sopa, e o reino, o dragão. Parte dos móveis já começa montada: todos com uma ou duas pessoas, dois com três e nenhum com quatro.
 
-No guia, o estúdio da direita é o programa Reino, que ainda não tem arte. A novela ocupa o lugar dele por enquanto.
+Na catapulta, no pátio, o botão de pegar ou soltar lança o objeto pequeno que está na mão até o alvo, na sala do meio. Ele sempre cai no alvo, nunca quebra, e só quem está perto do alvo o agarra no ar. Se o alvo está ocupado, cai ao lado. O arremesso comum por cima dos muros também vale, com o risco de quebrar.
 
 **Fase 9, Palco giratório:** show e esporte, com 16 estrelas para abrir. Duas valas dividem o estúdio em quatro cantos, e só o disco do meio os liga. Uma parede corta o disco: em pé, liga cima e baixo; deitada, liga os lados. O disco fica 16 segundos parado, avisa por 3 e gira um quarto de volta em 2. A parede começa em pé, e o esporte é sempre o primeiro programa, porque fica embaixo do depósito. Metade da equipe começa perto do depósito, e metade, perto do camarim.
 

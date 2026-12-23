@@ -1,5 +1,5 @@
 extends Node2D
-## O que fazer em cada máquina do mapa, em cima dela: as alavancas e a catapulta do castelo.
+## O que fazer em cada máquina do mapa, em cima dela: a mesa do diretor e a catapulta do castelo.
 
 const Desenho: GDScript = preload("res://visual/desenho.gd")
 const AMARELO: Color = Color("#ffd84d")

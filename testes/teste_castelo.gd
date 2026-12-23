@@ -1,40 +1,106 @@
 extends "res://testes/caso_com_turno.gd"
-## A ponte levadiça, as alavancas que a baixam antes da hora e a catapulta que lança por cima do fosso.
+## Os portões que abrem com peso na placa, e a catapulta que lança do pátio para a sala do meio.
 
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const FASE: int = 8
 const PEQUENO: int = 11
 const GRANDE: int = 10
 const PASSO: float = 1.0 / 60.0
-const NA_PONTE: Vector2 = Vector2(480, 265)
+const NO_PORTAO: Vector2 = Vector2(308, 222)
+const NO_DEPOSITO: Vector2 = Vector2(150, 285)
+const NO_MEIO: Vector2 = Vector2(430, 290)
+## O portão do depósito e o da torre.
+const VERDE: int = 0
+const VERMELHO: int = 1
 
 var _castelo: Estudio = Estudio.new("castelo")
 
 
-func teste_so_se_cruza_pela_ponte_abaixada() -> void:
+func teste_portao_fechado_segura_e_aberto_deixa_passar() -> void:
 	var mundo: Mundo = _patio()
-	verificar(_atravessar(mundo, 265.0) > 536.0, "pela ponte")
-	for y: float in [150.0, 220.0, 310.0, 450.0]:
-		verificar(_atravessar(mundo, y) < 428.5, "sem ponte em %d" % y)
-	mundo.passagens[0].mudar(Passagem.Estado.FECHADA, 15.0)
-	verificar(_atravessar(mundo, 265.0) < 428.5, "erguida, ninguém cruza")
+	verificar(_atravessar(mundo, Vector2(290, 222)) > 320.0, "aberto, passa")
+	for y: float in [150.0, 270.0]:
+		verificar(_atravessar(mundo, Vector2(290, y)) < 301.0, "no muro em %d, não" % y)
+	mundo.passagens[VERDE].mudar(Passagem.Estado.FECHADA, 0.0)
+	verificar(_atravessar(mundo, Vector2(290, 222)) < 301.0, "fechado, ninguém cruza")
+	verificar(_atravessar(mundo, Vector2(630, 235)) > 662.0, "o outro portão não muda")
 
 
-func teste_quem_esta_na_ponte_vai_a_margem_sem_o_objeto() -> void:
-	var mundo: Mundo = _patio()
-	mundo.posicoes[1] = NA_PONTE + Vector2(5, 0)
-	_dar(mundo, 1, PEQUENO)
-	mundo.passagens[0].mudar(Passagem.Estado.FECHADA, 15.0)
-	for i: int in 65:
-		mundo.passo(PASSO, { 1: [Vector2.LEFT] } as Dictionary[int, Array])
-	verificar(mundo.objetos[PEQUENO].guardado, "o objeto caiu no fosso")
-	verificar(mundo.posicoes[1].distance_to(Vector2(540, 265)) < 5.0, "foi à margem mais próxima")
+func teste_a_placa_abre_o_portao_dela() -> void:
+	_no_castelo()
+	_por(1, NO_MEIO)
+	_por(CONVIDADO, NO_DEPOSITO)
+	_andar_com_turno(60 * 6)
+	verificar_igual(_estados(), [Passagem.Estado.FECHADA, Passagem.Estado.FECHADA], "sem ninguém nas placas, fechados")
+	_por(1, _castelo.novas_passagens()[VERDE].placa.get_center())
+	_andar_com_turno(20)
+	verificar_igual(_estados(), [Passagem.Estado.ABERTA, Passagem.Estado.FECHADA], "só o verde abriu")
+	verificar_igual(_turnos[CONVIDADO].passagens[VERDE].estado, Passagem.Estado.ABERTA, "o convidado já sabe")
+	_andar_com_turno(60 * 10)
+	verificar_igual(_estados()[VERDE], Passagem.Estado.ABERTA, "enquanto alguém pisa, não fecha")
+	_por(1, NO_MEIO)
+	_andar_com_turno(20)
+	verificar_igual(_estados()[VERDE], Passagem.Estado.AVISANDO, "avisa antes de fechar")
+	_andar_com_turno(60 * 4)
+	verificar_igual(_estados()[VERDE], Passagem.Estado.FECHADA, "e fecha")
+
+
+func teste_um_movel_segura_a_placa_e_um_objeto_pequeno_nao() -> void:
+	_no_castelo()
+	_por(1, NO_MEIO)
+	_por(CONVIDADO, NO_DEPOSITO)
+	var na_placa: Vector2 = _castelo.novas_passagens()[VERMELHO].placa.get_center()
+	for id: int in [PEQUENO, GRANDE]:
+		_mundos[1].adicionar_objeto(id, na_placa, id == GRANDE)
+		_andar_com_turno(60 * 5)
+		verificar_igual(_estados()[VERMELHO], Passagem.Estado.ABERTA if id == GRANDE else Passagem.Estado.FECHADA, "objeto %d" % id)
+
+
+func teste_ninguem_fica_preso_nem_debaixo_do_portao() -> void:
+	_no_castelo()
+	_por(1, NO_MEIO)
+	_por(CONVIDADO, NO_PORTAO)
+	_andar_com_turno(60 * 6)
+	verificar_igual(_estados(), [Passagem.Estado.ABERTA, Passagem.Estado.FECHADA], "não fecha em cima de ninguém")
+	for longe: Vector2 in [NO_DEPOSITO, Vector2(850, 320)]:
+		_por(1, longe)
+		_por(CONVIDADO, NO_DEPOSITO)
+		_andar_com_turno(60)
+		verificar_igual(_estados(), [Passagem.Estado.ABERTA, Passagem.Estado.ABERTA], "sem ninguém no meio, os dois abertos")
+		_por(1, NO_MEIO)
+		_andar_com_turno(60 * 6)
+		verificar_igual(_estados(), [Passagem.Estado.FECHADA, Passagem.Estado.FECHADA], "com alguém de novo, fecham")
+
+
+## Do meio, quem pisa na placa chega ao portão antes de ele fechar.
+func teste_da_para_abrir_para_si() -> void:
+	var portoes: Array[Passagem] = _castelo.novas_passagens()
+	for equipe: int in range(1, 5):
+		for portao: Passagem in portoes:
+			var longe: float = portao.placa.get_center().distance_to(portao.cobre.get_center())
+			verificar(longe / Ajustes.VELOCIDADE_DO_JOGADOR < _castelo.segundos_do_portao(equipe), "%d pessoas: %.0f pixels" % [equipe, longe])
+		verificar(_castelo.segundos_do_portao(equipe) <= _castelo.segundos_do_portao(1), "sozinho, espera mais")
+
+
+func teste_as_salas_tem_tudo_no_lugar() -> void:
+	var no_meio: int = 0
+	for lugar: Vector2 in _castelo.pontos_de_entrada:
+		no_meio += int(_castelo.sala_das_placas.has_point(lugar))
+		verificar(not _castelo.paredes.any(func(muro: Rect2) -> bool: return muro.has_point(lugar)), "%s fora dos muros" % lugar)
+	verificar_igual(no_meio, 2, "metade da equipe na sala das placas")
+	verificar(_castelo.sala_das_placas.has_point(_castelo.pontos_de_entrada[0]), "sozinho, começa nela")
+	for portao: Passagem in _castelo.novas_passagens():
+		verificar(_castelo.sala_das_placas.encloses(portao.placa), "a placa fica na sala")
+	verificar(_castelo.sala_das_placas.has_point(_castelo.alvo) and _castelo.catapulta.end.x < 300.0, "lança do pátio para o meio")
+	var areas: Array = _castelo.areas_de_uso.values() + [_castelo.deposito, _castelo.catapulta]
+	for i: int in areas.size():
+		for j: int in i:
+			verificar(not (areas[i] as Rect2).intersects(areas[j]), "%s e %s separadas" % [areas[i], areas[j]])
 
 
 func teste_a_catapulta_lanca_no_alvo_sem_quebrar() -> void:
 	var mundo: Mundo = _patio()
 	mundo.chance_de_quebrar = 1.0
-	mundo.passagens[0].mudar(Passagem.Estado.FECHADA, 15.0)
 	mundo.posicoes[1] = _castelo.catapulta.get_center() + Vector2(-20, 5)
 	for id: int in [PEQUENO, 12]:
 		_dar(mundo, 1, id)
@@ -57,12 +123,12 @@ func teste_a_catapulta_nao_lanca_o_que_e_grande() -> void:
 	verificar_igual(mundo.objetos[GRANDE].dono, 1, "continua na mão")
 	_dar(mundo, 1, PEQUENO)
 	mundo.objetos[GRANDE].dono = Mundo.NENHUM
-	mundo.posicoes[1] = Vector2(300, 260)
+	mundo.posicoes[1] = Vector2(400, 260)
 	verificar(not mundo.pode_lancar(1), "longe da catapulta, também não")
 
 
 func teste_so_quem_esta_no_alvo_agarra_o_lancado() -> void:
-	for lugar: Vector2 in [Vector2(405, 385), _castelo.alvo + Vector2(10, 0)]:
+	for lugar: Vector2 in [Vector2(330, 340), _castelo.alvo + Vector2(10, 0)]:
 		var mundo: Mundo = _patio()
 		mundo.adicionar(2)
 		mundo.posicoes[1] = _castelo.catapulta.get_center()
@@ -70,54 +136,7 @@ func teste_so_quem_esta_no_alvo_agarra_o_lancado() -> void:
 		_dar(mundo, 1, PEQUENO)
 		mundo.arremessar(1, PEQUENO, Vector2.RIGHT)
 		_esperar(mundo)
-		verificar_igual(mundo.objetos[PEQUENO].dono, 2 if lugar.x > 536.0 else Mundo.NENHUM, "em %s" % lugar)
-
-
-func teste_a_alavanca_baixa_a_ponte_e_depois_espera() -> void:
-	_no_castelo()
-	var turno: Turno = _turnos[1]
-	_mundos[CONVIDADO].posicoes[CONVIDADO] = _castelo.alavancas[Estudio.USO_ALAVANCA_2]
-	_mundos[1].posicoes[CONVIDADO] = _castelo.alavancas[Estudio.USO_ALAVANCA_2]
-	_ate(Passagem.Estado.FECHADA, 30.0)
-	_andar_com_turno(60)
-	verificar_igual(turno.passagens[0].estado, Passagem.Estado.FECHADA, "sem ninguém puxar, continua erguida")
-	_segurar(CONVIDADO, true)
-	verificar_igual(turno.passagens[0].estado, Passagem.Estado.ABERTA, "o convidado baixou a ponte")
-	verificar_igual(_turnos[CONVIDADO].passagens[0].estado, Passagem.Estado.ABERTA, "e já sabe disso")
-	verificar(turno.passagens[0].muda_em - _partidas[1].tempo() > 18.0, "por um ciclo inteiro")
-	# Continua segurando até ela subir de novo.
-	_ate(Passagem.Estado.FECHADA, 30.0)
-	_andar_com_turno(30)
-	var falta: float = turno.alavanca_livre_em - _partidas[1].tempo()
-	verificar(falta > 9.0 and falta <= 10.0, "espera de 10 s (%.1f)" % falta)
-	verificar_igual(_turnos[CONVIDADO].alavanca_livre_em, turno.alavanca_livre_em, "igual nas duas telas")
-	_segurar(CONVIDADO, false)
-	_segurar(CONVIDADO, true)
-	verificar_igual(turno.passagens[0].estado, Passagem.Estado.FECHADA, "antes disso, não funciona")
-	_andar_com_turno(60 * 10)
-	verificar_igual(turno.passagens[0].estado, Passagem.Estado.FECHADA, "segurar não puxa de novo")
-	_segurar(CONVIDADO, false)
-	_segurar(CONVIDADO, true)
-	verificar_igual(turno.passagens[0].estado, Passagem.Estado.ABERTA, "depois, funciona")
-
-
-func teste_longe_da_alavanca_nada_acontece() -> void:
-	_no_castelo()
-	_mundos[1].posicoes[CONVIDADO] = Vector2(640, 400)
-	_mundos[CONVIDADO].posicoes[CONVIDADO] = Vector2(640, 400)
-	_ate(Passagem.Estado.FECHADA, 30.0)
-	_segurar(CONVIDADO, true)
-	verificar_igual(_turnos[1].passagens[0].estado, Passagem.Estado.FECHADA, "a ponte não desce")
-
-
-func teste_da_para_puxar_com_algo_na_mao() -> void:
-	var mundo: Mundo = _patio()
-	mundo.posicoes[1] = _castelo.alavancas[Estudio.USO_ALAVANCA_1]
-	_dar(mundo, 1, PEQUENO)
-	mundo.segurando[1] = true
-	verificar_igual(mundo.uso_de(1), Estudio.USO_ALAVANCA_1, "de mãos cheias")
-	mundo.posicoes[1] = _castelo.camarim.get_center()
-	verificar_igual(mundo.uso_de(1), Mundo.NENHUM, "no camarim, só de mãos livres")
+		verificar_igual(mundo.objetos[PEQUENO].dono, 2 if lugar.x > 500.0 else Mundo.NENHUM, "em %s" % lugar)
 
 
 func teste_o_lancamento_do_convidado_aparece_na_hora() -> void:
@@ -136,35 +155,13 @@ func teste_o_lancamento_do_convidado_aparece_na_hora() -> void:
 		verificar(_mundos[id].objetos[objeto].posicao.distance_to(_castelo.alvo) < 1.0, "e cai no alvo na tela de %d" % id)
 
 
-func teste_o_patio_tem_tudo_no_lugar() -> void:
-	var a_esquerda: int = 0
-	for lugar: Vector2 in _castelo.pontos_de_entrada:
-		a_esquerda += int(lugar.x < 428.0)
-		for agua: Rect2 in _castelo.aguas:
-			verificar(not agua.has_point(lugar), "%s fora do fosso" % lugar)
-	verificar_igual(a_esquerda, 2, "metade da equipe de cada lado")
-	verificar_igual(_castelo.alavancas.size(), 2, "uma alavanca de cada lado")
-	verificar(_castelo.alvo.x > 536.0 and _castelo.catapulta.end.x < 424.0, "lança para o outro lado")
-	var areas: Array = _castelo.areas_de_uso.values() + [_castelo.deposito, _castelo.catapulta]
-	for i: int in areas.size():
-		for j: int in i:
-			verificar(not (areas[i] as Rect2).intersects(areas[j]), "%s e %s separadas" % [areas[i], areas[j]])
+func _estados() -> Array:
+	return _turnos[1].passagens.map(func(passagem: Passagem) -> int: return passagem.estado)
 
 
-func _segurar(quem: int, apertado: bool) -> void:
-	if apertado:
-		_usando.append(quem)
-	else:
-		_usando.erase(quem)
-	_andar_com_turno(30)
-
-
-func _ate(estado: int, segundos: float) -> void:
-	for i: int in int(segundos * 60.0):
-		if _turnos[1].passagens[0].estado == estado and _turnos[CONVIDADO].passagens[0].estado == estado:
-			return
-		_andar_com_turno(1)
-	verificar(false, "a ponte não chegou ao estado %d" % estado)
+func _por(quem: int, lugar: Vector2) -> void:
+	for mundo: Mundo in _mundos.values():
+		mundo.posicoes[quem] = lugar
 
 
 func _no_castelo() -> void:
@@ -186,7 +183,8 @@ func _no_castelo() -> void:
 func _preparar(mundo: Mundo) -> void:
 	mundo.aguas = _castelo.aguas
 	mundo.areas_de_uso = _castelo.areas_de_uso
-	mundo.areas_de_mao_cheia = Estudio.USOS_DA_ALAVANCA
+	mundo.paredes = _castelo.paredes
+	mundo.limitar(_castelo.chao)
 	mundo.catapulta = _castelo.catapulta
 	mundo.alvo = _castelo.alvo
 	mundo.velocidade_da_corrente = _castelo.velocidade_da_corrente()
@@ -213,8 +211,8 @@ func _esperar(mundo: Mundo) -> void:
 		mundo.passo(PASSO, {} as Dictionary[int, Array])
 
 
-func _atravessar(mundo: Mundo, y: float) -> float:
-	mundo.posicoes[1] = Vector2(415, y)
-	for i: int in 70:
+func _atravessar(mundo: Mundo, de: Vector2) -> float:
+	mundo.posicoes[1] = de
+	for i: int in 30:
 		mundo.mover_a(150.0, 1, Vector2.RIGHT, PASSO)
 	return mundo.posicoes[1].x

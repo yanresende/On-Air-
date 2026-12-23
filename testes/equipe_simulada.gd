@@ -20,6 +20,9 @@ const DESVIO: float = 1.25
 const SEGUNDOS_PENSANDO: float = 1.5
 ## Dar a volta até uma jangada, com alguém às vezes nela.
 const SEGUNDOS_ATE_A_JANGADA: float = 3.0
+## Desviar até a placa de um portão, e esperar que alguém o abra.
+const SEGUNDOS_NA_PLACA: float = 1.5
+const SEGUNDOS_NO_PORTAO: float = 3.0
 ## Pegar embalo e frear, para quem cruza um chão que escorrega.
 const SEGUNDOS_NO_GELO: float = 0.8
 ## Mais que isto só para chegar é sinal de que a pessoa esperaria o disco.
@@ -505,6 +508,13 @@ func _chegar(agora: float, de: Vector2, para: Vector2, fator: float) -> float:
 		var meio: float = passagem.cobre.get_center()[eixo]
 		if (de[eixo] < meio) == (para[eixo] < meio):
 			continue
+		if passagem.placa.has_area():
+			# Quem sai da sala das placas abre para si. Quem entra espera alguém pisar; sozinho, está sempre aberto.
+			if _predio.sala_das_placas.has_point(de):
+				leva += SEGUNDOS_NA_PLACA
+			elif _equipe > 1:
+				leva += SEGUNDOS_NO_PORTAO
+			continue
 		var ate_a_porta: float = agora + leva * absf(meio - de[eixo]) / absf(para[eixo] - de[eixo])
 		var aberta: float = passagem.segundos[Passagem.Estado.ABERTA] + passagem.segundos[Passagem.Estado.AVISANDO]
 		var ciclo: float = aberta + passagem.segundos[Passagem.Estado.FECHADA]
@@ -513,9 +523,6 @@ func _chegar(agora: float, de: Vector2, para: Vector2, fator: float) -> float:
 		var na_volta: float = fmod(ate_a_porta, ciclo)
 		if na_volta > aberta - SEGUNDOS_PARA_CRUZAR:
 			var espera: float = ciclo - na_volta
-			if not _predio.alavancas.is_empty() and na_volta > aberta:
-				# Quem chega puxa a alavanca, assim que ela volta a funcionar.
-				espera = minf(espera, maxf(_predio.desafio["alavanca_espera_s"] - (na_volta - aberta), 0.0) + SEGUNDOS_PENSANDO)
 			for jangada: Rect2 in _predio.jangadas:
 				if passagem.zona.position[eixo] < jangada.end[eixo] and jangada.position[eixo] < passagem.zona.end[eixo]:
 					espera = minf(espera, SEGUNDOS_ATE_A_JANGADA)

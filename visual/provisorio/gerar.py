@@ -465,7 +465,82 @@ def rampa_direita_recolhida():
     return rampa_recolhida(593, 327, 257)
 
 
+PLANTAS = os.path.join(PASTA, "../../arte/plantas/sprites")
+VERDE = {(255, 216, 77): (94, 173, 74)}
+VERMELHO = {(255, 216, 77): (232, 69, 60)}
+AZUL = {(255, 216, 77): (74, 134, 207)}
+
+
+def da_planta(nome, cores=None):
+    """Um sprite das plantas, com o amarelo trocado pela cor do portão ou da placa."""
+    im = Image.open(os.path.join(PLANTAS, nome + ".png")).convert("RGBA")
+    for y in range(im.height if cores else 0):
+        for x in range(im.width):
+            r, g, b, a = im.getpixel((x, y))
+            # Os três amarelos do sprite: o claro, o do meio e o escuro.
+            if a and r > 150 and g > 120 and b < 120:
+                base = list(cores.values())[0]
+                fator = r / 255 if r < 240 else (1.15 if g > 225 else 1.0)
+                im.putpixel((x, y), tuple(min(255, int(c * fator)) for c in base) + (255,))
+    return im
+
+
+def castelo_muros():
+    """Os muros, os dois portões que não fecham e o alvo, por cima do fundo do castelo."""
+    im, _ = nova(960, 540)
+    deitado, em_pe = da_planta("muro_horizontal"), da_planta("muro_vertical")
+
+    def muro(peca, x, y, largura, altura):
+        # Repete o miolo do sprite e guarda as pontas dele.
+        for j in range(altura):
+            for i in range(largura):
+                a = i if i < 9 else (peca.width - (largura - i) if largura - i <= 9 else 9 + (i - 9) % (peca.width - 18))
+                b = j if j < 9 else (peca.height - (altura - j) if altura - j <= 9 else 9 + (j - 9) % (peca.height - 18))
+                if peca.height > 100:
+                    a = i
+                else:
+                    b = j
+                im.putpixel((x + i, y + j), peca.getpixel((a, b)))
+
+    muro(em_pe, 0, 80, 18, 460)
+    muro(em_pe, 945, 0, 15, 540)
+    muro(em_pe, 299, 80, 18, 460)
+    muro(em_pe, 643, 0, 18, 540)
+    muro(deitado, 0, 79, 652, 33)
+    muro(deitado, 14, 296, 288, 33)
+    muro(deitado, 659, 267, 290, 33)
+    for nome, cores, x, y, vao in (("portao_aberto", AZUL, 88, 287, (100, 296, 64, 33)), ("portao_aberto", None, 746, 259, (758, 267, 64, 33))):
+        im.paste((0, 0, 0, 0), (vao[0], vao[1], vao[0] + vao[2], vao[1] + vao[3]))
+        portao = da_planta(nome, cores)
+        im.alpha_composite(portao, (x, y))
+    for y, altura, x in ((198, 48, 299), (212, 48, 643)):
+        im.paste((0, 0, 0, 0), (x, y, x + 18, y + altura))
+    alvo = Image.open(os.path.join(PASTA, "../../arte/mapas/sprites/castelo/alvo.png")).convert("RGBA")
+    im.alpha_composite(alvo, (560 - alvo.width // 2, 250 - alvo.height // 2))
+    return im
+
+
+def placa(cores, pisada):
+    im = da_planta("placa_de_pressao", cores)
+    if not pisada:
+        return im
+    # Afundada: sem o brilho e dois pixels mais baixa.
+    baixa, _ = nova(*im.size)
+    baixa.paste(im.crop((0, 0, im.width, im.height - 2)), (0, 2))
+    return Image.eval(baixa, lambda v: v).convert("RGBA").point([int(v * 0.8) for v in range(256)] * 3 + list(range(256)))
+
+
+def castelo():
+    for nome, cores in (("verde", VERDE), ("vermelho", VERMELHO)):
+        for estado in ("aberto", "fechado"):
+            da_planta("portao_lateral_" + estado, cores).save(os.path.join(PASTA, "portao_%s_%s.png" % (nome, estado)))
+        placa(cores, False).save(os.path.join(PASTA, "placa_%s.png" % nome))
+        placa(cores, True).save(os.path.join(PASTA, "placa_%s_pisada.png" % nome))
+    castelo_muros().save(os.path.join(PASTA, "castelo_muros.png"))
+
+
 if __name__ == "__main__":
+    castelo()
     panela().save(os.path.join(PASTA, "panela.png"))
     bolo().save(os.path.join(PASTA, "bolo.png"))
     fogao().save(os.path.join(PASTA, "fogao.png"))

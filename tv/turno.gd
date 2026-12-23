@@ -37,7 +37,7 @@ signal caiu(objeto: int, lugar: Vector2)
 ## ROTEIRO, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
 enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO, FASE, RESULTADO,
 		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA, CIDADE, BUZINA, GASTOU,
-		ROUPA_ESCOLHIDA, PRONTOS, PASSAGEM, CAIU, CARANGUEJO, ALAVANCA, CORTE }
+		ROUPA_ESCOLHIDA, PRONTOS, PASSAGEM, CAIU, CARANGUEJO, CORTE }
 ## INTERROMPIDA: alguém saiu com o programa no ar. Quem ficou pode começar outro.
 enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
 ## Entre dois programas: no INTERVALO, falta alguém cortar na mesa do diretor; na TELA_PRETA, passou da hora.
@@ -122,8 +122,6 @@ var proxima_roupa: int = NENHUM
 
 ## As do mapa da fase. O mundo desta tela usa estas mesmas.
 var passagens: Array[Passagem] = []
-## A hora em que as alavancas voltam a funcionar, em segundos da partida.
-var alavanca_livre_em: float = 0.0
 ## null se o mapa não tem um.
 var caranguejo: Caranguejo
 
@@ -170,12 +168,8 @@ var _pedidos: Dictionary[Vector2i, Array] = {}
 var _proximo_sinal: Dictionary[int, float] = {}
 ## O que caiu na água -> quando volta ao depósito.
 var _na_agua: Dictionary[int, float] = {}
-## Quem já estava com o botão apertado em uma alavanca: segurar não puxa de novo.
-var _nas_alavancas: Array[int] = []
-## O mesmo, na mesa do diretor.
+## Quem já estava com o botão apertado na mesa do diretor: segurar não corta de novo.
 var _na_mesa: Array[int] = []
-## A passagem está aberta porque alguém puxou uma alavanca.
-var _alavancou: bool = false
 ## Para a média do turno: a audiência somada no tempo, e quanto tempo passou.
 var _audiencia_somada: float = 0.0
 var _segundos_somados: float = 0.0
@@ -322,7 +316,6 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 		_pedir_outra_roupa_se_for_a_hora(tempo)
 	_atender_pedidos(tempo, mundo)
 	_cuidar_do_mapa(tempo, mundo)
-	_puxar_alavancas(tempo, usos)
 	if diretor != NENHUM and falta_para_o_ar(tempo) == 0.0 and _camera.proxima_marca() != _marca_avisada:
 		_marca_avisada = _camera.proxima_marca()
 		_enviar(diretor, [Evento.PROXIMA_MARCA, _marca_avisada])
@@ -411,8 +404,6 @@ func receber(evento: Array) -> void:
 			passagens[evento[1]].mudar(evento[2], evento[3], evento[4])
 			if mudou:
 				passagem_mudou.emit(passagens[evento[1]])
-	elif _formato(evento, Evento.ALAVANCA, [TYPE_FLOAT]):
-		alavanca_livre_em = evento[1]
 	elif _formato(evento, Evento.CAIU, [TYPE_INT, TYPE_VECTOR2]):
 		caiu.emit(evento[1], evento[2])
 	elif _formato(evento, Evento.CARANGUEJO, [TYPE_VECTOR2, TYPE_VECTOR2, TYPE_FLOAT, TYPE_INT]):
@@ -439,8 +430,6 @@ func receber(evento: Array) -> void:
 			passagens = _predio().novas_passagens()
 			caranguejo = Caranguejo.new(_predio().caranguejo()) if not _predio().caranguejo().is_empty() else null
 			_na_agua.clear()
-			alavanca_livre_em = 0.0
-			_alavancou = false
 			escolha_mudou.emit()
 
 
@@ -556,7 +545,6 @@ func _apresentar(id: int) -> void:
 	_enviar(id, [Evento.ESCOLHA, escolha])
 	for i: int in passagens.size():
 		_enviar(id, [Evento.PASSAGEM, i, passagens[i].estado, passagens[i].muda_em, passagens[i].voltas])
-	_enviar(id, [Evento.ALAVANCA, alavanca_livre_em])
 	if caranguejo != null:
 		_enviar(id, [Evento.CARANGUEJO, caranguejo.de, caranguejo.para, caranguejo.inicio, caranguejo.objeto])
 	_enviar(id, [Evento.FIGURINO, _camarim.figurino])
@@ -640,6 +628,8 @@ func _cuidar_do_mapa(tempo: float, mundo: Mundo) -> void:
 			_na_agua.erase(id)
 			mundo.trazer_de_volta(id)
 			_levar_ao_deposito(mundo, [id] as Array[int])
+	if bloco > 0:
+		_cuidar_dos_portoes(tempo, mundo)
 	for i: int in passagens.size():
 		if passagens[i].esta_na_hora(tempo):
 			_mudar_passagem(i, passagens[i].seguinte(), tempo)
@@ -649,25 +639,26 @@ func _cuidar_do_mapa(tempo: float, mundo: Mundo) -> void:
 			_enviar(TODOS, [Evento.CARANGUEJO] + trajeto)
 
 
-## Só com a passagem fechada. Depois de usadas, as alavancas esperam um pouco quando ela fecha de novo.
-func _puxar_alavancas(tempo: float, usos: Dictionary[int, int]) -> void:
-	var agora: Array[int] = []
-	for jogador: int in usos:
-		if usos[jogador] not in _predio().alavancas:
+## Um portão fica aberto enquanto alguém está na placa dele ou um móvel a segura. Depois, avisa e fecha.
+## Ele não fecha em cima de ninguém e, sem ninguém na sala das placas para abrir, também não fecha.
+func _cuidar_dos_portoes(tempo: float, mundo: Mundo) -> void:
+	var sala: Rect2 = _predio().sala_das_placas
+	var com_gente: bool = mundo.posicoes.values().any(func(lugar: Vector2) -> bool: return sala.has_point(lugar))
+	for i: int in passagens.size():
+		if not passagens[i].placa.has_area():
 			continue
-		agora.append(jogador)
-		if (jogador not in _nas_alavancas and bloco > 0 and passagens[0].estado == Passagem.Estado.FECHADA
-				and tempo >= alavanca_livre_em):
-			_alavancou = true
-			_mudar_passagem(0, Passagem.Estado.ABERTA, tempo)
-	_nas_alavancas = agora
+		var segura: bool = not com_gente or mundo.ha_peso_em(passagens[i].placa) \
+				or mundo.posicoes.values().any(func(lugar: Vector2) -> bool: return passagens[i].cobre.has_point(lugar))
+		if segura and passagens[i].estado != Passagem.Estado.ABERTA:
+			_mudar_passagem(i, Passagem.Estado.ABERTA, tempo)
+		elif not segura and passagens[i].estado == Passagem.Estado.ABERTA:
+			_mudar_passagem(i, Passagem.Estado.AVISANDO, tempo)
 
 
 func _mudar_passagem(qual: int, estado: int, tempo: float) -> void:
-	if estado == Passagem.Estado.FECHADA and _alavancou:
-		_alavancou = false
-		_enviar(TODOS, [Evento.ALAVANCA, tempo + float(_predio().desafio["alavanca_espera_s"])])
-	_enviar(TODOS, [Evento.PASSAGEM, qual, estado, tempo + passagens[qual].segundos[estado],
+	# Um portão aberto ou fechado não tem hora para mudar.
+	var dura: float = passagens[qual].segundos[estado]
+	_enviar(TODOS, [Evento.PASSAGEM, qual, estado, tempo + dura if dura > 0.0 else 0.0,
 			passagens[qual].voltas_ao_mudar(estado)])
 
 
@@ -752,8 +743,6 @@ func _atender_sinal(jogador: int, pedido: Array, tempo: float, mundo: Mundo) -> 
 func _mudar_fase(nova: Fase) -> void:
 	_enviar(TODOS, [Evento.BLOCO, 0, _quantos_blocos, NENHUM, 0.0, NENHUM, NENHUM, 0.0, 0.0, 0.0])
 	_enviar(TODOS, [Evento.FASE, nova, PackedInt32Array()])
-	_alavancou = false
-	_enviar(TODOS, [Evento.ALAVANCA, 0.0])
 	# Fora do ar, nada fecha.
 	for i: int in passagens.size():
 		_enviar(TODOS, [Evento.PASSAGEM, i, Passagem.Estado.ABERTA, 0.0, passagens[i].voltas_ao_mudar(Passagem.Estado.ABERTA)])
@@ -771,6 +760,8 @@ func _comecar_turno(tempo: float) -> void:
 	_enviar(TODOS, [Evento.FASE, Fase.NO_AR, PackedInt32Array()])
 	_equipe = _jogadores.size()
 	for i: int in passagens.size():
+		if passagens[i].placa.has_area():
+			passagens[i].segundos[Passagem.Estado.AVISANDO] = _predio().segundos_do_portao(_equipe)
 		_mudar_passagem(i, passagens[i].comeca, tempo)
 	_blocos = Roteiro.criar(_programas, _marcas, _quantos_blocos, _sorteio, Fases.ordem(escolha))
 	_regra_da_audiencia = Audiencia.new()

@@ -22,23 +22,19 @@ const USO_CAMARIM: int = 2
 const USO_OFICINA: int = 3
 const USO_PALCO_2: int = 4
 const USO_PALCO_3: int = 5
-const USO_ALAVANCA_1: int = 6
-const USO_ALAVANCA_2: int = 7
 const USO_MESA: int = 8
 ## Nestes, dá para usar carregando algo.
-const USOS_DE_MAO_CHEIA: Array[int] = [USO_ALAVANCA_1, USO_ALAVANCA_2, USO_MESA]
-const USOS_DA_ALAVANCA: Array[int] = [USO_ALAVANCA_1, USO_ALAVANCA_2]
+const USOS_DE_MAO_CHEIA: Array[int] = [USO_MESA]
 ## Número do estúdio -> área de atuar no palco dele.
 const USOS_DO_PALCO: Dictionary[int, int] = { 1: USO_PALCO_1, 2: USO_PALCO_2, 3: USO_PALCO_3 }
 const NOMES_DAS_AREAS: Dictionary[int, String] = { USO_PALCO_1: "Estúdio 1", USO_PALCO_2: "Estúdio 2",
 		USO_PALCO_3: "Estúdio 3", USO_CAMARIM: "Camarim", USO_OFICINA: "Oficina",
-		USO_ALAVANCA_1: "Alavanca", USO_ALAVANCA_2: "Alavanca", USO_MESA: "Mesa do diretor" }
+		USO_MESA: "Mesa do diretor" }
 
 ## Quanto uma estação alcança atrás e na frente da base dos móveis dela.
 const ATRAS_DO_MOVEL: float = 16.0
 const NA_FRENTE_DO_MOVEL: float = 34.0
 ## O chão em que cada máquina funciona, em volta do lugar dela.
-const AREA_DA_ALAVANCA: Rect2 = Rect2(-26, -20, 44, 44)
 const AREA_DA_CATAPULTA: Rect2 = Rect2(-46, -30, 92, 56)
 ## Como os arquivos chamam os estados de uma passagem.
 const ESTADOS: Dictionary[String, int] = { "aberta": Passagem.Estado.ABERTA, "avisando": Passagem.Estado.AVISANDO,
@@ -83,8 +79,8 @@ var areas_de_uso: Dictionary[int, Rect2] = {}
 var marcas: Dictionary[int, Vector2]
 ## Id da marca -> o meio do quadro da câmera parada nela.
 var quadros: Dictionary[int, Vector2]
-## Uso -> onde fica a alavanca. Qualquer uma abre a passagem antes da hora.
-var alavancas: Dictionary[int, Vector2] = {}
+## De onde se alcançam as placas dos portões. Sem tamanho, o mapa não tem portões.
+var sala_das_placas: Rect2 = Rect2()
 ## Onde ela lança, e para onde. Sem tamanho, o mapa não tem uma.
 var catapulta: Rect2 = Rect2()
 var alvo: Vector2 = Vector2.ZERO
@@ -128,10 +124,8 @@ func _init(qual: String) -> void:
 		desafio = dados
 	aguas.assign(desafio.get("agua", []).map(_retangulo))
 	jangadas.assign(desafio.get("jangadas", []).map(_retangulo))
-	for i: int in desafio.get("alavancas", []).size():
-		var uso: int = USOS_DA_ALAVANCA[i]
-		alavancas[uso] = _ponto(desafio["alavancas"][i])
-		areas_de_uso[uso] = Rect2(alavancas[uso] + AREA_DA_ALAVANCA.position, AREA_DA_ALAVANCA.size)
+	if desafio.has("portoes"):
+		sala_das_placas = _retangulo(desafio["sala_das_placas"])
 	if desafio.has("catapulta"):
 		catapulta = Rect2(_ponto(desafio["catapulta"]) + AREA_DA_CATAPULTA.position, AREA_DA_CATAPULTA.size)
 		alvo = _ponto(desafio["alvo"])
@@ -166,6 +160,10 @@ func novas_passagens() -> Array[Passagem]:
 		var ciclo: Dictionary = desafio["ciclo_s"]
 		lista.append(Passagem.new(Rect2(), Rect2(), true, { Passagem.Estado.ABERTA: ciclo["calmo"],
 				Passagem.Estado.AVISANDO: ciclo["aviso"], Passagem.Estado.FECHADA: ciclo["nevasca"] } as Dictionary[int, float]))
+	for portao: Dictionary in desafio.get("portoes", []):
+		lista.append(Passagem.new(_retangulo(portao["zona"]), _retangulo(portao["cobre"]), true, { Passagem.Estado.ABERTA: 0.0,
+				Passagem.Estado.AVISANDO: segundos_do_portao(1), Passagem.Estado.FECHADA: 0.0 } as Dictionary[int, float]))
+		lista[-1].placa = _retangulo(portao["placa"])
 	for i: int in desafio.get("cobre", []).size():
 		var ciclo: Dictionary = desafio["ciclo_s"]
 		lista.append(Passagem.new(_retangulo(desafio["passagens"][i]), _retangulo(desafio["cobre"][i]),
@@ -178,6 +176,12 @@ func novas_passagens() -> Array[Passagem]:
 			# As portas ou rampas são só parte dela: nada grande fica em lugar nenhum.
 			lista[i].zona = lista[i].cobre
 	return lista
+
+
+## Quanto um portão ainda espera depois que a placa fica livre. Sozinho, dá tempo de cruzar.
+func segundos_do_portao(equipe: int) -> float:
+	var lista: Array = desafio["portao_fecha_s"]
+	return lista[clampi(equipe, 1, lista.size()) - 1]
 
 
 ## A maré leva qualquer um até a margem dentro do tempo do mapa.

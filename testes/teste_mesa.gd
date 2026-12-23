@@ -10,8 +10,6 @@ func teste_a_mesa_nao_encosta_em_outra_area() -> void:
 		verificar(predio.mesa.has_area(), "fase %d: tem mesa" % fase)
 		for outra: Rect2 in predio.palcos.values() + predio.aguas + [predio.deposito, predio.camarim, predio.oficina]:
 			verificar(not predio.mesa.intersects(outra), "%s: a mesa %s fora de %s" % [predio.mapa, predio.mesa, outra])
-		for uso: int in predio.alavancas:
-			verificar(not predio.mesa.intersects(predio.areas_de_uso[uso]), "%s: longe da alavanca" % predio.mapa)
 		for parede: Rect2 in predio.paredes:
 			verificar(not parede.has_point(predio.mesa.get_center()), "%s: dá para chegar" % predio.mapa)
 		verificar(predio.chao.has_point(predio.mesa.get_center()), "%s: no chão" % predio.mapa)

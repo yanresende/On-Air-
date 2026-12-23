@@ -45,6 +45,7 @@ const SEGUNDOS_DO_AVISO: float = 2.5
 const SEGUNDOS_DA_ABERTURA: float = 4.0
 const COR_DA_FECHADA: Color = Color("#c92f3a")
 const COR_DO_ALERTA: Color = Color("#c4600f")
+const COR_DO_RECADO: Color = Color("#2b6cb8")
 const COR_DA_ABERTA: Color = Color("#2f8a45")
 ## Quanto antes de um programa entrar no ar avisar.
 const SEGUNDOS_PARA_ENTRAR: float = 10.0
@@ -426,6 +427,9 @@ func _a_mostrar() -> int:
 			if passagem.estado == estado and (estado != Passagem.Estado.ABERTA
 					or passagem.muda_em - _tempo >= passagem.segundos[Passagem.Estado.ABERTA] - SEGUNDOS_DA_ABERTURA):
 				return i
+	for i: int in _turno.passagens.size():
+		if _turno.passagens[i].estado == Passagem.Estado.FECHADA:
+			return i
 	return 0
 
 
@@ -437,15 +441,19 @@ func _desenhar_passagem(qual: int) -> void:
 	var texto: String = _deste(textos["aberta_virada" if textos.has("aberta_virada") and passagem.voltas % 2 == 1 else "aberta"], qual)
 	var cor: Color = COR_DA_ABERTA
 	if passagem.estado == Passagem.Estado.ABERTA:
-		if falta < passagem.segundos[Passagem.Estado.ABERTA] - SEGUNDOS_DA_ABERTURA:
+		if passagem.placa.has_area() or falta < passagem.segundos[Passagem.Estado.ABERTA] - SEGUNDOS_DA_ABERTURA:
 			return
 	else:
 		var fechada: bool = passagem.estado == Passagem.Estado.FECHADA
 		texto = _deste(textos["fechada" if fechada else "avisando"], qual)
 		if texto == "":
 			return
-		texto = "%s  %d" % [texto, ceili(falta)]
 		cor = COR_DA_FECHADA if fechada else COR_DO_ALERTA
+		if passagem.muda_em == 0.0:
+			# Um portão, que espera alguém na placa.
+			cor = COR_DO_RECADO
+		else:
+			texto = "%s  %d" % [texto, ceili(falta)]
 	var largura: float = _largura(texto) + 30.0
 	var area: Rect2 = _area_do_aviso(largura, ALTURA_DO_AVISO - 2.0)
 	if not _avisos.is_empty():

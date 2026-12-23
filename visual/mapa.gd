@@ -13,8 +13,6 @@ const CENA_DO_ESTUDIO: PackedScene = preload("res://visual/estudio_de_tv.tscn")
 const TELA: Vector2 = Vector2(960, 540)
 ## Quanto ele leva para sair da estação, e para chegar.
 const SEGUNDOS_DO_TREM: float = 1.2
-## Quanto a ponte leva para subir, e para descer.
-const SEGUNDOS_DA_PONTE: float = 0.5
 const CATAPULTA: String = "castelo/catapulta_%s"
 const PECA_DO_DISCO: String = "giratorio/%s"
 ## As luzes da borda dele, que piscam antes de girar.
@@ -65,8 +63,6 @@ var _fundos: Array[Texture2D] = []
 var _sinais: Array[Sprite2D] = []
 ## Quanto o trem está fora do lugar dele. Zero se está parado ou se o mapa não tem trem.
 var _trem: float = 0.0
-## Quanto da ponte está abaixado, de 0 a 1.
-var _ponte: float = 1.0
 ## Quanto o disco já girou desta vez, em radianos.
 var _giro: float = 0.0
 ## A parede em cima do disco. null se o mapa não tem um.
@@ -106,7 +102,6 @@ func montar(predio: Dados) -> void:
 		_fundos.append(load(arquivo))
 	_sinais.clear()
 	_trem = 0.0
-	_ponte = 1.0
 	_catapulta = null
 	_giro = 0.0
 	_parede = null
@@ -182,14 +177,12 @@ func mostrar_passagens(passagens: Array[Passagem], tempo: float) -> void:
 	var estados: Array = passagens.map(func(passagem: Passagem) -> int: return passagem.estado)
 	var pisca: bool = Passagem.Estado.AVISANDO in estados and fmod(tempo, 0.5) < 0.25
 	var trem: float = _posicao_do_trem(passagens[0], tempo)
-	var ponte: float = _parte_da_ponte(passagens[0], tempo)
-	if estados == _estados and fechada == _fechada and pisca == _piscou and trem == _trem and ponte == _ponte and giro == _giro:
+	if estados == _estados and fechada == _fechada and pisca == _piscou and trem == _trem and giro == _giro:
 		return
 	_fechada = fechada
 	_estados = estados
 	_piscou = pisca
 	_trem = trem
-	_ponte = ponte
 	_giro = giro
 	for i: int in _sinais.size():
 		_sinais[i].texture = load(Layout.SPRITES_DOS_MAPAS % _predio.desafio["sinal"][i]["fechada" if fechada or pisca else "aberta"])
@@ -206,14 +199,6 @@ func _giro_do_disco(passagem: Passagem, tempo: float) -> float:
 func _mostrar_parede(em_pe: bool) -> void:
 	_parede.texture = _pecas[PECA_DO_DISCO % ("parede_vertical" if em_pe else "parede_horizontal")]
 	_parede.offset = PAREDE_EM_PE if em_pe else Vector2.ZERO
-
-
-func _parte_da_ponte(passagem: Passagem, tempo: float) -> float:
-	if passagem.estado != Passagem.Estado.FECHADA or not _predio.desafio.has("ponte"):
-		return 1.0
-	var falta: float = passagem.muda_em - tempo
-	var passou: float = passagem.segundos[Passagem.Estado.FECHADA] - falta
-	return 1.0 - smoothstep(0.0, SEGUNDOS_DA_PONTE, minf(passou, falta))
 
 
 ## Fechada a passagem, ele sai pela direita. Um pouco antes de abrir, chega pela esquerda.
@@ -303,7 +288,8 @@ func _draw() -> void:
 			draw_texture_rect_region(_pecas[pedaco["arquivo"]], Rect2(Vector2(pedaco["em"][0], pedaco["em"][1]), de.size), de)
 		for i: int in _predio.desafio.get("trechos", []).size():
 			var trecho: Dictionary = _predio.desafio["trechos"][i]
-			var momento: String = "fechada" if i < _passagens.size() and _passagens[i].estado == Passagem.Estado.FECHADA else "aberta"
+			var qual: int = trecho.get("passagem", i)
+			var momento: String = "fechada" if qual < _passagens.size() and _passagens[qual].estado == Passagem.Estado.FECHADA else "aberta"
 			if trecho.has(momento):
 				draw_texture(_pecas[trecho[momento]], Vector2(trecho["x"], trecho["y"]))
 		for jangada: Rect2 in _predio.jangadas:
@@ -312,11 +298,6 @@ func _draw() -> void:
 			var faixa: Array = _predio.desafio["trem"]
 			var trem: Rect2 = Rect2(faixa[0], faixa[1], faixa[2], faixa[3])
 			draw_texture_rect_region(_fundos[0], Rect2(trem.position + Vector2(roundf(_trem), 0), trem.size), trem)
-		if fechada and _predio.desafio.has("ponte") and _ponte > 0.0:
-			# Dobra para a margem direita, onde fica presa.
-			var ponte: Rect2 = Rect2(_predio.desafio["ponte"][0], _predio.desafio["ponte"][1], _predio.desafio["ponte"][2], _predio.desafio["ponte"][3])
-			var largura: float = roundf(ponte.size.x * _ponte)
-			draw_texture_rect_region(_fundos[0], Rect2(ponte.end.x - largura, ponte.position.y, largura, ponte.size.y), ponte)
 		if _parede != null:
 			_desenhar_disco()
 		for passagem: Passagem in _passagens:
@@ -329,8 +310,6 @@ func _draw() -> void:
 	_desenhar_zona(_predio.camarim, "CAMARIM")
 	_desenhar_zona(_predio.oficina, "OFICINA")
 	_desenhar_zona(_predio.mesa, "MESA")
-	for uso: int in _predio.alavancas:
-		_desenhar_zona(_predio.areas_de_uso[uso], "PONTE")
 	if _predio.catapulta.has_area():
 		_desenhar_zona(_predio.catapulta, "CATAPULTA")
 	for vaga: Rect2 in _vagas.values():

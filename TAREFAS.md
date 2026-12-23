@@ -417,7 +417,7 @@ O pedido do Yan está em `arte/PEDIDO.md`, com os guias em `arte/producao/`, `ar
   - [x] Praia: três ilhas, dois atalhos que se alternam e a jangada, em que só cabe uma pessoa
   - [x] Estrada: três caminhões lado a lado e duas rampas, que recolhem juntas. Os caminhões não se afastam mais
   - [x] Neve: um palco só, no meio do lago, para os dois programas. As peças do que saiu do ar ficam nele
-  - [ ] Castelo
+  - [x] Castelo: cinco salas com muros. Duas placas abrem os portões do depósito e da torre, e o reino estreia no lugar da novela
   - [ ] Emissora
   - [ ] Palco giratório
 

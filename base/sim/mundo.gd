@@ -313,6 +313,13 @@ func _na_agua(lugar: Vector2) -> bool:
 
 
 ## A passagem fechada neste lugar, ou null.
+## Se alguém ou um objeto pesado está em cima desta área.
+func ha_peso_em(area: Rect2) -> bool:
+	return (posicoes.values().any(func(lugar: Vector2) -> bool: return area.has_point(lugar))
+			or objetos.keys().any(func(id: int) -> bool:
+				return objetos[id].grande and esta_solto(id) and area.has_point(objetos[id].posicao)))
+
+
 func _fechada_em(lugar: Vector2) -> Passagem:
 	for passagem: Passagem in passagens:
 		if passagem.fecha(lugar):
@@ -977,9 +984,10 @@ func _na_frente_da_parede(lugar: Vector2) -> Vector2:
 	var parede: int = _parede_em(lugar)
 	if parede == -1:
 		return lugar
-	# Se ela vai até o fim da sala, a frente é o lado.
-	if paredes[parede].end.y > _area.end.y:
-		return Vector2(paredes[parede].end.x, lugar.y)
+	# Se ela é mais alta que larga, a frente é o lado mais perto.
+	if paredes[parede].size.y > paredes[parede].size.x:
+		var antes: bool = lugar.x < paredes[parede].get_center().x and paredes[parede].position.x > _area.position.x
+		return Vector2(paredes[parede].position.x - 1.0 if antes else paredes[parede].end.x, lugar.y)
 	return Vector2(lugar.x, paredes[parede].end.y)
 
 

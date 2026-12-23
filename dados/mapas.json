@@ -25,41 +25,74 @@
    "interface": {"Convidar": [756, 514], "Amigos": [756, 238], "Situacao": [10, 517]}
   },
   "castelo": {
+   "_acrescentado": "portoes: cada um abre com peso na placa dele; portao_fecha_s e quanto ele espera depois, com 1, 2, 3 e 4 pessoas. sala_das_placas: sem ninguem nela, os portoes ficam abertos. Os portoes do patio e do camarim nunca fecham, e por isso sao so desenho. borda: os muros. trechos: o que muda no desenho, e de qual portao.",
+   "planta_nova": true,
    "painel": "topo_centro",
-   "deposito": [20, 330, 248, 152],
-   "fileiras": [48, 96, 142],
-   "entradas": [[380, 260], [600, 300], [300, 350], [620, 400]],
    "texto_escuro": true,
-   "_acrescentado": "cobre: a ponte. agua: o fosso. ponte: o pedaco do fundo que dobra para a direita ao subir. alavanca_espera_s: conta de quando a ponte sobe de novo, e so se alguem a baixou. O programa reino ainda nao tem arte: a novela ocupa o estudio 2.",
-   "travessia": "horizontal",
-   "cobre": [[424, 236, 112, 58]],
-   "agua": [[428, 66, 104, 170], [428, 294, 104, 246]],
-   "ponte": [423, 235, 122, 70],
-   "alavanca_espera_s": 10,
+   "interface": {"Situacao": [400, null]},
+   "chao": [14, 96, 934, 436],
+   "fileiras": [48, 90, 132],
+   "entradas": [[430, 290], [540, 290], [150, 250], [850, 320]],
+   "sala_das_placas": [316, 96, 328, 444],
+   "portao_fecha_s": [8, 3, 2.5, 2.5],
+   "portoes": [
+    {"zona": [290, 194, 36, 56], "cobre": [300, 198, 16, 48], "placa": [340, 266, 40, 28]},
+    {"zona": [634, 208, 36, 56], "cobre": [644, 212, 16, 47], "placa": [580, 156, 40, 28]}
+   ],
+   "borda": [
+    [0, 79, 650, 32],
+    [0, 80, 14, 460],
+    [300, 80, 16, 118],
+    [300, 246, 16, 294],
+    [644, 0, 16, 212],
+    [644, 259, 16, 281],
+    [14, 296, 86, 32],
+    [164, 296, 136, 32],
+    [660, 268, 96, 32],
+    [824, 268, 124, 32],
+    [948, 0, 12, 540]
+   ],
+   "trechos": [
+    {"aberta": "res://visual/provisorio/castelo_muros.png", "fechada": "res://visual/provisorio/castelo_muros.png", "x": 0, "y": 0},
+    {
+     "passagem": 0,
+     "aberta": "res://visual/provisorio/portao_verde_aberto.png",
+     "fechada": "res://visual/provisorio/portao_verde_fechado.png",
+     "x": 296,
+     "y": 182
+    },
+    {
+     "passagem": 1,
+     "aberta": "res://visual/provisorio/portao_vermelho_aberto.png",
+     "fechada": "res://visual/provisorio/portao_vermelho_fechado.png",
+     "x": 640,
+     "y": 196
+    },
+    {"passagem": 0, "aberta": "res://visual/provisorio/placa_verde_pisada.png", "fechada": "res://visual/provisorio/placa_verde.png", "x": 342, "y": 268},
+    {
+     "passagem": 1,
+     "aberta": "res://visual/provisorio/placa_vermelho_pisada.png",
+     "fechada": "res://visual/provisorio/placa_vermelho.png",
+     "x": 582,
+     "y": 158
+    }
+   ],
+   "catapulta": [70, 440],
+   "alvo": [560, 250],
    "avisos": {
-    "aberta": "PONTE ABAIXADA!",
-    "avisando": "A PONTE VAI SUBIR!",
-    "fechada": "PONTE ERGUIDA: USE A CATAPULTA!",
-    "caiu": "caiu no fosso!",
-    "movel": "O móvel não fica na ponte!"
+    "aberta": "",
+    "avisando": ["O PORTÃO VERDE VAI FECHAR!", "O PORTÃO VERMELHO VAI FECHAR!"],
+    "fechada": "PISE NA PLACA PARA ABRIR",
+    "caiu": "ficou preso no portão!",
+    "movel": "O móvel não fica no portão!"
    },
-   "sons": {"aberta": "ponte", "avisando": "trombeta", "fechada": "ponte", "caiu": "na_agua"},
+   "sons": {"aberta": "ponte", "fechada": "ponte", "caiu": "quebrar"},
    "bastidor": [
-    {"sprite": "bastidor/mesa_diretor_2", "x": 330, "y": 310},
-    {"sprite": "bastidor/arara", "x": 724, "y": 161},
-    {"sprite": "bastidor/camarim", "x": 804, "y": 163},
-    {"sprite": "bastidor/bancada_conserto", "x": 896, "y": 161},
-    {"sprite": "bastidor/caixa", "x": 590, "y": 440},
-    {"sprite": "bastidor/case_roxo", "x": 600, "y": 499},
-    {"sprite": "cenario/planta", "x": 640, "y": 181}
-   ],
-   "enfeites": [
-    {"sprite": "castelo/torre", "x": 398, "y": 151},
-    {"sprite": "castelo/torre", "x": 562, "y": 151}
-   ],
-   "sinal": [
-    {"aberta": "castelo/alavanca_ligada", "fechada": "castelo/alavanca_desligada", "x": 413, "y": 332},
-    {"aberta": "castelo/alavanca_ligada", "fechada": "castelo/alavanca_desligada", "x": 557, "y": 332}
+    {"sprite": "bastidor/mesa_diretor_2", "x": 470, "y": 200},
+    {"sprite": "bastidor/arara", "x": 720, "y": 390},
+    {"sprite": "bastidor/camarim", "x": 806, "y": 390},
+    {"sprite": "bastidor/bancada_conserto", "x": 900, "y": 384},
+    {"sprite": "bastidor/extintor", "x": 938, "y": 346}
    ]
   },
   "estrada": {

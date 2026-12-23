@@ -70,8 +70,6 @@ const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Si
 		Audiencia.Situacao.OBJETO_QUEBRADO, Audiencia.Situacao.OBJETO_GASTO, Audiencia.Situacao.FIGURINO_ERRADO]
 
 ## Os testes automáticos desligam, para não abrir a Steam.
-## O texto da alavanca, a partir do lugar dela.
-const ACIMA_DA_ALAVANCA: Vector2 = Vector2(0, -38)
 const ACIMA_DA_MESA: Vector2 = Vector2(0, -50)
 ## A que distância de uma máquina vazia quem traz um ingrediente vê o que ela pede.
 const EMBAIXO_DA_MAQUINA: Vector2 = Vector2(0, 32)
@@ -1124,18 +1122,9 @@ func _mostrar_nevasca(tempo: float, posicoes: Dictionary[int, Vector2]) -> void:
 	_nevasca.mostrar(_turno.passagens[0] if tem else null, tempo, centros, _predio.desafio.get("raio_de_visao", 0.0))
 
 
-## As alavancas dizem a todos quanto falta; o resto, só a quem está perto.
+## O que fazer em cada uma, só para quem está perto.
 func _mostrar_maquinas(tempo: float, delta: float) -> void:
 	var textos: Dictionary[Vector2, String] = {}
-	var fechada: bool = not _turno.passagens.is_empty() and _turno.passagens[0].estado == Passagem.Estado.FECHADA
-	for uso: int in _predio.alavancas:
-		var lugar: Vector2 = _predio.alavancas[uso] + ACIMA_DA_ALAVANCA
-		if fechada and _turno.alavanca_livre_em > tempo:
-			textos[lugar] = "Espere %d" % ceili(_turno.alavanca_livre_em - tempo)
-		elif fechada:
-			for id: int in _jogadores_daqui():
-				if _mundo.posicoes.has(id) and _predio.areas_de_uso[uso].has_point(_mundo.posicoes[id]):
-					textos[lugar] = "%s: baixar a ponte" % _tecla_de_usar(id)
 	for id: int in _jogadores_daqui():
 		if (not _mundo.posicoes.has(id) or not _predio.catapulta.has_point(_mundo.posicoes[id])
 				or _mundo.objeto_na_mao(id) == Mundo.NENHUM):
