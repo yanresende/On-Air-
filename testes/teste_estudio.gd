@@ -32,7 +32,7 @@ func teste_dados_batem_com_o_gdd() -> void:
 ## As listras do sprite só fecham em certos tamanhos, e o depósito é o do desenho do Yan.
 func teste_zonas_tem_o_tamanho_do_sprite() -> void:
 	verificar_igual(_predio.deposito, Rect2(668, 144, 284, 152), "o de arte/partida/partida.json")
-	for mapa: String in Estudio.MAPAS:
+	for mapa: String in Estudio.Layout.mapas():
 		var predio: Estudio = Estudio.new(mapa)
 		for zona: Rect2 in [predio.deposito, predio.camarim, predio.oficina]:
 			verificar(int(zona.size.x) % 12 == 8 and int(zona.size.y) % 12 == 8, "%s: %s em 12n + 8" % [mapa, zona])
@@ -161,3 +161,18 @@ func _ligar_estudio(atraso: int, variacao: int, perda: float) -> void:
 		_preparar(mundo)
 	_mundos[1].posicoes[CONVIDADO] = MEIO
 	_andar(60, false)
+
+
+## Tudo que o mapa tem vem dos arquivos, e nenhum esquece um campo que o jogo lê.
+func teste_todo_mapa_diz_onde_fica_cada_coisa() -> void:
+	for mapa: String in Estudio.Layout.mapas():
+		var dados: Dictionary = Estudio.Layout.da_fase(mapa)
+		var predio: Estudio = Estudio.new(mapa)
+		verificar(dados["painel"] in ["topo_centro", "canto_esquerdo"], "%s: lugar do painel" % mapa)
+		verificar(predio.fileiras.size() > 0, "%s: fileiras" % mapa)
+		verificar_igual(predio.pontos_de_entrada.size(), 4, "%s: entradas" % mapa)
+		for ponto: Vector2 in predio.pontos_de_entrada:
+			verificar(predio.chao.has_point(ponto) and not predio.paredes.any(func(parede: Rect2) -> bool: return parede.has_point(ponto))
+					and not predio.aguas.any(func(agua: Rect2) -> bool: return agua.has_point(ponto)), "%s: entrada em chão livre" % mapa)
+		for zona: Rect2 in [predio.deposito, predio.camarim, predio.oficina, predio.mesa]:
+			verificar(zona.has_area(), "%s: zona" % mapa)

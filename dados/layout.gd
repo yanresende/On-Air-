@@ -3,13 +3,16 @@ extends RefCounted
 
 const ARQUIVO: String = "res://arte/layout.json"
 const SPRITES: String = "res://arte/sprites/%s.png"
-## Os mapas com desafio próprio ficam em outro arquivo.
+## Os mapas com desafio próprio ficam em outro arquivo, e as plantas novas em um terceiro.
 const ARQUIVO_DOS_MAPAS: String = "res://arte/mapas/mapas.json"
-## O que o jogo acrescenta a ele.
+const ARQUIVO_DAS_PLANTAS: String = "res://arte/plantas/plantas.json"
+## O que o jogo acrescenta a eles. Todo mapa que se joga está aqui.
 const COMPLEMENTO_DOS_MAPAS: String = "res://dados/mapas.json"
 const Producao: GDScript = preload("res://dados/producao.gd")
 const SPRITES_DOS_MAPAS: String = "res://arte/mapas/sprites/%s.png"
+const SPRITES_DAS_PLANTAS: String = "res://arte/plantas/sprites/%s.png"
 const FUNDOS: String = "res://arte/mapas/fundos/%s_%s.png"
+const FUNDO_DA_PLANTA: String = "res://arte/plantas/fundos/%s.png"
 ## A base de um objeto encaixado fica um pouco abaixo do meio da marca.
 const BASE_NA_MARCA: Vector2 = Vector2(0, 10)
 ## A moldura da câmera começa um pouco acima do palco, para caber quem está em pé.
@@ -17,6 +20,8 @@ const TOPO_DA_MOLDURA: float = -3.0
 
 static var _dados: Dictionary = {}
 static var _dos_mapas: Dictionary = {}
+## Mapa -> tudo que os arquivos dizem dele.
+static var _mapas: Dictionary[String, Dictionary] = {}
 
 
 ## Uma medida do estúdio que tem x e y, como "painel" e "palco".
@@ -57,24 +62,41 @@ static func estudios(fase: String) -> Dictionary[int, Vector2]:
 	return lugares
 
 
-## O que o arquivo diz de um mapa.
+## Os mapas que se jogam.
+static func mapas() -> Array[String]:
+	da_fase("")
+	return _mapas.keys()
+
+
+## O que os arquivos dizem de um mapa. O complemento vale mais que a arte.
 static func da_fase(fase: String) -> Dictionary:
-	return _ler()["fases"][fase] if _ler()["fases"].has(fase) else dos_mapas()["mapas"][fase]
+	if _mapas.is_empty():
+		var acrescimos: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(COMPLEMENTO_DOS_MAPAS))["mapas"]
+		var plantas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ARQUIVO_DAS_PLANTAS))["plantas"]
+		for mapa: String in acrescimos:
+			var dados: Dictionary = {}
+			if acrescimos[mapa].get("planta_nova", false):
+				dados = plantas[mapa].duplicate()
+			else:
+				dados = (_ler()["fases"][mapa] if _ler()["fases"].has(mapa) else dos_mapas()["mapas"][mapa]).duplicate()
+			dados.merge(acrescimos[mapa], true)
+			_mapas[mapa] = dados
+	return _mapas.get(fase, {})
 
 
 static func dos_mapas() -> Dictionary:
 	if _dos_mapas.is_empty():
 		_dos_mapas = JSON.parse_string(FileAccess.get_file_as_string(ARQUIVO_DOS_MAPAS))
-		var complemento: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(COMPLEMENTO_DOS_MAPAS))
-		for mapa: String in complemento["mapas"]:
-			_dos_mapas["mapas"][mapa].merge(complemento["mapas"][mapa])
-		_dos_mapas.merge(complemento)
+		_dos_mapas.merge(JSON.parse_string(FileAccess.get_file_as_string(COMPLEMENTO_DOS_MAPAS)))
 	return _dos_mapas
 
 
-## Os dois momentos de um mapa com desafio, ou vazio.
+## Os dois momentos de um mapa com desafio, ou o chão de uma planta. Vazio nos de ladrilho.
 static func fundos(fase: String) -> Array[String]:
 	var lista: Array[String] = []
+	if da_fase(fase).get("planta_nova", false):
+		lista.append(FUNDO_DA_PLANTA % fase)
+		return lista
 	for momento: String in da_fase(fase).get("momentos", []):
 		lista.append(FUNDOS % [fase, momento])
 	return lista
@@ -84,7 +106,7 @@ static func fundos(fase: String) -> Array[String]:
 ## "todos" inclui os que uma máquina substitui.
 static func moveis(fase: String, todos: bool = false) -> Array[Dictionary]:
 	var lista: Array[Dictionary] = []
-	for grupo: Array in [["bastidor", SPRITES], ["enfeites", SPRITES_DOS_MAPAS]]:
+	for grupo: Array in [["bastidor", SPRITES], ["enfeites", SPRITES_DOS_MAPAS], ["pecas", SPRITES_DAS_PLANTAS]]:
 		for movel: Dictionary in da_fase(fase).get(grupo[0], []):
 			if not todos and Vector2(movel["x"], movel["y"]) in Producao.SEM_ENFEITES.get(fase, []):
 				continue

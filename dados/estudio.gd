@@ -1,6 +1,6 @@
 extends RefCounted
-## O prédio de um mapa, montado a partir de arte/layout.json. Mudar um estúdio ou um móvel de lugar
-## lá muda também onde ele funciona. Tudo em pixels de uma tela de 960 x 540.
+## O prédio de um mapa, montado a partir do que layout.gd lê. Mudar um estúdio ou um móvel de lugar
+## nos arquivos muda também onde ele funciona. Tudo em pixels de uma tela de 960 x 540.
 
 const Layout: GDScript = preload("res://dados/layout.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
@@ -40,53 +40,6 @@ const NA_FRENTE_DO_MOVEL: float = 34.0
 ## O chão em que cada máquina funciona, em volta do lugar dela.
 const AREA_DA_ALAVANCA: Rect2 = Rect2(-26, -20, 44, 44)
 const AREA_DA_CATAPULTA: Rect2 = Rect2(-46, -30, 92, 56)
-## O que muda de um mapa para outro e não está no desenho. O do mapa de 2 é o de
-## arte/partida/partida.json. Os objetos ficam nas "fileiras" do depósito, de ponta a ponta: aqui está
-## a altura de cada uma. Quem entra aparece em "entradas".
-const MAPAS: Dictionary[String, Dictionary] = {
-	"mapa_2_estudios": {
-		"deposito": Rect2(668, 144, 284, 152),
-		"fileiras": [76, 142],
-		"entradas": [Vector2(430, 340), Vector2(530, 340), Vector2(330, 340), Vector2(630, 340)],
-	},
-	"mapa_3_estudios": {
-		"deposito": Rect2(8, 320, 284, 176),
-		"fileiras": [62, 116, 166],
-		"entradas": [Vector2(645, 345), Vector2(645, 445), Vector2(645, 395), Vector2(645, 495)],
-	},
-	"castelo": {
-		"deposito": Rect2(20, 330, 248, 152),
-		"fileiras": [48, 96, 142],
-		"entradas": [Vector2(380, 260), Vector2(600, 300), Vector2(300, 350), Vector2(620, 400)],
-	},
-	"estrada": {
-		"chao": Rect2(4, 96, 800, 424),
-		"deposito": Rect2(542, 96, 260, 152),
-		"fileiras": [48, 96, 142],
-		"entradas": [Vector2(440, 220), Vector2(400, 350), Vector2(510, 220), Vector2(440, 420)],
-	},
-	"giratorio": {
-		"deposito": Rect2(664, 98, 272, 140),
-		"fileiras": [66, 130],
-		"entradas": [Vector2(610, 200), Vector2(300, 440), Vector2(340, 200), Vector2(610, 440)],
-	},
-	"metro": {
-		"deposito": Rect2(620, 98, 248, 128),
-		"fileiras": [66, 118],
-		"entradas": [Vector2(500, 222), Vector2(470, 390), Vector2(560, 222), Vector2(530, 410)],
-	},
-	"neve": {
-		"deposito": Rect2(664, 104, 260, 128),
-		"fileiras": [66, 118],
-		"entradas": [Vector2(250, 260), Vector2(700, 270), Vector2(330, 500), Vector2(780, 270)],
-	},
-	"praia": {
-		"deposito": Rect2(640, 98, 260, 140),
-		"fileiras": [66, 130],
-		"entradas": [Vector2(320, 290), Vector2(370, 340), Vector2(320, 350), Vector2(370, 400)],
-	},
-}
-
 ## Dois objetos do depósito em alturas mais próximas que esta não podem ficar um na frente do outro.
 const ALTURA_DA_FILEIRA: float = 30.0
 const LARGURA_MINIMA: float = 24.0
@@ -114,6 +67,8 @@ var paredes: Array[Rect2]
 ## Número do estúdio -> palco.
 var palcos: Dictionary[int, Rect2]
 var deposito: Rect2
+## As alturas, dentro dele, em que os objetos ficam, de ponta a ponta.
+var fileiras: Array[int] = []
 var camarim: Rect2
 var oficina: Rect2
 ## Onde alguém corta para o próximo programa.
@@ -142,8 +97,11 @@ func _init(qual: String) -> void:
 	estudios = Layout.estudios(mapa)
 	paredes = _paineis()
 	palcos = _palcos()
-	chao = MAPAS[mapa].get("chao", chao)
-	deposito = MAPAS[mapa]["deposito"]
+	var dados: Dictionary = Layout.da_fase(mapa)
+	if dados.has("chao"):
+		chao = _retangulo(dados["chao"])
+	deposito = _retangulo(dados["deposito"])
+	fileiras.assign(dados["fileiras"])
 	camarim = _zona(_na_frente_de(["bastidor/arara", "bastidor/camarim"]))
 	oficina = _zona(_na_frente_de(["bastidor/bancada_conserto"]))
 	mesa = _zona(_na_frente_de(Layout.moveis(mapa).map(func(movel: Dictionary) -> String: return movel["sprite"]).filter(
@@ -155,9 +113,9 @@ func _init(qual: String) -> void:
 	areas_de_uso[USO_MESA] = mesa
 	marcas = _nos_estudios(Layout.bases_das_marcas())
 	quadros = _nos_estudios(Layout.centros_da_moldura())
-	pontos_de_entrada.assign(MAPAS[mapa]["entradas"])
+	pontos_de_entrada.assign(dados["entradas"].map(_ponto))
 	if not Layout.fundos(mapa).is_empty():
-		desafio = Layout.da_fase(mapa)
+		desafio = dados
 	aguas.assign(desafio.get("agua", []).map(_retangulo))
 	for i: int in desafio.get("alavancas", []).size():
 		var uso: int = USOS_DA_ALAVANCA[i]
@@ -307,7 +265,7 @@ func lugares_no_deposito(quais: Array[int], ja_la: Dictionary[int, Vector2], sor
 func _vagas_para(id: int, ocupados: Dictionary[int, Vector2]) -> Array[Vector2]:
 	var livres: Array[Vector2] = []
 	var metade: int = ceili(_largura(id) / 2.0)
-	for fileira: int in MAPAS[mapa]["fileiras"]:
+	for fileira: int in fileiras:
 		var y: float = deposito.position.y + fileira
 		# De onde até onde o meio do objeto não pode ficar.
 		var proibidos: Array[Vector2] = []
@@ -339,7 +297,7 @@ static func _encostados(livres: Array[Vector2]) -> Array[Vector2]:
 
 ## Se um objeto neste lugar foi posto ali pelo depósito.
 func esta_na_fileira(lugar: Vector2) -> bool:
-	return deposito.has_point(lugar) and lugar == lugar.round() and int(lugar.y - deposito.position.y) in MAPAS[mapa]["fileiras"]
+	return deposito.has_point(lugar) and lugar == lugar.round() and int(lugar.y - deposito.position.y) in fileiras
 
 
 ## O chão marcado no depósito para um objeto neste lugar.

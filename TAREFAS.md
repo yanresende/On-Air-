@@ -411,7 +411,7 @@ O pedido do Yan está em `arte/PEDIDO.md`, com os guias em `arte/producao/`, `ar
 - [x] Etapa 1: o bolo no mapa de 2 estúdios (fases 1 e 3), com caixas, batedeira, forno, queimado e lixeira
 - **PARE:** o Yan joga sozinho e com dois jogadores, e diz se pode seguir
 - [x] Etapa 2: as outras máquinas, a peça que esfria, as dez receitas, a TV do tempo por peças e o programa Reino
-- [ ] Etapa 3: tudo do mapa lido dos dados
+- [x] Etapa 3: tudo do mapa lido dos dados
 - [ ] Etapa 4: Metrô, Praia, Estrada, Neve, Castelo, Emissora e Palco giratório, um de cada vez
 
 ### [x] D7. Primeira partida

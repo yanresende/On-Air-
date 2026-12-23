@@ -20,10 +20,15 @@ const VAGA_DE_ROUPA: Texture2D = preload("res://arte/partida/interface/vaga_roup
 ## Quanto das bordas dos sprites do painel e dos cartões não estica.
 const MARGEM_DO_SPRITE: float = 6.0
 const AREA_DA_FICHA: Rect2 = Rect2(314, 0, 332, 76)
-## Com a sombra. A borda de cima fica fora da tela.
-const AREA: Rect2 = Rect2(303, -1, 354, 71)
+## Onde fica cada parte dele, em cada lugar que um mapa pode pedir. "area" é com a sombra; no topo, a
+## borda de cima fica fora da tela. No canto não cabem a barra nem a ampulheta.
+const LUGARES: Dictionary[String, Dictionary] = {
+	"topo_centro": { "area": Rect2(303, -1, 354, 71), "olho": Vector2(312, 7), "relogio": Vector2(629, 6), "completo": true,
+			"cartoes": [Rect2(309, 27, 170, 36), Rect2(481, 27, 170, 36)] },
+	"canto_esquerdo": { "area": Rect2(5, 4, 186, 110), "olho": Vector2(13, 13), "relogio": Vector2(181, 12), "completo": false,
+			"cartoes": [Rect2(13, 30, 170, 36), Rect2(13, 68, 170, 36)] },
+}
 const BARRA: Rect2 = Rect2(427, 15, 106, 5)
-const CARTOES: Array[Rect2] = [Rect2(309, 27, 170, 36), Rect2(481, 27, 170, 36)]
 ## Com três programas ou mais, só o primeiro cartão é grande.
 const COMPACTO: Rect2 = Rect2(481, 27, 56, 36)
 const PASSO_DOS_COMPACTOS: float = 57.0
@@ -32,7 +37,8 @@ const VAGAS_DOS_OBJETOS: Array[Vector2] = [Vector2(87, 4), Vector2(107, 4), Vect
 const VAGA_DA_ROUPA: Vector2 = Vector2(149, 4)
 const ROUPA_NO_COMPACTO: Vector2 = Vector2(30, 4)
 const FEITO_NA_VAGA: Vector2 = Vector2(9, 11)
-const TOPO_DO_AVISO: float = 72.0
+## Do fim do painel até os avisos.
+const ATE_O_AVISO: float = 2.0
 const ALTURA_DO_AVISO: float = 19.0
 const SEGUNDOS_DO_AVISO: float = 2.5
 ## Quanto tempo a faixa diz que a passagem abriu.
@@ -47,6 +53,8 @@ const SEGUNDOS_DO_DESTAQUE: float = 7.0
 
 var progresso: Progresso
 var _turno: Turno
+## Um dos LUGARES.
+var _onde: Dictionary = LUGARES["topo_centro"]
 var _tempo: float = 0.0
 var _sou_diretor: bool = false
 var _sou_anfitriao: bool = false
@@ -88,6 +96,7 @@ func _ready() -> void:
 func mostrar(turno: Turno, tempo: float, meu_id: int, sou_anfitriao: bool, prontas: Array[int],
 		com_movel: Array[int], delta: float) -> void:
 	_turno = turno
+	_onde = LUGARES[Layout.da_fase(Fases.mapa(turno.escolha).mapa)["painel"]]
 	_tempo = tempo
 	_sou_diretor = turno.diretor == meu_id
 	_sou_anfitriao = sou_anfitriao
@@ -190,7 +199,7 @@ func _draw() -> void:
 		return
 	if _sou_diretor:
 		_desenhar_proxima_marca()
-	draw_style_box(_estilos["painel_topo"], AREA)
+	draw_style_box(_estilos["painel_topo"], _onde["area"])
 	_desenhar_audiencia()
 	_desenhar_relogio()
 	_desenhar_cartoes()
@@ -202,15 +211,17 @@ func _draw() -> void:
 
 func _desenhar_audiencia() -> void:
 	var valor: float = _turno.audiencia
-	# O olho.
-	draw_rect(Rect2(317, 7, 10, 10), CONTORNO)
-	draw_rect(Rect2(314, 9, 16, 6), CONTORNO)
-	draw_rect(Rect2(312, 11, 20, 2), CONTORNO)
-	draw_rect(Rect2(317, 9, 10, 6), Color.WHITE)
-	draw_rect(Rect2(315, 11, 14, 2), Color.WHITE)
-	draw_rect(Rect2(319, 9, 6, 6), Color("#4c86c8"))
-	draw_rect(Rect2(321, 11, 2, 2), CONTORNO)
-	_letras(Vector2(336, 6), str(ceili(valor)), RUIM if valor < 25.0 else CONTORNO, 2)
+	var olho: Vector2 = _onde["olho"]
+	draw_rect(Rect2(olho + Vector2(5, 0), Vector2(10, 10)), CONTORNO)
+	draw_rect(Rect2(olho + Vector2(2, 2), Vector2(16, 6)), CONTORNO)
+	draw_rect(Rect2(olho + Vector2(0, 4), Vector2(20, 2)), CONTORNO)
+	draw_rect(Rect2(olho + Vector2(5, 2), Vector2(10, 6)), Color.WHITE)
+	draw_rect(Rect2(olho + Vector2(3, 4), Vector2(14, 2)), Color.WHITE)
+	draw_rect(Rect2(olho + Vector2(7, 2), Vector2(6, 6)), Color("#4c86c8"))
+	draw_rect(Rect2(olho + Vector2(9, 4), Vector2(2, 2)), CONTORNO)
+	_letras(olho + Vector2(24, -1), str(ceili(valor)), RUIM if valor < 25.0 else CONTORNO, 2)
+	if not _onde["completo"]:
+		return
 	var momento: String = "FORA DO AR" if _turno.fora_do_ar() else "NO AR"
 	if _turno.corte != Turno.Corte.FEITO:
 		momento = "INTERVALO" if _turno.corte == Turno.Corte.INTERVALO else "TELA PRETA"
@@ -229,7 +240,9 @@ func _pedaco(valor: float) -> Rect2:
 ## Quanto falta para a partida acabar.
 func _desenhar_relogio() -> void:
 	var texto: String = _tempo_escrito(_falta_do_bloco() + _turno.segundos_depois)
-	_letras(Vector2(629 - _largura(texto, 2), 6), texto, CONTORNO, 2)
+	_letras(_onde["relogio"] - Vector2(_largura(texto, 2), 0), texto, CONTORNO, 2)
+	if not _onde["completo"]:
+		return
 	# A ampulheta.
 	for y: float in [3.0, 20.0]:
 		draw_rect(Rect2(635, y, 16, 3), Color("#7a4a28"))
@@ -253,20 +266,21 @@ func _tempo_escrito(segundos: float) -> String:
 
 ## Com dois programas, os dois mostram tudo. Com mais, só cabe um: o que se monta agora.
 func _desenhar_cartoes() -> void:
+	var cartoes: Array = _onde["cartoes"]
 	var agora: int = _turno.programa
 	var proximo: int = _turno.proximo_programa
 	if Fases.programas(_turno.escolha).size() < 3:
-		_desenhar_cartao(CARTOES[0], agora)
+		_desenhar_cartao(cartoes[0], agora)
 		if proximo != Turno.NENHUM:
-			_desenhar_cartao(CARTOES[1], proximo)
+			_desenhar_cartao(cartoes[1], proximo)
 		else:
-			draw_style_box(_estilos["cartao_espera"], CARTOES[1])
-			_letras(Vector2(_meio(CARTOES[1], "FIM DA PARTIDA"), CARTOES[1].position.y + 15), "FIM DA PARTIDA", FRACO)
+			draw_style_box(_estilos["cartao_espera"], cartoes[1])
+			_letras(Vector2(_meio(cartoes[1], "FIM DA PARTIDA"), cartoes[1].position.y + 15), "FIM DA PARTIDA", FRACO)
 		return
 	var ordem: Array[int] = [agora, proximo, _turno.programa_depois_do_proximo()]
 	if _falta_para_o_ar == 0.0 and proximo != Turno.NENHUM:
 		ordem = [proximo, agora, _turno.programa_depois_do_proximo()]
-	_desenhar_cartao(CARTOES[0], ordem[0])
+	_desenhar_cartao(cartoes[0], ordem[0])
 	var compacto: Rect2 = COMPACTO
 	for id: int in ordem.slice(1):
 		if id != Turno.NENHUM:
@@ -388,9 +402,16 @@ func _desenhar_icone(vaga: Vector2, fundo: Texture2D, icone: String, feito: bool
 		draw_texture(FEITO, vaga + FEITO_NA_VAGA)
 
 
+## Embaixo do painel: no meio dele ou, no canto, a partir da borda.
+func _area_do_aviso(largura: float, altura: float) -> Rect2:
+	var painel: Rect2 = _onde["area"]
+	var x: float = roundf(painel.get_center().x - largura / 2.0) if _onde["completo"] else painel.position.x
+	return Rect2(x, painel.end.y + ATE_O_AVISO, largura, altura)
+
+
 func _desenhar_aviso() -> void:
 	var largura: float = _largura(_avisos[0]) + 30.0
-	var area: Rect2 = Rect2(roundf(AREA.get_center().x - largura / 2.0), TOPO_DO_AVISO, largura, ALTURA_DO_AVISO)
+	var area: Rect2 = _area_do_aviso(largura, ALTURA_DO_AVISO)
 	draw_style_box(_estilos["aviso"], area)
 	draw_rect(Rect2(area.position + Vector2(8, 5), Vector2(3, 6)), AMARELO)
 	draw_rect(Rect2(area.position + Vector2(8, 12), Vector2(3, 2)), AMARELO)
@@ -411,7 +432,7 @@ func _desenhar_passagem(passagem: Passagem) -> void:
 		texto = "%s  %d" % [textos["fechada" if fechada else "avisando"], ceili(falta)]
 		cor = COR_DA_FECHADA if fechada else COR_DO_ALERTA
 	var largura: float = _largura(texto) + 30.0
-	var area: Rect2 = Rect2(roundf(AREA.get_center().x - largura / 2.0), TOPO_DO_AVISO, largura, ALTURA_DO_AVISO - 2.0)
+	var area: Rect2 = _area_do_aviso(largura, ALTURA_DO_AVISO - 2.0)
 	if not _avisos.is_empty():
 		area.position.y += ALTURA_DO_AVISO + 1.0
 	_caixa(area, CONTORNO)

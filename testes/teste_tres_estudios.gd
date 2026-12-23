@@ -4,7 +4,7 @@ const FASE: int = 4
 
 
 func teste_cada_mapa_cabe_na_sala() -> void:
-	for mapa: String in Estudio.MAPAS:
+	for mapa: String in Estudio.Layout.mapas():
 		var predio: Estudio = Estudio.new(mapa)
 		verificar_igual(predio.marcas.size(), predio.estudios.size() * 3, "%s: três marcas por estúdio" % mapa)
 		for marca: int in predio.marcas:

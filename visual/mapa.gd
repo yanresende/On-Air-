@@ -1,5 +1,5 @@
 extends "res://visual/desenho.gd"
-## O prédio: chão, parede, estúdios e móveis, nos lugares de arte/layout.json.
+## O prédio: chão, parede, estúdios e móveis, nos lugares que dados/layout.gd lê.
 ## Os estúdios e os móveis entram na mesma ordem de profundidade dos jogadores.
 
 const Dados: GDScript = preload("res://dados/estudio.gd")
@@ -44,18 +44,6 @@ const TELA_DA_MESA: Rect2 = Rect2(9, 4, 25, 16)
 const FAIXA_DA_MESA: Rect2 = Rect2(9, 22, 25, 3)
 const BOTAO_DA_MESA: Rect2 = Rect2(11, 32, 20, 6)
 const ENTRE_TELAS: float = 34.0
-## Mapa -> estúdio -> o caminho pintado no chão, da mesa do diretor até ele.
-const SETAS: Dictionary[String, Dictionary] = {
-	"mapa_2_estudios": {
-		1: [Vector2(439, 267), Vector2(400, 267), Vector2(400, 222), Vector2(318, 222)],
-		2: [Vector2(521, 267), Vector2(566, 267), Vector2(566, 440), Vector2(643, 440)],
-	},
-	"mapa_3_estudios": {
-		1: [Vector2(422, 239), Vector2(380, 239), Vector2(380, 222), Vector2(318, 222)],
-		2: [Vector2(538, 239), Vector2(580, 239), Vector2(580, 222), Vector2(643, 222)],
-		3: [Vector2(440, 264), Vector2(440, 288), Vector2(308, 288), Vector2(308, 440), Vector2(317, 440)],
-	},
-}
 
 ## Número -> estúdio.
 var estudios: Dictionary[int, EstudioDeTv] = {}
@@ -356,9 +344,9 @@ func _draw() -> void:
 			if passagem.estado == Passagem.Estado.AVISANDO and _piscou and _parede == null and passagem.cobre.has_area():
 				for area: Rect2 in _rampas() if _predio.desafio.has("rampa") else [passagem.cobre] as Array[Rect2]:
 					draw_rect(area.grow(-2.0), RUIM, false, 4.0)
-	var setas: Dictionary = SETAS.get(_predio.mapa, {})
-	for numero: int in setas:
-		_desenhar_seta(setas[numero], Layout.cor_do_estudio(numero))
+	var setas: Dictionary = Layout.da_fase(_predio.mapa).get("setas", {})
+	for estudio: String in setas:
+		_desenhar_seta(setas[estudio].map(func(ponto: Array) -> Vector2: return Vector2(ponto[0], ponto[1])), Layout.cor_do_estudio(int(estudio)))
 	_desenhar_zona(_predio.deposito, "DEPÓSITO")
 	_desenhar_zona(_predio.camarim, "CAMARIM")
 	_desenhar_zona(_predio.oficina, "OFICINA")

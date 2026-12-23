@@ -26,6 +26,7 @@ const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
+const Layout: GDScript = preload("res://dados/layout.gd")
 const DadosDaProducao: GDScript = preload("res://dados/producao.gd")
 const Producao: GDScript = preload("res://base/sim/producao.gd")
 const DesenhoDaProducao: GDScript = preload("res://visual/producao.gd")
@@ -57,12 +58,6 @@ const MAIOR_ESCALA_DA_JANELA: int = 2
 ## Espaço para a barra de título.
 const FOLGA_DA_JANELA: Vector2i = Vector2i(0, 60)
 const TAMANHO_DA_LETRA_DOS_AMIGOS: int = 12
-## No mapa de 3 há um estúdio no canto de cima e outro embaixo, onde parte da interface ficaria.
-const INTERFACE_NO_MAPA_DE_3: Dictionary[String, Vector2] = {
-	"Convidar": Vector2(756, 514),
-	"Amigos": Vector2(756, 238),
-	"Situacao": Vector2(10, 517),
-}
 ## Na cidade, o botão de opções é transparente: quem o desenha é cidade.gd.
 const INTERFACE_NA_CIDADE: Dictionary[String, Vector2] = {
 	"AbrirOpcoes": Vector2(844, 8),
@@ -77,8 +72,6 @@ const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Si
 ## Os testes automáticos desligam, para não abrir a Steam.
 ## O texto da alavanca, a partir do lugar dela.
 const ACIMA_DA_ALAVANCA: Vector2 = Vector2(0, -38)
-## Nestes mapas, o lugar de sempre já tem algo desenhado.
-const SITUACAO_NO_MAPA: Dictionary[String, float] = { "mapa_2_estudios": 335.0, "giratorio": 335.0, "neve": 365.0 }
 const ACIMA_DA_MESA: Vector2 = Vector2(0, -50)
 ## A que distância de uma máquina vazia quem traz um ingrediente vê o que ela pede.
 const EMBAIXO_DA_MAQUINA: Vector2 = Vector2(0, 32)
@@ -1271,18 +1264,21 @@ func _mudar_predio(fase: int) -> void:
 
 func _arrumar_interface() -> void:
 	var na_cidade: bool = _turno != null and _turno.na_cidade
+	var do_mapa: Dictionary = Layout.da_fase(_predio.mapa)
 	for controle: Control in [_abrir_opcoes, _convidar, _painel_de_amigos, _situacao]:
 		if not _lugares_da_interface.has(controle):
 			_lugares_da_interface[controle] = controle.position
 		controle.position = _lugares_da_interface[controle]
 		if na_cidade:
 			controle.position = INTERFACE_NA_CIDADE[controle.name]
-		elif _predio.estudios.size() == 3 and INTERFACE_NO_MAPA_DE_3.has(controle.name):
-			controle.position = INTERFACE_NO_MAPA_DE_3[controle.name]
-	if not na_cidade and SITUACAO_NO_MAPA.has(_predio.mapa):
-		_situacao.position.x = SITUACAO_NO_MAPA[_predio.mapa]
+		elif do_mapa.get("interface", {}).has(controle.name):
+			# Sem um dos números, só o outro muda.
+			var lugar: Array = do_mapa["interface"][controle.name]
+			for eixo: int in 2:
+				if lugar[eixo] != null:
+					controle.position[eixo] = lugar[eixo]
 	# O branco some em um chão claro.
-	_situacao.self_modulate = Desenho.CONTORNO if not (_predio.desafio.is_empty() or _predio.desafio.has("desliza") or _predio.desafio.has("disco")) else Color.WHITE
+	_situacao.self_modulate = Desenho.CONTORNO if do_mapa.get("texto_escuro", false) else Color.WHITE
 	_abrir_opcoes.self_modulate.a = 0.0 if na_cidade else 1.0
 	if na_cidade:
 		_situacao.hide()
