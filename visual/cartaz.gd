@@ -6,6 +6,7 @@ const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const MesmoPc: GDScript = preload("res://base/comandos/mesmo_pc.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
+const Progresso: GDScript = preload("res://tv/progresso.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Layout: GDScript = preload("res://dados/layout.gd")
 const AREA: Rect2 = Rect2(195, 94, 570, 196)
@@ -16,6 +17,9 @@ const DICA_SOZINHO: Array[String] = [
 	"Você é o diretor: o roteiro diz o que pôr em cada marca e que roupa vestir.",
 	"Monte também o próximo programa antes de ele entrar no ar. {opcoes} pausa a partida.",
 ]
+## Dos dois lados das estrelas do resultado.
+const NOVIDADE_DA_ESQUERDA: Rect2 = Rect2(203, 116, 176, 46)
+const NOVIDADE_DA_DIREITA: Rect2 = Rect2(581, 116, 176, 46)
 const FAIXA: Rect2 = Rect2(207, 264, 546, 20)
 ## Ação, tecla e botão do controle.
 const CONTROLES: Array[Array] = [
@@ -44,16 +48,19 @@ const PASSOS_POR_ENDERECO: Array[String] = [
 
 ## Existe só quando várias pessoas jogam neste PC.
 var mesmo_pc: MesmoPc
+var progresso: Progresso
 var _turno: Turno
 var _meu_id: int = 0
+var _escolhe_a_fase: bool = false
 ## O nome de quem saiu por último, ou vazio.
 var _quem_saiu: String = ""
 var _convida_pela_steam: bool = false
 var _texturas: Dictionary[String, Texture2D] = {}
 
 
-func mostrar(turno: Turno, meu_id: int, quem_saiu: String, convida_pela_steam: bool) -> void:
+func mostrar(turno: Turno, meu_id: int, sou_anfitriao: bool, quem_saiu: String, convida_pela_steam: bool) -> void:
 	_turno = turno
+	_escolhe_a_fase = sou_anfitriao
 	_meu_id = meu_id
 	_quem_saiu = quem_saiu
 	_convida_pela_steam = convida_pela_steam
@@ -186,6 +193,25 @@ func _desenhar_resultado() -> void:
 		_texto_no_meio(AREA, 197, "Mais uma estrela com média %d." % roundi(meta), 12, FRACO)
 	else:
 		_texto_no_meio(AREA, 197, "Programa perfeito!", 12, FRACO)
+	if progresso.recorde:
+		var antes: String = "Primeira vez nesta fase"
+		if progresso.antes > 0:
+			antes = "Antes: %d estrela%s" % [progresso.antes, "s" if progresso.antes > 1 else ""]
+		_desenhar_novidade(NOVIDADE_DA_ESQUERDA, "RECORDE!", antes)
+	if not progresso.abriram.is_empty():
+		var nomes: PackedStringArray = []
+		for fase: int in progresso.abriram:
+			nomes.append(str(fase))
+		var titulo: String = "NOVA FASE: %s" if nomes.size() == 1 else "NOVAS: %s"
+		_desenhar_novidade(NOVIDADE_DA_DIREITA, titulo % " E ".join(nomes),
+				_com_nomes("Aperte {trocar_fase} para escolher") if _escolhe_a_fase else "Para quando você criar a sala")
+
+
+func _desenhar_novidade(area: Rect2, titulo: String, detalhe: String) -> void:
+	_caixa(area, CONTORNO)
+	_caixa(area.grow(-2.0), AMARELO)
+	_letras(Vector2(_meio(area, titulo, 2), area.position.y + 8), titulo, CONTORNO, 2)
+	_texto_no_meio(area, area.position.y + 37, detalhe, 11, CONTORNO)
 
 
 func _desenhar_vaga(vaga: int) -> void:
@@ -245,13 +271,6 @@ func _com_nomes(texto: String) -> String:
 	for acao: StringName in Comandos.NOMES:
 		nomes[String(acao)] = Comandos.nome(acao)
 	return texto.format(nomes)
-
-
-func _estrela(centro: Vector2, raio: float, cor: Color) -> void:
-	var pontos: PackedVector2Array = []
-	for i: int in 10:
-		pontos.append(centro + Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * (raio if i % 2 == 0 else raio * 0.48))
-	draw_colored_polygon(pontos, cor)
 
 
 func _textura(sprite: String) -> Texture2D:

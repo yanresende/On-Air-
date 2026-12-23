@@ -13,6 +13,7 @@ var _preferencias: Preferencias = Preferencias.new()
 @onready var _rotulo_da_musica: Label = $Cartao/Coluna/RotuloDaMusica
 @onready var _musica: HSlider = $Cartao/Coluna/Musica
 @onready var _tela_cheia: Button = $Cartao/Coluna/TelaCheia
+@onready var _todas_as_fases: Button = $Cartao/Coluna/TodasAsFases
 @onready var _sair_da_sala: Button = $Cartao/Coluna/SairDaSala
 @onready var _voltar: Button = $Cartao/Coluna/Voltar
 
@@ -25,6 +26,7 @@ func _ready() -> void:
 	_volume.value_changed.connect(_mudar_volume)
 	_musica.value_changed.connect(_mudar_musica)
 	_tela_cheia.pressed.connect(alternar_tela_cheia)
+	_todas_as_fases.pressed.connect(_alternar_fases)
 	_sair_da_sala.pressed.connect(func() -> void: quer_sair_da_sala.emit())
 	_voltar.pressed.connect(fechar)
 
@@ -34,6 +36,7 @@ func abrir(na_sala: bool, sem_rede: bool = false) -> void:
 	_sair_da_sala.visible = na_sala
 	_voltar.text = "VOLTAR AO JOGO" if na_sala else "VOLTAR"
 	_mostrar_tela_cheia()
+	_mostrar_fases()
 	show()
 	_voltar.grab_focus()
 
@@ -47,12 +50,26 @@ func quer_tela_cheia() -> bool:
 	return _preferencias.tela_cheia
 
 
+func todas_as_fases() -> bool:
+	return _preferencias.todas_as_fases
+
+
 func alternar_tela_cheia() -> void:
 	var janela: Window = get_window()
 	_preferencias.tela_cheia = janela.mode != Window.MODE_FULLSCREEN
 	janela.mode = Window.MODE_FULLSCREEN if _preferencias.tela_cheia else Window.MODE_WINDOWED
 	_preferencias.salvar()
 	_mostrar_tela_cheia()
+
+
+func _alternar_fases() -> void:
+	_preferencias.todas_as_fases = not _preferencias.todas_as_fases
+	_preferencias.salvar()
+	_mostrar_fases()
+
+
+func _mostrar_fases() -> void:
+	_todas_as_fases.text = "LIBERAR TODAS AS FASES: %s" % ("SIM" if _preferencias.todas_as_fases else "NÃO")
 
 
 func _mudar_volume(valor: float) -> void:

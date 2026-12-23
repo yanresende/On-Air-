@@ -11,6 +11,8 @@ var volume: float = VOLUME_INICIAL
 ## Só da música, de 0 a 1. Quem joga em chamada de voz pode querer tirar.
 var musica: float = MUSICA_INICIAL
 var tela_cheia: bool = false
+## Abre todas as fases, mesmo sem as estrelas.
+var todas_as_fases: bool = false
 var _arquivo: String
 
 
@@ -22,6 +24,7 @@ func _init(arquivo: String = ARQUIVO) -> void:
 	volume = _de_zero_a_um(dados.get_value(SECAO, "volume", VOLUME_INICIAL), VOLUME_INICIAL)
 	musica = _de_zero_a_um(dados.get_value(SECAO, "musica", MUSICA_INICIAL), MUSICA_INICIAL)
 	tela_cheia = dados.get_value(SECAO, "tela_cheia", false) is bool and dados.get_value(SECAO, "tela_cheia", false)
+	todas_as_fases = dados.get_value(SECAO, "todas_as_fases", false) is bool and dados.get_value(SECAO, "todas_as_fases", false)
 
 
 func salvar() -> void:
@@ -29,6 +32,7 @@ func salvar() -> void:
 	dados.set_value(SECAO, "volume", volume)
 	dados.set_value(SECAO, "musica", musica)
 	dados.set_value(SECAO, "tela_cheia", tela_cheia)
+	dados.set_value(SECAO, "todas_as_fases", todas_as_fases)
 	dados.save(_arquivo)
 
 

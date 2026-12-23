@@ -4,7 +4,9 @@ extends "res://testes/caso_de_teste.gd"
 
 const PRINCIPAL: PackedScene = preload("res://visual/principal.tscn")
 const Turno: GDScript = preload("res://tv/turno.gd")
+const Progresso: GDScript = preload("res://tv/progresso.gd")
 const PORTA: int = 25377
+const ARQUIVO: String = "user://teste_de_telas.cfg"
 
 var _tela: Node
 
@@ -42,9 +44,36 @@ func teste_sala_comum() -> void:
 	_conferir_a_partida()
 
 
+func teste_resultado_guarda_as_estrelas_e_abre_a_fase() -> void:
+	_apagar()
+	Progresso.new(ARQUIVO).registrar(2, 1)
+	_abrir()
+	# Se quem roda os testes liberou todas as fases, aqui elas continuam trancadas.
+	_tela._progresso.tudo_aberto = false
+	_tela._rede.jogar_sozinho()
+	_tela._turno._segundos_por_bloco = 1.0
+	_andar(5)
+	_tela._turno.confirmar()
+	_andar(300)
+	verificar_igual(_tela._turno.fase, Turno.Fase.RESULTADO, "a partida terminou")
+	verificar(_tela._progresso.recorde, "é recorde")
+	verificar_igual(_tela._progresso.abriram, [2] as Array[int], "a fase 2 abriu")
+	_tela.free()
+	var de_novo: Progresso = Progresso.new(ARQUIVO)
+	de_novo.comecar(Progresso.SOZINHO)
+	verificar(de_novo.melhor(1) >= 1, "guardado no modo certo")
+	_apagar()
+
+
+func _apagar() -> void:
+	if FileAccess.file_exists(ARQUIVO):
+		DirAccess.remove_absolute(ARQUIVO)
+
+
 func _abrir() -> void:
 	_tela = PRINCIPAL.instantiate()
 	_tela.com_steam = false
+	_tela._progresso = Progresso.new(ARQUIVO)
 	(Engine.get_main_loop() as SceneTree).root.add_child(_tela)
 
 

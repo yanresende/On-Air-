@@ -229,6 +229,10 @@ step = 10.0
 layout_mode = 2
 text = "TELA CHEIA"
 
+[node name="TodasAsFases" type="Button" parent="Interface/Opcoes/Cartao/Coluna"]
+layout_mode = 2
+text = "LIBERAR TODAS AS FASES"
+
 [node name="SairDaSala" type="Button" parent="Interface/Opcoes/Cartao/Coluna"]
 layout_mode = 2
 text = "SAIR DA SALA"

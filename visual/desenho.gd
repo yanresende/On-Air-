@@ -47,3 +47,10 @@ func _largura(texto: String, vezes: int = 1) -> float:
 ## Onde o texto começa para ficar no meio da área.
 func _meio(area: Rect2, texto: String, vezes: int = 1) -> float:
 	return roundf(area.get_center().x - _largura(texto, vezes) / 2.0)
+
+
+func _estrela(centro: Vector2, raio: float, cor: Color) -> void:
+	var pontos: PackedVector2Array = []
+	for i: int in 10:
+		pontos.append(centro + Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * (raio if i % 2 == 0 else raio * 0.48))
+	draw_colored_polygon(pontos, cor)

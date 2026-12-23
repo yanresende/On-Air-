@@ -295,7 +295,7 @@ L1 a L3 vêm antes do equilíbrio, para a D6 já ajustar todos os modos.
 
 M1 a M3 vêm depois da D6, porque ela muda quantas estrelas as pessoas ganham.
 
-### [ ] M1. Estrelas guardadas e fases liberadas
+### [x] M1. Estrelas guardadas e fases liberadas
 - O melhor resultado de cada fase fica guardado no PC, separado por modo: online, sozinho e no mesmo PC.
 - A fase 1 começa aberta. As outras abrem com a soma das melhores estrelas de cada fase, em qualquer modo: 2 para a fase 2, 4 para a 3 e 6 para a 4. Os números ficam em `dados/`.
 - No online valem as fases e as estrelas do anfitrião. O convidado também guarda o resultado dele, mas isso não abre fases na sala dos outros.

@@ -118,7 +118,7 @@ Entre as partidas, a equipe dirige a van da emissora por uma cidade vista de cim
 
 - **Estrelas:** o melhor resultado de cada fase fica guardado no PC, separado por modo.
 - **Fases:** a primeira começa aberta. As outras abrem com a soma das melhores estrelas de cada fase, em qualquer modo: 2, 4 e 6. Uma opção libera todas.
-- **Online:** valem as fases e as estrelas do anfitrião, que dirige. Os outros vão na van e podem buzinar.
+- **Online:** valem as fases e as estrelas do anfitrião, que dirige. O convidado guarda as dele para quando criar a sala. Os outros vão na van e podem buzinar.
 - **No mesmo PC:** qualquer um dirige.
 
 ### Pontuação e falha

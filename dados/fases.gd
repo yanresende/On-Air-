@@ -3,6 +3,7 @@ extends RefCounted
 ## "mapa" é o nome dele em arte/layout.json. "blocos" é opcional: sem ele, vale o dos ajustes.
 ## "programas" diz em que estúdio fica cada um: id de programas.gd -> número do estúdio. Eles se
 ## alternam no ar, por isso precisam de estúdios diferentes.
+## "estrelas" é quantas a equipe precisa ter para abrir a fase, somando o melhor de cada uma.
 ## "deposito" é onde cada objeto começa, a partir do canto do depósito, com os programas
 ## misturados de propósito. Os objetos precisam ser os dos programas da fase.
 
@@ -29,6 +30,7 @@ static var todas: Dictionary[int, Dictionary] = {
 	},
 	2: {
 		"nome": "Dia de jogo",
+		"estrelas": 2,
 		"mapa": "mapa_2_estudios",
 		"programas": { 2: 1, 3: 2 },
 		"deposito": {
@@ -42,6 +44,7 @@ static var todas: Dictionary[int, Dictionary] = {
 	},
 	3: {
 		"nome": "Reviravolta",
+		"estrelas": 4,
 		"mapa": "mapa_2_estudios",
 		"programas": { 1: 2, 4: 1 },
 		"deposito": {
@@ -55,6 +58,7 @@ static var todas: Dictionary[int, Dictionary] = {
 	},
 	4: {
 		"nome": "Horário nobre",
+		"estrelas": 6,
 		"mapa": "mapa_3_estudios",
 		"blocos": 6,
 		"programas": { 5: 1, 4: 2, 1: 3 },
@@ -121,6 +125,9 @@ static func lugar_dos_objetos(fase: int) -> Dictionary[int, Vector2]:
 
 
 ## A que vem depois, voltando à primeira no fim.
-static func seguinte(fase: int) -> int:
-	var ids: Array[int] = todas.keys()
-	return ids[(ids.find(fase) + 1) % ids.size()]
+static func seguinte(fase: int, abertas: Array[int]) -> int:
+	return abertas[(abertas.find(fase) + 1) % abertas.size()]
+
+
+static func estrelas_para_abrir(fase: int) -> int:
+	return todas[fase].get("estrelas", 0)

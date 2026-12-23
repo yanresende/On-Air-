@@ -125,6 +125,7 @@ func teste_quem_chega_depois_recebe_a_fase() -> void:
 	_turnos[CONVIDADO].escolha = 1
 	_andar_com_turno(30)
 	verificar_igual(_turnos[CONVIDADO].escolha, DE_TESTE, "recebeu a escolha")
+	Fases.todas.erase(DE_TESTE)
 
 
 func _confirmar_na_fase(fase: int) -> void:

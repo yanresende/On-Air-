@@ -13,6 +13,7 @@ const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Camera: GDScript = preload("res://tv/camera.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
+const Progresso: GDScript = preload("res://tv/progresso.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
@@ -50,6 +51,8 @@ const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Si
 
 ## Os testes automáticos desligam, para não abrir a Steam.
 var com_steam: bool = true
+## Os testes automáticos trocam por outro, para não mexer no de quem joga.
+var _progresso: Progresso = Progresso.new()
 var _rede: SalaDeRede
 var _comandos: Comandos = Comandos.new()
 ## Existe só enquanto o jogador está em uma sala.
@@ -148,6 +151,9 @@ func _ready() -> void:
 		(botao as Button).pressed.connect(_sons.tocar.bind(&"botao"))
 	Input.joy_connection_changed.connect(_ao_mudar_controles)
 	_nomear_botoes()
+	_painel.progresso = _progresso
+	_cartaz.progresso = _progresso
+	_progresso.tudo_aberto = _opcoes.todas_as_fases()
 	_montar_fundo()
 	_mostrar_menu("")
 
@@ -219,6 +225,9 @@ func _mostrar_opcoes() -> void:
 
 
 func _ao_fechar_opcoes() -> void:
+	_progresso.tudo_aberto = _opcoes.todas_as_fases()
+	if _partida != null and _rede.sou_anfitriao() and not _progresso.aberta(_turno.escolha):
+		_turno.escolher_fase(Fases.PRIMEIRA)
 	if _mesmo_pc != null:
 		# O botão que fechou a tela não vale também na partida.
 		_mesmo_pc.esperar_soltar()
@@ -282,7 +291,7 @@ func _process(delta: float) -> void:
 		_mostrar_oficina(posicoes, usos, delta)
 		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _montagem_do_proximo(), delta)
 		_audiencia.mostrar(_turno, _camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando), delta)
-		_cartaz.mostrar(_turno, _rede.meu_id(), _quem_saiu, _convidar.visible)
+		_cartaz.mostrar(_turno, _rede.meu_id(), _rede.sou_anfitriao(), _quem_saiu, _convidar.visible)
 		_sinais.mostrar(_partida.objetos(), posicoes, delta)
 		_tocar_sons(tempo)
 
@@ -360,7 +369,7 @@ func _physics_process(delta: float) -> void:
 		if jogando and _comandos.apertou_confirmar():
 			_turno.confirmar()
 		if jogando and _comandos.apertou_trocar_fase():
-			_turno.escolher_fase(Fases.seguinte(_turno.escolha))
+			_turno.escolher_fase(Fases.seguinte(_turno.escolha, _progresso.abertas()))
 		_turno.passo(_partida.tempo(), _mundo, _partida.usos())
 
 
@@ -385,7 +394,7 @@ func _passo_no_mesmo_pc(delta: float) -> void:
 			saem.append(id)
 	(_partida as PartidaLocal).passo_de_todos(entradas)
 	if _comandos.apertou_trocar_fase():
-		_turno.escolher_fase(Fases.seguinte(_turno.escolha))
+		_turno.escolher_fase(Fases.seguinte(_turno.escolha, _progresso.abertas()))
 	_turno.passo(_partida.tempo(), _mundo, _partida.usos())
 	for id: int in saem:
 		_mesmo_pc.sair(id)
@@ -489,6 +498,7 @@ func _mostrar_menu(mensagem: String) -> void:
 
 
 func _comecar_partida() -> void:
+	_progresso.comecar(Progresso.SOZINHO if _rede.sozinho else Progresso.MESMO_PC if _rede.no_mesmo_pc else Progresso.ONLINE)
 	_mudar_predio(Fases.PRIMEIRA)
 	_mundo = _montar_mundo()
 	_mundo.conserto_terminou.connect(_mostrar_conserto)
@@ -676,6 +686,7 @@ func _tocar_sons(tempo: float) -> void:
 	if _turno.figurino != _figurino_anterior and _figurino_anterior != 0 and _turno.bloco > 0:
 		_sons.tocar(&"trocar_roupa")
 	if _turno.fase == Turno.Fase.RESULTADO and _fase_anterior == Turno.Fase.NO_AR:
+		_progresso.registrar(_turno.escolha, _turno.estrelas)
 		_tocar_estrelas(_turno.estrelas)
 	_bloco_anterior = _turno.bloco
 	_marca_anterior = marca
