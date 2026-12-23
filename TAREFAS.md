@@ -323,6 +323,7 @@ L1 a L3 vêm antes do equilíbrio, para a D6 já ajustar todos os modos.
 - Ajuste para 2, 3 e 4 jogadores, se os testes mostrarem diferença.
 
 - [x] Registro das partidas: ao fim de cada uma, o PC do anfitrião guarda os números em `partidas.txt`
+- [x] Primeiro acerto, só com a equipe simulada: Metrô (1 e 2 pessoas), Castelo (3 e 4) e Palco giratório
 - [ ] Ajuste dos números com as partidas registradas
 
 **Yan confere:** uma dupla e um grupo de 4 conseguem 2 estrelas nas fases 1 e 2 sem conhecer o jogo.

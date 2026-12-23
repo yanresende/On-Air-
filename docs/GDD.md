@@ -48,7 +48,7 @@ O alvo de ritmo é o do Overcooked: ninguém fica parado, e a montagem termina n
 
 - Antes do primeiro programa há uma preparação: todos veem quanto falta para entrar no ar, e o diretor já tem o roteiro. A câmera fica desligada e a audiência não muda. Quem estiver no quadro quando ela liga é pego.
 - Entre dois programas há um intervalo: a câmera desliga, a audiência não muda, e a equipe continua montando. O próximo entra no ar quando qualquer jogador aperta o botão de usar na mesa do diretor, mesmo carregando algo. Quem já segurava o botão precisa apertar de novo.
-- O intervalo dura 10 segundos, 15 para quem joga sozinho e em mapas com passagem que fecha por muito tempo (metrô e castelo), e 20 no palco giratório.
+- O intervalo dura 10 segundos, ou 15 para quem joga sozinho. Alguns mapas dão mais tempo, conforme o número de pessoas: o metrô, de 10 a 25 segundos; o castelo, 15 ou 20; o palco giratório, 13 ou 15; e o lago gelado, de 13 a 36.
 - Se ninguém cortar a tempo, vem a tela preta, e a audiência cai 2 pontos por segundo, sem chegar a zero, até alguém cortar. Depois de 10 segundos de tela preta, o programa entra sozinho.
 - O tempo do bloco só conta quando ele entra no ar. O primeiro entra sozinho, no fim da preparação.
 - Cada programa tem um estúdio fixo: telejornal no 1 e culinária no 2. O que abre a partida é sorteado, menos na fase 1, que começa pela culinária.
@@ -397,7 +397,7 @@ Na catapulta, no pátio, o botão de pegar ou soltar lança o objeto pequeno que
 
 Quando o programa muda, o disco avisa por 4 segundos e dá meia volta em 2: o estúdio de trás vem para a frente. Estúdios, objetos e pessoas em cima dele vão juntos, sempre de pé. Enquanto gira, ninguém entra, anda, pega nem solta, e a mesa do diretor não corta. O painel mostra quanto falta para o giro.
 
-O disco só se cruza por duas pontes: a da esquerda leva ao depósito e a da direita, ao camarim, à oficina e à mesa do diretor. As receitas usam os dois lados: a erva e o pano estão na esquerda, o cristal e a haste, na direita. Móveis podem ficar no disco, mas não nas pontes. O que se joga no vão para na beira. O painel do topo fica no canto esquerdo, porque o estúdio de trás ocupa o alto da tela.
+O disco só se cruza por duas pontes: a da esquerda leva ao depósito e a da direita, ao camarim, à oficina e à mesa do diretor. As receitas usam os dois lados: a erva e o pano estão na esquerda, o cristal e a haste, na direita. Móveis podem ficar no disco, mas não nas pontes. O que se joga no vão para na beira. O painel do topo fica no canto esquerdo, porque o estúdio de trás ocupa o alto da tela. Parte dos móveis do reino já começa montada: dois para quem joga sozinho, um com duas pessoas e nenhum com três ou quatro.
 
 **Fase 10, Lago gelado:** novela e jornal no mesmo palco, em uma ilha no meio do lago, com 18 estrelas para abrir. Quando um programa sai do ar, as peças dele ficam no palco: a equipe tira as velhas para pôr as novas, e nenhuma cabe em cima de outra. Durante o bloco, só dá para juntar as peças do próximo perto do palco. Por isso o intervalo é mais longo aqui: de 13 segundos, com quatro pessoas, a 36, jogando sozinho. O corte pode vir antes.
 
