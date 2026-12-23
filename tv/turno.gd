@@ -32,7 +32,7 @@ signal gastou(objeto: int, lugar: Vector2)
 ## ROTEIRO, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
 enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO, FASE, RESULTADO,
 		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA, CIDADE, BUZINA, GASTOU,
-		ROUPA_ESCOLHIDA }
+		ROUPA_ESCOLHIDA, PRONTOS }
 ## INTERROMPIDA: alguém saiu com o programa no ar. Quem ficou pode começar outro.
 enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
 ## O que um jogador pede. PRONTO vale para começar, na fase que ele viu, e para sair do resultado.
@@ -98,6 +98,9 @@ var figurino: int = NENHUM
 var programa: int = NENHUM
 var proximo_programa: int = NENHUM
 var _folegos: Dictionary[int, float] = {}
+## Quantos objetos já estão certos no cenário deste bloco e no do próximo. Todos sabem quantos, mas não quais.
+var prontos_agora: int = 0
+var prontos_no_proximo: int = 0
 ## Só no diretor. Vazio ou zero para os outros. O roteiro é marca -> objeto, do bloco atual e do
 ## seguinte, que ficam em estúdios diferentes.
 var roteiro: Dictionary[int, int] = {}
@@ -289,6 +292,8 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 		_enviar(diretor, [Evento.PROXIMA_MARCA, _marca_avisada])
 	if bloco > 0 and falta_para_o_ar(tempo) == 0.0:
 		_avaliar(tempo, delta, mundo, _quem_usa(usos, Estudio.USOS_DO_PALCO[estudio_ao_vivo()]))
+	if bloco > 0:
+		_contar_prontos(mundo)
 
 
 ## Um evento enviado pelo anfitrião. Os inválidos são ignorados.
@@ -306,6 +311,8 @@ func receber(evento: Array) -> void:
 		segundos_do_bloco = evento[7]
 		segundos_depois = evento[8]
 		segundos_do_proximo = evento[9]
+		prontos_agora = 0
+		prontos_no_proximo = 0
 		roteiro = {}
 		proxima_marca = NENHUM
 		roupa_pedida = NENHUM
@@ -326,6 +333,9 @@ func receber(evento: Array) -> void:
 	elif _formato(evento, Evento.OUTRA_ROUPA, [TYPE_INT, TYPE_FLOAT]):
 		roupa_pedida = evento[1]
 		pediu_outra_roupa.emit(evento[1], evento[2])
+	elif _formato(evento, Evento.PRONTOS, [TYPE_INT, TYPE_INT]):
+		prontos_agora = evento[1]
+		prontos_no_proximo = evento[2]
 	elif _formato(evento, Evento.PROXIMA_MARCA, [TYPE_INT]):
 		proxima_marca = evento[1]
 	elif _formato(evento, Evento.AUDIENCIA, [TYPE_FLOAT, TYPE_INT]):
@@ -488,6 +498,7 @@ func _apresentar(id: int) -> void:
 		_enviar(id, [Evento.TRAJETO] + _camera.trajeto_atual())
 	_enviar(id, [Evento.BLOCO, bloco, total, diretor, fim, programa, proximo_programa, segundos_do_bloco, segundos_depois,
 			segundos_do_proximo])
+	_enviar(id, [Evento.PRONTOS, prontos_agora, prontos_no_proximo])
 	_enviar(id, [Evento.AUDIENCIA, audiencia, situacao])
 	_enviar(id, [Evento.RESULTADO, media, estrelas])
 	for jogador: int in _folegos:
@@ -709,6 +720,23 @@ func _montagem(numero: int) -> Dictionary[int, int]:
 		for marca: int in objetos:
 			montagem[Estudio.id_da_marca(estudio_de(pedido.programa), marca)] = objetos[marca]
 	return montagem
+
+
+## Só o número vai a todos: o roteiro continua sendo segredo do diretor.
+func _contar_prontos(mundo: Mundo) -> void:
+	var agora: int = _quantos_prontos(_certos, mundo)
+	var depois: int = _quantos_prontos(_montagem(bloco + 1), mundo)
+	if agora != prontos_agora or depois != prontos_no_proximo:
+		_enviar(TODOS, [Evento.PRONTOS, agora, depois])
+
+
+func _quantos_prontos(montagem: Dictionary[int, int], mundo: Mundo) -> int:
+	var quantos: int = 0
+	for marca: int in montagem:
+		var id: int = montagem[marca]
+		if mundo.objeto_no_encaixe(marca) == id and not mundo.objetos[id].quebrado and not mundo.objetos[id].gasto:
+			quantos += 1
+	return quantos
 
 
 func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> void:

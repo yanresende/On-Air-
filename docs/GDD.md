@@ -137,7 +137,7 @@ Atuar cria a escolha principal: um jogador entra em cena para cobrir uma marca v
 
 Cada jogador tem a própria tela, então o jogo pode mostrar informações diferentes a cada um. Isso não funciona no mesmo sofá e torna a conversa necessária.
 
-- **Roteiro privado:** só o diretor vê o que montar, as silhuetas do que falta, o progresso da montagem e a próxima posição da câmera. O programa do bloco e o próximo todos sabem, porque os cenários mostram. Ele também carrega objetos, e o papel troca a cada bloco.
+- **Roteiro privado:** só o diretor vê o que montar, as silhuetas do que falta e a próxima posição da câmera. A equipe sabe só quantos dos 3 objetos estão prontos em cada cenário, e o anfitrião não envia quais. O programa do bloco e o próximo todos sabem, porque os cenários mostram. Ele também carrega objetos, e o papel troca a cada bloco.
 - **Sinalização:** quem está sem microfone ainda consegue pedir um objeto ou apontar um lugar.
 - **Voz:** o protótipo usa Discord; voz dentro do jogo fica para depois.
 

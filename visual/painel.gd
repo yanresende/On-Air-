@@ -273,8 +273,10 @@ func _desenhar_cartao(cartao: Rect2, id: int) -> void:
 	_letras(canto + Vector2(24, 15), _quando(id), RUIM if _ao_vivo(id) or _entra_agora(id) else FRACO)
 	var marcas: Array[int] = _marcas_de(id)
 	if marcas.is_empty():
-		if not _sou_diretor and _entra_agora(id):
-			_desenhar_a_quem_perguntar(cartao)
+		# Quem não dirige sabe quanto falta, mas não o quê.
+		var contagem: String = "%d/%d" % [_prontos_de(id), DadosDoEstudio.MARCAS_DO_PALCO.size()]
+		_letras(canto + Vector2(116, 11), contagem, CONTORNO, 2)
+		_desenhar_blocos(canto, _prontos_de(id))
 		return
 	var prontos: int = 0
 	for i: int in marcas.size():
@@ -285,9 +287,18 @@ func _desenhar_cartao(cartao: Rect2, id: int) -> void:
 		_desenhar_icone(vaga, VAGA_DE_OBJETO, DadosDosObjetos.TODOS[_turno.roteiro[marcas[i]]]["icone"], pronto, mudou)
 		var numero: String = str(DadosDoEstudio.numero_da_marca(marcas[i]))
 		_letras(Vector2(_meio(Rect2(vaga, Vector2(18, 18)), numero), canto.y + 25), numero, FRACO)
-	for i: int in marcas.size():
-		draw_rect(Rect2(canto + Vector2(5 + 21 * i, 27), Vector2(19, 4)), BOM if i < prontos else BARRA_VAZIA)
+	_desenhar_blocos(canto, prontos)
 	_desenhar_roupa(canto + VAGA_DA_ROUPA, id)
+
+
+## Um bloco por marca do palco, cheio para cada objeto pronto.
+func _desenhar_blocos(canto: Vector2, prontos: int) -> void:
+	for i: int in DadosDoEstudio.MARCAS_DO_PALCO.size():
+		draw_rect(Rect2(canto + Vector2(5 + 21 * i, 27), Vector2(19, 4)), BOM if i < prontos else BARRA_VAZIA)
+
+
+func _prontos_de(id: int) -> int:
+	return _turno.prontos_agora if id == _turno.programa else _turno.prontos_no_proximo
 
 
 func _desenhar_compacto(cartao: Rect2, id: int) -> void:
@@ -301,6 +312,8 @@ func _desenhar_compacto(cartao: Rect2, id: int) -> void:
 	elif not _marcas_de(id).is_empty():
 		# O programa no ar pode pedir outra roupa, e isto é tudo que cabe dele.
 		_desenhar_roupa(canto + ROUPA_NO_COMPACTO, id)
+	else:
+		_letras(canto + Vector2(28, 9), "%d/%d" % [_prontos_de(id), DadosDoEstudio.MARCAS_DO_PALCO.size()], CONTORNO)
 
 
 ## As marcas do roteiro no estúdio deste programa, em ordem. Vazio para quem não tem o roteiro.
@@ -328,17 +341,6 @@ func _desenhar_icone(vaga: Vector2, fundo: Texture2D, icone: String, feito: bool
 	draw_texture(_icones[icone], vaga + Vector2.ONE)
 	if feito:
 		draw_texture(FEITO, vaga + FEITO_NA_VAGA)
-
-
-## Quem não dirige não sabe o que montar, mas sabe quem sabe.
-func _desenhar_a_quem_perguntar(cartao: Rect2) -> void:
-	var lado: Rect2 = Rect2(cartao.position + Vector2(84, 0), Vector2(84, cartao.size.y))
-	var nome: String = _nome_do_diretor()
-	_letras(Vector2(_meio(lado, "DIRETOR:"), lado.position.y + 9), "DIRETOR:", FRACO)
-	_letras(Vector2(_meio(lado, nome) + 5.0, lado.position.y + 20), nome, CONTORNO)
-	var cor: Rect2 = Rect2(Vector2(_meio(lado, nome) - 6.0, lado.position.y + 20), Vector2(7, 7))
-	draw_rect(cor, CONTORNO)
-	draw_rect(cor.grow(-1.0), Cores.da_vaga(_turno.vaga_de(_turno.diretor))["cor"])
 
 
 func _desenhar_aviso() -> void:

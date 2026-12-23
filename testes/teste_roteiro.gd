@@ -66,6 +66,9 @@ func teste_segredos_nunca_chegam_a_quem_nao_e_diretor() -> void:
 				verificar(evento.size() <= 3, "a audiência não leva mais nada")
 			Turno.Evento.ROUPA_ESCOLHIDA:
 				verificar_igual(evento.size(), 2, "a escolha do camarim só leva a roupa")
+			Turno.Evento.PRONTOS:
+				publicos += 1
+				verificar_igual(evento.size(), 3, "só quantos objetos estão prontos, e não quais")
 			Turno.Evento.CIDADE:
 				publicos += 1
 				verificar_igual(evento.size(), 5, "a cidade só leva fases e estrelas")
@@ -73,6 +76,44 @@ func teste_segredos_nunca_chegam_a_quem_nao_e_diretor() -> void:
 				verificar(false, "evento desconhecido na rede: %s" % [evento])
 	verificar(segredos > 10, "o convidado foi diretor e recebeu os segredos (%d)" % segredos)
 	verificar(publicos > 10, "houve eventos públicos (%d)" % publicos)
+
+
+## Quem não dirige sabe quantos objetos estão prontos, e nada além disso.
+func teste_a_equipe_so_sabe_quantos_estao_prontos() -> void:
+	_ligar_turnos(9, 2, 0.02)
+	for mundo: Mundo in _mundos.values():
+		mundo.encaixes = _predio.marcas
+		mundo.raio_do_encaixe = Ajustes.RAIO_DO_ENCAIXE
+		for id: int in Fases.objetos(1):
+			mundo.adicionar_objeto(id, Vector2(420, 300))
+	_andar_com_turno(60)
+	var diretor: int = _turnos[1].diretor
+	var outro: int = CONVIDADO if diretor == 1 else 1
+	verificar(_turnos[outro].roteiro.is_empty(), "sem o roteiro")
+	verificar_igual(_turnos[outro].roupa_pedida + _turnos[outro].proxima_roupa, 0, "nem as roupas")
+	var agora: Dictionary[int, int] = _turnos[1]._montagem(1)
+	var depois: Dictionary[int, int] = _turnos[1]._montagem(2)
+	var marcas: Array = agora.keys()
+	_mundos[1].objetos[agora[marcas[0]]].posicao = _predio.marcas[marcas[0]]
+	_mundos[1].objetos[agora[marcas[1]]].posicao = _predio.marcas[marcas[1]]
+	for marca: int in depois:
+		_mundos[1].objetos[depois[marca]].posicao = _predio.marcas[marca]
+	_conferir_contagem(2, 3, "certos nos dois estúdios")
+	_mundos[1].objetos[agora[marcas[1]]].posicao = _predio.marcas[marcas[2]]
+	_conferir_contagem(1, 3, "na marca errada não conta")
+	_mundos[1].objetos[agora[marcas[0]]].quebrado = true
+	_conferir_contagem(0, 3, "quebrado não conta")
+	_mundos[1].objetos[agora[marcas[0]]].quebrado = false
+	_mundos[1].objetos[agora[marcas[0]]].gasto = true
+	_conferir_contagem(0, 3, "gasto não conta")
+	verificar(_turnos[outro].roteiro.is_empty(), "continua sem o roteiro")
+
+
+func _conferir_contagem(agora: int, depois: int, o_que: String) -> void:
+	_andar_com_turno(40)
+	for id: int in _turnos:
+		verificar_igual(_turnos[id].prontos_agora, agora, "%s, na tela de %d" % [o_que, id])
+		verificar_igual(_turnos[id].prontos_no_proximo, depois, "%s: o próximo, na tela de %d" % [o_que, id])
 
 
 func teste_so_o_diretor_sabe_e_o_papel_troca() -> void:

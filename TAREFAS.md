@@ -360,7 +360,7 @@ M1 a M3 vêm depois da D6, porque ela muda quantas estrelas as pessoas ganham.
 Os ajustes do Yan estão em `arte/partida/AJUSTES.md`. Muda só a interface, sem mexer nas regras. O Yan testa cada etapa.
 
 - [x] Etapa 1: painel do topo
-- [ ] Etapa 2: quem vê o roteiro
+- [x] Etapa 2: quem vê o roteiro
 - [ ] Etapa 3: o que dá para pegar
 - [ ] Etapa 4: palco e apresentador
 - [ ] Etapa 5: acabamento
