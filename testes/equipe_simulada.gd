@@ -18,6 +18,8 @@ const DESVIO: float = 1.25
 const SEGUNDOS_PENSANDO: float = 1.5
 ## Nestes mapas, a passagem é só um atalho.
 const COM_OUTRO_CAMINHO: Array[String] = ["praia"]
+## Pegar embalo e frear, para quem cruza um chão que escorrega.
+const SEGUNDOS_NO_GELO: float = 0.8
 ## Mais que isto só para chegar é sinal de que a pessoa esperaria o disco.
 const SEGUNDOS_SEM_ESPERA: float = 8.0
 ## Com menos que isto de passagem aberta, ninguém começa a cruzar.
@@ -431,5 +433,7 @@ func _andar(de: Vector2, para: Vector2, fator: float) -> float:
 		var soma: float = 0.0
 		for i: int in range(1, pontos.size()):
 			soma += pontos[i].distance_to(pontos[i - 1])
+		if _predio.gelo != null and Array(pontos).any(_predio.gelo.tem):
+			soma += SEGUNDOS_NO_GELO * Ajustes.VELOCIDADE_DO_JOGADOR / DESVIO
 		_caminhos[chave] = soma
 	return _caminhos[chave] * DESVIO / (Ajustes.VELOCIDADE_DO_JOGADOR * fator)

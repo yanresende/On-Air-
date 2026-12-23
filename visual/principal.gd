@@ -73,7 +73,8 @@ const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Si
 ## Os testes automáticos desligam, para não abrir a Steam.
 ## O texto da alavanca, a partir do lugar dela.
 const ACIMA_DA_ALAVANCA: Vector2 = Vector2(0, -38)
-const SITUACAO_NO_DISCO: float = 335.0
+## Nestes mapas, o lugar de sempre já tem algo desenhado.
+const SITUACAO_NO_MAPA: Dictionary[String, float] = { "giratorio": 335.0, "neve": 365.0 }
 const ACIMA_DA_MESA: Vector2 = Vector2(0, -50)
 const ACIMA_DO_TEXTO: Vector2 = Vector2(0, -12)
 var com_steam: bool = true
@@ -125,6 +126,7 @@ var _lugares_da_interface: Dictionary[Control, Vector2] = {}
 @onready var _jogadores: Jogadores = $Sala/Jogadores
 @onready var _objetos: Objetos = $Sala/Objetos
 @onready var _caranguejo: Node2D = $Sala/Caranguejo
+@onready var _nevasca: Node2D = $Sala/Nevasca
 @onready var _maquinas: Maquinas = $Sala/Maquinas
 @onready var _passageiros: Passageiros = $Sala/Passageiros
 @onready var _apresentador: Apresentador = $Sala/Apresentador
@@ -356,6 +358,7 @@ func _process(delta: float) -> void:
 		_desenho_do_camarim.mostrar(_turno, _tecla_de_usar(_quem_pode_usar(_predio.camarim)))
 		_mostrar_oficina(posicoes, usos, delta)
 		_mostrar_maquinas(tempo, delta)
+		_mostrar_nevasca(tempo, posicoes)
 		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _marcas_prontas(),
 				_marcas_com_movel(), delta)
 		_mostrar_dicas(posicoes, 0.0 if _pausada() else delta)
@@ -1089,6 +1092,16 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 	_oficina.mostrar(progresso, _mundo.progresso_da_montagem(DadosDoEstudio.USO_OFICINA), dica, miras, delta)
 
 
+## Cada tela só vê em volta de quem joga nela.
+func _mostrar_nevasca(tempo: float, posicoes: Dictionary[int, Vector2]) -> void:
+	var centros: Array[Vector2] = []
+	for id: int in _jogadores_daqui():
+		if posicoes.has(id):
+			centros.append(posicoes[id])
+	var tem: bool = _predio.desafio.has("raio_de_visao") and not _turno.passagens.is_empty()
+	_nevasca.mostrar(_turno.passagens[0] if tem else null, tempo, centros, _predio.desafio.get("raio_de_visao", 0.0))
+
+
 ## As alavancas dizem a todos quanto falta; o resto, só a quem está perto.
 func _mostrar_maquinas(tempo: float, delta: float) -> void:
 	var textos: Dictionary[Vector2, String] = {}
@@ -1172,6 +1185,7 @@ func _por_paredes(mundo: Mundo) -> void:
 	mundo.paredes = _predio.paredes
 	mundo.areas_de_uso = _predio.areas_de_uso
 	mundo.aguas = _predio.aguas
+	mundo.gelo = _predio.gelo
 	mundo.areas_de_mao_cheia = DadosDoEstudio.USOS_DE_MAO_CHEIA
 	mundo.catapulta = _predio.catapulta
 	mundo.alvo = _predio.alvo
@@ -1200,9 +1214,8 @@ func _arrumar_interface() -> void:
 			controle.position = INTERFACE_NA_CIDADE[controle.name]
 		elif _predio.estudios.size() == 3 and INTERFACE_NO_MAPA_DE_3.has(controle.name):
 			controle.position = INTERFACE_NO_MAPA_DE_3[controle.name]
-	if not na_cidade and _predio.desafio.has("disco"):
-		# Ao lado da mesa do diretor, que fica embaixo.
-		_situacao.position.x = SITUACAO_NO_DISCO
+	if not na_cidade and SITUACAO_NO_MAPA.has(_predio.mapa):
+		_situacao.position.x = SITUACAO_NO_MAPA[_predio.mapa]
 	# O branco some em um chão claro.
 	_situacao.self_modulate = Desenho.CONTORNO if not (_predio.desafio.is_empty() or _predio.desafio.has("desliza") or _predio.desafio.has("disco")) else Color.WHITE
 	_abrir_opcoes.self_modulate.a = 0.0 if na_cidade else 1.0

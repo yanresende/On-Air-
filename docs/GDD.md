@@ -162,7 +162,7 @@ O online é o modo principal. Os outros dois usam as mesmas fases e regras, e ne
 Entre as partidas, a equipe dirige a van da emissora por uma cidade vista de cima. Cada fase é um lugar com uma placa em forma de TV: a emissora, o estádio, o casarão da novela e o palco do show.
 
 - **Estrelas:** o melhor resultado de cada fase fica guardado no PC, separado por modo.
-- **Fases:** a primeira começa aberta. As outras abrem com a soma das melhores estrelas de cada fase, em qualquer modo: 2, 4, 6, 8, 10, 12, 14 e 16. Uma opção libera todas. Até abrir, a placa tem um cadeado e uma barreira fecha a rua; ao abrir, a barreira some na frente de todos.
+- **Fases:** a primeira começa aberta. As outras abrem com a soma das melhores estrelas de cada fase, em qualquer modo: 2, 4, 6, 8, 10, 12, 14, 16 e 18. Uma opção libera todas. Até abrir, a placa tem um cadeado e uma barreira fecha a rua; ao abrir, a barreira some na frente de todos.
 - **Botões:** os de andar dirigem, o de pegar entra na fase e o de sinalizar buzina. T ou RB volta à cidade, na espera ou no resultado.
 - **Depois do resultado:** quando todos confirmam, a equipe volta à cidade para escolher a próxima fase. A van fica parada na fase que acabou, então repetir é só entrar de novo.
 - **Online:** valem as fases e as estrelas do anfitrião, que dirige. O convidado guarda as dele para quando criar a sala. Os outros vão na van e podem buzinar.
@@ -385,7 +385,11 @@ Quem está no disco gira junto, do mesmo lado da parede e com o que carrega. Enq
 
 No guia, o estúdio de cima é o programa Reino, que ainda não tem arte. O show ocupa o lugar dele por enquanto.
 
-Na cidade, as ruas e as placas das fases 5, 6, 7, 8 e 9 são provisórias, porque a arte tem lugar para 4 fases.
+**Fase 10, Lago gelado:** jornal e novela, separados por um lago, com 18 estrelas para abrir. No gelo, o jogador demora a andar, a virar e a parar: quem solta os botões em velocidade máxima ainda desliza perto de 100 pixels. Dá para contornar o lago pela neve, por baixo. Nada cai nem se perde, e objetos podem ficar no gelo.
+
+A cada 25 segundos, uma nevasca avisa por 3 e dura 10. Nela, cada um só vê bem em volta de si: online, em volta do próprio jogador; no mesmo PC, em volta de cada jogador daquela tela. O resto fica quase coberto. A grade, os avisos e os sinais dos colegas continuam visíveis. A câmera e a audiência não mudam.
+
+Na cidade, as ruas e as placas das fases 5, 6, 7, 8, 9 e 10 são provisórias, porque a arte tem lugar para 4 fases.
 
 ### Teste de rede em detalhe
 

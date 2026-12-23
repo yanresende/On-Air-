@@ -352,7 +352,7 @@ func _draw() -> void:
 		if _parede != null:
 			_desenhar_disco()
 		for passagem: Passagem in _passagens:
-			if passagem.estado == Passagem.Estado.AVISANDO and _piscou and _parede == null:
+			if passagem.estado == Passagem.Estado.AVISANDO and _piscou and _parede == null and passagem.cobre.has_area():
 				for area: Rect2 in _rampas() if _predio.desafio.has("rampa") else [passagem.cobre] as Array[Rect2]:
 					draw_rect(area.grow(-2.0), RUIM, false, 4.0)
 	var setas: Dictionary = SETAS.get(_predio.mapa, {})

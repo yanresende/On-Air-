@@ -373,7 +373,7 @@ O guia do Yan está em `arte/cozinha/COZINHA.md`. Muda só a cozinha. O Yan test
 - [x] Etapa 2: cartão do topo com a próxima peça, barra de 6 partes e o enfeite do tema com tudo pronto
 - [x] Etapa 3: tema sorteado pelo anfitrião, com objetos de outros temas no depósito
 
-### [ ] M6. Mapas com desafio próprio
+### [x] M6. Mapas com desafio próprio
 
 O guia do Yan está em `arte/mapas/MAPAS.md`. Um mapa por vez: o próximo só começa depois de o Yan jogar e aprovar.
 
@@ -382,7 +382,7 @@ O guia do Yan está em `arte/mapas/MAPAS.md`. Um mapa por vez: o próximo só co
 - [x] Estrada: as rampas recolhem, e o caminhão de baixo se afasta com tudo o que está nele
 - [x] Castelo: a ponte sobe, as alavancas a baixam antes da hora, e a catapulta lança por cima do fosso
 - [x] Palco giratório: o disco gira, leva quem está em cima e muda quais cantos se ligam
-- [ ] Neve
+- [x] Neve: o lago escorrega, dá para contorná-lo, e a nevasca esconde o que está longe
 
 ### [x] M7. Mesa do diretor
 

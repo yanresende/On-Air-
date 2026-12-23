@@ -755,6 +755,348 @@
     104,
     260,
     128
+   ],
+   "_acrescentado": "gelo: a borda do lago, em pixels. aceleracao e freio: quanto a velocidade muda por segundo no gelo, andando e soltando os botoes.",
+   "gelo": {
+    "contorno": [
+     [
+      432,
+      98
+     ],
+     [
+      338,
+      112
+     ],
+     [
+      324,
+      126
+     ],
+     [
+      317,
+      140
+     ],
+     [
+      312,
+      154
+     ],
+     [
+      309,
+      168
+     ],
+     [
+      306,
+      182
+     ],
+     [
+      304,
+      196
+     ],
+     [
+      303,
+      210
+     ],
+     [
+      301,
+      224
+     ],
+     [
+      301,
+      238
+     ],
+     [
+      298,
+      252
+     ],
+     [
+      290,
+      266
+     ],
+     [
+      290,
+      280
+     ],
+     [
+      295,
+      294
+     ],
+     [
+      296,
+      308
+     ],
+     [
+      297,
+      322
+     ],
+     [
+      301,
+      336
+     ],
+     [
+      306,
+      350
+     ],
+     [
+      309,
+      364
+     ],
+     [
+      311,
+      378
+     ],
+     [
+      315,
+      392
+     ],
+     [
+      321,
+      406
+     ],
+     [
+      333,
+      420
+     ],
+     [
+      349,
+      434
+     ],
+     [
+      359,
+      448
+     ],
+     [
+      368,
+      462
+     ],
+     [
+      378,
+      476
+     ],
+     [
+      405,
+      490
+     ],
+     [
+      497,
+      504
+     ],
+     [
+      567,
+      504
+     ],
+     [
+      581,
+      490
+     ],
+     [
+      595,
+      476
+     ],
+     [
+      607,
+      462
+     ],
+     [
+      622,
+      448
+     ],
+     [
+      638,
+      434
+     ],
+     [
+      645,
+      420
+     ],
+     [
+      644,
+      406
+     ],
+     [
+      643,
+      392
+     ],
+     [
+      643,
+      378
+     ],
+     [
+      645,
+      364
+     ],
+     [
+      648,
+      350
+     ],
+     [
+      651,
+      336
+     ],
+     [
+      653,
+      322
+     ],
+     [
+      652,
+      308
+     ],
+     [
+      650,
+      294
+     ],
+     [
+      649,
+      280
+     ],
+     [
+      649,
+      266
+     ],
+     [
+      651,
+      252
+     ],
+     [
+      653,
+      238
+     ],
+     [
+      653,
+      224
+     ],
+     [
+      649,
+      210
+     ],
+     [
+      640,
+      196
+     ],
+     [
+      639,
+      182
+     ],
+     [
+      642,
+      168
+     ],
+     [
+      640,
+      154
+     ],
+     [
+      633,
+      140
+     ],
+     [
+      621,
+      126
+     ],
+     [
+      606,
+      112
+     ],
+     [
+      507,
+      98
+     ]
+    ],
+    "aceleracao": 500,
+    "freio": 300
+   },
+   "avisos": {
+    "aberta": "GELO LISO: VAI ESCORREGAR",
+    "avisando": "NEVASCA CHEGANDO!",
+    "fechada": "NEVASCA! FIQUEM JUNTOS",
+    "caiu": "",
+    "movel": ""
+   },
+   "sons": {
+    "avisando": "vento",
+    "fechada": "nevasca"
+   },
+   "bastidor": [
+    {
+     "sprite": "bastidor/arara",
+     "x": 60,
+     "y": 356
+    },
+    {
+     "sprite": "bastidor/camarim",
+     "x": 140,
+     "y": 358
+    },
+    {
+     "sprite": "bastidor/mesa_diretor_2",
+     "x": 226,
+     "y": 420
+    },
+    {
+     "sprite": "bastidor/bancada_conserto",
+     "x": 70,
+     "y": 470
+    },
+    {
+     "sprite": "bastidor/extintor",
+     "x": 118,
+     "y": 468
+    }
+   ],
+   "enfeites": [
+    {
+     "sprite": "neve/iglu",
+     "x": 300,
+     "y": 532
+    },
+    {
+     "sprite": "neve/boneco",
+     "x": 136,
+     "y": 534
+    },
+    {
+     "sprite": "neve/boneco",
+     "x": 646,
+     "y": 300
+    },
+    {
+     "sprite": "neve/pinheiro",
+     "x": 20,
+     "y": 440
+    },
+    {
+     "sprite": "neve/pinheiro",
+     "x": 180,
+     "y": 520
+    },
+    {
+     "sprite": "neve/pinheiro",
+     "x": 330,
+     "y": 110
+    },
+    {
+     "sprite": "neve/pinheiro",
+     "x": 648,
+     "y": 102
+    },
+    {
+     "sprite": "neve/pinheiro",
+     "x": 640,
+     "y": 160
+    },
+    {
+     "sprite": "neve/pinheiro",
+     "x": 630,
+     "y": 330
+    },
+    {
+     "sprite": "neve/pinheiro",
+     "x": 608,
+     "y": 528
+    },
+    {
+     "sprite": "neve/pinheiro",
+     "x": 944,
+     "y": 110
+    }
    ]
   },
   "castelo": {

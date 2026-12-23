@@ -6,6 +6,7 @@ const Layout: GDScript = preload("res://dados/layout.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Disco: GDScript = preload("res://base/sim/disco.gd")
+const Gelo: GDScript = preload("res://base/sim/gelo.gd")
 ## Os números pintados no chão de cada palco. Na partida, cada marca tem um id próprio, com o
 ## número do estúdio na frente: 23 é a marca 3 do estúdio 2.
 const MARCAS_DO_PALCO: Array[int] = [1, 2, 3]
@@ -74,6 +75,11 @@ const MAPAS: Dictionary[String, Dictionary] = {
 		"fileiras": [66, 118],
 		"entradas": [Vector2(500, 222), Vector2(470, 390), Vector2(560, 222), Vector2(530, 410)],
 	},
+	"neve": {
+		"deposito": Rect2(664, 104, 260, 128),
+		"fileiras": [66, 118],
+		"entradas": [Vector2(250, 260), Vector2(700, 270), Vector2(330, 500), Vector2(780, 270)],
+	},
 	"praia": {
 		"deposito": Rect2(640, 98, 260, 140),
 		"fileiras": [66, 130],
@@ -125,6 +131,8 @@ var alvo: Vector2 = Vector2.ZERO
 var pontos_de_entrada: Array[Vector2] = []
 ## Onde ninguém anda, e o que cai some.
 var aguas: Array[Rect2] = []
+## O chão que escorrega, ou null.
+var gelo: Gelo = null
 ## O que arte/mapas/mapas.json diz do desafio deste mapa. Vazio nos outros.
 var desafio: Dictionary = {}
 
@@ -158,6 +166,11 @@ func _init(qual: String) -> void:
 	if desafio.has("catapulta"):
 		catapulta = Rect2(_ponto(desafio["catapulta"]) + AREA_DA_CATAPULTA.position, AREA_DA_CATAPULTA.size)
 		alvo = _ponto(desafio["alvo"])
+	if desafio.has("gelo"):
+		var contorno: PackedVector2Array = []
+		for ponto: Array in desafio["gelo"]["contorno"]:
+			contorno.append(_ponto(ponto))
+		gelo = Gelo.new(contorno, desafio["gelo"]["aceleracao"], desafio["gelo"]["freio"])
 	for borda: Array in desafio.get("borda", []):
 		paredes.append(_retangulo(borda))
 
@@ -170,6 +183,11 @@ func novas_passagens() -> Array[Passagem]:
 		lista.append(Disco.new(Vector2(disco["x"], disco["y"]), disco["raio"], desafio["barreira"], {
 				Passagem.Estado.ABERTA: desafio["ciclo_s"]["parado"], Passagem.Estado.AVISANDO: desafio["ciclo_s"]["aviso"],
 				Passagem.Estado.FECHADA: desafio["ciclo_s"]["girando"] } as Dictionary[int, float]))
+	if desafio.has("raio_de_visao"):
+		# A nevasca tem o mesmo ciclo, mas não fecha lugar nenhum: só esconde.
+		var ciclo: Dictionary = desafio["ciclo_s"]
+		lista.append(Passagem.new(Rect2(), Rect2(), true, { Passagem.Estado.ABERTA: ciclo["calmo"],
+				Passagem.Estado.AVISANDO: ciclo["aviso"], Passagem.Estado.FECHADA: ciclo["nevasca"] } as Dictionary[int, float]))
 	for i: int in desafio.get("cobre", []).size():
 		var ciclo: Dictionary = desafio["ciclo_s"]
 		lista.append(Passagem.new(_retangulo(desafio["passagens"][i]), _retangulo(desafio["cobre"][i]),

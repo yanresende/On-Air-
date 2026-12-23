@@ -131,7 +131,7 @@ func teste_mensagens_invalidas_sao_ignoradas() -> void:
 		[Partida.Mensagem.DIRECOES, 1, [Vector2.RIGHT], solto, nenhum],
 		[Partida.Mensagem.DIRECOES, -5, direita, solto, nenhum], [Partida.Mensagem.DIRECOES, 1, direita, solto, PackedInt32Array([1])],
 		[Partida.Mensagem.DIRECOES, 1, direita, PackedByteArray(), nenhum],
-		[Partida.Mensagem.ESTADO, 99, PackedInt32Array([1]), PackedInt64Array([1]), PackedVector2Array([Vector2.ONE]), nenhum],
+		[Partida.Mensagem.ESTADO, 99, PackedInt32Array([1]), PackedInt64Array([1]), PackedVector2Array([Vector2.ONE]), nenhum, PackedVector2Array([Vector2.ZERO])],
 	]
 	for mensagem: Array in invalidas:
 		_partidas[1].receber(CONVIDADO, mensagem)

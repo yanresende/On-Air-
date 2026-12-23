@@ -34,7 +34,8 @@ const ALTURA_DA_AJUDA: float = 23.0
 const FIM_DAS_OPCOES: float = 952.0
 const CORES_DAS_FASES: Dictionary[int, Color] = { 1: Color("#2fa79c"), 2: Color("#4d86c9"), 3: Color("#5fae4e"),
 		4: Color("#a35fd0"), 5: Color("#e08a2e"),
-		6: Color("#4a4f8f"), 7: Color("#b8503f"), 8: Color("#7d6a55"), 9: Color("#c8508c") }
+		6: Color("#4a4f8f"), 7: Color("#b8503f"), 8: Color("#7d6a55"), 9: Color("#c8508c"),
+		10: Color("#3f9fd0") }
 const FAIXA_ABERTA: Color = Color("#2f8a45")
 const FAIXA_FECHADA: Color = Color("#c92f3a")
 const VAGA: Color = Color("#e6dccb")

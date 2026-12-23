@@ -7,6 +7,7 @@ signal objeto_mudou(id: int)
 signal conserto_terminou(jogador: int, certo: bool, passou: bool)
 
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
+const Gelo: GDScript = preload("res://base/sim/gelo.gd")
 
 enum Tipo { PEGAR, SOLTAR, ARREMESSAR }
 ## Por que um objeto não encaixa onde o jogador está: ali só cabe outro, falta o que vai embaixo dele,
@@ -100,6 +101,10 @@ var paredes: Array[Rect2] = []
 var aguas: Array[Rect2] = []
 ## Os caminhos que abrem e fecham. Fechado, um deles é igual à água.
 var passagens: Array[Passagem] = []
+## null se nenhum chão escorrega.
+var gelo: Gelo = null
+## A velocidade de cada jogador, em pixels por segundo. Só faz diferença no gelo.
+var embalos: Dictionary[int, Vector2] = {}
 ## Quem está em uma passagem que fechou sai dela a esta velocidade.
 var velocidade_da_corrente: float = 100.0
 ## Onde segurar o botão de usar faz alguma coisa. O que cada área faz é regra do jogo.
@@ -171,6 +176,7 @@ func adicionar(id: int) -> void:
 func remover(id: int) -> void:
 	_largar(objeto_na_mao(id), posicoes.get(id, Vector2.ZERO))
 	posicoes.erase(id)
+	embalos.erase(id)
 	segurando.erase(id)
 	_consertos.erase(id)
 
@@ -223,6 +229,7 @@ func mudar_entradas(entradas: Array[Vector2]) -> void:
 	_entradas = entradas
 	var ids: Array[int] = posicoes.keys()
 	posicoes.clear()
+	embalos.clear()
 	for id: int in ids:
 		adicionar(id)
 
@@ -651,13 +658,21 @@ func mover_a(velocidade: float, id: int, direcao: Vector2, delta: float) -> void
 			return
 		posicoes[id] = posicoes[id].move_toward(fechada.margem(posicoes[id]), velocidade_da_corrente * delta)
 		return
-	var destino: Vector2 = posicoes[id] + direcao.limit_length(1.0) * velocidade * delta
+	var embalo: Vector2 = direcao.limit_length(1.0) * velocidade
+	if gelo != null and gelo.tem(posicoes[id]):
+		embalo = gelo.embalar(embalos.get(id, Vector2.ZERO), embalo, delta)
+	var destino: Vector2 = posicoes[id] + embalo * delta
 	destino = destino.clamp(_area.position, _area.end)
 	# Um eixo de cada vez, para deslizar ao longo da parede.
 	if _livre(Vector2(destino.x, posicoes[id].y)):
 		posicoes[id].x = destino.x
+	else:
+		embalo.x = 0.0
 	if _livre(Vector2(posicoes[id].x, destino.y)):
 		posicoes[id].y = destino.y
+	else:
+		embalo.y = 0.0
+	embalos[id] = embalo
 
 
 func _livre(lugar: Vector2) -> bool:

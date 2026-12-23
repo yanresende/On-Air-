@@ -13,6 +13,8 @@ import numpy as np
 PASTA = os.path.dirname(os.path.abspath(__file__))
 TAXA = 22050
 ACASO = np.random.default_rng(7)
+# À parte, para um som novo não mudar os antigos.
+ACASO_DA_NEVE = np.random.default_rng(10)
 BATIDA = 0.5  # Segundos. Muda para a versão acelerada.
 
 
@@ -49,9 +51,9 @@ def seno(freq, s):
     return np.sin(2 * np.pi * fase(freq, s))
 
 
-def ruido(s, grave=0.0):
+def ruido(s, grave=0.0, acaso=ACASO):
     """"grave" de 0 a 1: quanto mais perto de 1, mais abafado."""
-    r = ACASO.uniform(-1, 1, int(s * TAXA))
+    r = acaso.uniform(-1, 1, int(s * TAXA))
     if grave:
         n = max(1, int(grave * 40))
         r = np.convolve(r, np.ones(n) / n, "same") * np.sqrt(n)
@@ -147,6 +149,10 @@ def efeitos():
         "ponte": (juntar(0.9, *[(i * 0.055, 0.5 * cai(triangular((900 - i * 40, 500), 0.04), 50)) for i in range(9)],
                          (0.5, cai(triangular((140, 45), 0.35), 9))), 0.5),
         # A campainha do palco, e o motor que o gira.
+        # O vento cresce no aviso, e a nevasca chega.
+        "vento": (juntar(1.7, (0, ruido(1.6, 0.8, ACASO_DA_NEVE) * np.linspace(0.1, 1, len(tempo(1.6))) ** 2 * (1 + 0.4 * np.sin(9 * tempo(1.6))) * cai(np.ones(len(tempo(1.6))), 0.4))), 0.4),
+        "nevasca": (juntar(1.95, (0, ruido(1.9, 0.8, ACASO_DA_NEVE) * (0.65 + 0.35 * np.sin(7 * tempo(1.9))) * np.linspace(1, 0, len(tempo(1.9)))),
+                           (0, 0.25 * cai(seno((520, 340), 1.8), 1.4, 0.3))), 0.5),
         "disco_aviso": (juntar(1.2, *[(i * 0.2, sino(660 if i % 2 else 880, 0.3)) for i in range(5)]), 0.35),
         "disco": (juntar(1.95, *[(i * 0.12, 0.6 * cai(triangular((75 + 25 * np.sin(np.pi * i / 16), 60), 0.13), 6, 0.01)) for i in range(15)],
                          (1.75, cai(triangular((160, 50), 0.15), 14))), 0.5),

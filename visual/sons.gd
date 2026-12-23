@@ -9,7 +9,7 @@ const EFEITOS: Array[StringName] = [&"pegar", &"soltar", &"encaixar", &"arremess
 		&"conserto_errado", &"trocar_roupa", &"camera", &"erro", &"aviso", &"fim_de_bloco", &"fora_do_ar", &"sinal",
 		&"contagem", &"comeco", &"estrela", &"botao", &"reviravolta",
 		&"outra_roupa", &"buzina", &"gastou",
-		&"mare", &"na_agua", &"portas", &"trem", &"caminhao", &"rampa", &"trombeta", &"ponte", &"disco_aviso", &"disco", &"tela_preta"]
+		&"mare", &"na_agua", &"portas", &"trem", &"caminhao", &"rampa", &"trombeta", &"ponte", &"disco_aviso", &"disco", &"tela_preta", &"vento", &"nevasca"]
 ## Os que tocam muito mudam um pouco de tom a cada vez, para não cansar.
 const COM_VARIACAO: Array[StringName] = [&"pegar", &"soltar", &"encaixar", &"arremessar", &"camera", &"buzina"]
 const FORMATOS_DA_MUSICA: Array[String] = ["mp3", "ogg", "wav"]

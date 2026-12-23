@@ -265,8 +265,8 @@ func receber(de: int, mensagem: Array) -> void:
 	elif de == ANFITRIAO:
 		if _formato(mensagem, Mensagem.ESTADO,
 				[TYPE_INT, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT64_ARRAY, TYPE_PACKED_VECTOR2_ARRAY,
-				TYPE_PACKED_INT32_ARRAY]):
-			_receber_estado(mensagem[1], mensagem[2], mensagem[3], mensagem[4], mensagem[5])
+				TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_VECTOR2_ARRAY]):
+			_receber_estado(mensagem[1], mensagem[2], mensagem[3], mensagem[4], mensagem[5], mensagem[6])
 		elif _formato(mensagem, Mensagem.OBJETOS,
 				[TYPE_INT, TYPE_INT, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_VECTOR2_ARRAY,
 				TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_VECTOR2_ARRAY, TYPE_PACKED_FLOAT64_ARRAY, TYPE_INT]):
@@ -336,13 +336,15 @@ func _enviar_estado() -> void:
 	var numeros: PackedInt64Array = []
 	var posicoes: PackedVector2Array = []
 	var usando: PackedInt32Array = []
+	var embalos: PackedVector2Array = []
 	for id: int in _mundo.posicoes:
 		ids.append(id)
 		numeros.append(_convidados[id].numero_processado() if _convidados.has(id) else _numero)
 		posicoes.append(_mundo.posicoes[id])
 		usando.append(_mundo.uso_de(id))
+		embalos.append(_mundo.embalos.get(id, Vector2.ZERO))
 	for id: int in _convidados:
-		_enviar.call(id, [Mensagem.ESTADO, _numero, ids, numeros, posicoes, usando], false)
+		_enviar.call(id, [Mensagem.ESTADO, _numero, ids, numeros, posicoes, usando, embalos], false)
 
 
 func _enviar_objetos(para: int) -> void:
@@ -543,15 +545,15 @@ func _receber_objetos(pedido_respondido: int, meu_numero_processado: int, ids: P
 
 
 func _receber_estado(numero: int, ids: PackedInt32Array, numeros: PackedInt64Array,
-		posicoes: PackedVector2Array, usando: PackedInt32Array) -> void:
+		posicoes: PackedVector2Array, usando: PackedInt32Array, embalos: PackedVector2Array) -> void:
 	if (numero <= _ultimo_estado or ids.size() != numeros.size() or ids.size() != posicoes.size()
-			or ids.size() != usando.size()):
+			or ids.size() != usando.size() or ids.size() != embalos.size()):
 		return
 	_ultimo_estado = numero
 	for i: int in ids.size():
 		if ids[i] == _meu_id:
 			_acertar_relogio(numero, numeros[i])
-			_corrigir_previsao(numeros[i], _mundo.levado_desde(posicoes[i], _hora_do_estado(numero)))
+			_corrigir_previsao(numeros[i], _mundo.levado_desde(posicoes[i], _hora_do_estado(numero)), embalos[i])
 		else:
 			_mundo.posicoes[ids[i]] = _mundo.levado_desde(posicoes[i], _hora_do_estado(numero))
 			_usos_dos_outros[ids[i]] = usando[i]
@@ -578,7 +580,7 @@ func _acertar_relogio(numero_do_anfitriao: int, meu_numero_processado: int) -> v
 
 
 ## Parte da posição decidida pelo anfitrião e refaz as direções que ele ainda não viu.
-func _corrigir_previsao(numero_processado: int, posicao: Vector2) -> void:
+func _corrigir_previsao(numero_processado: int, posicao: Vector2, embalo: Vector2) -> void:
 	var prevista: Vector2 = _mundo.posicoes.get(_meu_id, posicao)
 	if not _mundo.posicoes.has(_meu_id):
 		_posicao_anterior = posicao
@@ -586,6 +588,7 @@ func _corrigir_previsao(numero_processado: int, posicao: Vector2) -> void:
 		_pendentes.pop_front()
 		_velocidades_pendentes.pop_front()
 	_mundo.posicoes[_meu_id] = posicao
+	_mundo.embalos[_meu_id] = embalo
 	for i: int in _pendentes.size():
 		_mundo.mover_a(_velocidades_pendentes[i], _meu_id, _pendentes[i], PASSO)
 	_posicao_anterior += _mundo.posicoes[_meu_id] - prevista

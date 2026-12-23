@@ -19,6 +19,7 @@ const AVISOS: Dictionary[String, Dictionary] = {
 	"estrada": { 1: Vector2(425, 205), 2: Vector2(385, 440) },
 	"giratorio": { 1: Vector2(158, 270), 2: Vector2(790, 270) },
 	"metro": { 1: Vector2(420, 205), 2: Vector2(480, 440) },
+	"neve": { 1: Vector2(158, 256), 2: Vector2(790, 280) },
 	"praia": { 1: Vector2(158, 256), 2: Vector2(790, 270) },
 }
 const ABAIXO_DO_AVISO: Vector2 = Vector2(0, 22)

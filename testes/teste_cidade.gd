@@ -6,7 +6,7 @@ const Cenario: GDScript = preload("res://dados/mundo.gd")
 const Van: GDScript = preload("res://visual/van.gd")
 const PASSO: float = 1.0 / 60.0
 ## Só um lugar por fase, e só as fases de verdade.
-const TODAS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+const TODAS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 
 func teste_cada_fase_tem_um_lugar_ligado_as_ruas() -> void:
@@ -15,9 +15,13 @@ func teste_cada_fase_tem_um_lugar_ligado_as_ruas() -> void:
 		verificar(Fases.todas.has(fase), "a fase %d existe" % fase)
 		verificar(Dados.RUAS.any(func(rua: Dictionary) -> bool:
 				return Dados.LUGARES[fase]["parada"] in [rua["de"], rua["ate"]]), "há rua até a fase %d" % fase)
-		for outra: int in TODAS:
-			if outra != fase:
-				verificar(Cidade.obra(fase).distance_to(Cidade.obra(outra)) > 2.0 * Ajustes.ALCANCE_DA_FASE, "uma placa por vez")
+	for rua: Dictionary in Dados.RUAS:
+		var lugar: Vector2 = rua["de"]
+		while lugar != rua["ate"]:
+			lugar = lugar.move_toward(rua["ate"], 2.0)
+			var perto: Array[int] = TODAS.filter(func(fase: int) -> bool:
+					return Cidade.obra(fase).distance_to(lugar) <= Ajustes.ALCANCE_DA_FASE)
+			verificar(perto.size() <= 1, "uma placa por vez em %s: %s" % [lugar, perto])
 
 
 func teste_as_ruas_sao_as_do_desenho() -> void:
@@ -35,7 +39,7 @@ func teste_as_ruas_sao_as_do_desenho() -> void:
 func teste_da_para_dirigir_ate_cada_fase_e_voltar() -> void:
 	var cidade: Cidade = Cidade.new(1)
 	cidade.abrir(TODAS)
-	for caminho: Array in [[Vector2(422, 413), Vector2(422, 236), Vector2(228, 236)], [Vector2(75, 236)], [Vector2(422, 236), Vector2(422, 110)], [Vector2(422, 236), Vector2(667, 236)], [Vector2(885, 236)], [Vector2(842, 236), Vector2(842, 110)],
+	for caminho: Array in [[Vector2(422, 413), Vector2(422, 236), Vector2(228, 236)], [Vector2(75, 236)], [Vector2(422, 236), Vector2(422, 110)], [Vector2(422, 236), Vector2(667, 236)], [Vector2(885, 236)], [Vector2(842, 236), Vector2(842, 110)], [Vector2(842, 236), Vector2(500, 236), Vector2(500, 338)],
 			[Vector2(422, 236), Vector2(422, 413), Vector2(810, 413)], [Vector2(735, 413), Vector2(735, 495)],
 			[Vector2(735, 413), Vector2(422, 413), Vector2(198, 413)]]:
 		for ponto: Vector2 in caminho:
