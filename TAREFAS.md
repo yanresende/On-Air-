@@ -384,6 +384,22 @@ O guia do Yan está em `arte/mapas/MAPAS.md`. Um mapa por vez: o próximo só co
 - [x] Palco giratório: o disco gira, leva quem está em cima e muda quais cantos se ligam
 - [ ] Neve
 
+### [ ] M7. Mesa do diretor
+
+Ideia do Yan: a equipe também precisa cuidar da troca de programa. Muda a regra do GDD em que o próximo programa entra sozinho no ar.
+
+- Quando um programa acaba, começa um intervalo de 10 segundos. A câmera desliga, a audiência não muda, e a equipe continua montando.
+- Alguém vai até a mesa do diretor e aperta o botão de usar. O próximo programa entra no ar na hora. Qualquer jogador pode, mesmo carregando algo.
+- Passados os 10 segundos sem ninguém apertar, entra no ar uma tela preta, e a audiência cai aos poucos, 2 pontos por segundo, até alguém apertar.
+- Depois de 10 segundos de tela preta, o programa entra sozinho. Assim, a partida nunca trava.
+- O tempo do bloco só começa a contar quando o programa entra no ar.
+- O primeiro programa continua entrando sozinho, no fim da preparação. Na fase 1, a mesa é a novidade do bloco 2, com uma dica.
+- O intervalo é de 15 segundos para quem joga sozinho, e de 20 no palco giratório, em que o disco pode demorar até 21 para abrir o caminho da mesa.
+- Na tela: contagem do intervalo no topo, listras amarelas em volta da mesa, o botão do próximo estúdio piscando e um som de alerta na tela preta.
+- O ritmo de todas as fases é medido de novo, porque o intervalo dá mais tempo para montar.
+
+**Yan confere:** alguém sempre corre para a mesa, a tela preta assusta sem estragar a partida, e quem joga sozinho dá conta.
+
 ### [x] D7. Primeira partida
 - Dicas curtas durante a fase 1, para quem nunca jogou: o que é o diretor, como montar e por que fugir da câmera.
 - Aparecem só na primeira partida de cada PC e podem ser desligadas nas opções.
