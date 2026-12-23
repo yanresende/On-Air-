@@ -108,6 +108,18 @@ var exigidos: Dictionary[int, int] = {}
 var raio_do_encaixe: float = 0.0
 ## Onde ninguém pisa e nenhum objeto cai.
 var paredes: Array[Rect2] = []
+## Os móveis e as máquinas: barram quem anda, e o que cai neles para na frente.
+var moveis: Array[Rect2] = []
+## Os que também recebem coisas: soltar encostado em um deixa o objeto no meio dele.
+var balcoes: Array[Rect2] = []
+## O que barra quem anda em volta de cada um. É um pouco maior que o balcão.
+var volta_dos_balcoes: Array[Rect2] = []
+## As vagas em cima das bancadas, onde fica o que é pequeno. Cada uma cabe um.
+var apoios: Array[Vector2] = []
+## Objeto -> o chão que ele ocupa, a partir da base. Solto, barra quem anda. Os que não estão aqui não barram.
+var volumes: Dictionary[int, Rect2] = {}
+## Para onde cada jogador foi, ou tentou ir, por último.
+var olhares: Dictionary[int, Vector2] = {}
 ## Onde ninguém pisa, mas dá para arremessar por cima. O que cai ali some.
 var aguas: Array[Rect2] = []
 ## Por cima destes nada voa, e através deles ninguém pega nada.
@@ -204,6 +216,7 @@ func remover(id: int) -> void:
 	_largar(objeto_na_mao(id), posicoes.get(id, Vector2.ZERO))
 	posicoes.erase(id)
 	embalos.erase(id)
+	olhares.erase(id)
 	segurando.erase(id)
 	_apertavam.erase(id)
 	_consertos.erase(id)
@@ -714,7 +727,62 @@ func soltar(jogador: int, id_objeto: int) -> void:
 	if (id_objeto == NENHUM or viajando(jogador)
 			or recusa(jogador) in [Recusa.ERRADO, Recusa.NA_PASSAGEM]):
 		return
-	_largar(id_objeto, posicoes[jogador])
+	_largar(id_objeto, lugar_de_soltar(jogador))
+
+
+## Onde o que o jogador carrega ficaria se ele soltasse agora: em um encaixe, na bancada ou no balcão em
+## que ele encosta, na frente dele se for algo que barra, ou aos pés dele.
+func lugar_de_soltar(jogador: int) -> Vector2:
+	var id_objeto: int = objeto_na_mao(jogador)
+	var pes: Vector2 = posicoes[jogador]
+	if encaixe_perto(pes, id_objeto) != NENHUM:
+		return _onde_fica(pes, id_objeto)
+	var no_movel: Vector2 = apoio_ao_alcance(jogador)
+	if no_movel != Vector2.INF:
+		return no_movel
+	return _na_frente(jogador, id_objeto) if volumes.has(id_objeto) else pes
+
+
+## O lugar na bancada ou no balcão para onde o jogador olha, ou INF.
+func apoio_ao_alcance(jogador: int) -> Vector2:
+	var id_objeto: int = objeto_na_mao(jogador)
+	var pes: Vector2 = posicoes[jogador]
+	var melhor: Vector2 = Vector2.INF
+	if id_objeto == NENHUM:
+		return melhor
+	var lugares: Array[Vector2] = []
+	for balcao: Rect2 in balcoes:
+		var ponta: float = minf(Esteira.PONTA, balcao.size.x / 2.0)
+		lugares.append(Vector2(clampf(pes.x, balcao.position.x + ponta, balcao.end.x - ponta), balcao.get_center().y))
+	if not objetos[id_objeto].grande:
+		for apoio: Vector2 in apoios:
+			if not objetos.keys().any(func(id: int) -> bool: return esta_solto(id) and objetos[id].posicao == apoio):
+				lugares.append(apoio)
+	for lugar: Vector2 in lugares:
+		if (pes.distance_to(lugar) <= _alcance and pes.distance_to(lugar) < pes.distance_to(melhor)
+				and (lugar - pes).dot(olhares.get(jogador, Vector2.DOWN)) > 0.0 and _ate_o_vidro(pes, lugar) == lugar):
+			melhor = lugar
+	return melhor
+
+
+## À frente do jogador, sem prender os pés dele, ou nos pés se ali não cabe.
+func _na_frente(jogador: int, id_objeto: int) -> Vector2:
+	var pes: Vector2 = posicoes[jogador]
+	var olhar: Vector2 = olhares.get(jogador, Vector2.DOWN)
+	var volume: Rect2 = volumes[id_objeto]
+	var lugar: Vector2 = pes
+	if absf(olhar.x) > absf(olhar.y):
+		# Os muito largos ficam mais perto, para dar para pegar de volta.
+		lugar.x += signf(olhar.x) * minf(volume.end.x + 1.0, _alcance - 2.0)
+	elif olhar.y < 0.0:
+		lugar.y -= volume.end.y + 1.0
+	else:
+		lugar.y += 1.0 - volume.position.y
+	var cabe: bool = (_area.has_point(lugar) and _livre(lugar, jogador) and encaixe_perto(lugar, id_objeto) == NENHUM
+			and not passagens.any(func(passagem: Passagem) -> bool: return passagem.na_zona(lugar))
+			and not _solidos().any(func(solido: Rect2) -> bool: return solido.has_point(lugar))
+			and _ate_o_vidro(pes, lugar) == lugar)
+	return lugar if cabe else pes
 
 
 func _largar(id_objeto: int, lugar: Vector2) -> void:
@@ -902,6 +970,8 @@ func velocidade_de(id: int) -> float:
 func mover_a(velocidade: float, id: int, direcao: Vector2, delta: float) -> void:
 	if not posicoes.has(id) or not direcao.is_finite():
 		return
+	if direcao != Vector2.ZERO:
+		olhares[id] = direcao.normalized()
 	var fechada: Passagem = _fechada_em(posicoes[id])
 	if fechada != null:
 		if fechada.leva_junto:
@@ -927,7 +997,25 @@ func mover_a(velocidade: float, id: int, direcao: Vector2, delta: float) -> void
 
 func _livre(lugar: Vector2, quem: int = NENHUM) -> bool:
 	return (_parede_em(lugar) == -1 and not _na_agua(lugar) and _fechada_em(lugar) == null and not _jangada_cheia(lugar, quem)
+			and not _bate_em_algo(lugar, posicoes.get(quem, Vector2.INF))
 			and not passagens.any(func(passagem: Passagem) -> bool: return passagem.barra(lugar)))
+
+
+## Tudo que ocupa o chão: os móveis, os balcões e os objetos que barram, menos os que alguém leva.
+func _solidos() -> Array[Rect2]:
+	var lista: Array[Rect2] = moveis + volta_dos_balcoes
+	for id: int in volumes:
+		if esta_solto(id):
+			lista.append(Rect2(objetos[id].posicao + volumes[id].position, volumes[id].size))
+	return lista
+
+
+## Quem já está dentro de algo, porque ele apareceu ali, pode andar até sair.
+func _bate_em_algo(lugar: Vector2, de: Vector2) -> bool:
+	for solido: Rect2 in _solidos():
+		if solido.has_point(lugar) and not solido.has_point(de):
+			return true
+	return false
 
 
 ## Se outra pessoa já está nesta jangada. Quem está nela pode sempre andar e sair.
@@ -1038,6 +1126,9 @@ func _vidros_fechados() -> Array[Rect2]:
 func _na_frente_da_parede(lugar: Vector2) -> Vector2:
 	for passagem: Passagem in passagens:
 		lugar = passagem.fora_da_barreira(lugar)
+	for movel: Rect2 in moveis:
+		if movel.has_point(lugar):
+			lugar.y = movel.end.y
 	var parede: int = _parede_em(lugar)
 	if parede == -1:
 		return lugar

@@ -37,6 +37,7 @@ const JOGADORES_NA_ESPERA: int = 2
 ## [mapa, programas, sorteia o tema] -> o que "programas" responde.
 static var _programas: Dictionary[Array, Dictionary] = {}
 static var _mapas: Dictionary[String, Estudio] = {}
+static var _moveis: Dictionary[int, Array] = {}
 static var todas: Dictionary[int, Dictionary] = {
 	1: {
 		"nome": "Estreia",
@@ -192,6 +193,31 @@ static func mapa(fase: int, virado: bool = false) -> Estudio:
 	if not _mapas.has(chave):
 		_mapas[chave] = Estudio.new(nome, virado)
 	return _mapas[chave]
+
+
+## O chão que os móveis do mapa e as caixas e máquinas da fase ocupam.
+static func moveis(fase: int) -> Array[Rect2]:
+	if not _moveis.has(fase):
+		var lista: Array[Rect2] = mapa(fase).moveis()
+		var postos: Producao = producao(fase, false)
+		if postos != null:
+			var desenhos: Dictionary[int, Dictionary] = DadosDaProducao.desenhos(todas[fase]["mapa"], postos)
+			for id: int in desenhos:
+				var desenho: Texture2D = load(desenhos[id]["sprites"]["vazia"])
+				lista.append(Estudio.ocupado(postos.postos[id].lugar, desenho.get_width()))
+		_moveis[fase] = lista
+	var copia: Array[Rect2] = []
+	copia.assign(_moveis[fase])
+	return copia
+
+
+## Objeto -> o chão que ele ocupa, a partir da base. Só os que barram.
+static func volumes(fase: int) -> Dictionary[int, Rect2]:
+	var lista: Dictionary[int, Rect2] = {}
+	for id: int in todos_os_objetos(fase):
+		if Objetos.barra(id):
+			lista[id] = Estudio.ocupado(Vector2.ZERO, (load(Objetos.TODOS[id]["sprite"]) as Texture2D).get_width())
+	return lista
 
 
 ## Quantos blocos tem a partida.

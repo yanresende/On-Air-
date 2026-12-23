@@ -169,7 +169,7 @@ Refazer a arte depois custa caro. Só seguir com o estilo fechado.
 
 ### [x] E3. Mapa de 2 estúdios
 - Mapa montado a partir de `arte/layout.json`, com os sprites dos jogadores e dos móveis.
-- Só o estúdio 1 funciona. Os móveis ainda não bloqueiam a passagem.
+- Só o estúdio 1 funciona. Os móveis passaram a bloquear a passagem na M9.
 - Cores dos jogadores: vermelho, azul, amarelo e verde. A bancada fica sempre na marca 2.
 - Objetos quebrados têm desenho provisório.
 
@@ -423,6 +423,13 @@ O pedido do Yan está em `arte/PEDIDO.md`, com os guias em `arte/producao/`, `ar
   - [x] Palco giratório: o disco dá meia volta quando o programa muda, com reino e esporte
 
 **Yan confere:** os sete mapas com uma e com mais pessoas, e o ritmo de cada um.
+
+### [x] M9. Colisão e soltar encostado
+- Móveis, caixas, máquinas, esteiras e objetos maiores barram quem anda.
+- Encostado em uma esteira ou na bancada, o objeto fica em cima dela.
+- O painel antes da partida cresce com o nome da fase.
+
+**Yan confere:** ninguém atravessa nada, ninguém fica preso, e dá para sentir onde o objeto vai cair.
 
 ### [x] D7. Primeira partida
 - Dicas curtas durante a fase 1, para quem nunca jogou: o que é o diretor, como montar e por que fugir da câmera.

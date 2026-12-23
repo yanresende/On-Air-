@@ -121,6 +121,10 @@ O controle usa movimento e três botões, para que qualquer pessoa jogue em meno
 | Arremessar | Segurar botão 1 | Só objetos pequenos; se cair no chão, pode quebrar. Se acertar uma marca livre, encaixa e nunca quebra. Quem está de mãos livres agarra no ar, e aí não quebra |
 | Sinalizar | Botão 3 | Destaca na tela de todos o objeto, lugar ou estação perto do jogador |
 
+**Colisão:** ninguém atravessa móveis, caixas, máquinas, esteiras nem os objetos maiores soltos no chão, como sofá, bancada, mesinha e teclado. Os pequenos não barram, para o depósito não virar um muro. Quem está onde um objeto aparece consegue sair.
+
+**Soltar encostado:** virado para uma esteira ou para a bancada da oficina, o objeto fica em cima dela, e quatro cantos amarelos mostram onde. A bancada só recebe os pequenos, dois por vez. Um objeto maior solto longe de tudo fica na frente de quem soltou; um pequeno, nos pés. O que é arremessado em um móvel cai na frente dele.
+
 ### Estações
 
 | Estação | O que faz | Tipo de interação |

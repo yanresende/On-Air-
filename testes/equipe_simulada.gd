@@ -16,6 +16,7 @@ const Producao: GDScript = preload("res://base/sim/producao.gd")
 const DadosDaProducao: GDScript = preload("res://dados/producao.gd")
 const PASSO: float = 0.25
 const CELULA: float = 16.0
+const CASAS_EM_VOLTA: int = 3
 ## Ninguém anda em linha perfeita nem decide na hora.
 const DESVIO: float = 1.25
 const SEGUNDOS_PENSANDO: float = 1.5
@@ -101,13 +102,14 @@ func _init(fase: int, equipe: int, fechar_passagens: bool = false) -> void:
 	_grade.cell_size = Vector2(CELULA, CELULA)
 	_grade.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_grade.update()
+	var solidos: Array[Rect2] = Fases.moveis(fase) + _predio.volta_dos_balcoes
 	for x: int in _grade.region.size.x:
 		for y: int in _grade.region.size.y:
 			var lugar: Vector2 = Vector2(x, y) * CELULA
 			_grade.set_point_solid(Vector2i(x, y), not _predio.chao.has_point(lugar)
 					or (not _predio.jangadas.any(func(jangada: Rect2) -> bool: return jangada.has_point(lugar))
 					and not _passagens.any(func(passagem: Passagem) -> bool: return passagem.segura(lugar))
-					and (_passagens.any(func(passagem: Passagem) -> bool: return passagem.barra(lugar)) or (_predio.paredes + _predio.aguas + _fechadas()).any(func(parede: Rect2) -> bool: return parede.has_point(lugar)))))
+					and (_passagens.any(func(passagem: Passagem) -> bool: return passagem.barra(lugar)) or (_predio.paredes + _predio.aguas + _fechadas() + solidos).any(func(parede: Rect2) -> bool: return parede.has_point(lugar)))))
 
 
 func _fechadas() -> Array[Rect2]:
@@ -604,9 +606,24 @@ func _chegar(agora: float, de: Vector2, para: Vector2, fator: float) -> float:
 	return agora + leva
 
 
+## A casa livre mais perto: ninguém sobe em um móvel para usar o que está nele.
+func _ao_lado(lugar: Vector2) -> Vector2i:
+	var meio: Vector2i = Vector2i((lugar / CELULA).round())
+	var melhor: Vector2i = meio
+	var menor: float = INF
+	for x: int in range(meio.x - CASAS_EM_VOLTA, meio.x + CASAS_EM_VOLTA + 1):
+		for y: int in range(meio.y - CASAS_EM_VOLTA, meio.y + CASAS_EM_VOLTA + 1):
+			var casa: Vector2i = Vector2i(x, y)
+			var distancia: float = (Vector2(casa) * CELULA).distance_to(lugar)
+			if _grade.region.has_point(casa) and not _grade.is_point_solid(casa) and distancia < menor:
+				menor = distancia
+				melhor = casa
+	return melhor
+
+
 func _andar(de: Vector2, para: Vector2, fator: float) -> float:
-	var a: Vector2i = Vector2i((de / CELULA).round())
-	var b: Vector2i = Vector2i((para / CELULA).round())
+	var a: Vector2i = _ao_lado(de)
+	var b: Vector2i = _ao_lado(para)
 	var chave: Vector4i = Vector4i(a.x, a.y, b.x, b.y)
 	if not _caminhos.has(chave):
 		var pontos: PackedVector2Array = _grade.get_point_path(a, b, true)

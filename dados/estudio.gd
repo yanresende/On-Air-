@@ -4,6 +4,7 @@ extends RefCounted
 
 const Layout: GDScript = preload("res://dados/layout.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
+const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const Esteira: GDScript = preload("res://base/sim/esteira.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Disco: GDScript = preload("res://base/sim/disco.gd")
@@ -35,6 +36,13 @@ const NOMES_DAS_AREAS: Dictionary[int, String] = { USO_PALCO_1: "Estúdio 1", US
 ## Quanto uma estação alcança atrás e na frente da base dos móveis dela.
 const ATRAS_DO_MOVEL: float = 16.0
 const NA_FRENTE_DO_MOVEL: float = 34.0
+## Quanto o desenho da esteira desce além da parte que anda.
+const FRENTE_DA_ESTEIRA: float = 16.0
+## Onde cabe algo em cima de uma bancada, a partir do meio dela, e a altura do tampo.
+const VAGAS_NA_BANCADA: Array[float] = [-17.0, 17.0]
+const ALTURA_DA_BANCADA: float = 25.0
+## Destes, só o pé barra: desenho -> largura dele.
+const TRONCOS: Dictionary[String, float] = { "praia/palmeira": 14.0, "praia/guarda_sol": 8.0, "neve/pinheiro": 14.0 }
 ## O chão em que cada máquina funciona, em volta do lugar dela.
 const AREA_DA_CATAPULTA: Rect2 = Rect2(-46, -30, 92, 56)
 ## Como os arquivos chamam os estados de uma passagem.
@@ -82,6 +90,11 @@ var marcas: Dictionary[int, Vector2]
 var quadros: Dictionary[int, Vector2]
 ## As partes da parede de vidro. Também são paredes.
 var vidros: Array[Rect2] = []
+## As esteiras, em que se põe e de que se tira algo sem subir nelas, e o que cada uma barra em volta.
+var balcoes: Array[Rect2] = []
+var volta_dos_balcoes: Array[Rect2] = []
+## As vagas em cima das bancadas de conserto.
+var apoios: Array[Vector2] = []
 ## De onde se alcançam as placas dos portões. Sem tamanho, o mapa não tem portões.
 var sala_das_placas: Rect2 = Rect2()
 ## Onde ela lança, e para onde. Sem tamanho, o mapa não tem uma.
@@ -132,6 +145,13 @@ func _init(qual: String, virado: bool = false) -> void:
 	jangadas.assign(desafio.get("jangadas", []).map(_retangulo))
 	vidros.assign(desafio.get("vidros", []).map(_retangulo))
 	paredes.append_array(vidros)
+	balcoes.assign(desafio.get("esteiras", []).map(_retangulo))
+	for balcao: Rect2 in balcoes:
+		volta_dos_balcoes.append(balcao.grow_individual(Ajustes.FOLGA_DO_CORPO, 0.0, Ajustes.FOLGA_DO_CORPO, FRENTE_DA_ESTEIRA))
+	for movel: Dictionary in Layout.moveis(mapa):
+		if movel["sprite"] == "bastidor/bancada_conserto":
+			for x: float in VAGAS_NA_BANCADA:
+				apoios.append(movel["base"] + Vector2(x, 1.0))
 	if desafio.has("sala_das_placas"):
 		sala_das_placas = _retangulo(desafio["sala_das_placas"])
 	if desafio.has("catapulta"):
@@ -144,6 +164,22 @@ func _init(qual: String, virado: bool = false) -> void:
 		gelo = Gelo.new(contorno, desafio["gelo"]["aceleracao"], desafio["gelo"]["freio"])
 	for borda: Array in desafio.get("borda", []):
 		paredes.append(_retangulo(borda))
+
+
+## O chão que os móveis e os enfeites ocupam. Os que uma máquina substitui não contam.
+func moveis() -> Array[Rect2]:
+	var lista: Array[Rect2] = []
+	for movel: Dictionary in Layout.moveis(mapa):
+		lista.append(ocupado(movel["base"], TRONCOS.get(movel["sprite"], (load(movel["arquivo"]) as Texture2D).get_width())))
+	for sinal: Dictionary in desafio.get("sinal", []):
+		lista.append(ocupado(Vector2(sinal["x"], sinal["y"]), (load(Layout.SPRITES_DOS_MAPAS % sinal["aberta"]) as Texture2D).get_width()))
+	return lista
+
+
+## O chão que algo desta largura, com a base neste lugar, tira de quem anda.
+static func ocupado(base: Vector2, largura: float) -> Rect2:
+	var metade: float = largura / 2.0 + Ajustes.FOLGA_DO_CORPO
+	return Rect2(base - Vector2(metade, Ajustes.ATRAS_DA_BASE), Vector2(metade * 2.0, Ajustes.ATRAS_DA_BASE + Ajustes.NA_FRENTE_DA_BASE))
 
 
 ## O número que as pessoas leem. No palco único, os dois programas são do estúdio 1.

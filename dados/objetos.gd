@@ -6,6 +6,7 @@ extends RefCounted
 ## "aviso" aparece no palco na hora, e "estado", ao lado do nome. "some" quer dizer que ele volta
 ## ao depósito, em peças se for o caso; sem isso, basta recarregar na oficina. "volta" é o mínimo de segundos até
 ## a câmera chegar de novo àquela marca: o tempo de repor.
+## "barra" é opcional: um objeto que não é grande, mas em que as pessoas também esbarram.
 ## O id de uma peça é o do objeto com mais um algarismo.
 
 const Moveis: GDScript = preload("res://dados/moveis.gd")
@@ -17,7 +18,7 @@ static var TODOS: Dictionary[int, Dictionary] = _com_copias(Moveis.todos().merge
 	4: { "nome": "Bancada", "sprite": "res://arte/sprites/cenario/bancada_jornal.png", "icone": "res://arte/partida/icones/bancada_jornal.png", "grande": true },
 	5: { "nome": "Microfone", "sprite": "res://arte/sprites/cenario/microfone.png", "icone": "res://arte/partida/icones/microfone.png", "grande": false, "pecas": [51, 52],
 			"gasta": { "aviso": "Acabou a pilha!", "estado": "sem pilha", "volta": 12.0 } },
-	6: { "nome": "Mapa do tempo", "sprite": "res://arte/sprites/cenario/mapa_tempo.png", "icone": "res://arte/partida/icones/mapa_tempo.png", "grande": false, "pecas": [61, 62],
+	6: { "nome": "Mapa do tempo", "sprite": "res://arte/sprites/cenario/mapa_tempo.png", "icone": "res://arte/partida/icones/mapa_tempo.png", "grande": false, "barra": true, "pecas": [61, 62],
 			"gasta": { "aviso": "A tela apagou!", "estado": "apagado", "volta": 12.0 } },
 	# Esporte
 	7: { "nome": "Gol", "sprite": "res://arte/sprites/cenario/gol.png", "icone": "res://arte/partida/icones/gol.png", "grande": true, "pecas": [71, 72] },
@@ -29,13 +30,13 @@ static var TODOS: Dictionary[int, Dictionary] = _com_copias(Moveis.todos().merge
 	10: { "nome": "Sofá", "sprite": "res://arte/sprites/cenario/sofa.png", "icone": "res://arte/partida/icones/sofa.png", "grande": true },
 	11: { "nome": "Abajur", "sprite": "res://arte/sprites/cenario/abajur.png", "icone": "res://arte/partida/icones/abajur.png", "grande": false, "pecas": [111, 112],
 			"gasta": { "aviso": "A lâmpada queimou!", "estado": "queimado", "volta": 12.0 } },
-	12: { "nome": "Mesinha", "sprite": "res://arte/sprites/cenario/mesinha.png", "icone": "res://visual/provisorio/icone_mesinha.png", "grande": false, "pecas": [121, 122],
+	12: { "nome": "Mesinha", "sprite": "res://arte/sprites/cenario/mesinha.png", "icone": "res://visual/provisorio/icone_mesinha.png", "grande": false, "barra": true, "pecas": [121, 122],
 			"gasta": { "aviso": "O pé da mesinha soltou!", "estado": "bamba", "volta": 12.0 } },
 	# Show
 	13: { "nome": "Bateria", "sprite": "res://arte/sprites/cenario/bateria.png", "icone": "res://arte/partida/icones/bateria.png", "grande": true, "pecas": [131, 132] },
-	14: { "nome": "Teclado", "sprite": "res://arte/sprites/cenario/teclado.png", "icone": "res://arte/partida/icones/teclado.png", "grande": false,
+	14: { "nome": "Teclado", "sprite": "res://arte/sprites/cenario/teclado.png", "icone": "res://arte/partida/icones/teclado.png", "grande": false, "barra": true,
 			"gasta": { "aviso": "Acabou a pilha!", "estado": "sem pilha", "volta": 12.0 } },
-	15: { "nome": "Caixa de som", "sprite": "res://arte/sprites/cenario/caixa_som.png", "icone": "res://arte/partida/icones/caixa_som.png", "grande": false, "pecas": [151, 152],
+	15: { "nome": "Caixa de som", "sprite": "res://arte/sprites/cenario/caixa_som.png", "icone": "res://arte/partida/icones/caixa_som.png", "grande": false, "barra": true, "pecas": [151, 152],
 			"gasta": { "aviso": "A caixa de som pifou!", "estado": "pifada", "volta": 12.0 } },
 	16: { "nome": "Microfone do show", "sprite": "res://arte/producao/prontos/microfone.png", "icone": "res://arte/partida/icones/microfone.png", "grande": false,
 			"gasta": { "aviso": "Acabou a pilha!", "estado": "sem pilha", "volta": 12.0 } },
@@ -64,6 +65,11 @@ static func receitas() -> Dictionary[int, Array]:
 		if TODOS[id].has("pecas"):
 			lista[id] = TODOS[id]["pecas"]
 	return lista
+
+
+## Se, solto no chão, ninguém passa por ele. Os pequenos não barram, para o depósito não virar um muro.
+static func barra(id: int) -> bool:
+	return TODOS[id]["grande"] or TODOS[id].get("barra", false)
 
 
 ## Os outros exemplares de um objeto que se produz são iguais ao primeiro.

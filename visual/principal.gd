@@ -340,6 +340,7 @@ func _process(delta: float) -> void:
 				a_vista.erase(id)
 				viajando.append([posicoes[id], vagas[id]])
 		_passageiros.mostrar(viajando, _turno.passagens[0].muda_em - tempo if not viajando.is_empty() else 0.0)
+		_jogadores.olhares = _mundo.olhares
 		_jogadores.mostrar(a_vista, vagas, _rede.meu_id(), no_quadro, atuando, carregando, usos, folegos, delta,
 				_mesmo_pc != null)
 		var ao_alcance: Array[int] = []
@@ -357,6 +358,8 @@ func _process(delta: float) -> void:
 		if _caranguejo.visible:
 			_caranguejo.position = _turno.caranguejo.posicao(tempo).round()
 			quem_carrega[Caranguejo.BICHO] = _caranguejo.position
+		_objetos.apoios = _predio.apoios
+		_objetos.onde_soltar = _onde_soltariam()
 		_objetos.mostrar(_partida.objetos(), quem_carrega, ao_alcance, em_cima, delta)
 		_mostrar_producao(delta)
 		_mapa.mostrar_vagas(_partida.objetos())
@@ -870,6 +873,18 @@ func _mostrar_estudios(tempo: float, delta: float) -> void:
 			_turno.roupa_pedida, delta)
 
 
+## As vagas na bancada ou na esteira em que os jogadores desta tela soltariam o que carregam.
+func _onde_soltariam() -> Array[Vector2]:
+	var lista: Array[Vector2] = []
+	for id: int in _jogadores_daqui():
+		if (_mundo.posicoes.has(id) and _mundo.encaixe_ao_alcance(id) == Mundo.NENHUM and _mundo.posto_ao_alcance(id) == Mundo.NENHUM
+				and _mundo.recusa(id) == Mundo.Recusa.NENHUMA):
+			var lugar: Vector2 = _mundo.apoio_ao_alcance(id)
+			if lugar != Vector2.INF:
+				lista.append(lugar)
+	return lista
+
+
 ## O móvel que vai nesta marca antes do objeto, ou Mundo.NENHUM.
 func _movel_da_marca(marca: int) -> int:
 	return _mundo.aceitos[marca][0] if _mundo.aceitos.has(marca) else Mundo.NENHUM
@@ -1286,6 +1301,11 @@ func _por_objetos(mundo: Mundo, fase: int) -> void:
 	mundo.aceitos = Fases.aceitos(fase)
 	mundo.suportes = Fases.suportes(fase)
 	mundo.exigidos = {}
+	mundo.moveis = Fases.moveis(fase)
+	mundo.volumes = Fases.volumes(fase)
+	mundo.balcoes = _predio.balcoes
+	mundo.volta_dos_balcoes = _predio.volta_dos_balcoes
+	mundo.apoios = _predio.apoios
 	var lugares: Dictionary[int, Vector2] = Fases.lugar_dos_objetos(fase)
 	var sprites: Array[String] = []
 	for id: int in Fases.todos_os_objetos(fase):
@@ -1296,8 +1316,10 @@ func _por_objetos(mundo: Mundo, fase: int) -> void:
 	mundo.tipos = DadosDaProducao.tipos()
 	mundo.inquebraveis.assign(DadosDaProducao.itens().keys())
 	mundo.producao = Fases.producao(fase, _rede.sozinho)
-	_producao.montar(mundo.producao, DadosDaProducao.desenhos(_predio.mapa, mundo.producao) if mundo.producao != null
-			else {} as Dictionary[int, Dictionary])
+	var desenhos: Dictionary[int, Dictionary] = {}
+	if mundo.producao != null:
+		desenhos = DadosDaProducao.desenhos(_predio.mapa, mundo.producao)
+	_producao.montar(mundo.producao, desenhos)
 	_objetos.esquecer()
 
 

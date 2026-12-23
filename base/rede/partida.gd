@@ -54,6 +54,7 @@ class PedidoFeito:
 	var pedido: Mundo.Pedido
 	## Só no convidado: onde ele estava ao apertar.
 	var posicao: Vector2
+	var olhar: Vector2 = Vector2.DOWN
 	## Só no anfitrião: há quantos passos espera.
 	var espera: int = 0
 
@@ -494,6 +495,7 @@ func _pedir_ao_anfitriao(arremesso: Vector2) -> void:
 	feito.passo = _numero
 	feito.pedido = pedido
 	feito.posicao = _mundo.posicoes[_meu_id]
+	feito.olhar = _mundo.olhares.get(_meu_id, Vector2.DOWN)
 	_pedidos_sem_resposta.append(feito)
 	_mundo.atender(_meu_id, pedido)
 	_enviar.call(ANFITRIAO, [Mensagem.PEDIDO, feito.numero, feito.passo, pedido.tipo, pedido.objeto,
@@ -559,11 +561,14 @@ func _receber_objetos(pedido_respondido: int, meu_numero_processado: int, ids: P
 	for feito: PedidoFeito in _pedidos_sem_resposta:
 		# Refaz como o jogador estava ao apertar: naquele lugar e sem usar nada.
 		var agora: Vector2 = _mundo.posicoes[_meu_id]
+		var olhava: Vector2 = _mundo.olhares.get(_meu_id, Vector2.DOWN)
 		var segurando: bool = _mundo.segurando.get(_meu_id, false)
 		_mundo.segurando[_meu_id] = false
 		_mundo.posicoes[_meu_id] = feito.posicao
+		_mundo.olhares[_meu_id] = feito.olhar
 		_mundo.atender(_meu_id, feito.pedido)
 		_mundo.posicoes[_meu_id] = agora
+		_mundo.olhares[_meu_id] = olhava
 		_mundo.segurando[_meu_id] = segurando
 	# Quem arremessou viu o voo começar antes: não volta atrás.
 	for id: int in voos_antes:

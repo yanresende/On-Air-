@@ -195,9 +195,10 @@ func _draw() -> void:
 	if _turno == null:
 		return
 	if _turno.bloco == 0:
-		_caixa(AREA_DA_FICHA.grow_individual(2, 0, 2, 2), CONTORNO)
-		_caixa(AREA_DA_FICHA, FUNDO)
-		_desenhar_ficha(AREA_DA_FICHA, _turno.escolha, progresso.melhor(_turno.escolha),
+		var ficha: Rect2 = _area_da_ficha(AREA_DA_FICHA, _turno.escolha)
+		_caixa(ficha.grow_individual(2, 0, 2, 2), CONTORNO)
+		_caixa(ficha, FUNDO)
+		_desenhar_ficha(ficha, _turno.escolha, progresso.melhor(_turno.escolha),
 				"%s: VOLTAR À CIDADE" % Comandos.nome(&"cidade") if _sou_anfitriao else "O ANFITRIÃO ESCOLHE A FASE")
 		return
 	if _sou_diretor:

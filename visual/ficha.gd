@@ -1,16 +1,27 @@
 extends "res://visual/desenho.gd"
-## A ficha de uma fase: nome, melhores estrelas e programas. Aparece na grade do topo, fora do ar,
-## e na placa da cidade.
+## A ficha de uma fase: nome, melhores estrelas e programas. Aparece na grade do topo, fora do ar.
 
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
 const Layout: GDScript = preload("res://dados/layout.gd")
 const LARGURA_DAS_ESTRELAS: float = 55.0
+## Entre o que está escrito e a borda.
+const MARGEM_DA_FICHA: float = 14.0
+
+
+## A área, mais larga se o nome da fase não cabe nela.
+func _area_da_ficha(area: Rect2, fase: int) -> Rect2:
+	var falta: float = _largura(_titulo_da_ficha(fase), 2) + LARGURA_DAS_ESTRELAS + MARGEM_DA_FICHA * 2.0 - area.size.x
+	return area.grow_individual(ceilf(falta / 2.0), 0.0, ceilf(falta / 2.0), 0.0) if falta > 0.0 else area
+
+
+static func _titulo_da_ficha(fase: int) -> String:
+	return "FASE %d: %s" % [fase, (Fases.todas[fase]["nome"] as String).to_upper()]
 
 
 func _desenhar_ficha(area: Rect2, fase: int, estrelas: int, recado: String, cor_do_recado: Color = FRACO) -> void:
-	var titulo: String = "FASE %d: %s" % [fase, (Fases.todas[fase]["nome"] as String).to_upper()]
+	var titulo: String = _titulo_da_ficha(fase)
 	var y: float = area.position.y
 	var x: float = roundf(area.get_center().x - (_largura(titulo, 2) + LARGURA_DAS_ESTRELAS) / 2.0)
 	_letras(Vector2(x, y + 10), titulo, CONTORNO, 2)

@@ -25,6 +25,8 @@ const CERDAS: Color = Color("#ff9ebb")
 ## Na diagonal, só troca de lado se o outro eixo for bem maior.
 const FOLGA_DA_DIAGONAL: float = 1.3
 
+## Jogador -> para onde ele vai ou empurra. Só os que esta tela conhece; os outros viram ao andar.
+var olhares: Dictionary[int, Vector2] = {}
 ## Onde ficam as estações.
 var predio: Estudio
 var _vagas: Dictionary[int, int] = {}
@@ -90,6 +92,7 @@ func _virar(id: int, andou: Vector2, onde: Vector2) -> void:
 		return
 	if id in _atuando or not _lados.has(id):
 		_lados[id] = "frente"
+	andou = olhares.get(id, andou)
 	if andou.length() < PASSO_MINIMO or id in _atuando:
 		return
 	var de_lado: bool = _lados[id] in ["esquerda", "direita"]

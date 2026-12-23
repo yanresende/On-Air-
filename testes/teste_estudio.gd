@@ -190,6 +190,8 @@ func teste_da_para_chegar_a_tudo() -> void:
 		mundo.aguas = predio.aguas
 		mundo.jangadas = predio.jangadas
 		mundo.passagens = predio.novas_passagens()
+		mundo.moveis = Fases.moveis(fase)
+		mundo.volta_dos_balcoes = predio.volta_dos_balcoes
 		for partida: Vector2 in predio.pontos_de_entrada:
 			var vistos: Dictionary[Vector2i, bool] = { Vector2i(partida / PASSO_DA_BUSCA): true }
 			var fila: Array[Vector2i] = [Vector2i(partida / PASSO_DA_BUSCA)]

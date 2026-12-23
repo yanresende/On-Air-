@@ -7,6 +7,10 @@ const VELOCIDADE_DO_JOGADOR: float = 240.0
 const VELOCIDADE_COM_OBJETO_GRANDE: float = 0.6
 ## O que a câmera vê de um jogador, a partir do meio dos pés dele.
 const CORPO_DO_JOGADOR: Rect2 = Rect2(-14, -41, 28, 41)
+## Quanto um móvel barra além do desenho, para os lados, e quanto do chão atrás e na frente da base.
+const FOLGA_DO_CORPO: float = 6.0
+const ATRAS_DA_BASE: float = 12.0
+const NA_FRENTE_DA_BASE: float = 5.0
 ## Distância máxima, dos pés do jogador à base do objeto, para pegar. Esta e a do encaixe são
 ## curtas para não dar para mexer na marca que está no ar sem aparecer no quadro.
 const ALCANCE: float = 44.0

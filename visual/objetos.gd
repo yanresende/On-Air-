@@ -5,6 +5,7 @@ extends Node2D
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Caranguejo: GDScript = preload("res://tv/caranguejo.gd")
 const Dados: GDScript = preload("res://dados/objetos.gd")
+const Estudio: GDScript = preload("res://dados/estudio.gd")
 const Desenho: GDScript = preload("res://visual/desenho.gd")
 const CONTORNO_DO_ALCANCE: Shader = preload("res://visual/contorno.gdshader")
 ## Antes de esfriar, a peça pisca.
@@ -54,6 +55,9 @@ var _em_cima: Dictionary[int, int] = {}
 ## Os móveis com algo em cima: o fogão aceso e a geladeira aberta.
 var _texturas_com_objeto: Dictionary[int, Texture2D] = {}
 var _relogio: float = 0.0
+## As vagas em cima das bancadas, e onde cairia o que cada jogador desta tela carrega, se encostado em algo.
+var apoios: Array[Vector2] = []
+var onde_soltar: Array[Vector2] = []
 ## Lugar -> onde desenhar, enquanto o chão gira.
 var na_tela: Callable = func(lugar: Vector2) -> Vector2: return lugar
 
@@ -111,6 +115,8 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 			_alturas[id] = -NAS_GARRAS.y if objeto.dono == Caranguejo.BICHO else -NA_MAO.y
 		else:
 			lugar = _no_caminho(id, lugar, delta).round()
+			if objeto.posicao in apoios:
+				_alturas[id] += Estudio.ALTURA_DA_BANCADA
 			if _em_cima.has(id):
 				_alturas[id] = lugar.y - na_tela.call(_objetos[_em_cima[id]].posicao).y - Dados.TODOS[id]["em_cima"].y
 		if objeto.voo != null or objeto.dono != Mundo.NENHUM:
@@ -176,7 +182,7 @@ func _desenhar(id: int) -> void:
 	var objeto: Mundo.Objeto = _objetos[id]
 	var area: Rect2 = _area(id)
 	var tamanho: Vector2 = area.size
-	if objeto.dono == Mundo.NENHUM and not _em_cima.has(id):
+	if objeto.dono == Mundo.NENHUM and not _em_cima.has(id) and objeto.posicao not in apoios:
 		no.draw_set_transform(Vector2(0, -2), 0.0, Vector2(1.0, 6.0 / tamanho.x))
 		no.draw_circle(Vector2.ZERO, tamanho.x / 2.0 + 2.0, SOMBRA)
 		no.draw_set_transform(Vector2.ZERO)
@@ -248,6 +254,15 @@ func _desenhar_rachadura(no: Node2D, area: Rect2) -> void:
 
 
 func _desenhar_por_cima() -> void:
+	for lugar: Vector2 in onde_soltar:
+		var centro: Vector2 = lugar - Vector2(0, Estudio.ALTURA_DA_BANCADA if lugar in apoios else 0.0)
+		var pulso: float = roundf(absf(sin(_relogio * 5.0)) * 2.0)
+		for lado: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+			var canto: Vector2 = centro + lado * (Vector2(13, 8) + Vector2.ONE * pulso)
+			for braco: Vector2 in [Vector2(-lado.x * 6.0, 0), Vector2(0, -lado.y * 5.0)]:
+				_por_cima.draw_line(canto, canto + braco, CONTORNO, 4.0)
+			for braco: Vector2 in [Vector2(-lado.x * 6.0, 0), Vector2(0, -lado.y * 5.0)]:
+				_por_cima.draw_line(canto, canto + braco, AMARELO, 2.0)
 	for aviso: Array in _avisos:
 		# Sobe devagar e some no fim.
 		var cor: Color = Color(AMARELO, minf(aviso[2] * 2.0, 1.0))
