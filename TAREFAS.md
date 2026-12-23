@@ -412,7 +412,14 @@ O pedido do Yan está em `arte/PEDIDO.md`, com os guias em `arte/producao/`, `ar
 - **PARE:** o Yan joga sozinho e com dois jogadores, e diz se pode seguir
 - [x] Etapa 2: as outras máquinas, a peça que esfria, as dez receitas, a TV do tempo por peças e o programa Reino
 - [x] Etapa 3: tudo do mapa lido dos dados
-- [ ] Etapa 4: Metrô, Praia, Estrada, Neve, Castelo, Emissora e Palco giratório, um de cada vez
+- [ ] Etapa 4: os mapas nas plantas novas, um de cada vez
+  - [x] Metrô: os dois estúdios em cima, o bastidor embaixo e o trem no meio, com três portas. As portas seguem o desenho do fundo, 20 pixels à direita de `plantas.json`
+  - [ ] Praia
+  - [ ] Estrada
+  - [ ] Neve
+  - [ ] Castelo
+  - [ ] Emissora
+  - [ ] Palco giratório
 
 ### [x] D7. Primeira partida
 - Dicas curtas durante a fase 1, para quem nunca jogou: o que é o diretor, como montar e por que fugir da câmera.

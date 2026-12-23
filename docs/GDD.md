@@ -375,7 +375,7 @@ Regras da passagem, iguais em todos:
 
 **Fase 5, Praia:** show e cozinha, separados por um rio, com 8 estrelas para abrir. O atalho de areia fica aberto por 20 segundos e fechado por 12. A passarela nunca fecha, mas é mais longe. O caranguejo pega um objeto pequeno largado na areia há mais de 3 segundos e passeia com ele, e encostar nele devolve o objeto. Depósito, palcos, camarim e oficina são seguros.
 
-**Fase 6, Metrô:** novela e jornal, um de cada lado dos trilhos, com 10 estrelas para abrir. Não há outro caminho: só se cruza por dentro do trem parado, que tem duas portas de cada lado. Ele fica 12 segundos, avisa por 3 e demora 10 para voltar. O depósito fica de um lado, e o camarim e a oficina, do outro. Metade da equipe começa em cada plataforma.
+**Fase 6, Metrô:** novela e jornal lado a lado em cima, e o bastidor inteiro embaixo, com 10 estrelas para abrir. Não há outro caminho: só se cruza por dentro do trem parado, que tem três portas de cada lado. Ele fica 12 segundos, avisa por 3 e demora 10 para voltar. A TV do tempo e o abajur são montados na oficina, com caixas dos dois lados dos trilhos.
 
 Quem fica no vagão vai embora com o trem e volta na próxima parada, na mesma porta e com o que carregava. Até lá, não faz nada, e uma etiqueta mostra a todos quem está no trem e quanto falta. O que ficou no chão do vagão cai nos trilhos. Objetos pequenos podem ser arremessados de uma plataforma à outra, mesmo sem trem.
 

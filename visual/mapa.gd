@@ -117,6 +117,9 @@ func montar(predio: Dados) -> void:
 	_parede = null
 	_lugares.clear()
 	_pecas.clear()
+	if _predio.desafio.has("fechado_por_cima"):
+		var arquivo: String = _predio.desafio["fechado_por_cima"]["arquivo"]
+		_pecas[arquivo] = load(arquivo)
 	if _predio.desafio.has("desliza"):
 		var rampa: Dictionary = _predio.desafio["rampa"]
 		for sprite: String in [rampa["aberta"], rampa["recolhida"]] + _predio.desafio["caminhao"].map(func(parte: Dictionary) -> String: return parte["sprite"]):
@@ -328,7 +331,11 @@ func _draw() -> void:
 		if _predio.desafio.has("desliza"):
 			_desenhar_caminhoes(fechada)
 		else:
-			draw_texture(_fundos[1 if fechada else 0], Vector2.ZERO)
+			draw_texture(_fundos[1 if fechada and _fundos.size() > 1 else 0], Vector2.ZERO)
+			if fechada and _predio.desafio.has("fechado_por_cima"):
+				var pedaco: Dictionary = _predio.desafio["fechado_por_cima"]
+				var de: Rect2 = Rect2(pedaco["de"][0], pedaco["de"][1], pedaco["de"][2], pedaco["de"][3])
+				draw_texture_rect_region(_pecas[pedaco["arquivo"]], Rect2(Vector2(pedaco["em"][0], pedaco["em"][1]), de.size), de)
 		if fechada and _predio.desafio.has("trem") and absf(_trem) < TELA.x:
 			var faixa: Array = _predio.desafio["trem"]
 			var trem: Rect2 = Rect2(faixa[0], faixa[1], faixa[2], faixa[3])

@@ -21,7 +21,7 @@ const MODOS: Dictionary[String, int] = { "automatico": Producao.Modo.AUTOMATICO,
 ## Id do programa -> o nome dele no arquivo.
 const PROGRAMAS: Dictionary[int, String] = { 1: "cozinha", 2: "jornal", 3: "esporte", 4: "novela", 5: "show", 6: "reino" }
 ## Mapa -> o nome dele no arquivo. Os que não estão aqui ainda não têm caixas.
-static var mapas: Dictionary[String, String] = { "mapa_2_estudios": "atual" }
+static var mapas: Dictionary[String, String] = { "mapa_2_estudios": "atual", "metro": "metro" }
 ## Enfeites que ficariam no lugar das caixas e das máquinas, ou que parecem uma delas.
 const SEM_ENFEITES: Dictionary[String, Array] = {
 	"mapa_2_estudios": [Vector2(60, 470), Vector2(144, 470), Vector2(228, 470), Vector2(330, 508), Vector2(380, 506)],
@@ -91,6 +91,13 @@ static func receitas(mapa: String, programas: Array) -> Array[Dictionary]:
 		if programa in programas and receita["tema"] == temas.get(receita["programa"]) and _tem_as_caixas(mapa, receita):
 			lista.append(receita)
 	return lista
+
+
+## Se uma receita deste mapa usa a bancada que fica neste lugar: ela é desenhada como máquina.
+static func usa_a_bancada(mapa: String, lugar: Vector2) -> bool:
+	return (mapas.has(mapa) and _do_mapa(mapa)["maquinas"].any(func(maquina: Dictionary) -> bool: return maquina["id"] == "oficina" and _lugar(maquina) == lugar)
+			and receitas(mapa, PROGRAMAS.keys()).any(func(receita: Dictionary) -> bool:
+				return receita["etapas"].any(func(etapa: Dictionary) -> bool: return etapa["maquina"] == "oficina")))
 
 
 ## O tema fixo de um programa neste mapa, ou vazio.

@@ -7,6 +7,7 @@ const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const LEVE: int = 1
 const Producao: GDScript = preload("res://dados/producao.gd")
 const PESADO: int = 2
+const PASSO_DA_BUSCA: float = 8.0
 const MEIO: Vector2 = Vector2(500, 300)
 const MARCA: Vector2 = Vector2(500, 120)
 
@@ -176,3 +177,39 @@ func teste_todo_mapa_diz_onde_fica_cada_coisa() -> void:
 					and not predio.aguas.any(func(agua: Rect2) -> bool: return agua.has_point(ponto)), "%s: entrada em chão livre" % mapa)
 		for zona: Rect2 in [predio.deposito, predio.camarim, predio.oficina, predio.mesa]:
 			verificar(zona.has_area(), "%s: zona" % mapa)
+
+
+## A pé, com as passagens abertas, dá para sair da entrada e chegar a tudo que se usa. O que o botão
+## alcança não precisa ser pisado.
+func teste_da_para_chegar_a_tudo() -> void:
+	for fase: int in Fases.todas:
+		var predio: Estudio = Fases.mapa(fase)
+		if predio.desafio.has("barreira"):
+			# A parede do disco sempre fecha algum lado, e só abre girando.
+			continue
+		var mundo: Mundo = _novo_mundo()
+		mundo.limitar(predio.chao)
+		mundo.paredes = predio.paredes
+		mundo.aguas = predio.aguas
+		mundo.passagens = predio.novas_passagens()
+		for partida: Vector2 in predio.pontos_de_entrada:
+			var vistos: Dictionary[Vector2i, bool] = { Vector2i(partida / PASSO_DA_BUSCA): true }
+			var fila: Array[Vector2i] = [Vector2i(partida / PASSO_DA_BUSCA)]
+			while not fila.is_empty():
+				var aqui: Vector2i = fila.pop_back()
+				for lado: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var ali: Vector2i = aqui + lado
+					if not vistos.has(ali) and predio.chao.has_point(Vector2(ali) * PASSO_DA_BUSCA) and mundo._livre(Vector2(ali) * PASSO_DA_BUSCA):
+						vistos[ali] = true
+						fila.append(ali)
+			var alvos: Dictionary[String, Vector2] = { "camarim": predio.camarim.get_center(), "oficina": predio.oficina.get_center(),
+					"mesa": predio.mesa.get_center(), "depósito": predio.deposito.get_center() }
+			for marca: int in predio.marcas:
+				alvos["marca %d" % marca] = predio.marcas[marca]
+			var producao: RefCounted = Fases.producao(fase, false)
+			if producao != null:
+				for posto: int in producao.postos:
+					alvos["posto %d" % posto] = producao.postos[posto].lugar
+			for nome: String in alvos:
+				verificar(vistos.keys().any(func(casa: Vector2i) -> bool: return (Vector2(casa) * PASSO_DA_BUSCA).distance_to(alvos[nome]) <= Ajustes.ALCANCE),
+						"fase %d: %s a partir de %s" % [fase, nome, partida])

@@ -108,7 +108,8 @@ static func moveis(fase: String, todos: bool = false) -> Array[Dictionary]:
 	var lista: Array[Dictionary] = []
 	for grupo: Array in [["bastidor", SPRITES], ["enfeites", SPRITES_DOS_MAPAS], ["pecas", SPRITES_DAS_PLANTAS]]:
 		for movel: Dictionary in da_fase(fase).get(grupo[0], []):
-			if not todos and Vector2(movel["x"], movel["y"]) in Producao.SEM_ENFEITES.get(fase, []):
+			var base: Vector2 = Vector2(movel["x"], movel["y"])
+			if not todos and (base in Producao.SEM_ENFEITES.get(fase, []) or (movel["sprite"] == "bastidor/bancada_conserto" and Producao.usa_a_bancada(fase, base))):
 				continue
 			lista.append({ "sprite": movel["sprite"], "arquivo": grupo[1] % movel["sprite"], "base": Vector2(movel["x"], movel["y"]) })
 	return lista
