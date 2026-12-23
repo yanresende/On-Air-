@@ -1226,6 +1226,7 @@ func _por_paredes(mundo: Mundo) -> void:
 	mundo.paredes = _predio.paredes
 	mundo.areas_de_uso = _predio.areas_de_uso
 	mundo.aguas = _predio.aguas
+	mundo.vidros = _predio.vidros
 	mundo.jangadas = _predio.jangadas
 	mundo.gelo = _predio.gelo
 	mundo.areas_de_mao_cheia = DadosDoEstudio.USOS_DE_MAO_CHEIA

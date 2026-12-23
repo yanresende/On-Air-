@@ -5,6 +5,7 @@ extends "res://visual/ficha.gd"
 
 const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
+const Esteira: GDScript = preload("res://base/sim/esteira.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
@@ -441,7 +442,7 @@ func _desenhar_passagem(qual: int) -> void:
 	var texto: String = _deste(textos["aberta_virada" if textos.has("aberta_virada") and passagem.voltas % 2 == 1 else "aberta"], qual)
 	var cor: Color = COR_DA_ABERTA
 	if passagem.estado == Passagem.Estado.ABERTA:
-		if passagem.placa.has_area() or falta < passagem.segundos[Passagem.Estado.ABERTA] - SEGUNDOS_DA_ABERTURA:
+		if texto == "" or falta < passagem.segundos[Passagem.Estado.ABERTA] - SEGUNDOS_DA_ABERTURA:
 			return
 	else:
 		var fechada: bool = passagem.estado == Passagem.Estado.FECHADA
@@ -454,6 +455,8 @@ func _desenhar_passagem(qual: int) -> void:
 			cor = COR_DO_RECADO
 		else:
 			texto = "%s  %d" % [texto, ceili(falta)]
+			if passagem is Esteira:
+				cor = COR_DO_RECADO
 	var largura: float = _largura(texto) + 30.0
 	var area: Rect2 = _area_do_aviso(largura, ALTURA_DO_AVISO - 2.0)
 	if not _avisos.is_empty():

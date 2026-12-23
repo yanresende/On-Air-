@@ -5,6 +5,7 @@ extends "res://visual/desenho.gd"
 const Dados: GDScript = preload("res://dados/estudio.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
+const Esteira: GDScript = preload("res://base/sim/esteira.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Layout: GDScript = preload("res://dados/layout.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
@@ -29,6 +30,13 @@ const PAREDE_CLARA: Color = Color("#453a6e")
 const FIM_DA_PAREDE: float = 85.0
 const FAIXA_DA_ZONA: Texture2D = preload("res://arte/partida/interface/faixa_zona.png")
 const JANGADA: Texture2D = preload("res://arte/plantas/sprites/jangada.png")
+const ESTEIRAS: Dictionary[float, Texture2D] = { 1.0: preload("res://arte/plantas/sprites/esteira_direita.png"),
+		-1.0: preload("res://arte/plantas/sprites/esteira_esquerda.png") }
+## O vão da parede por onde cada uma passa.
+const VAO: Texture2D = preload("res://visual/provisorio/vao_da_esteira.png")
+## As setas, no desenho da esteira. Elas se repetem a cada tantos pixels.
+const SETAS_DA_ESTEIRA: Rect2 = Rect2(5, 6, 240, 20)
+const ENTRE_SETAS: int = 20
 const MARGEM_DA_FAIXA: float = 4.0
 const COR_DA_VAGA: Color = Color("#c3cade")
 const CANTO_DA_VAGA: Vector2 = Vector2(9, 2)
@@ -71,6 +79,10 @@ var _parede: Sprite2D
 var _catapulta: Sprite2D
 ## Os desenhos soltos do mapa. Sem guardar, sumiriam depois de desenhados.
 var _pecas: Dictionary[String, Texture2D] = {}
+## null se o mapa não tem uma.
+var _esteira: Esteira
+## Quanto as setas dela já andaram, em pixels inteiros.
+var _andou: int = 0
 var _piscou: bool = false
 ## Como cada passagem estava no último desenho.
 var _estados: Array = []
@@ -97,6 +109,7 @@ func montar(predio: Dados) -> void:
 	_vagas.clear()
 	_telas.clear()
 	_passagens = []
+	_esteira = null
 	_fundos.clear()
 	for arquivo: String in Layout.fundos(_predio.mapa):
 		_fundos.append(load(arquivo))
@@ -169,6 +182,8 @@ func mostrar_passagens(passagens: Array[Passagem], tempo: float) -> void:
 	_passagens = passagens
 	if passagens.is_empty():
 		return
+	_esteira = passagens[0] as Esteira
+	var andou: int = roundi(_esteira.andou) if _esteira != null else 0
 	var giro: float = _giro_do_disco(passagens[0], tempo)
 	if _parede != null:
 		_mostrar_parede((passagens[0].voltas % 2 == 0) or giro > 0.0)
@@ -177,13 +192,14 @@ func mostrar_passagens(passagens: Array[Passagem], tempo: float) -> void:
 	var estados: Array = passagens.map(func(passagem: Passagem) -> int: return passagem.estado)
 	var pisca: bool = Passagem.Estado.AVISANDO in estados and fmod(tempo, 0.5) < 0.25
 	var trem: float = _posicao_do_trem(passagens[0], tempo)
-	if estados == _estados and fechada == _fechada and pisca == _piscou and trem == _trem and giro == _giro:
+	if estados == _estados and fechada == _fechada and pisca == _piscou and trem == _trem and giro == _giro and andou == _andou:
 		return
 	_fechada = fechada
 	_estados = estados
 	_piscou = pisca
 	_trem = trem
 	_giro = giro
+	_andou = andou
 	for i: int in _sinais.size():
 		_sinais[i].texture = load(Layout.SPRITES_DOS_MAPAS % _predio.desafio["sinal"][i]["fechada" if fechada or pisca else "aberta"])
 	queue_redraw()
@@ -292,6 +308,8 @@ func _draw() -> void:
 			var momento: String = "fechada" if qual < _passagens.size() and _passagens[qual].estado == Passagem.Estado.FECHADA else "aberta"
 			if trecho.has(momento):
 				draw_texture(_pecas[trecho[momento]], Vector2(trecho["x"], trecho["y"]))
+		if _esteira != null:
+			_desenhar_esteiras()
 		for jangada: Rect2 in _predio.jangadas:
 			draw_texture(JANGADA, (jangada.get_center() - JANGADA.get_size() / 2.0).round())
 		if fechada and _predio.desafio.has("trem") and absf(_trem) < TELA.x:
@@ -314,6 +332,25 @@ func _draw() -> void:
 		_desenhar_zona(_predio.catapulta, "CATAPULTA")
 	for vaga: Rect2 in _vagas.values():
 		_desenhar_vaga(vaga)
+
+
+## As setas correm no sentido em que ela anda.
+func _desenhar_esteiras() -> void:
+	for i: int in _esteira.faixas.size():
+		var sentido: float = _esteira.sentido(i)
+		var desenho: Texture2D = ESTEIRAS[sentido]
+		var canto: Vector2 = _esteira.faixas[i].position - Vector2.ONE
+		draw_texture(desenho, canto)
+		var passo: int = posmod(roundi(_andou * _esteira.sentidos[0] * _esteira.sentidos[i]), ENTRE_SETAS)
+		var fim: Vector2 = Vector2(SETAS_DA_ESTEIRA.size.x - passo, SETAS_DA_ESTEIRA.size.y)
+		draw_texture_rect_region(desenho, Rect2(canto + SETAS_DA_ESTEIRA.position + Vector2(passo, 0), fim), Rect2(SETAS_DA_ESTEIRA.position, fim))
+		if passo > 0:
+			var volta: Vector2 = Vector2(passo, SETAS_DA_ESTEIRA.size.y)
+			draw_texture_rect_region(desenho, Rect2(canto + SETAS_DA_ESTEIRA.position, volta),
+					Rect2(SETAS_DA_ESTEIRA.position + Vector2(ENTRE_SETAS - passo, 0), volta))
+		for vidro: Rect2 in _predio.vidros:
+			if vidro.intersects(_esteira.faixas[i]):
+				draw_texture(VAO, Vector2(vidro.get_center().x - roundf(VAO.get_width() / 2.0), _esteira.faixas[i].position.y - VAO.get_height()))
 
 
 ## Parado, ele já está no fundo.

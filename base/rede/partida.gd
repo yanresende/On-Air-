@@ -585,9 +585,9 @@ func _receber_estado(numero: int, ids: PackedInt32Array, numeros: PackedInt64Arr
 	for i: int in ids.size():
 		if ids[i] == _meu_id:
 			_acertar_relogio(numero, numeros[i])
-			_corrigir_previsao(numeros[i], _mundo.levado_desde(posicoes[i], _hora_do_estado(numero)), embalos[i])
+			_corrigir_previsao(numeros[i], _mundo.levado_desde(posicoes[i], _hora_do_estado(numero), true), embalos[i])
 		else:
-			_mundo.posicoes[ids[i]] = _mundo.levado_desde(posicoes[i], _hora_do_estado(numero))
+			_mundo.posicoes[ids[i]] = _mundo.levado_desde(posicoes[i], _hora_do_estado(numero), true)
 			_usos_dos_outros[ids[i]] = usando[i]
 			_mostrar_outro(ids[i], numeros[i], posicoes[i])
 	for id: int in _mundo.posicoes.keys():

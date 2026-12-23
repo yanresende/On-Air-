@@ -486,6 +486,51 @@
     "descanso_s": 6,
     "meios": [343, 620]
    }
+  },
+  "emissora": {
+   "_acrescentado": "vidros: a parede, que ninguem cruza e por cima da qual nada voa. sentidos: 1 para a direita, -1 para a esquerda, ate a primeira inversao; em ciclo_s, fechado e o tempo parado antes de andar ao contrario. portoes: a porta do vidro, que fica aberta enquanto uma das salas (os dois lados) esta vazia.",
+   "planta_nova": true,
+   "painel": "topo_centro",
+   "interface": {"Situacao": [340, null]},
+   "chao": [14, 96, 940, 436],
+   "fileiras": [56, 104, 152],
+   "entradas": [[300, 350], [620, 400], [100, 350], [540, 240]],
+   "ciclo_s": {"aberto": 14, "aviso": 8, "fechado": 1},
+   "sentidos": [1, -1, 1],
+   "velocidade_da_esteira": 80,
+   "vidros": [[430, 0, 36, 206], [430, 254, 36, 286]],
+   "portao_fecha_s": [3],
+   "portoes": [
+    {
+     "zona": [420, 206, 56, 48],
+     "cobre": [430, 206, 36, 48],
+     "salas": [[0, 0, 430, 540], [466, 0, 494, 540]]
+    }
+   ],
+   "trechos": [
+    {
+     "passagem": 1,
+     "aberta": "res://visual/provisorio/porta_de_vidro_aberta.png",
+     "fechada": "res://visual/provisorio/porta_de_vidro_fechada.png",
+     "x": 426,
+     "y": 198
+    }
+   ],
+   "avisos": {
+    "aberta": "",
+    "avisando": ["ESTEIRAS INVERTEM EM", "A PORTA VAI FECHAR!"],
+    "fechada": "",
+    "caiu": "ficou preso na porta!",
+    "movel": "O móvel não fica na porta!"
+   },
+   "sons": {"avisando": "disco_aviso", "fechada": "rampa", "caiu": "quebrar"},
+   "bastidor": [
+    {"sprite": "bastidor/mesa_diretor_2", "x": 236, "y": 400},
+    {"sprite": "bastidor/arara", "x": 54, "y": 390},
+    {"sprite": "bastidor/camarim", "x": 134, "y": 390},
+    {"sprite": "bastidor/bancada_conserto", "x": 62, "y": 490},
+    {"sprite": "bastidor/extintor", "x": 108, "y": 488}
+   ]
   }
  },
  "objeto_volta_s": 3,

@@ -539,8 +539,37 @@ def castelo():
     castelo_muros().save(os.path.join(PASTA, "castelo_muros.png"))
 
 
+def emissora():
+    """O vão da parede de vidro por onde cada esteira passa, e a porta dela."""
+    vao, _ = nova(46, 13)
+    for y in range(13):
+        for x in range(46):
+            borda = x in (0, 45) or y in (0, 12)
+            vao.putpixel((x, y), (43, 30, 52, 255) if borda or (x // 5) % 2 else (255, 216, 77, 255))
+    vao.save(os.path.join(PASTA, "vao_da_esteira.png"))
+    for nome, fechada in (("aberta", False), ("fechada", True)):
+        porta, _ = nova(44, 64)
+        for y in range(64):
+            for x in range(44):
+                batente = y < 8 or y >= 56
+                if batente:
+                    borda = x in (0, 43) or y in (0, 7, 56, 63)
+                    cor = (43, 30, 52, 255) if borda else ((255, 216, 77, 255) if y < 3 or 58 >= y else (164, 155, 187, 255))
+                elif 3 <= x < 41:
+                    if fechada:
+                        vidro = (155, 220, 240, 255) if (x + y) % 24 < 7 else (120, 190, 225, 255)
+                        cor = (43, 30, 52, 255) if x in (3, 40) else ((110, 86, 160, 255) if x < 8 or x > 35 or 31 <= y <= 32 else vidro)
+                    else:
+                        cor = (97, 80, 128, 255) if (y - 8) % 12 else (86, 70, 116, 255)
+                else:
+                    cor = (0, 0, 0, 0)
+                porta.putpixel((x, y), cor)
+        porta.save(os.path.join(PASTA, "porta_de_vidro_%s.png" % nome))
+
+
 if __name__ == "__main__":
     castelo()
+    emissora()
     panela().save(os.path.join(PASTA, "panela.png"))
     bolo().save(os.path.join(PASTA, "bolo.png"))
     fogao().save(os.path.join(PASTA, "fogao.png"))

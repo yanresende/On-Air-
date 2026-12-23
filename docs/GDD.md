@@ -407,6 +407,14 @@ A cada 25 segundos, uma nevasca avisa por 3 e dura 10. Nela, cada um só vê bem
 
 Na cidade, as ruas e as placas das fases 5, 6, 7, 8, 9 e 10 são provisórias, porque a arte tem lugar para 4 fases.
 
+**Fase 11, Parede de vidro:** jornal e novela em uma emissora dividida ao meio por um vidro, com 20 estrelas para abrir. O depósito, o camarim, a oficina e a mesa do diretor ficam na esquerda, e os dois estúdios, na direita. Metade da equipe começa de cada lado; com três pessoas, duas ficam na esquerda.
+
+Ninguém cruza o vidro, nada voa por cima dele e ninguém pega nada através dele. As coisas passam por três esteiras, que levam o que está solto nelas, até os móveis, mas não levam gente. Na ponta, os objetos fazem fila. Há sempre pelo menos uma esteira em cada sentido. A cada 23 segundos, todas invertem, com aviso nos 8 segundos finais: o que ninguém pegou volta.
+
+O abajur e o mapa do tempo cruzam o vidro duas vezes: a cúpula e a tela estão na esquerda, a base e os pés, na direita, e a oficina que os junta, na esquerda.
+
+No vidro há uma porta. Ela fica aberta enquanto um dos lados está vazio, para quem joga sozinho e para quando alguém sai da partida. Com gente dos dois lados, avisa e fecha em 3 segundos, nunca em cima de alguém.
+
 ### Teste de rede em detalhe
 
 O teste usa uma sala vazia, dois quadrados e um item. Não tem câmera, estações, audiência nem arte, então serve para qualquer tema.

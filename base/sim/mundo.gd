@@ -6,6 +6,7 @@ signal objeto_mudou(id: int)
 ## O jogador largou o botão ou passou do ponto. "passou" só faz sentido se não deu certo.
 signal conserto_terminou(jogador: int, certo: bool, passou: bool)
 
+const Esteira: GDScript = preload("res://base/sim/esteira.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Gelo: GDScript = preload("res://base/sim/gelo.gd")
 const Producao: GDScript = preload("res://base/sim/producao.gd")
@@ -25,6 +26,8 @@ const NENHUM: int = 0
 ## Evita que a soma de muitos passos pequenos atrase um limite em um passo.
 const FOLGA: float = 0.0001
 const ENTRE_LANCADOS: float = 26.0
+const ENTRE_NA_ESTEIRA: float = 30.0
+const ANTES_DO_VIDRO: float = 8.0
 ## O uso de uma máquina em que alguém trabalha é este número mais o id do posto.
 const USO_DO_POSTO: int = 100
 const PASSOU: float = -1.0
@@ -105,6 +108,8 @@ var raio_do_encaixe: float = 0.0
 var paredes: Array[Rect2] = []
 ## Onde ninguém pisa, mas dá para arremessar por cima. O que cai ali some.
 var aguas: Array[Rect2] = []
+## Por cima destes nada voa, e através deles ninguém pega nada.
+var vidros: Array[Rect2] = []
 ## Por cima da água, onde só cabe uma pessoa de cada vez.
 var jangadas: Array[Rect2] = []
 ## Os caminhos que abrem e fecham. Fechado, um deles é igual à água.
@@ -152,6 +157,8 @@ var decide_voos: bool = true
 ## Quanto da velocidade sobra ao carregar um objeto grande.
 var fator_com_objeto_grande: float = 1.0
 
+## Quantas vezes as esteiras já tinham invertido no passo anterior.
+var _voltas_da_esteira: int = 0
 ## Há quanto tempo cada jogador conserta. PASSOU depois de passar do ponto.
 var _consertos: Dictionary[int, float] = {}
 ## Quem estava com o botão de usar apertado no passo anterior: só cada aperto é uma batida.
@@ -312,7 +319,6 @@ func _na_agua(lugar: Vector2) -> bool:
 			and not passagens.any(func(passagem: Passagem) -> bool: return passagem.segura(lugar))))
 
 
-## A passagem fechada neste lugar, ou null.
 ## Se alguém ou um objeto pesado está em cima desta área.
 func ha_peso_em(area: Rect2) -> bool:
 	return (posicoes.values().any(func(lugar: Vector2) -> bool: return area.has_point(lugar))
@@ -320,6 +326,7 @@ func ha_peso_em(area: Rect2) -> bool:
 				return objetos[id].grande and esta_solto(id) and area.has_point(objetos[id].posicao)))
 
 
+## A passagem fechada neste lugar, ou null.
 func _fechada_em(lugar: Vector2) -> Passagem:
 	for passagem: Passagem in passagens:
 		if passagem.fecha(lugar):
@@ -333,6 +340,9 @@ func acompanhar_passagens(tempo: float) -> void:
 		var quanto: float = passagem.avancar(tempo)
 		if quanto == 0.0:
 			continue
+		if passagem is Esteira:
+			_andar_na_esteira(passagem, quanto)
+			continue
 		for id: int in posicoes:
 			posicoes[id] = passagem.girado(posicoes[id], quanto)
 		for id: int in objetos:
@@ -340,10 +350,32 @@ func acompanhar_passagens(tempo: float) -> void:
 				objetos[id].posicao = passagem.girado(objetos[id].posicao, quanto)
 
 
+## Os objetos fazem fila: nenhum passa por cima do que está na frente.
+func _andar_na_esteira(esteira: Esteira, quanto: float) -> void:
+	var nela: Array = objetos.keys().filter(func(id: int) -> bool:
+			return esta_solto(id) and esteira.faixa_em(objetos[id].posicao) != -1)
+	for id: int in nela:
+		var faixa: int = esteira.faixa_em(objetos[id].posicao)
+		var sentido: float = esteira.sentido(faixa)
+		var livre: bool = nela.all(func(outro: int) -> bool:
+				var na_frente: float = (objetos[outro].posicao.x - objetos[id].posicao.x) * sentido
+				return (outro == id or esteira.faixa_em(objetos[outro].posicao) != faixa or na_frente < 0.0
+						or na_frente >= ENTRE_NA_ESTEIRA or (na_frente == 0.0 and outro > id)))
+		if livre:
+			objetos[id].posicao = esteira.girado(objetos[id].posicao, quanto)
+	if _voltas_da_esteira != esteira.voltas:
+		_voltas_da_esteira = esteira.voltas
+		# Na volta, todas as telas acertam onde cada um ficou.
+		if decide_voos:
+			for id: int in nela:
+				objeto_mudou.emit(id)
+
+
 ## Onde está agora o que estava neste lugar em "quando", se uma passagem o levou.
-func levado_desde(lugar: Vector2, quando: float) -> Vector2:
+func levado_desde(lugar: Vector2, quando: float, e_gente: bool = false) -> Vector2:
 	for passagem: Passagem in passagens:
-		lugar = passagem.levado_desde(lugar, quando)
+		if passagem.leva_gente or not e_gente:
+			lugar = passagem.levado_desde(lugar, quando)
 	return lugar
 
 
@@ -727,8 +759,8 @@ func arremessar(jogador: int, id_objeto: int, vetor: Vector2) -> void:
 			or uso_de(jogador) != NENHUM or viajando(jogador) or not vetor.is_finite()):
 		return
 	var de: Vector2 = posicoes[jogador]
-	var para: Vector2 = _na_frente_da_parede(
-			(de + vetor.limit_length(arremesso_maximo)).clamp(_area.position, _area.end))
+	var para: Vector2 = _na_frente_da_parede(_ate_o_vidro(de,
+			(de + vetor.limit_length(arremesso_maximo)).clamp(_area.position, _area.end)))
 	var certeiro: bool = pode_lancar(jogador)
 	if certeiro:
 		de = catapulta.get_center()
@@ -977,6 +1009,28 @@ func _parede_em(lugar: Vector2) -> int:
 	return -1
 
 
+## Até onde algo vai em linha reta antes de bater em um vidro.
+func _ate_o_vidro(de: Vector2, para: Vector2) -> Vector2:
+	for vidro: Rect2 in _vidros_fechados():
+		var bate_em: float = vidro.position.x if de.x < vidro.get_center().x else vidro.end.x
+		if (de.x - bate_em) * (para.x - bate_em) >= 0.0:
+			continue
+		var onde: Vector2 = de.lerp(para, (bate_em - de.x) / (para.x - de.x))
+		if onde.y >= vidro.position.y and onde.y <= vidro.end.y:
+			return Vector2(bate_em - signf(para.x - de.x) * ANTES_DO_VIDRO, onde.y)
+	return para
+
+
+## Uma porta de vidro fechada também barra.
+func _vidros_fechados() -> Array[Rect2]:
+	var lista: Array[Rect2] = vidros.duplicate()
+	if not vidros.is_empty():
+		for passagem: Passagem in passagens:
+			if passagem.estado == Passagem.Estado.FECHADA and passagem.cobre.has_area():
+				lista.append(passagem.cobre)
+	return lista
+
+
 ## Um objeto jogado em uma parede cai na frente dela, onde dá para ver.
 func _na_frente_da_parede(lugar: Vector2) -> Vector2:
 	for passagem: Passagem in passagens:
@@ -1003,7 +1057,8 @@ func _onde_fica(lugar: Vector2, id_objeto: int) -> Vector2:
 
 
 func _alcanca(jogador: int, id_objeto: int) -> bool:
-	return esta_solto(id_objeto) and _distancia(jogador, id_objeto) <= _alcance and not tem_algo_em_cima(id_objeto)
+	return esta_solto(id_objeto) and _distancia(jogador, id_objeto) <= _alcance and not tem_algo_em_cima(id_objeto) \
+			and _ate_o_vidro(posicoes[jogador], objetos[id_objeto].posicao) == objetos[id_objeto].posicao
 
 
 func _distancia(jogador: int, id_objeto: int) -> float:

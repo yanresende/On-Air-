@@ -11,12 +11,17 @@ const FORA: float = 4.0
 var zona: Rect2
 ## O que fecha. Ninguém entra, e quem estava dentro é levado para fora.
 var cobre: Rect2
-## Com ela, é um portão: abre com peso aqui, em vez de ter hora. Sem tamanho, segue o relógio.
+## É um portão se tem salas: em vez de ter hora, abre com peso na placa ou quando não há ninguém em uma
+## destas salas, para ninguém ficar preso.
+var salas: Array[Rect2] = []
+## Sem tamanho, o portão não tem placa.
 var placa: Rect2 = Rect2()
 ## Se o caminho atravessa de um lado para o outro. Senão, atravessa de cima para baixo.
 var horizontal: bool = true
 ## Quem fica dentro some com ela e volta quando abrir, no mesmo lugar, em vez de ir para fora. É um trem.
 var leva_junto: bool = false
+## Se quem está em cima anda com ela, além dos objetos.
+var leva_gente: bool = true
 ## Estado -> quantos segundos dura.
 var segundos: Dictionary[int, float] = {}
 var estado: int = Estado.ABERTA
@@ -45,6 +50,10 @@ func mudar(novo: int, ate: float, novas_voltas: int = voltas_ao_mudar(novo)) -> 
 ## Quantas voltas terá ao passar agora para este estado.
 func voltas_ao_mudar(novo: int) -> int:
 	return voltas + int(estado == Estado.FECHADA and novo == Estado.ABERTA)
+
+
+func e_portao() -> bool:
+	return not salas.is_empty()
 
 
 func seguinte() -> int:

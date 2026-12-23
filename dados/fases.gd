@@ -169,6 +169,18 @@ static var todas: Dictionary[int, Dictionary] = {
 		"gastam": [[5], [5, 11], [5, 6, 11, 12], [5, 6, 11, 12]],
 		"gastam_no_fim": [[5, 11], [5, 6, 11, 12], [5, 6, 11, 12], [5, 6, 11, 12]],
 	},
+	11: {
+		"nome": "Parede de vidro",
+		"estrelas": 20,
+		"mapa": "emissora",
+		"programas": { 2: 1, 4: 2 },
+		"novidades": ["PARA CRUZAR O VIDRO, SÓ PELA ESTEIRA"],
+		"preparo": [38.0, 28.0, 20.0, 18.0],
+		"segundos": [48.0, 29.0, 23.0, 20.0],
+		"pecas": [[], [], [], []],
+		"gastam": [[], [5], [5, 11], [5, 6, 11, 12]],
+		"gastam_no_fim": [[5], [5, 11], [5, 6, 11, 12], [5, 6, 11, 12]],
+	},
 }
 
 

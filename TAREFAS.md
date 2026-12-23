@@ -418,7 +418,7 @@ O pedido do Yan está em `arte/PEDIDO.md`, com os guias em `arte/producao/`, `ar
   - [x] Estrada: três caminhões lado a lado e duas rampas, que recolhem juntas. Os caminhões não se afastam mais
   - [x] Neve: um palco só, no meio do lago, para os dois programas. As peças do que saiu do ar ficam nele
   - [x] Castelo: cinco salas com muros. Duas placas abrem os portões do depósito e da torre, e o reino estreia no lugar da novela
-  - [ ] Emissora
+  - [x] Emissora: fase nova, a 11, "Parede de vidro", com rua e placa provisórias na cidade. Três esteiras que invertem levam as coisas pelo vidro, e uma porta abre para quem está sozinho
   - [ ] Palco giratório
 
 ### [x] D7. Primeira partida

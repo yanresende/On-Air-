@@ -3,6 +3,7 @@ extends RefCounted
 ## câmera e os números de verdade, mas não a simulação: cada tarefa é só uma caminhada e uma espera.
 
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
+const Esteira: GDScript = preload("res://base/sim/esteira.gd")
 const Disco: GDScript = preload("res://base/sim/disco.gd")
 const Camera: GDScript = preload("res://tv/camera.gd")
 const Roteiro: GDScript = preload("res://tv/roteiro.gd")
@@ -72,6 +73,10 @@ var _producao: Producao
 var _reservas: Dictionary[int, Array] = {}
 var _roupa: int = 0
 var _trocando: bool = false
+## Um vidro separa a equipe: ninguém cruza, e as coisas passam pelas esteiras.
+var _divide: bool = false
+## O que vai pela esteira: [a hora em que chega, objeto, onde].
+var _na_esteira: Array[Array] = []
 ## Alguém já está indo cortar.
 var _cortando: bool = false
 var _pronto_antes: bool = false
@@ -87,6 +92,7 @@ func _init(fase: int, equipe: int, fechar_passagens: bool = false) -> void:
 	_fase = fase
 	_equipe = equipe
 	_predio = Fases.mapa(fase)
+	_divide = equipe > 1 and not _predio.vidros.is_empty()
 	_passagens = _predio.novas_passagens()
 	_encaixes = Fases.encaixes(fase)
 	_producao = Fases.producao(fase, equipe == 1)
@@ -117,6 +123,7 @@ func jogar(semente: int) -> void:
 	_gastos.clear()
 	_ocupados.clear()
 	_reservas.clear()
+	_na_esteira.clear()
 	if _producao != null:
 		_producao.esvaziar()
 	_onde = _predio.lugares_no_deposito(Fases.no_deposito(_fase, _equipe), {} as Dictionary[int, Vector2], _sorteio)
@@ -188,6 +195,11 @@ func jogar(semente: int) -> void:
 			if not contou and tempo >= comeco:
 				contou = true
 				prontos_no_ar.append(no_lugar)
+			for vai: Array in _na_esteira.duplicate():
+				if tempo >= vai[0]:
+					_na_esteira.erase(vai)
+					_ocupados.erase(vai[1])
+					_onde[vai[1]] = vai[2]
 			var marca: int = camera.marca_parada(tempo) if tempo >= comeco else 0
 			if marca != marca_antes:
 				if marca_antes != 0:
@@ -323,11 +335,13 @@ func _cortar() -> void:
 
 ## Vai quem chega antes, e só quando está tudo pronto ou já é hora de sair.
 func _vai_cortar(pessoa: Pessoa, pessoas: Array[Pessoa], tempo: float, limite: float, pronto: bool) -> bool:
+	if not _do_mesmo_lado(pessoa.lugar, _predio.mesa.get_center()):
+		return false
 	var chega: float = _chegar(tempo, pessoa.lugar, _predio.mesa.get_center(), 1.0)
 	if not pronto and chega + SEGUNDOS_PENSANDO + PASSO < limite:
 		return false
 	for outra: Pessoa in pessoas:
-		if outra.livre_em <= tempo and _chegar(tempo, outra.lugar, _predio.mesa.get_center(), 1.0) < chega:
+		if outra.livre_em <= tempo and _do_mesmo_lado(pessoa.lugar, outra.lugar) and _chegar(tempo, outra.lugar, _predio.mesa.get_center(), 1.0) < chega:
 			return false
 	return true
 
@@ -339,7 +353,7 @@ func _dar_tarefa(pessoa: Pessoa, tempo: float, certos: Dictionary[int, Vector2],
 	# Com o disco no caminho, só vai logo quem não precisa esperar por ele.
 	var espera_o_disco: bool = _passagens.any(func(passagem: Passagem) -> bool: return passagem is Disco) \
 			and ate_a_roupa - tempo > SEGUNDOS_SEM_ESPERA
-	if _roupa != roupa and not _trocando and not (espera_o_disco and _tem_o_que_levar(pessoa, tempo, certos)):
+	if _roupa != roupa and not _trocando and _do_mesmo_lado(pessoa.lugar, _predio.camarim.get_center()) and not (espera_o_disco and _tem_o_que_levar(pessoa, tempo, certos)):
 		_trocando = true
 		var ate: float = ate_a_roupa + Ajustes.SEGUNDOS_PARA_TROCAR_FIGURINO
 		_ocupar(pessoa, ate, _predio.camarim.get_center(), func() -> void:
@@ -365,7 +379,7 @@ func _dar_tarefa(pessoa: Pessoa, tempo: float, certos: Dictionary[int, Vector2],
 				return true
 			var precisa: Array = [id] if _onde.has(id) else Objetos.TODOS[id].get("pecas", [])
 			for parte: int in precisa:
-				if _ocupados.has(parte) or not _onde.has(parte) or (parte == id and _onde[id] == lugares[id] and not _gastos.has(id)):
+				if _ocupados.has(parte) or not _onde.has(parte) or not _do_mesmo_lado(pessoa.lugar, _onde[parte]) or (parte == id and _onde[id] == lugares[id] and not _gastos.has(id)):
 					continue
 				if parte != id and _na_bancada(parte):
 					# A última peça leva à montagem; a primeira só espera.
@@ -391,12 +405,17 @@ func _produzir(pessoa: Pessoa, tempo: float, id: int) -> bool:
 		var qual: int = maquina.receitas.find_custom(func(receita: Producao.Receita) -> bool: return receita.saida == id)
 		if qual < 0:
 			continue
+		var daqui: bool = _do_mesmo_lado(pessoa.lugar, maquina.lugar)
+		if not daqui and maquina.decorrido != Producao.PARADA:
+			return false
 		if maquina.estado() == Producao.Estado.QUEIMADA:
 			_ocupados[id] = true
 			_ocupar(pessoa, _chegar(tempo + SEGUNDOS_PENSANDO, pessoa.lugar, maquina.lugar, 1.0), maquina.lugar, func() -> void:
 				_ocupados.erase(id)
 				_soltar_a_maquina(posto, maquina))
 			return true
+		if maquina.espera_alguem() and not daqui:
+			return false
 		if maquina.espera_alguem():
 			var trabalho: float = maquina.segundos * (SEGUNDOS_POR_BATIDA if maquina.modo == Producao.Modo.BATER else 1.0)
 			_ocupados[id] = true
@@ -419,16 +438,21 @@ func _produzir(pessoa: Pessoa, tempo: float, id: int) -> bool:
 					_onde[id] = maquina.lugar)
 			return true
 		for entrada: int in maquina.receitas[qual].entradas:
-			if entrada in _reservas.get(posto, []):
+			if entrada in _reservas.get(posto, []) or (_divide and _ocupados.has(entrada)):
 				continue
 			var de: Vector2 = _onde.get(entrada, Vector2.INF)
 			for caixa: Producao.Posto in _producao.postos.values():
-				if caixa is Producao.Caixa and caixa.item == entrada:
+				if caixa is Producao.Caixa and caixa.item == entrada and not (_divide and _onde.has(entrada)):
 					de = caixa.lugar
 			if de == Vector2.INF:
 				if _produzir(pessoa, tempo, entrada):
 					return true
 				continue
+			if not _do_mesmo_lado(pessoa.lugar, de):
+				continue
+			if not daqui:
+				_mandar_pela_esteira(pessoa, _chegar(tempo + SEGUNDOS_PENSANDO, pessoa.lugar, de, 1.0), de, entrada, 1.0)
+				return true
 			_reservas.get_or_add(posto, []).append(entrada)
 			_ocupados[entrada] = true
 			_ocupar(pessoa, _chegar(_chegar(tempo + SEGUNDOS_PENSANDO, pessoa.lugar, de, 1.0), de, maquina.lugar, 1.0), maquina.lugar, func() -> void:
@@ -462,6 +486,15 @@ func _mandar(pessoa: Pessoa, tempo: float, id: int, ida: float, lugares: Diction
 	var ate: float = tempo + SEGUNDOS_PENSANDO + ida
 	if lugares.has(id):
 		var fator: float = Ajustes.VELOCIDADE_COM_OBJETO_GRANDE if Objetos.TODOS[id]["grande"] else 1.0
+		var de: Vector2 = _onde[id]
+		if _divide:
+			if _gastos.has(id) and _do_mesmo_lado(pessoa.lugar, bancada):
+				ate = _chegar(ate, de, bancada, fator) + Ajustes.SEGUNDOS_DO_CONSERTO
+				de = bancada
+				_gastos.erase(id)
+			if _gastos.has(id) or not _do_mesmo_lado(pessoa.lugar, lugares[id]):
+				_mandar_pela_esteira(pessoa, ate, de, id, fator)
+				return
 		if _gastos.has(id):
 			ate = _chegar(ate, _onde[id], bancada, fator) + Ajustes.SEGUNDOS_DO_CONSERTO
 			ate = _chegar(ate, bancada, lugares[id], fator)
@@ -491,6 +524,31 @@ func _mandar(pessoa: Pessoa, tempo: float, id: int, ida: float, lugares: Diction
 		_onde[id] = bancada)
 
 
+## Sempre há uma esteira em cada sentido. A pessoa larga em uma ponta, e a coisa espera na outra.
+func _mandar_pela_esteira(pessoa: Pessoa, quando: float, de: Vector2, id: int, fator: float) -> void:
+	var esteira: Esteira = _passagens[0]
+	var para_a_direita: bool = de.x < _predio.vidros[0].position.x
+	var ciclo: float = esteira.segundos.values().reduce(func(soma: float, parte: float) -> float: return soma + parte, 0.0)
+	esteira.voltas = int(quando / ciclo)
+	var melhor: Rect2 = Rect2()
+	for i: int in esteira.faixas.size():
+		if (esteira.sentido(i) > 0.0) == para_a_direita and (not melhor.has_area()
+				or absf(esteira.faixas[i].get_center().y - de.y) < absf(melhor.get_center().y - de.y)):
+			melhor = esteira.faixas[i]
+	var entra: Vector2 = Vector2(melhor.position.x if para_a_direita else melhor.end.x, melhor.get_center().y)
+	var sai: Vector2 = Vector2(melhor.end.x if para_a_direita else melhor.position.x, melhor.get_center().y)
+	var larga: float = _chegar(quando, de, entra, fator)
+	_ocupados[id] = true
+	_ocupar(pessoa, larga, entra, func() -> void: _na_esteira.append([larga + melhor.size.x / esteira.velocidade, id, sai]))
+
+
+func _do_mesmo_lado(um: Vector2, outro: Vector2) -> bool:
+	if not _divide:
+		return true
+	var vidro: float = _predio.vidros[0].get_center().x
+	return (um.x < vidro) == (outro.x < vidro)
+
+
 func _ocupar(pessoa: Pessoa, ate: float, lugar: Vector2, ao_acabar: Callable) -> void:
 	pessoa.livre_em = ate
 	pessoa.lugar = lugar
@@ -508,7 +566,9 @@ func _chegar(agora: float, de: Vector2, para: Vector2, fator: float) -> float:
 		var meio: float = passagem.cobre.get_center()[eixo]
 		if (de[eixo] < meio) == (para[eixo] < meio):
 			continue
-		if passagem.placa.has_area():
+		if passagem is Esteira or (passagem.e_portao() and not passagem.placa.has_area()):
+			continue
+		if passagem.e_portao():
 			# Quem sai da sala das placas abre para si. Quem entra espera alguém pisar; sozinho, está sempre aberto.
 			if _predio.sala_das_placas.has_point(de):
 				leva += SEGUNDOS_NA_PLACA

@@ -4,6 +4,7 @@ extends RefCounted
 
 const Layout: GDScript = preload("res://dados/layout.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
+const Esteira: GDScript = preload("res://base/sim/esteira.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Disco: GDScript = preload("res://base/sim/disco.gd")
 const Gelo: GDScript = preload("res://base/sim/gelo.gd")
@@ -79,6 +80,8 @@ var areas_de_uso: Dictionary[int, Rect2] = {}
 var marcas: Dictionary[int, Vector2]
 ## Id da marca -> o meio do quadro da câmera parada nela.
 var quadros: Dictionary[int, Vector2]
+## As partes da parede de vidro. Também são paredes.
+var vidros: Array[Rect2] = []
 ## De onde se alcançam as placas dos portões. Sem tamanho, o mapa não tem portões.
 var sala_das_placas: Rect2 = Rect2()
 ## Onde ela lança, e para onde. Sem tamanho, o mapa não tem uma.
@@ -124,7 +127,9 @@ func _init(qual: String) -> void:
 		desafio = dados
 	aguas.assign(desafio.get("agua", []).map(_retangulo))
 	jangadas.assign(desafio.get("jangadas", []).map(_retangulo))
-	if desafio.has("portoes"):
+	vidros.assign(desafio.get("vidros", []).map(_retangulo))
+	paredes.append_array(vidros)
+	if desafio.has("sala_das_placas"):
 		sala_das_placas = _retangulo(desafio["sala_das_placas"])
 	if desafio.has("catapulta"):
 		catapulta = Rect2(_ponto(desafio["catapulta"]) + AREA_DA_CATAPULTA.position, AREA_DA_CATAPULTA.size)
@@ -160,10 +165,20 @@ func novas_passagens() -> Array[Passagem]:
 		var ciclo: Dictionary = desafio["ciclo_s"]
 		lista.append(Passagem.new(Rect2(), Rect2(), true, { Passagem.Estado.ABERTA: ciclo["calmo"],
 				Passagem.Estado.AVISANDO: ciclo["aviso"], Passagem.Estado.FECHADA: ciclo["nevasca"] } as Dictionary[int, float]))
+	if desafio.has("esteiras"):
+		var ciclo: Dictionary = desafio["ciclo_s"]
+		var faixas: Array[Rect2] = []
+		faixas.assign(desafio["esteiras"].map(_retangulo))
+		var sentidos: Array[float] = []
+		sentidos.assign(desafio["sentidos"])
+		lista.append(Esteira.new(faixas, sentidos, desafio["velocidade_da_esteira"], { Passagem.Estado.ABERTA: ciclo["aberto"],
+				Passagem.Estado.AVISANDO: ciclo["aviso"], Passagem.Estado.FECHADA: ciclo["fechado"] } as Dictionary[int, float]))
 	for portao: Dictionary in desafio.get("portoes", []):
 		lista.append(Passagem.new(_retangulo(portao["zona"]), _retangulo(portao["cobre"]), true, { Passagem.Estado.ABERTA: 0.0,
 				Passagem.Estado.AVISANDO: segundos_do_portao(1), Passagem.Estado.FECHADA: 0.0 } as Dictionary[int, float]))
-		lista[-1].placa = _retangulo(portao["placa"])
+		if portao.has("placa"):
+			lista[-1].placa = _retangulo(portao["placa"])
+		lista[-1].salas.assign(portao["salas"].map(_retangulo) if portao.has("salas") else [sala_das_placas])
 	for i: int in desafio.get("cobre", []).size():
 		var ciclo: Dictionary = desafio["ciclo_s"]
 		lista.append(Passagem.new(_retangulo(desafio["passagens"][i]), _retangulo(desafio["cobre"][i]),

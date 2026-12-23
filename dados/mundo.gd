@@ -15,6 +15,7 @@ const PROVISORIAS: Dictionary[int, Dictionary] = {
 	8: { "rua": Vector2(397, 85), "limpa": Rect2(380, 85, 95, 120), "placa": Vector2(477, 128) },
 	9: { "rua": Vector2(817, 85), "limpa": Rect2(770, 80, 110, 132), "placa": Vector2(790, 128) },
 	10: { "rua": Vector2(475, 255), "limpa": Rect2(455, 262, 130, 122), "placa": Vector2(554, 352) },
+	11: { "rua": Vector2(225, 432), "limpa": Rect2(165, 425, 115, 90), "placa": Vector2(200, 500) },
 }
 const RUA_PROVISORIA: String = "res://visual/provisorio/rua_da_fase_%d.png"
 const PLACA_PROVISORIA: String = "res://visual/provisorio/placa_fase_%d.png"

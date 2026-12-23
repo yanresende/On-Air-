@@ -640,14 +640,14 @@ func _cuidar_do_mapa(tempo: float, mundo: Mundo) -> void:
 
 
 ## Um portão fica aberto enquanto alguém está na placa dele ou um móvel a segura. Depois, avisa e fecha.
-## Ele não fecha em cima de ninguém e, sem ninguém na sala das placas para abrir, também não fecha.
+## Ele não fecha em cima de ninguém nem enquanto uma das salas dele está vazia.
 func _cuidar_dos_portoes(tempo: float, mundo: Mundo) -> void:
-	var sala: Rect2 = _predio().sala_das_placas
-	var com_gente: bool = mundo.posicoes.values().any(func(lugar: Vector2) -> bool: return sala.has_point(lugar))
 	for i: int in passagens.size():
-		if not passagens[i].placa.has_area():
+		if not passagens[i].e_portao():
 			continue
-		var segura: bool = not com_gente or mundo.ha_peso_em(passagens[i].placa) \
+		var vazia: bool = passagens[i].salas.any(func(sala: Rect2) -> bool:
+				return not mundo.posicoes.values().any(func(lugar: Vector2) -> bool: return sala.has_point(lugar)))
+		var segura: bool = vazia or mundo.ha_peso_em(passagens[i].placa) \
 				or mundo.posicoes.values().any(func(lugar: Vector2) -> bool: return passagens[i].cobre.has_point(lugar))
 		if segura and passagens[i].estado != Passagem.Estado.ABERTA:
 			_mudar_passagem(i, Passagem.Estado.ABERTA, tempo)
@@ -760,7 +760,7 @@ func _comecar_turno(tempo: float) -> void:
 	_enviar(TODOS, [Evento.FASE, Fase.NO_AR, PackedInt32Array()])
 	_equipe = _jogadores.size()
 	for i: int in passagens.size():
-		if passagens[i].placa.has_area():
+		if passagens[i].e_portao():
 			passagens[i].segundos[Passagem.Estado.AVISANDO] = _predio().segundos_do_portao(_equipe)
 		_mudar_passagem(i, passagens[i].comeca, tempo)
 	_blocos = Roteiro.criar(_programas, _marcas, _quantos_blocos, _sorteio, Fases.ordem(escolha))
