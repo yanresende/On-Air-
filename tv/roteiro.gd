@@ -23,11 +23,18 @@ static func criar(programas: Dictionary[int, Dictionary], marcas: Array[int], qu
 	var blocos: Array[Bloco] = []
 	var montagens: Dictionary[int, Array] = {}
 	var vezes: Dictionary[int, int] = {}
+	var ultimo_tema: Dictionary[int, int] = {}
 	for i: int in quantos:
 		var bloco: Bloco = Bloco.new()
 		bloco.programa = ordem[i % ordem.size()]
 		var anterior: Array = montagens.get(bloco.programa, [])
 		var fixos: Dictionary = programas[bloco.programa].get("fixos", {})
+		var temas: Array = programas[bloco.programa].get("temas", [])
+		if not temas.is_empty():
+			# Nunca o mesmo duas vezes seguidas.
+			var podem: Array = range(temas.size()).filter(func(tema: int) -> bool: return tema != ultimo_tema.get(bloco.programa, -1))
+			ultimo_tema[bloco.programa] = podem[sorteio.randi_range(0, podem.size() - 1)]
+			fixos = temas[ultimo_tema[bloco.programa]]
 		var livres: Array[int] = marcas.filter(func(marca: int) -> bool: return not fixos.has(marca))
 		var objetos: Array[int] = []
 		objetos.assign(programas[bloco.programa]["objetos"].filter(

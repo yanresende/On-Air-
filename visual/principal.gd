@@ -467,7 +467,15 @@ func _avisar_recusa(jogador: int, tentou: bool) -> void:
 	var recusa: Mundo.Recusa = _mundo.recusa(jogador)
 	if recusa == Mundo.Recusa.NENHUMA:
 		return
-	_objetos.avisar("Não encaixa aqui!" if recusa == Mundo.Recusa.ERRADO else "O móvel vem antes!", _mundo.posicoes[jogador])
+	if recusa == Mundo.Recusa.ERRADO:
+		_dizer_que_nao_encaixa(jogador)
+		return
+	_objetos.avisar("O móvel vem antes!", _mundo.posicoes[jogador])
+	_sons.tocar(&"conserto_errado")
+
+
+func _dizer_que_nao_encaixa(jogador: int = _rede.meu_id()) -> void:
+	_objetos.avisar("Não encaixa aqui!", _mundo.posicoes[jogador])
 	_sons.tocar(&"conserto_errado")
 
 
@@ -703,6 +711,7 @@ func _comecar_partida() -> void:
 		_partida = PartidaLocal.new(_mundo)
 	else:
 		_partida = Partida.new(_rede.meu_id(), _mundo, _rede.enviar)
+		_partida.soltar_recusado.connect(_dizer_que_nao_encaixa)
 	_camera = Camera.new(_predio.quadros, Ajustes.QUADRO_DA_CAMERA, DadosDoEstudio.MARCA_INICIAL_DA_CAMERA)
 	_turno = Turno.new(_rede.meu_id(), _camera)
 	_turno.sozinho = _rede.sozinho
@@ -844,7 +853,13 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Arra
 	estudio.mostrar_placas(placas, ocupadas)
 	estudio.partes = partes
 	var completo: bool = programa != Mundo.NENHUM and Programas.TODOS[programa].has("moveis") and false not in partes
-	estudio.enfeite = Cozinha.enfeite(0) if completo else ""
+	estudio.enfeite = ""
+	if completo:
+		# Pelo que está no palco: quem não dirige não recebe o tema.
+		for marca: int in DadosDoEstudio.marcas_do_estudio(numero):
+			var objeto: int = no_lugar.get(DadosDoEstudio.em_cima_da_marca(marca), Mundo.NENHUM)
+			if objeto != Mundo.NENHUM:
+				estudio.enfeite = Cozinha.enfeite(Cozinha.tema_do_objeto(objeto))
 
 
 ## As marcas em que o objeto do roteiro está no lugar e vale. Vazio para quem não tem o roteiro.
@@ -1092,6 +1107,7 @@ func _por_objetos(mundo: Mundo, fase: int) -> void:
 	mundo.encaixes = Fases.encaixes(fase)
 	mundo.aceitos = Fases.aceitos(fase)
 	mundo.suportes = Fases.suportes(fase)
+	mundo.exigidos = {}
 	var lugares: Dictionary[int, Vector2] = Fases.lugar_dos_objetos(fase)
 	var sprites: Array[String] = []
 	for id: int in Fases.todos_os_objetos(fase):

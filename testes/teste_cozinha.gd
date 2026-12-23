@@ -10,6 +10,7 @@ const BANCADA: int = 2
 const PANELA: int = 201
 const BOLO: int = 202
 const MICROFONE: int = 5
+const Roteiro: GDScript = preload("res://tv/roteiro.gd")
 const LONGE: Vector2 = Vector2(420, 300)
 
 
@@ -28,7 +29,7 @@ func teste_dados_da_cozinha() -> void:
 		verificar_igual(suportes.size(), 3 if Fases.estudio_de(fase, COZINHA) != 0 else 0, "fase %d: só na cozinha" % fase)
 		for em_cima: int in suportes:
 			verificar(encaixes[em_cima].distance_to(encaixes[suportes[em_cima]]) < Ajustes.RAIO_DO_ENCAIXE, "logo ali")
-			verificar_igual(Fases.aceitos(fase)[em_cima].size(), 1, "só um objeto cabe")
+			verificar_igual(Fases.aceitos(fase)[em_cima].size(), 1 if fase == 1 else 3, "fase %d: um objeto por tema" % fase)
 
 
 func teste_o_movel_vem_antes_do_objeto() -> void:
@@ -132,6 +133,136 @@ func teste_moveis_que_ja_comecam_montados() -> void:
 	verificar(Fases.moveis_montados(4, 1).is_empty(), "nem nas outras fases")
 
 
+func teste_o_tema_e_sorteado_e_nunca_repete_seguido() -> void:
+	verificar(Fases.dos_temas(1).is_empty(), "a fase 1 é sempre o aniversário")
+	for fase: int in [3, 4]:
+		var vistos: Dictionary[int, bool] = {}
+		for semente: int in 40:
+			var anterior: int = -1
+			for bloco: Roteiro.Bloco in Roteiro.criar(Fases.programas(fase), Estudio.MARCAS_DO_PALCO, 9, _sorteio_com(semente), Fases.ordem(fase)):
+				if bloco.programa != COZINHA:
+					continue
+				var tema: int = Cozinha.tema_do_objeto(bloco.objetos[1])
+				for marca: int in bloco.objetos:
+					verificar_igual(Cozinha.tema_do_objeto(bloco.objetos[marca]), tema, "os três são do mesmo tema")
+					verificar_igual(Estudio.numero_da_marca(bloco.objetos[marca]), marca, "cada um no seu móvel")
+				verificar(tema != anterior, "nunca duas vezes seguidas")
+				anterior = tema
+				vistos[tema] = true
+		verificar_igual(vistos.size(), 3, "fase %d: todos os temas aparecem" % fase)
+
+
+func teste_distracoes_cabem_no_deposito() -> void:
+	for fase: int in [3, 4]:
+		for semente: int in 60:
+			var sorteio: RandomNumberGenerator = _sorteio_com(semente)
+			var pedidos: Array = Cozinha.montagens()[semente % 3].values()
+			var presentes: Array[int] = Fases.presentes(fase, pedidos, sorteio)
+			verificar_igual(presentes.size(), 3 + int(Fases.todas[fase]["distracoes"]), "os do tema e as distrações")
+			verificar(pedidos.all(func(id: int) -> bool: return id in presentes), "nenhum do tema falta")
+			var quais: Array[int] = presentes.duplicate()
+			for id: int in Fases.no_deposito(fase, 4):
+				if id not in Fases.dos_temas(fase):
+					quais.append(id)
+			var lugares: Dictionary[int, Vector2] = Fases.mapa(fase).lugares_no_deposito(quais, {} as Dictionary[int, Vector2], sorteio)
+			for id: int in quais:
+				for outro: int in quais:
+					if outro > id:
+						var distancia: Vector2 = (lugares[id] - lugares[outro]).abs()
+						verificar(distancia.y >= Estudio.ALTURA_DA_FILEIRA
+								or distancia.x >= (Estudio._largura(id) + Estudio._largura(outro)) / 2.0,
+								"fase %d, semente %d: %d não cobre %d" % [fase, semente, id, outro])
+
+
+func teste_objeto_de_outro_tema_nao_encaixa() -> void:
+	var mundo: Mundo = _novo_palco(3)
+	var em_cima: int = Estudio.em_cima_da_marca(_marca(1, 3))
+	mundo.exigidos = { em_cima: 211 } as Dictionary[int, int]
+	mundo.objetos[FOGAO].posicao = mundo.encaixes[_marca(1, 3)]
+	_levar(mundo, PANELA, 1, 3)
+	verificar_igual(mundo.recusa(1), Mundo.Recusa.ERRADO, "é de outro tema")
+	mundo.soltar(1, PANELA)
+	verificar_igual(mundo.objetos[PANELA].dono, 1, "continua na mão")
+	mundo.remover(1)
+	verificar(mundo.objeto_no_encaixe(em_cima) != PANELA, "nem quando quem leva sai da partida")
+	# Arremessado, cai no chão.
+	mundo.posicoes[1] = LONGE
+	mundo.decide_voos = true
+	mundo.chance_de_quebrar = 0.0
+	mundo.arremesso_maximo = 1000.0
+	mundo.velocidade_do_arremesso = 300.0
+	for id: int in [PANELA, 211]:
+		mundo.objetos[id].posicao = LONGE
+		mundo.objetos[id].dono = 1
+		mundo.arremessar(1, id, mundo.encaixes[em_cima] - LONGE)
+		for i: int in 600:
+			mundo.passo(1.0 / 60.0, {} as Dictionary[int, Array])
+		verificar(mundo.objetos[id].voo == null, "o voo acabou")
+		verificar_igual(mundo.objeto_no_encaixe(em_cima), Mundo.NENHUM if id == PANELA else 211, "só a do tema encaixa")
+		mundo.objetos[PANELA].posicao = LONGE
+
+
+## O convidado não sabe o tema: vê encaixar e, quando o anfitrião recusa, o objeto volta à mão.
+func teste_o_convidado_recebe_a_recusa() -> void:
+	_ligar(9, 2, 0.05)
+	for mundo: Mundo in _mundos.values():
+		_por_palco(mundo, 3)
+		mundo.objetos[FOGAO].posicao = mundo.encaixes[_marca(1, 3)]
+		mundo.objetos[PANELA].dono = CONVIDADO
+		mundo.posicoes[CONVIDADO] = mundo.encaixes[_marca(1, 3)]
+	var em_cima: int = Estudio.em_cima_da_marca(_marca(1, 3))
+	_mundos[1].exigidos = { em_cima: 211 } as Dictionary[int, int]
+	var recusas: Array[int] = [0]
+	_partidas[CONVIDADO].soltar_recusado.connect(func() -> void: recusas[0] += 1)
+	_andar(10, false)
+	_apertando.append(CONVIDADO)
+	_andar(90, false)
+	for id: int in _mundos:
+		verificar_igual(_mundos[id].objetos[PANELA].dono, CONVIDADO, "na mão, na tela de %d" % id)
+	verificar_igual(recusas[0], 1, "um aviso só")
+
+
+## Uma partida inteira da fase 3, com o tema trocando depois de cada cozinha.
+func teste_os_objetos_acompanham_o_tema() -> void:
+	_ligar(9, 2, 0.0)
+	var turno: Turno = Turno.new(1, _nova_camera())
+	turno._camera.dirigir(7, Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA, Ajustes.CAMERA_PARADA_MAXIMA,
+			Ajustes.ANTECEDENCIA_DO_TRAJETO)
+	turno.sozinho = true
+	turno.conduzir(5, Estudio.MARCAS_DO_PALCO, 5.0, Ajustes.CORPO_DO_JOGADOR)
+	turno.escolher_fase(3)
+	turno.atualizar_jogadores([1] as Array[int])
+	var mundo: Mundo = _mundos[1]
+	_por_palco(mundo, 3)
+	for id: int in Fases.dos_temas(3):
+		mundo.objetos[id].guardado = Cozinha.tema_do_objeto(id) != 0
+	var tempo: float = 0.0
+	var conferidos: Dictionary[int, bool] = {}
+	for i: int in 60 * 30:
+		tempo += 1.0 / 60.0
+		if turno.fase == Turno.Fase.INICIO:
+			turno.confirmar()
+		turno.passo(tempo, mundo, {} as Dictionary[int, int])
+		if turno.bloco == 0 or conferidos.has(turno.bloco):
+			continue
+		conferidos[turno.bloco] = true
+		for pedido: Roteiro.Bloco in turno._blocos.slice(turno.bloco - 1):
+			if pedido.programa == COZINHA:
+				var em_cena: Array = Fases.dos_temas(3).filter(func(id: int) -> bool: return not mundo.objetos[id].guardado)
+				verificar_igual(em_cena.size(), 3 + int(Fases.todas[3]["distracoes"]), "bloco %d: só estes" % turno.bloco)
+				for marca: int in pedido.objetos:
+					verificar(pedido.objetos[marca] in em_cena, "bloco %d: a do tema está lá" % turno.bloco)
+					verificar_igual(mundo.exigidos[Estudio.em_cima_da_marca(_marca(marca, 3))], pedido.objetos[marca], "e é a que encaixa")
+				break
+	verificar_igual(conferidos.size(), Fases.blocos(3), "a partida inteira")
+
+
+func _sorteio_com(semente: int) -> RandomNumberGenerator:
+	var sorteio: RandomNumberGenerator = RandomNumberGenerator.new()
+	sorteio.seed = semente
+	return sorteio
+
+
 ## Com a câmera parada na marca e ninguém no quadro.
 func _mesma_situacao(marca: int, esperada: Audiencia.Situacao, texto: String) -> void:
 	for mundo: Mundo in _mundos.values():
@@ -146,8 +277,8 @@ func _mesma_situacao(marca: int, esperada: Audiencia.Situacao, texto: String) ->
 		verificar_igual(_turnos[id].situacao, esperada, "%s, na tela de %d" % [texto, id])
 
 
-func _marca(numero: int) -> int:
-	return Estudio.id_da_marca(Fases.estudio_de(1, COZINHA), numero)
+func _marca(numero: int, fase: int = 1) -> int:
+	return Estudio.id_da_marca(Fases.estudio_de(fase, COZINHA), numero)
 
 
 ## O convidado chega à marca com o objeto na mão e aperta o botão.
@@ -160,22 +291,22 @@ func _convidado_leva(id_objeto: int, marca: int) -> void:
 	_andar_com_turno(40)
 
 
-func _novo_palco() -> Mundo:
+func _novo_palco(fase: int = 1) -> Mundo:
 	var mundo: Mundo = _novo_mundo()
 	mundo.posicoes = { 1: LONGE } as Dictionary[int, Vector2]
-	_por_palco(mundo)
+	_por_palco(mundo, fase)
 	return mundo
 
 
-func _por_palco(mundo: Mundo) -> void:
-	mundo.encaixes = Fases.encaixes(1)
-	mundo.aceitos = Fases.aceitos(1)
-	mundo.suportes = Fases.suportes(1)
+func _por_palco(mundo: Mundo, fase: int = 1) -> void:
+	mundo.encaixes = Fases.encaixes(fase)
+	mundo.aceitos = Fases.aceitos(fase)
+	mundo.suportes = Fases.suportes(fase)
 	mundo.raio_do_encaixe = Ajustes.RAIO_DO_ENCAIXE
-	for id: int in Fases.objetos(1):
+	for id: int in Fases.todos_os_objetos(fase):
 		mundo.adicionar_objeto(id, LONGE)
 
 
-func _levar(mundo: Mundo, id_objeto: int, marca: int) -> void:
+func _levar(mundo: Mundo, id_objeto: int, marca: int, fase: int = 1) -> void:
 	mundo.objetos[id_objeto].dono = 1
-	mundo.posicoes[1] = mundo.encaixes[_marca(marca)]
+	mundo.posicoes[1] = mundo.encaixes[_marca(marca, fase)]

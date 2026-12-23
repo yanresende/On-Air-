@@ -76,6 +76,7 @@ func jogar(semente: int) -> void:
 	_montar_moveis()
 	var blocos: Array[Roteiro.Bloco] = Roteiro.criar(Fases.programas(_fase), Estudio.MARCAS_DO_PALCO,
 			Fases.blocos(_fase), _sorteio, Fases.ordem(_fase))
+	_trocar_tema(blocos)
 	var camera: Camera = Camera.new(_predio.quadros, Ajustes.QUADRO_DA_CAMERA, Estudio.MARCA_INICIAL_DA_CAMERA)
 	camera.dirigir(semente, Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
 			Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
@@ -97,6 +98,8 @@ func jogar(semente: int) -> void:
 		camera.cortar(comeco, Estudio.id_da_marca(estudio, Estudio.MARCA_DO_MEIO), Estudio.marcas_do_estudio(estudio))
 		if numero > 1:
 			_guardar(blocos[numero - 2], numero)
+			if Fases.programas(_fase)[blocos[numero - 2].programa].has("temas"):
+				_trocar_tema(blocos.slice(numero - 1))
 		for pessoa: Pessoa in pessoas:
 			pessoa.parada = 0.0
 		var que_gastam: Array[int] = Fases.que_se_gastam(_fase, _equipe, numero)
@@ -174,6 +177,23 @@ func _guardar(saiu: Roteiro.Bloco, numero: int) -> void:
 		if not _ocupados.has(id) and _onde.has(id):
 			_ao_deposito(id, numero)
 	_montar_moveis()
+
+
+## Como no turno: ficam os objetos do tema da próxima cozinha e alguns de outros.
+func _trocar_tema(seguintes: Array[Roteiro.Bloco]) -> void:
+	for bloco: Roteiro.Bloco in seguintes:
+		if not Fases.programas(_fase)[bloco.programa].has("temas"):
+			continue
+		var novos: Array[int] = []
+		for id: int in Fases.dos_temas(_fase):
+			if not _ocupados.has(id):
+				_onde.erase(id)
+				_gastos.erase(id)
+		for id: int in Fases.presentes(_fase, bloco.objetos.values(), _sorteio):
+			if not _ocupados.has(id):
+				novos.append(id)
+		_onde.merge(_predio.lugares_no_deposito(novos, {} as Dictionary[int, Vector2], _sorteio), true)
+		return
 
 
 func _montar_moveis() -> void:

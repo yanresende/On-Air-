@@ -281,7 +281,10 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 			var saiu_do_ar: int = estudio_ao_vivo()
 			var programa_que_saiu: int = programa
 			_comecar_bloco(bloco + 1, tempo)
-			_guardar_objetos(mundo, [_predio().palcos[saiu_do_ar]] as Array[Rect2])
+			var novos: Array[int] = []
+			if _programas[programa_que_saiu].has("temas"):
+				novos = _trocar_tema(mundo)
+			_guardar_objetos(mundo, [_predio().palcos[saiu_do_ar]] as Array[Rect2], novos)
 			_apresentar_as_pecas(mundo, programa_que_saiu)
 	if bloco > 0:
 		_virar_se_for_a_hora(tempo)
@@ -552,18 +555,40 @@ func _atender_pedidos(tempo: float, mundo: Mundo) -> void:
 		for id: int in Fases.objetos(escolha):
 			if id not in Fases.em_pecas(escolha, _equipe, bloco):
 				mundo.recompor(id)
-		_guardar_objetos(mundo, [_predio().chao] as Array[Rect2])
+		_guardar_objetos(mundo, [_predio().chao] as Array[Rect2], _trocar_tema(mundo))
 
 
 func _predio() -> Estudio:
 	return Fases.mapa(escolha)
 
 
-## Os objetos soltos nestas áreas voltam ao depósito, em lugares sorteados.
-func _guardar_objetos(mundo: Mundo, areas: Array[Rect2]) -> void:
-	var voltam: Array[int] = []
+## Prepara os objetos do tema da próxima cozinha, com alguns de outros temas para confundir. Os que
+## não servem mais saem de cena, menos o que alguém carrega. Devolve os que entraram.
+func _trocar_tema(mundo: Mundo) -> Array[int]:
+	var novos: Array[int] = []
+	mundo.exigidos = {}
+	for pedido: Roteiro.Bloco in _blocos.slice(bloco - 1):
+		if not _programas[pedido.programa].has("temas"):
+			continue
+		for marca: int in pedido.objetos:
+			var id_da_marca: int = Estudio.id_da_marca(estudio_de(pedido.programa), marca)
+			mundo.exigidos[Estudio.em_cima_da_marca(id_da_marca)] = pedido.objetos[marca]
+		var presentes: Array[int] = Fases.presentes(escolha, pedido.objetos.values(), _sorteio)
+		for id: int in Fases.dos_temas(escolha):
+			if id not in presentes:
+				mundo.guardar(id)
+			elif mundo.objetos.has(id) and mundo.objetos[id].guardado:
+				mundo.trazer_de_volta(id)
+				novos.append(id)
+		break
+	return novos
+
+
+## Os objetos soltos nestas áreas voltam ao depósito, em lugares sorteados, junto com os novos.
+func _guardar_objetos(mundo: Mundo, areas: Array[Rect2], novos: Array[int]) -> void:
+	var voltam: Array[int] = novos.duplicate()
 	for id: int in Fases.todos_os_objetos(escolha):
-		if mundo.esta_solto(id):
+		if mundo.esta_solto(id) and id not in voltam:
 			var lugar: Vector2 = mundo.objetos[id].posicao
 			if areas.any(func(area: Rect2) -> bool: return area.grow(1.0).has_point(lugar)):
 				voltam.append(id)

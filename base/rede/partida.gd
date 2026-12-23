@@ -9,6 +9,8 @@ extends RefCounted
 signal evento_recebido(dados: Array)
 ## Só no anfitrião: um convidado pediu algo do jogo, que esta classe também não interpreta.
 signal evento_pedido(de: int, dados: Array)
+## Só no convidado: o objeto que ele viu encaixar voltou à mão, porque o anfitrião recusou.
+signal soltar_recusado
 
 ## DIRECOES, ESTADO e VEICULO vão por canal não confiável. PEDIDO, OBJETOS e EVENTO, por canal confiável.
 enum Mensagem { DIRECOES, ESTADO, PEDIDO, OBJETOS, EVENTO, VEICULO }
@@ -489,6 +491,7 @@ func _receber_objetos(pedido_respondido: int, meu_numero_processado: int, ids: P
 		if tamanho != ids.size():
 			return
 	var voos_antes: Dictionary[int, Mundo.Voo] = {}
+	var soltos_antes: Array = _mundo.objetos.keys().filter(func(id: int) -> bool: return _mundo.objetos[id].dono != _meu_id)
 	for i: int in ids.size():
 		if _mundo.objetos.has(ids[i]):
 			var objeto: Mundo.Objeto = _mundo.objetos[ids[i]]
@@ -511,8 +514,11 @@ func _receber_objetos(pedido_respondido: int, meu_numero_processado: int, ids: P
 				objeto.voo = Mundo.Voo.new(posicoes[i], destinos[i], _mundo.velocidade_do_arremesso)
 				objeto.voo.decorrido = maxf(tempo() - inicios[i], 0.0)
 
+	var recusou: bool = false
 	while not _pedidos_sem_resposta.is_empty() and _pedidos_sem_resposta[0].numero <= pedido_respondido:
-		_pedidos_sem_resposta.pop_front()
+		var pedido: Mundo.Pedido = _pedidos_sem_resposta.pop_front().pedido
+		if pedido.tipo == Mundo.Tipo.SOLTAR and soltos_antes.has(pedido.objeto):
+			recusou = _mundo.objetos[pedido.objeto].dono == _meu_id
 	for feito: PedidoFeito in _pedidos_sem_resposta:
 		# Refaz como o jogador estava ao apertar: naquele lugar e sem usar nada.
 		var agora: Vector2 = _mundo.posicoes[_meu_id]
@@ -530,6 +536,8 @@ func _receber_objetos(pedido_respondido: int, meu_numero_processado: int, ids: P
 	for id: int in _mundo.objetos:
 		if _mundo.objetos[id].voo != null:
 			_mundo.objetos[id].posicao = _mundo.objetos[id].voo.posicao()
+	if recusou:
+		soltar_recusado.emit()
 
 
 func _receber_estado(numero: int, ids: PackedInt32Array, numeros: PackedInt64Array,

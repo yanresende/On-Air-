@@ -11,11 +11,14 @@ extends RefCounted
 ## - "pecas" são os objetos que não vêm prontos. Mais peças enchem o depósito, e há um limite. Precisam de "pecas" em objetos.gd.
 ## - "gastam" são os que se gastam depois que a câmera os mostra. Precisam de "gasta" em objetos.gd.
 ## - "gastam_no_fim" vale no lugar de "gastam" no último bloco, quando não há próximo programa a montar.
+## - "temas" é opcional: se o tema da cozinha é sorteado. Sem isso, é sempre o primeiro.
+## - "distracoes" é quantos objetos de outros temas ficam no depósito, para confundir.
 ## - "moveis_montados" é opcional: os móveis que já começam na marca, sempre que o cenário recomeça.
 ## "pecas_desde" e "gastam_desde" são opcionais: o bloco em que isso começa.
 ## "estrelas" é quantas a equipe precisa ter para abrir a fase, somando o melhor de cada uma.
 
 const Estudio: GDScript = preload("res://dados/estudio.gd")
+const Cozinha: GDScript = preload("res://dados/cozinha.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
@@ -27,6 +30,7 @@ const ULTIMO_BLOCO: String = "ÚLTIMO BLOCO: MAIS OBJETOS SE GASTAM!"
 const JOGADORES_NA_ESPERA: int = 2
 
 ## Os mapas já montados.
+static var _com_temas: Dictionary[int, Dictionary] = {}
 static var _mapas: Dictionary[String, Estudio] = {}
 static var todas: Dictionary[int, Dictionary] = {
 	1: {
@@ -61,6 +65,8 @@ static var todas: Dictionary[int, Dictionary] = {
 		"estrelas": 4,
 		"mapa": "mapa_2_estudios",
 		"programas": { 1: 2, 4: 1 },
+		"temas": true,
+		"distracoes": 1,
 		"preparo": [35.0, 22.0, 22.0, 20.0],
 		"segundos": [60.0, 38.0, 34.0, 30.0],
 		"pecas": [[], [11], [11, 12], [11, 12]],
@@ -73,6 +79,8 @@ static var todas: Dictionary[int, Dictionary] = {
 		"mapa": "mapa_3_estudios",
 		"blocos": 6,
 		"programas": { 5: 1, 4: 2, 1: 3 },
+		"temas": true,
+		"distracoes": 2,
 		"preparo": [35.0, 22.0, 18.0, 16.0],
 		"segundos": [63.0, 38.0, 33.0, 29.0],
 		"pecas": [[13], [11, 13], [11, 13, 15], [11, 13, 15]],
@@ -95,11 +103,35 @@ static func blocos(fase: int) -> int:
 	return todas[fase].get("blocos", Ajustes.BLOCOS_POR_TURNO)
 
 
-## Id -> o que programas.gd diz dele, só dos programas da fase.
+## Id -> o que programas.gd diz dele, só dos programas da fase. Se a fase sorteia o tema, o programa
+## com móveis ganha "temas": as montagens possíveis.
 static func programas(fase: int) -> Dictionary[int, Dictionary]:
 	var lista: Dictionary[int, Dictionary] = {}
 	for id: int in todas[fase]["programas"]:
 		lista[id] = Programas.TODOS[id]
+		if todas[fase].get("temas", false) and lista[id].has("moveis"):
+			if not _com_temas.has(id):
+				_com_temas[id] = lista[id].merged({ "temas": Cozinha.montagens() })
+			lista[id] = _com_temas[id]
+	return lista
+
+
+## Os objetos de todos os temas, ou vazio se a fase não sorteia.
+static func dos_temas(fase: int) -> Array[int]:
+	var lista: Array[int] = []
+	for programa: Dictionary in programas(fase).values():
+		for montagem: Dictionary in programa.get("temas", []):
+			lista.append_array(montagem.values())
+	return lista
+
+
+## Os que ficam no prédio quando a cozinha pede estes: eles e alguns de outros temas, sorteados.
+static func presentes(fase: int, pedidos: Array, sorteio: RandomNumberGenerator) -> Array[int]:
+	var lista: Array[int] = []
+	lista.assign(pedidos)
+	var outros: Array[int] = dos_temas(fase).filter(func(id: int) -> bool: return id not in pedidos)
+	for i: int in mini(todas[fase].get("distracoes", 0), outros.size()):
+		lista.append(outros.pop_at(sorteio.randi_range(0, outros.size() - 1)))
 	return lista
 
 
@@ -139,13 +171,18 @@ static func encaixes(fase: int) -> Dictionary[int, Vector2]:
 	return lugares
 
 
-## Encaixe -> os únicos objetos que cabem nele. Os outros encaixes aceitam qualquer um.
+## Encaixe -> os únicos objetos que cabem nele: em cima de um móvel, os de qualquer tema da fase.
+## Os outros encaixes aceitam qualquer um.
 static func aceitos(fase: int) -> Dictionary[int, Array]:
 	var lista: Dictionary[int, Array] = {}
 	var com_movel: Dictionary[int, Array] = _marcas_com_movel(fase)
 	for marca: int in com_movel:
 		lista[marca] = [com_movel[marca][0]]
-		lista[Estudio.em_cima_da_marca(marca)] = [com_movel[marca][1]]
+		var em_cima: Array[int] = [com_movel[marca][1]]
+		for id: int in dos_temas(fase):
+			if id not in em_cima and Estudio.numero_da_marca(id) == Estudio.numero_da_marca(marca):
+				em_cima.append(id)
+		lista[Estudio.em_cima_da_marca(marca)] = em_cima
 	return lista
 
 
@@ -217,6 +254,12 @@ static func que_se_gastam(fase: int, jogadores: int, bloco: int) -> Array[int]:
 		lista.assign(_do_ritmo(fase, "gastam_no_fim", jogadores))
 	elif bloco >= todas[fase].get("gastam_desde", 1):
 		lista.assign(_do_ritmo(fase, "gastam", jogadores))
+	# As listas citam o primeiro tema. Vale o mesmo para o objeto da mesma marca nos outros.
+	var no_primeiro: Array[int] = lista.duplicate()
+	for id: int in dos_temas(fase):
+		if (id not in lista and Objetos.TODOS[id].has("gasta")
+				and no_primeiro.has(Cozinha.PRIMEIRO_OBJETO + Estudio.numero_da_marca(id))):
+			lista.append(id)
 	return lista
 
 
@@ -256,6 +299,9 @@ static func todos_os_objetos(fase: int) -> Array[int]:
 		for pecas: Array in todas[fase]["pecas"]:
 			if id in pecas and Objetos.TODOS[id]["pecas"][0] not in lista:
 				lista.append_array(Objetos.TODOS[id]["pecas"])
+	for id: int in dos_temas(fase):
+		if id not in lista:
+			lista.append(id)
 	return lista
 
 

@@ -51,6 +51,7 @@ O alvo de ritmo é o do Overcooked: ninguém fica parado, e a montagem termina n
 - Nos últimos 15 segundos, o próximo estúdio mostra a contagem para todos. Quem ainda estiver no quadro quando ele entra no ar é pego.
 - Quando um estúdio sai do ar, os objetos do palco dele voltam ao depósito, em lugares sorteados. Cada montagem começa do zero. O que alguém carrega continua na mão.
 - Na cozinha, cada marca recebe primeiro um móvel, sempre o mesmo, e depois um objeto em cima dele: fogão, bancada e geladeira, nas marcas 1, 2 e 3. Só com os dois a marca vale. Com as 6 peças prontas, um enfeite aparece no alto do cenário, e some se algo se gasta.
+- Cada episódio da cozinha tem um tema, que muda os 3 objetos e o enfeite, mas não os móveis: especial de aniversário, sopa da vovó ou noite da pizza. O anfitrião sorteia o tema de cada bloco no começo da partida, sem repetir o anterior. O depósito tem os objetos do tema da próxima cozinha e mais 1 (fase 3) ou 2 (fase 4) de outros temas, para confundir. Eles são trocados quando a cozinha sai do ar. Na fase 1, é sempre o aniversário, sem distração. Os temas ficam em `arte/cozinha/cozinha.json`; as distrações, em `dados/fases.gd`.
 - Alguns objetos dos outros programas não vêm prontos: são duas peças no depósito, montadas na oficina. No fim do bloco, o que está no palco volta em peças, inteiras. Montado e deixado fora do palco, continua pronto.
 - Alguns objetos se gastam depois que a câmera os mostra, se estavam certos e inteiros. O bolo é comido: a bancada fica vazia, e outro bolo aparece no depósito. Os outros objetos pequenos ficam na marca sem valer, até serem recarregados na oficina. A câmera espera um mínimo antes de voltar àquela marca: 18 s para o bolo e 12 s para os outros. Os objetos grandes nunca se gastam.
 - O apresentador é um só e vai para o estúdio que está ao vivo. Trocar a roupa antes da hora prejudica o programa que está no ar.
@@ -114,7 +115,7 @@ O controle usa movimento e três botões, para que qualquer pessoa jogue em meno
 | Camarim | Troca o figurino do apresentador | Segurar o botão; soltar antes perde o progresso. Enquanto segura, esquerda e direita escolhem a roupa, e mudar recomeça a barra. Um jogador por vez |
 | Oficina | Conserta objeto quebrado ou recarrega um gasto | Parar no ponto certo; errar deixa o objeto quebrado, e dá para tentar de novo. Ele continua quebrado nos blocos e turnos seguintes até ser consertado |
 | Oficina | Monta um objeto a partir de duas peças | As duas peças inteiras no chão dela; segurar por 3 s de mãos livres. Duas pessoas juntas levam a metade, e parar no meio não perde o que foi feito |
-| Palco | Recebe os objetos nas 3 marcas | Soltar o objeto sobre a marca. Na cozinha, só o móvel certo cabe na marca, e só o objeto certo cabe nele: o errado continua na mão, com um aviso. O objeto que chega antes do móvel pode ficar no chão, mas não conta. Um móvel só sai depois do objeto que está em cima |
+| Palco | Recebe os objetos nas 3 marcas | Soltar o objeto sobre a marca. Na cozinha, só o móvel certo cabe na marca, e só o objeto certo, do tema do episódio, cabe nele: o errado continua na mão, com um aviso. Arremessado, cai no chão. O objeto que chega antes do móvel pode ficar no chão, mas não conta. Um móvel só sai depois do objeto que está em cima |
 
 ### Mecânica central: a câmera
 
@@ -140,7 +141,7 @@ Atuar cria a escolha principal: um jogador entra em cena para cobrir uma marca v
 
 Cada jogador tem a própria tela, então o jogo pode mostrar informações diferentes a cada um. Isso não funciona no mesmo sofá e torna a conversa necessária.
 
-- **Roteiro privado:** só o diretor vê o que montar, as silhuetas do que falta e a próxima posição da câmera. A equipe sabe só quantos dos 3 objetos estão prontos em cada cenário, ou quantas das 6 peças na cozinha, e o anfitrião não envia quais. No palco, ela vê o número de cada marca; o diretor vê também um visto no que está certo e, com a roupa errada, um balão com a certa em cima do apresentador. O programa do bloco e o próximo todos sabem, porque os cenários mostram. Ele também carrega objetos, e o papel troca a cada bloco.
+- **Roteiro privado:** só o diretor vê o que montar, as silhuetas do que falta e a próxima posição da câmera. A equipe sabe só quantos dos 3 objetos estão prontos em cada cenário, ou quantas das 6 peças na cozinha, e o anfitrião não envia quais, nem o tema da cozinha. Ela descobre perguntando ao diretor ou quando um objeto não encaixa. No palco, ela vê o número de cada marca; o diretor vê também um visto no que está certo e, com a roupa errada, um balão com a certa em cima do apresentador. O programa do bloco e o próximo todos sabem, porque os cenários mostram. Ele também carrega objetos, e o papel troca a cada bloco.
 - **Sinalização:** quem está sem microfone ainda consegue pedir um objeto ou apontar um lugar.
 - **Voz:** o protótipo usa Discord; voz dentro do jogo fica para depois.
 

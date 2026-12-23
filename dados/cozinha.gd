@@ -37,6 +37,23 @@ static func todos() -> Dictionary[int, Dictionary]:
 	return lista
 
 
+## O que cada tema pede: marca -> objeto. O primeiro é o das fases que não sorteiam.
+static func montagens() -> Array[Dictionary]:
+	var lista: Array[Dictionary] = []
+	for tema: int in _ler()["temas"].size():
+		var montagem: Dictionary[int, int] = {}
+		for movel: Dictionary in _ler()["moveis"]:
+			var marca: int = int(movel["marca"])
+			montagem[marca] = PRIMEIRO_OBJETO + tema * ENTRE_TEMAS + marca
+		lista.append(montagem)
+	return lista
+
+
+static func tema_do_objeto(id: int) -> int:
+	@warning_ignore("integer_division")
+	return (id - PRIMEIRO_OBJETO) / ENTRE_TEMAS
+
+
 ## O que aparece no alto do cenário quando a montagem deste tema está completa.
 static func enfeite(tema: int) -> String:
 	return PASTA % _ler()["temas"].values()[tema]["enfeite"]
