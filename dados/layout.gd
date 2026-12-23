@@ -3,12 +3,17 @@ extends RefCounted
 
 const ARQUIVO: String = "res://arte/layout.json"
 const SPRITES: String = "res://arte/sprites/%s.png"
+## Os mapas com desafio próprio ficam em outro arquivo.
+const ARQUIVO_DOS_MAPAS: String = "res://arte/mapas/mapas.json"
+const SPRITES_DOS_MAPAS: String = "res://arte/mapas/sprites/%s.png"
+const FUNDOS: String = "res://arte/mapas/fundos/%s_%s.png"
 ## A base de um objeto encaixado fica um pouco abaixo do meio da marca.
 const BASE_NA_MARCA: Vector2 = Vector2(0, 10)
 ## A moldura da câmera começa um pouco acima do palco, para caber quem está em pé.
 const TOPO_DA_MOLDURA: float = -3.0
 
 static var _dados: Dictionary = {}
+static var _dos_mapas: Dictionary = {}
 
 
 ## Uma medida do estúdio que tem x e y, como "painel" e "palco".
@@ -44,16 +49,36 @@ static func centros_da_moldura() -> Dictionary[int, Vector2]:
 ## Número do estúdio -> canto do painel de fundo dele.
 static func estudios(fase: String) -> Dictionary[int, Vector2]:
 	var lugares: Dictionary[int, Vector2] = {}
-	for estudio: Dictionary in _ler()["fases"][fase]["estudios"]:
+	for estudio: Dictionary in da_fase(fase)["estudios"]:
 		lugares[int(estudio["numero"])] = Vector2(estudio["x"], estudio["y"])
 	return lugares
 
 
-## Os móveis da fase: { "sprite", "base" }. A base é o meio do pé do móvel.
+## O que o arquivo diz de um mapa.
+static func da_fase(fase: String) -> Dictionary:
+	return _ler()["fases"][fase] if _ler()["fases"].has(fase) else dos_mapas()["mapas"][fase]
+
+
+static func dos_mapas() -> Dictionary:
+	if _dos_mapas.is_empty():
+		_dos_mapas = JSON.parse_string(FileAccess.get_file_as_string(ARQUIVO_DOS_MAPAS))
+	return _dos_mapas
+
+
+## Os dois momentos de um mapa com desafio, ou vazio.
+static func fundos(fase: String) -> Array[String]:
+	var lista: Array[String] = []
+	for momento: String in da_fase(fase).get("momentos", []):
+		lista.append(FUNDOS % [fase, momento])
+	return lista
+
+
+## Os móveis e os enfeites da fase: { "sprite", "arquivo", "base" }. A base é o meio do pé do móvel.
 static func moveis(fase: String) -> Array[Dictionary]:
 	var lista: Array[Dictionary] = []
-	for movel: Dictionary in _ler()["fases"][fase]["bastidor"]:
-		lista.append({ "sprite": movel["sprite"], "base": Vector2(movel["x"], movel["y"]) })
+	for grupo: Array in [["bastidor", SPRITES], ["enfeites", SPRITES_DOS_MAPAS]]:
+		for movel: Dictionary in da_fase(fase).get(grupo[0], []):
+			lista.append({ "sprite": movel["sprite"], "arquivo": grupo[1] % movel["sprite"], "base": Vector2(movel["x"], movel["y"]) })
 	return lista
 
 

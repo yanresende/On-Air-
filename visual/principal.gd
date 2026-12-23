@@ -5,6 +5,9 @@ const SalaDeRede: GDScript = preload("res://base/rede/sala_de_rede.gd")
 const Opcoes: GDScript = preload("res://base/rede/opcoes.gd")
 const Partida: GDScript = preload("res://base/rede/partida.gd")
 const PartidaLocal: GDScript = preload("res://base/rede/partida_local.gd")
+const Desenho: GDScript = preload("res://visual/desenho.gd")
+const Passagem: GDScript = preload("res://base/sim/passagem.gd")
+const Caranguejo: GDScript = preload("res://tv/caranguejo.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Arremesso: GDScript = preload("res://base/comandos/arremesso.gd")
 const Aparelho: GDScript = preload("res://base/comandos/aparelho.gd")
@@ -114,6 +117,7 @@ var _lugares_da_interface: Dictionary[Control, Vector2] = {}
 @onready var _mapa: Mapa = $Sala/Mapa
 @onready var _jogadores: Jogadores = $Sala/Jogadores
 @onready var _objetos: Objetos = $Sala/Objetos
+@onready var _caranguejo: Node2D = $Sala/Caranguejo
 @onready var _apresentador: Apresentador = $Sala/Apresentador
 @onready var _painel: Painel = $Sala/Painel
 @onready var _desenho_das_dicas: DesenhoDasDicas = $Sala/Dicas
@@ -324,7 +328,13 @@ func _process(delta: float) -> void:
 			var movel: int = _mundo.objeto_no_encaixe(_mundo.suportes[encaixe])
 			if objeto != Mundo.NENHUM and movel != Mundo.NENHUM:
 				em_cima[objeto] = movel
-		_objetos.mostrar(_partida.objetos(), posicoes, ao_alcance, em_cima, delta)
+		_mapa.mostrar_passagens(_turno.passagens, tempo)
+		var quem_carrega: Dictionary[int, Vector2] = posicoes.duplicate()
+		_caranguejo.visible = _turno.caranguejo != null
+		if _caranguejo.visible:
+			_caranguejo.position = _turno.caranguejo.posicao(tempo).round()
+			quem_carrega[Caranguejo.BICHO] = _caranguejo.position
+		_objetos.mostrar(_partida.objetos(), quem_carrega, ao_alcance, em_cima, delta)
 		_mapa.mostrar_vagas(_partida.objetos())
 		_desenho_do_camarim.mostrar(_turno, _tecla_de_usar(_quem_pode_usar(_predio.camarim)))
 		_mostrar_oficina(posicoes, usos, delta)
@@ -470,8 +480,23 @@ func _avisar_recusa(jogador: int, tentou: bool) -> void:
 	if recusa == Mundo.Recusa.ERRADO:
 		_dizer_que_nao_encaixa(jogador)
 		return
-	_objetos.avisar("O móvel vem antes!", _mundo.posicoes[jogador])
+	_objetos.avisar("O móvel não fica no atalho!" if recusa == Mundo.Recusa.NA_PASSAGEM else "O móvel vem antes!", _mundo.posicoes[jogador])
 	_sons.tocar(&"conserto_errado")
+
+
+func _ao_mudar_passagem(passagem: Passagem) -> void:
+	if _turno.bloco == 0:
+		return
+	if passagem.estado == Passagem.Estado.AVISANDO:
+		_sons.tocar(&"mare")
+	elif passagem.estado == Passagem.Estado.FECHADA:
+		_sons.tocar(&"na_agua")
+
+
+func _ao_cair_na_agua(objeto: int, lugar: Vector2) -> void:
+	if DadosDosObjetos.TODOS.has(objeto):
+		_objetos.avisar("%s caiu na água!" % DadosDosObjetos.TODOS[objeto]["nome"], lugar)
+		_sons.tocar(&"na_agua")
 
 
 func _dizer_que_nao_encaixa(jogador: int = _rede.meu_id()) -> void:
@@ -725,6 +750,8 @@ func _comecar_partida() -> void:
 	_turno.resultado_visto.connect(_ir_a_cidade)
 	_turno.buzinou.connect(_ao_buzinar)
 	_turno.gastou.connect(_ao_gastar)
+	_turno.passagem_mudou.connect(_ao_mudar_passagem)
+	_turno.caiu.connect(_ao_cair_na_agua)
 	_turno.apresentado.connect(_partida.reenviar_objetos)
 	_cidade = Cidade.new(Fases.PRIMEIRA)
 	_desenho_da_cidade.comecar()
@@ -1074,6 +1101,8 @@ func _montar_mundo() -> Mundo:
 func _por_paredes(mundo: Mundo) -> void:
 	mundo.paredes = _predio.paredes
 	mundo.areas_de_uso = _predio.areas_de_uso
+	mundo.aguas = _predio.aguas
+	mundo.velocidade_da_corrente = _predio.velocidade_da_corrente()
 
 
 ## Desenha o prédio da fase e põe a interface onde ela não cobre um estúdio.
@@ -1096,6 +1125,8 @@ func _arrumar_interface() -> void:
 			controle.position = INTERFACE_NA_CIDADE[controle.name]
 		elif _predio.estudios.size() == 3 and INTERFACE_NO_MAPA_DE_3.has(controle.name):
 			controle.position = INTERFACE_NO_MAPA_DE_3[controle.name]
+	# O branco some em um chão claro.
+	_situacao.self_modulate = Desenho.CONTORNO if not _predio.desafio.is_empty() else Color.WHITE
 	_abrir_opcoes.self_modulate.a = 0.0 if na_cidade else 1.0
 	if na_cidade:
 		_situacao.hide()
@@ -1128,6 +1159,7 @@ func _trocar_objetos() -> void:
 		if _rede.sou_anfitriao():
 			# Os outros recebem as posições novas com o próximo estado.
 			_mundo.mudar_entradas(_predio.pontos_de_entrada)
+	_mundo.passagens = _turno.passagens
 	_por_objetos(_mundo, _turno.escolha)
 	_partida.reenviar_objetos()
 	_escuta = Escuta.new()

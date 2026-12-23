@@ -4,7 +4,15 @@ extends RefCounted
 const ARQUIVO: String = "res://arte/mundo/mundo.json"
 const PASTA: String = "res://arte/mundo/%s.png"
 const SPRITES: String = "res://arte/mundo/sprites/%s.png"
+## A última que a arte da cidade traz.
 const ULTIMA_FASE: int = 4
+## As outras têm rua e placa provisórias, até a arte da cidade ter lugar para elas. "rua" é o canto do
+## desenho, "placa" é o pé dela, e os enfeites da arte dentro de "limpa" somem.
+const PROVISORIAS: Dictionary[int, Dictionary] = {
+	5: { "rua": Vector2(710, 432), "limpa": Rect2(690, 440, 130, 70), "placa": Vector2(790, 512) },
+}
+const RUA_PROVISORIA: String = "res://visual/provisorio/rua_da_fase_%d.png"
+const PLACA_PROVISORIA: String = "res://visual/provisorio/placa_fase_%d.png"
 
 static var _dados: Dictionary = {}
 

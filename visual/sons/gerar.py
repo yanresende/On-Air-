@@ -127,6 +127,11 @@ def efeitos():
         # Um objeto se gastou: duas mordidas e uma nota que murcha. Sem ruído, para não mudar os sons seguintes.
         "gastou": (juntar(0.6, (0, cai(quadrada((420, 160), 0.07, 0.3), 25)), (0.1, cai(quadrada((420, 160), 0.07, 0.3), 25)),
                           (0.22, cai(triangular((520, 170), 0.34), 5))), 0.5),
+        # A maré vai subir: três notas de sino que sobem, duas vezes.
+        "mare": (juntar(1.3, *[(v + i * 0.13, sino(nota(n), 0.4)) for v in (0, 0.55) for i, n in enumerate((3, 7, 10))]), 0.55),
+        # Algo caiu na água.
+        "na_agua": (juntar(0.5, (0, cai(seno((700, 120), 0.16), 14)), (0.12, 0.6 * cai(seno((300, 900), 0.1), 18)),
+                           (0.24, 0.4 * cai(seno((400, 1100), 0.1), 20))), 0.55),
     }
 
 

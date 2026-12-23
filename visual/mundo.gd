@@ -38,6 +38,7 @@ var _do_ceu: Array[Sprite2D] = []
 var _barreiras: Dictionary[int, Sprite2D] = {}
 ## O que já está montado, para só refazer quando mudar.
 var _montado: Array = []
+var _ruas: Node2D = Node2D.new()
 var _relogio: float = 0.0
 
 
@@ -46,7 +47,13 @@ func _ready() -> void:
 	_objetos.y_sort_enabled = true
 	_objetos.add_child(van)
 	_sombras.draw.connect(_desenhar_sombras)
-	for no: Node2D in [_chao, _sombras, _objetos]:
+	for fase: int in Mundo.PROVISORIAS:
+		var rua: Sprite2D = Sprite2D.new()
+		rua.texture = load(Mundo.RUA_PROVISORIA % fase)
+		rua.centered = false
+		rua.position = Mundo.PROVISORIAS[fase]["rua"]
+		_ruas.add_child(rua)
+	for no: Node2D in [_chao, _ruas, _sombras, _objetos]:
 		add_child(no)
 	for coisa: Dictionary in CEU:
 		var sprite: Sprite2D = Sprite2D.new()
@@ -85,13 +92,18 @@ func _montar(abertas: Array[int], melhores: Dictionary[int, int], abrindo: Array
 	_chao.texture = load(Mundo.chao(liberada))
 	for objeto: Dictionary in Mundo.objetos(liberada):
 		var nome: String = objeto["sprite"]
-		if nome == "barreira":
+		if nome == "barreira" or _no_lugar_de_uma_rua(objeto["base"]):
 			continue
 		if not nome.begins_with("placa_"):
 			_por(nome, objeto["base"])
 			continue
 		var fase: int = Mundo.ULTIMA_FASE if nome == "placa_bloqueada" else int(nome.trim_prefix("placa_fase_"))
 		var placa: Sprite2D = _por(nome if fase in abertas else "placa_bloqueada", objeto["base"])
+		_por_estrelas(placa, melhores.get(fase, 0))
+	for fase: int in Mundo.PROVISORIAS:
+		var placa: Sprite2D = _por("placa_bloqueada", Mundo.PROVISORIAS[fase]["placa"])
+		if fase in abertas:
+			placa.texture = load(Mundo.PLACA_PROVISORIA % fase)
 		_por_estrelas(placa, melhores.get(fase, 0))
 	for fase: int in Cidade.Cidade.LUGARES:
 		var obra: Vector2 = Cidade.obra(fase)
@@ -102,6 +114,10 @@ func _montar(abertas: Array[int], melhores: Dictionary[int, int], abrindo: Array
 			var lado: float = signf(Cidade.Cidade.LUGARES[fase]["parada"].x - obra.x)
 			for cone: Vector2 in CONES:
 				_por("cone", obra + Vector2(cone.x * lado, cone.y))
+
+
+func _no_lugar_de_uma_rua(base: Vector2) -> bool:
+	return Mundo.PROVISORIAS.values().any(func(lugar: Dictionary) -> bool: return lugar["limpa"].has_point(base))
 
 
 func _por(nome: String, base: Vector2) -> Sprite2D:

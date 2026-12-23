@@ -2,6 +2,7 @@ extends RefCounted
 ## Uma equipe que trabalha sem parar, para medir o ritmo de uma fase. Usa o prédio, o roteiro, a
 ## câmera e os números de verdade, mas não a simulação: cada tarefa é só uma caminhada e uma espera.
 
+const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Camera: GDScript = preload("res://tv/camera.gd")
 const Roteiro: GDScript = preload("res://tv/roteiro.gd")
 const Estudio: GDScript = preload("res://dados/estudio.gd")
@@ -32,6 +33,8 @@ var prontos_no_ar: Array[int] = []
 ## Quantos segundos depois de entrar no ar tudo ficou pronto. Negativo se foi antes.
 var atrasos: Array[float] = []
 
+## Para medir o pior caso: todas as passagens fechadas o tempo todo.
+var _fechar_passagens: bool = false
 var _fase: int
 var _equipe: int
 var _predio: Estudio
@@ -49,7 +52,8 @@ var _roupa: int = 0
 var _trocando: bool = false
 
 
-func _init(fase: int, equipe: int) -> void:
+func _init(fase: int, equipe: int, fechar_passagens: bool = false) -> void:
+	_fechar_passagens = fechar_passagens
 	_fase = fase
 	_equipe = equipe
 	_predio = Fases.mapa(fase)
@@ -63,7 +67,15 @@ func _init(fase: int, equipe: int) -> void:
 		for y: int in _grade.region.size.y:
 			var lugar: Vector2 = Vector2(x, y) * CELULA
 			_grade.set_point_solid(Vector2i(x, y), not _predio.chao.has_point(lugar)
-					or _predio.paredes.any(func(parede: Rect2) -> bool: return parede.has_point(lugar)))
+					or (_predio.paredes + _predio.aguas + _fechadas()).any(func(parede: Rect2) -> bool: return parede.has_point(lugar)))
+
+
+func _fechadas() -> Array[Rect2]:
+	var lista: Array[Rect2] = []
+	if _fechar_passagens:
+		for passagem: Passagem in _predio.novas_passagens():
+			lista.append(passagem.cobre)
+	return lista
 
 
 func jogar(semente: int) -> void:

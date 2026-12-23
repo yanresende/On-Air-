@@ -63,9 +63,9 @@ O ritmo é decidido quando a partida começa e vale até ela acabar. Os números
 | Jogadores | Preparação | Bloco normal | Trabalho |
 | --- | --- | --- | --- |
 | 1 | 30 a 35 s | 56 a 63 s | Menos objetos em peças e menos que se gastam |
-| 2 | 20 a 24 s | 38 a 40 s | Um objeto em peças por programa |
-| 3 | 15 a 22 s | 32 a 35 s | Mais peças e mais objetos que se gastam |
-| 4 | 12 a 20 s | 27 a 30 s | Como com 3, em menos tempo |
+| 2 | 20 a 24 s | 36 a 40 s | Um objeto em peças por programa |
+| 3 | 15 a 22 s | 28 a 35 s | Mais peças e mais objetos que se gastam |
+| 4 | 12 a 20 s | 24 a 30 s | Como com 3, em menos tempo |
 
 - A preparação dá para montar cerca de metade do primeiro cenário, e o resto fica pronto logo depois.
 - Quando a cozinha abre a partida, a preparação dobra, porque são 6 peças no lugar de 3. O número é `vezes_o_preparo`, em `dados/programas.gd`. Os outros blocos não mudam.
@@ -158,7 +158,7 @@ O online é o modo principal. Os outros dois usam as mesmas fases e regras, e ne
 Entre as partidas, a equipe dirige a van da emissora por uma cidade vista de cima. Cada fase é um lugar com uma placa em forma de TV: a emissora, o estádio, o casarão da novela e o palco do show.
 
 - **Estrelas:** o melhor resultado de cada fase fica guardado no PC, separado por modo.
-- **Fases:** a primeira começa aberta. As outras abrem com a soma das melhores estrelas de cada fase, em qualquer modo: 2, 4 e 6. Uma opção libera todas. Até abrir, a placa tem um cadeado e uma barreira fecha a rua; ao abrir, a barreira some na frente de todos.
+- **Fases:** a primeira começa aberta. As outras abrem com a soma das melhores estrelas de cada fase, em qualquer modo: 2, 4, 6 e 8. Uma opção libera todas. Até abrir, a placa tem um cadeado e uma barreira fecha a rua; ao abrir, a barreira some na frente de todos.
 - **Botões:** os de andar dirigem, o de pegar entra na fase e o de sinalizar buzina. T ou RB volta à cidade, na espera ou no resultado.
 - **Depois do resultado:** quando todos confirmam, a equipe volta à cidade para escolher a próxima fase. A van fica parada na fase que acabou, então repetir é só entrar de novo.
 - **Online:** valem as fases e as estrelas do anfitrião, que dirige. O convidado guarda as dele para quando criar a sala. Os outros vão na van e podem buzinar.
@@ -344,6 +344,22 @@ O camarim só oferece os figurinos dos programas da fase. Quem está nele vê to
 **Mapa de 3 estúdios:** a partida tem 6 blocos, e cada programa entra duas vezes, sempre na mesma ordem. A grade mostra os três, mas o diretor só recebe o roteiro do que está no ar e do próximo. O terceiro estúdio fica livre até a vez dele. Quando a fase muda de mapa, todos voltam às entradas.
 
 Ficam para depois da demo: eventos inesperados, objetos carregados por duas pessoas, mapas de 4 e 5 estúdios e melhorias compradas entre partidas.
+
+### Mapas com desafio próprio
+
+Cada mapa tem um caminho que abre e fecha. O guia está em `arte/mapas/MAPAS.md`, e os tempos e lugares, em `arte/mapas/mapas.json`.
+
+Regras da passagem, iguais em todos:
+
+- Tem três estados: aberta, avisando e fechada. O anfitrião decide cada mudança e conta a todos a hora da próxima. O ciclo recomeça a cada partida, e fora do ar a passagem fica aberta.
+- O aviso de 4 segundos aparece em uma faixa no topo, com contagem, som e um sinal no cenário.
+- Quem está na passagem quando ela fecha é levado à margem mais próxima em até 1 segundo, sem o objeto.
+- O que cai na água volta ao depósito 3 segundos depois. Dá para arremessar por cima.
+- Um móvel grande não pode ser largado em uma passagem.
+
+**Fase 5, Praia:** show e cozinha, separados por um rio, com 8 estrelas para abrir. O atalho de areia fica aberto por 20 segundos e fechado por 12. A passarela nunca fecha, mas é mais longe. O caranguejo pega um objeto pequeno largado na areia há mais de 3 segundos e passeia com ele, e encostar nele devolve o objeto. Depósito, palcos, camarim e oficina são seguros.
+
+Na cidade, a rua e a placa da fase 5 são provisórias, porque a arte tem lugar para 4 fases.
 
 ### Teste de rede em detalhe
 

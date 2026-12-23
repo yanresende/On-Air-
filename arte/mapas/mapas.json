@@ -1,0 +1,453 @@
+{
+ "_leia": "Pixels nativos em 960x540. Estudio: x,y = canto do painel de 288x82. Retangulos: x, y, largura, altura. Tempos em segundos, so ponto de partida.",
+ "tela": [
+  960,
+  540
+ ],
+ "mapas": {
+  "estrada": {
+   "momentos": [
+    "juntos",
+    "afastados"
+   ],
+   "estudios": [
+    {
+     "numero": 1,
+     "programa": "jornal",
+     "x": 14,
+     "y": 34
+    },
+    {
+     "numero": 2,
+     "programa": "cozinha",
+     "x": 500,
+     "y": 310
+    }
+   ],
+   "muda": "caminhao de baixo desliza 34 px para a esquerda e as rampas recolhem",
+   "ciclo_s": {
+    "aberto": 18,
+    "aviso": 3,
+    "fechado": 8
+   },
+   "passagens": [
+    [
+     356,
+     253,
+     64,
+     46
+    ],
+    [
+     470,
+     253,
+     64,
+     46
+    ]
+   ],
+   "deposito": [
+    556,
+    104,
+    236,
+    140
+   ]
+  },
+  "praia": {
+   "momentos": [
+    "mare_baixa",
+    "mare_alta"
+   ],
+   "estudios": [
+    {
+     "numero": 1,
+     "programa": "show",
+     "x": 14,
+     "y": 14
+    },
+    {
+     "numero": 2,
+     "programa": "cozinha",
+     "x": 652,
+     "y": 300
+    }
+   ],
+   "muda": "o banco de areia fica submerso",
+   "ciclo_s": {
+    "aberto": 20,
+    "aviso": 4,
+    "fechado": 12
+   },
+   "passagens": [
+    [
+     372,
+     206,
+     230,
+     92
+    ]
+   ],
+   "sempre_aberto": [
+    [
+     380,
+     430,
+     210,
+     46
+    ]
+   ],
+   "deposito": [
+    640,
+    98,
+    260,
+    140
+   ],
+   "_acrescentado": "cobre: a parte de cada passagem que a agua fecha. agua: onde ninguem anda. bastidor e enfeites: x,y = centro da base. passeio: pontos por onde o caranguejo anda. meio: o x do meio do rio.",
+   "travessia": "horizontal",
+   "cobre": [
+    [
+     396,
+     206,
+     174,
+     92
+    ]
+   ],
+   "agua": [
+    [
+     406,
+     0,
+     148,
+     206
+    ],
+    [
+     400,
+     298,
+     164,
+     132
+    ],
+    [
+     420,
+     476,
+     132,
+     64
+    ]
+   ],
+   "avisos": {
+    "aberta": "MARÉ BAIXA: ATALHO ABERTO",
+    "avisando": "A MARÉ ESTÁ SUBINDO!",
+    "fechada": "MARÉ ALTA! USE A PASSARELA"
+   },
+   "bastidor": [
+    {
+     "sprite": "bastidor/arara",
+     "x": 60,
+     "y": 354
+    },
+    {
+     "sprite": "bastidor/camarim",
+     "x": 140,
+     "y": 354
+    },
+    {
+     "sprite": "bastidor/mesa_diretor_2",
+     "x": 260,
+     "y": 402
+    },
+    {
+     "sprite": "bastidor/bancada_conserto",
+     "x": 70,
+     "y": 472
+    },
+    {
+     "sprite": "bastidor/extintor",
+     "x": 118,
+     "y": 470
+    }
+   ],
+   "enfeites": [
+    {
+     "sprite": "praia/palmeira",
+     "x": 337,
+     "y": 132
+    },
+    {
+     "sprite": "praia/palmeira",
+     "x": 26,
+     "y": 412
+    },
+    {
+     "sprite": "praia/palmeira",
+     "x": 332,
+     "y": 502
+    },
+    {
+     "sprite": "praia/palmeira",
+     "x": 928,
+     "y": 192
+    },
+    {
+     "sprite": "praia/guarda_sol",
+     "x": 192,
+     "y": 472
+    },
+    {
+     "sprite": "praia/guarda_sol",
+     "x": 234,
+     "y": 512
+    },
+    {
+     "sprite": "praia/prancha_azul",
+     "x": 322,
+     "y": 254
+    },
+    {
+     "sprite": "praia/prancha_rosa",
+     "x": 340,
+     "y": 254
+    },
+    {
+     "sprite": "praia/pedra",
+     "x": 590,
+     "y": 272
+    },
+    {
+     "sprite": "praia/barco",
+     "x": 482,
+     "y": 150
+    }
+   ],
+   "sinal": {
+    "aberta": "praia/regua_baixa",
+    "fechada": "praia/regua_alta",
+    "x": 384,
+    "y": 213
+   },
+   "caranguejo": {
+    "casa": [
+     596,
+     384
+    ],
+    "passeio": [
+     [
+      600,
+      120
+     ],
+     [
+      600,
+      250
+     ],
+     [
+      596,
+      384
+     ],
+     [
+      610,
+      510
+     ],
+     [
+      880,
+      268
+     ],
+     [
+      340,
+      230
+     ],
+     [
+      230,
+      250
+     ],
+     [
+      340,
+      340
+     ],
+     [
+      230,
+      440
+     ],
+     [
+      350,
+      460
+     ]
+    ],
+    "meio": 484,
+    "velocidade_vazio": 60,
+    "velocidade_levando": 32,
+    "alcance": 28,
+    "espera_s": 3,
+    "descanso_s": 6
+   }
+  },
+  "metro": {
+   "momentos": [
+    "trem_parado",
+    "sem_trem"
+   ],
+   "estudios": [
+    {
+     "numero": 1,
+     "programa": "novela",
+     "x": 14,
+     "y": 14
+    },
+    {
+     "numero": 2,
+     "programa": "jornal",
+     "x": 656,
+     "y": 336
+    }
+   ],
+   "muda": "o trem para com as portas abertas; sem trem, a vala bloqueia",
+   "ciclo_s": {
+    "aberto": 12,
+    "aviso": 3,
+    "fechado": 10
+   },
+   "passagens": [
+    [
+     360,
+     244,
+     44,
+     74
+    ],
+    [
+     556,
+     244,
+     44,
+     74
+    ]
+   ],
+   "deposito": [
+    620,
+    98,
+    248,
+    128
+   ]
+  },
+  "giratorio": {
+   "momentos": [
+    "parede_vertical",
+    "parede_horizontal"
+   ],
+   "estudios": [
+    {
+     "numero": 1,
+     "programa": "reino",
+     "x": 8,
+     "y": 14
+    },
+    {
+     "numero": 2,
+     "programa": "esporte",
+     "x": 664,
+     "y": 316
+    }
+   ],
+   "muda": "a parede do disco gira 90 graus",
+   "ciclo_s": {
+    "parado": 16,
+    "aviso": 3,
+    "girando": 2
+   },
+   "disco": {
+    "x": 480,
+    "y": 284,
+    "raio": 112
+   },
+   "deposito": [
+    664,
+    98,
+    272,
+    140
+   ]
+  },
+  "neve": {
+   "momentos": [
+    "calmo",
+    "nevasca"
+   ],
+   "estudios": [
+    {
+     "numero": 1,
+     "programa": "jornal",
+     "x": 14,
+     "y": 14
+    },
+    {
+     "numero": 2,
+     "programa": "novela",
+     "x": 656,
+     "y": 310
+    }
+   ],
+   "muda": "gelo sempre escorrega; a nevasca reduz a visao",
+   "ciclo_s": {
+    "calmo": 25,
+    "aviso": 3,
+    "nevasca": 10
+   },
+   "raio_de_visao": 64,
+   "deposito": [
+    664,
+    104,
+    260,
+    128
+   ]
+  },
+  "castelo": {
+   "momentos": [
+    "ponte_abaixada",
+    "ponte_erguida"
+   ],
+   "estudios": [
+    {
+     "numero": 1,
+     "programa": "cozinha",
+     "x": 14,
+     "y": 14
+    },
+    {
+     "numero": 2,
+     "programa": "reino",
+     "x": 656,
+     "y": 310
+    }
+   ],
+   "muda": "a ponte levadica sobe",
+   "ciclo_s": {
+    "aberto": 20,
+    "aviso": 3,
+    "fechado": 15
+   },
+   "passagens": [
+    [
+     424,
+     236,
+     112,
+     58
+    ]
+   ],
+   "alavancas": [
+    [
+     412,
+     330
+    ],
+    [
+     556,
+     330
+    ]
+   ],
+   "catapulta": [
+    360,
+    420
+   ],
+   "alvo": [
+    604,
+    250
+   ],
+   "deposito": [
+    20,
+    330,
+    248,
+    152
+   ]
+  }
+ },
+ "objeto_volta_s": 3,
+ "margem_s": 1
+}

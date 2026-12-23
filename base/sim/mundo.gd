@@ -6,9 +6,12 @@ signal objeto_mudou(id: int)
 ## O jogador largou o botão ou passou do ponto. "passou" só faz sentido se não deu certo.
 signal conserto_terminou(jogador: int, certo: bool, passou: bool)
 
+const Passagem: GDScript = preload("res://base/sim/passagem.gd")
+
 enum Tipo { PEGAR, SOLTAR, ARREMESSAR }
-## Por que um objeto não encaixa onde o jogador está: ali só cabe outro, ou falta o que vai embaixo dele.
-enum Recusa { NENHUMA, ERRADO, FALTA_O_SUPORTE }
+## Por que um objeto não encaixa onde o jogador está: ali só cabe outro, falta o que vai embaixo dele,
+## ou é o caminho de uma passagem.
+enum Recusa { NENHUMA, ERRADO, FALTA_O_SUPORTE, NA_PASSAGEM }
 ## O que um jogador pode apontar para os outros.
 enum Alvo { LUGAR, OBJETO, ENCAIXE, AREA }
 
@@ -90,6 +93,12 @@ var exigidos: Dictionary[int, int] = {}
 var raio_do_encaixe: float = 0.0
 ## Onde ninguém pisa e nenhum objeto cai.
 var paredes: Array[Rect2] = []
+## Onde ninguém pisa, mas dá para arremessar por cima. O que cai ali some.
+var aguas: Array[Rect2] = []
+## Os caminhos que abrem e fecham. Fechado, um deles é igual à água.
+var passagens: Array[Passagem] = []
+## Quem está em uma passagem que fechou sai dela a esta velocidade.
+var velocidade_da_corrente: float = 100.0
 ## Onde segurar o botão de usar faz alguma coisa. O que cada área faz é regra do jogo.
 var areas_de_uso: Dictionary[int, Rect2] = {}
 ## Quem está com o botão de usar apertado, em qualquer lugar.
@@ -120,6 +129,8 @@ var fator_com_objeto_grande: float = 1.0
 var _consertos: Dictionary[int, float] = {}
 ## Objeto -> os segundos de trabalho já feitos. Quem para no meio não perde o que fez.
 var _montagens: Dictionary[int, float] = {}
+## O que caiu na água e ninguém recolheu: [objeto, onde].
+var _caidos: Array[Array] = []
 var _velocidade: float
 var _alcance: float
 var _area: Rect2
@@ -194,6 +205,7 @@ func esta_solto(id: int) -> bool:
 ## Para trocar todos por outros. Quem segurava algo fica de mãos vazias.
 func tirar_objetos() -> void:
 	objetos.clear()
+	_caidos.clear()
 	_consertos.clear()
 	_montagens.clear()
 
@@ -224,6 +236,56 @@ func passo(delta: float, acoes: Dictionary[int, Array]) -> void:
 	for id: int in objetos:
 		if objetos[id].voo != null:
 			_avancar_voo(id, delta)
+	if decide_voos and not (aguas.is_empty() and passagens.is_empty()):
+		_perder_na_agua()
+
+
+## Some o que está solto na água e o que leva quem ficou em uma passagem fechada.
+func _perder_na_agua() -> void:
+	for id: int in objetos:
+		var objeto: Objeto = objetos[id]
+		if objeto.guardado or objeto.voo != null or (objeto.dono != NENHUM and not posicoes.has(objeto.dono)):
+			continue
+		var lugar: Vector2 = objeto.posicao if objeto.dono == NENHUM else posicoes[objeto.dono]
+		if _na_agua(lugar):
+			objeto.posicao = lugar
+			objeto.dono = NENHUM
+			objeto.guardado = true
+			_caidos.append([id, lugar])
+			objeto_mudou.emit(id)
+
+
+## O que caiu desde a última vez: [objeto, onde]. Quem chama decide quando ele volta.
+func recolher_caidos() -> Array[Array]:
+	var lista: Array[Array] = _caidos
+	_caidos = []
+	return lista
+
+
+func _na_agua(lugar: Vector2) -> bool:
+	return aguas.any(func(agua: Rect2) -> bool: return agua.has_point(lugar)) or _fechada_em(lugar) != null
+
+
+## A passagem fechada neste lugar, ou null.
+func _fechada_em(lugar: Vector2) -> Passagem:
+	for passagem: Passagem in passagens:
+		if passagem.fecha(lugar):
+			return passagem
+	return null
+
+
+## Um objeto solto vai para quem não é jogador.
+func levar(id: int, quem: int) -> void:
+	if esta_solto(id):
+		objetos[id].dono = quem
+		objeto_mudou.emit(id)
+
+
+## O contrário de levar(). Fica exatamente neste lugar.
+func largar(id: int, lugar: Vector2) -> void:
+	objetos[id].dono = NENHUM
+	objetos[id].posicao = lugar
+	objeto_mudou.emit(id)
 
 
 func atender(jogador: int, pedido: Pedido) -> void:
@@ -343,7 +405,7 @@ func uso_de(jogador: int) -> int:
 ## Não faz nada se o jogador está usando algo, longe, com a mão ocupada, ou se o objeto tem dono.
 func pegar(jogador: int, id_objeto: int) -> void:
 	if (not posicoes.has(jogador) or objeto_na_mao(jogador) != NENHUM or uso_de(jogador) != NENHUM
-			or not _alcanca(jogador, id_objeto)):
+			or _fechada_em(posicoes[jogador]) != null or not _alcanca(jogador, id_objeto)):
 		return
 	objetos[id_objeto].dono = jogador
 	objeto_mudou.emit(id_objeto)
@@ -353,7 +415,7 @@ func pegar(jogador: int, id_objeto: int) -> void:
 ## que só aceita outros, continua na mão.
 func soltar(jogador: int, id_objeto: int) -> void:
 	if (id_objeto == NENHUM or objeto_na_mao(jogador) != id_objeto
-			or recusa(jogador) == Recusa.ERRADO):
+			or recusa(jogador) in [Recusa.ERRADO, Recusa.NA_PASSAGEM]):
 		return
 	_largar(id_objeto, posicoes[jogador])
 
@@ -369,6 +431,9 @@ func _largar(id_objeto: int, lugar: Vector2) -> void:
 ## Por que o que o jogador carrega não encaixaria aqui. Sem um encaixe exigente por perto, NENHUMA.
 func recusa(jogador: int) -> Recusa:
 	var na_mao: int = objeto_na_mao(jogador)
+	if (na_mao != NENHUM and objetos[na_mao].grande
+			and passagens.any(func(passagem: Passagem) -> bool: return passagem.zona.has_point(posicoes[jogador]))):
+		return Recusa.NA_PASSAGEM
 	var encaixe: int = encaixe_ao_alcance(jogador)
 	if encaixe != NENHUM and not _serve(na_mao, encaixe):
 		return Recusa.ERRADO
@@ -526,13 +591,21 @@ func velocidade_de(id: int) -> float:
 func mover_a(velocidade: float, id: int, direcao: Vector2, delta: float) -> void:
 	if not posicoes.has(id) or not direcao.is_finite():
 		return
+	var fechada: Passagem = _fechada_em(posicoes[id])
+	if fechada != null:
+		posicoes[id] = posicoes[id].move_toward(fechada.margem(posicoes[id]), velocidade_da_corrente * delta)
+		return
 	var destino: Vector2 = posicoes[id] + direcao.limit_length(1.0) * velocidade * delta
 	destino = destino.clamp(_area.position, _area.end)
 	# Um eixo de cada vez, para deslizar ao longo da parede.
-	if _parede_em(Vector2(destino.x, posicoes[id].y)) == -1:
+	if _livre(Vector2(destino.x, posicoes[id].y)):
 		posicoes[id].x = destino.x
-	if _parede_em(Vector2(posicoes[id].x, destino.y)) == -1:
+	if _livre(Vector2(posicoes[id].x, destino.y)):
 		posicoes[id].y = destino.y
+
+
+func _livre(lugar: Vector2) -> bool:
+	return _parede_em(lugar) == -1 and not _na_agua(lugar)
 
 
 ## De 0 a 1 na barra, ou negativo se o jogador não está consertando.

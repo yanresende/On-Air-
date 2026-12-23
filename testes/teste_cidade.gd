@@ -6,7 +6,7 @@ const Cenario: GDScript = preload("res://dados/mundo.gd")
 const Van: GDScript = preload("res://visual/van.gd")
 const PASSO: float = 1.0 / 60.0
 ## Só um lugar por fase, e só as fases de verdade.
-const TODAS: Array[int] = [1, 2, 3, 4]
+const TODAS: Array[int] = [1, 2, 3, 4, 5]
 
 
 func teste_cada_fase_tem_um_lugar_ligado_as_ruas() -> void:
@@ -22,7 +22,7 @@ func teste_cada_fase_tem_um_lugar_ligado_as_ruas() -> void:
 
 func teste_as_ruas_sao_as_do_desenho() -> void:
 	var arte: Dictionary = Cenario.ler()
-	for fase: int in TODAS:
+	for fase: int in arte["fases"].keys().map(func(nome: String) -> int: return int(nome)):
 		var lugar: Dictionary = arte["fases"][str(fase)]
 		verificar_igual(Dados.LUGARES[fase]["parada"], Vector2(lugar["x"], lugar["y"]), "parada da fase %d" % fase)
 	verificar_igual(Cidade.obra(4), Vector2(arte["bloqueio_fase_4"]["x"], arte["bloqueio_fase_4"]["y"]), "a barreira")
@@ -36,7 +36,8 @@ func teste_da_para_dirigir_ate_cada_fase_e_voltar() -> void:
 	var cidade: Cidade = Cidade.new(1)
 	cidade.abrir(TODAS)
 	for caminho: Array in [[Vector2(422, 413), Vector2(422, 236), Vector2(228, 236)], [Vector2(422, 236), Vector2(667, 236)],
-			[Vector2(422, 236), Vector2(422, 413), Vector2(810, 413)], [Vector2(422, 413), Vector2(198, 413)]]:
+			[Vector2(422, 236), Vector2(422, 413), Vector2(810, 413)], [Vector2(735, 413), Vector2(735, 495)],
+			[Vector2(735, 413), Vector2(422, 413), Vector2(198, 413)]]:
 		for ponto: Vector2 in caminho:
 			verificar(_dirigir(cidade, ponto), "chegou a %s" % ponto)
 		verificar(cidade.fase_por_perto() != Cidade.NENHUMA, "a placa aparece")

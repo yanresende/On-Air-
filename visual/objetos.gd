@@ -3,6 +3,7 @@ extends Node2D
 ## provisória, e os gastos, um balão de aviso.
 
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
+const Caranguejo: GDScript = preload("res://tv/caranguejo.gd")
 const Dados: GDScript = preload("res://dados/objetos.gd")
 const Desenho: GDScript = preload("res://visual/desenho.gd")
 const CONTORNO_DO_ALCANCE: Shader = preload("res://visual/contorno.gdshader")
@@ -14,6 +15,8 @@ const FOLGA_DO_CONTORNO: float = 3.0
 const ALTURA_DO_BALAO_DE_GASTO: float = 18.0
 ## Onde fica a base do objeto na mão, a partir dos pés de quem carrega.
 const NA_MAO: Vector2 = Vector2(0, -40)
+## O mesmo, para o caranguejo.
+const NAS_GARRAS: Vector2 = Vector2(0, -21)
 const ALTURA_DO_VOO: float = 52.0
 ## Um objeto solto que aparece mais longe que isto foi levado ao depósito: a tela mostra o caminho.
 const SALTO: float = 60.0
@@ -71,7 +74,7 @@ func _ready() -> void:
 
 
 ## "destaques" são os objetos que os jogadores desta tela pegariam agora: ganham o contorno e a mão.
-## "em_cima" diz em que móvel está cada objeto encaixado em um.
+## "jogadores" inclui o caranguejo, se ele leva algo. "em_cima" diz em que móvel está cada objeto encaixado em um.
 func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, Vector2], destaques: Array[int],
 		em_cima: Dictionary[int, int], delta: float) -> void:
 	_objetos = objetos
@@ -91,7 +94,7 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 		elif jogadores.has(objeto.dono):
 			# Um pouco à frente, para aparecer por cima de quem carrega.
 			lugar = jogadores[objeto.dono].round() + Vector2(0, 0.1)
-			_alturas[id] = -NA_MAO.y
+			_alturas[id] = -NAS_GARRAS.y if objeto.dono == Caranguejo.BICHO else -NA_MAO.y
 		else:
 			lugar = _no_caminho(id, lugar, delta).round()
 			if _em_cima.has(id):

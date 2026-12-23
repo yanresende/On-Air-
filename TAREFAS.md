@@ -373,6 +373,17 @@ O guia do Yan está em `arte/cozinha/COZINHA.md`. Muda só a cozinha. O Yan test
 - [x] Etapa 2: cartão do topo com a próxima peça, barra de 6 partes e o enfeite do tema com tudo pronto
 - [x] Etapa 3: tema sorteado pelo anfitrião, com objetos de outros temas no depósito
 
+### [ ] M6. Mapas com desafio próprio
+
+O guia do Yan está em `arte/mapas/MAPAS.md`. Um mapa por vez: o próximo só começa depois de o Yan jogar e aprovar.
+
+- [x] Praia: a maré fecha o atalho, a passarela nunca fecha, e o caranguejo leva o que fica na areia. Traz a passagem reutilizável
+- [ ] Metrô
+- [ ] Estrada
+- [ ] Castelo
+- [ ] Palco giratório
+- [ ] Neve
+
 ### [x] D7. Primeira partida
 - Dicas curtas durante a fase 1, para quem nunca jogou: o que é o diretor, como montar e por que fugir da câmera.
 - Aparecem só na primeira partida de cada PC e podem ser desligadas nas opções.

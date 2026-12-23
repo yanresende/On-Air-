@@ -5,6 +5,7 @@ extends "res://visual/ficha.gd"
 
 const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
+const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
@@ -34,6 +35,11 @@ const FEITO_NA_VAGA: Vector2 = Vector2(9, 11)
 const TOPO_DO_AVISO: float = 72.0
 const ALTURA_DO_AVISO: float = 19.0
 const SEGUNDOS_DO_AVISO: float = 2.5
+## Quanto tempo a faixa diz que a passagem abriu.
+const SEGUNDOS_DA_ABERTURA: float = 4.0
+const COR_DA_FECHADA: Color = Color("#c92f3a")
+const COR_DO_ALERTA: Color = Color("#c4600f")
+const COR_DA_ABERTA: Color = Color("#2f8a45")
 ## Quanto antes de um programa entrar no ar avisar.
 const SEGUNDOS_PARA_ENTRAR: float = 10.0
 ## Por quanto tempo o ícone que mudou no meio do bloco pisca.
@@ -175,6 +181,8 @@ func _draw() -> void:
 	_desenhar_cartoes()
 	if not _avisos.is_empty():
 		_desenhar_aviso()
+	if not _turno.passagens.is_empty():
+		_desenhar_passagem(_turno.passagens[0])
 
 
 func _desenhar_audiencia() -> void:
@@ -365,6 +373,30 @@ func _desenhar_aviso() -> void:
 	draw_rect(Rect2(area.position + Vector2(8, 5), Vector2(3, 6)), AMARELO)
 	draw_rect(Rect2(area.position + Vector2(8, 12), Vector2(3, 2)), AMARELO)
 	_letras(area.position + Vector2(20, 6), _avisos[0], FUNDO)
+
+
+## O estado da passagem do mapa. Se já há um aviso, fica embaixo dele.
+func _desenhar_passagem(passagem: Passagem) -> void:
+	var textos: Dictionary = Fases.mapa(_turno.escolha).desafio["avisos"]
+	var falta: float = maxf(passagem.muda_em - _tempo, 0.0)
+	var texto: String = textos["aberta"]
+	var cor: Color = COR_DA_ABERTA
+	if passagem.estado == Passagem.Estado.ABERTA:
+		if falta < passagem.segundos[Passagem.Estado.ABERTA] - SEGUNDOS_DA_ABERTURA:
+			return
+	else:
+		var fechada: bool = passagem.estado == Passagem.Estado.FECHADA
+		texto = "%s  %d" % [textos["fechada" if fechada else "avisando"], ceili(falta)]
+		cor = COR_DA_FECHADA if fechada else COR_DO_ALERTA
+	var largura: float = _largura(texto) + 30.0
+	var area: Rect2 = Rect2(roundf(AREA.get_center().x - largura / 2.0), TOPO_DO_AVISO, largura, ALTURA_DO_AVISO - 2.0)
+	if not _avisos.is_empty():
+		area.position.y += ALTURA_DO_AVISO + 1.0
+	_caixa(area, CONTORNO)
+	_caixa(area.grow(-1.0), cor)
+	draw_rect(Rect2(area.position + Vector2(8, 4), Vector2(3, 6)), AMARELO)
+	draw_rect(Rect2(area.position + Vector2(8, 11), Vector2(3, 2)), AMARELO)
+	_letras(area.position + Vector2(20, 5), texto, FUNDO)
 
 
 func _desenhar_proxima_marca() -> void:

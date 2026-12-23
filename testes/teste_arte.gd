@@ -16,7 +16,7 @@ func teste_todo_objeto_e_programa_tem_arte() -> void:
 		verificar(ResourceLoader.exists(Figurinos.TODOS[id]["sprite"]), "apresentador de %s" % Figurinos.TODOS[id]["nome"])
 	for mapa: String in Estudio.MAPAS:
 		for movel: Dictionary in Layout.moveis(mapa):
-			verificar(ResourceLoader.exists(Layout.SPRITES % movel["sprite"]), movel["sprite"])
+			verificar(ResourceLoader.exists(movel["arquivo"]), movel["sprite"])
 	for jogador: Dictionary in Cores.TODOS:
 		for lado: String in ["frente", "costas", "esquerda", "direita"]:
 			for carga: String in ["", "_carregando"]:

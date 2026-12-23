@@ -162,7 +162,7 @@ func teste_novidades_da_primeira_fase() -> void:
 	for fase: int in Fases.todas:
 		for bloco: int in range(1, Fases.blocos(fase) + 1):
 			var texto: String = Fases.novidade(fase, bloco)
-			verificar((texto != "") == (fase == 1 or bloco == Fases.blocos(fase)), "fase %d, bloco %d" % [fase, bloco])
+			verificar((texto != "") == (bloco <= Fases.todas[fase].get("novidades", []).size() or bloco == Fases.blocos(fase)), "fase %d, bloco %d" % [fase, bloco])
 			verificar(fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x <= 320.0, "cabe: %s" % texto)
 			for letra: String in texto:
 				verificar(letra == " " or fonte.has_char(letra.unicode_at(0)), "%s em %s" % [letra, texto])

@@ -4,6 +4,7 @@ extends RefCounted
 
 const Layout: GDScript = preload("res://dados/layout.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
+const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 ## Os números pintados no chão de cada palco. Na partida, cada marca tem um id próprio, com o
 ## número do estúdio na frente: 23 é a marca 3 do estúdio 2.
 const MARCAS_DO_PALCO: Array[int] = [1, 2, 3]
@@ -40,6 +41,11 @@ const MAPAS: Dictionary[String, Dictionary] = {
 		"deposito": Rect2(8, 320, 284, 176),
 		"fileiras": [62, 116, 166],
 		"entradas": [Vector2(645, 345), Vector2(645, 445), Vector2(645, 395), Vector2(645, 495)],
+	},
+	"praia": {
+		"deposito": Rect2(640, 98, 260, 140),
+		"fileiras": [66, 130],
+		"entradas": [Vector2(320, 290), Vector2(370, 340), Vector2(320, 350), Vector2(370, 400)],
 	},
 }
 
@@ -78,6 +84,10 @@ var marcas: Dictionary[int, Vector2]
 ## Id da marca -> o meio do quadro da câmera parada nela.
 var quadros: Dictionary[int, Vector2]
 var pontos_de_entrada: Array[Vector2] = []
+## Onde ninguém anda, e o que cai some.
+var aguas: Array[Rect2] = []
+## O que arte/mapas/mapas.json diz do desafio deste mapa. Vazio nos outros.
+var desafio: Dictionary = {}
 
 
 func _init(qual: String) -> void:
@@ -95,6 +105,67 @@ func _init(qual: String) -> void:
 	marcas = _nos_estudios(Layout.bases_das_marcas())
 	quadros = _nos_estudios(Layout.centros_da_moldura())
 	pontos_de_entrada.assign(MAPAS[mapa]["entradas"])
+	if not Layout.fundos(mapa).is_empty():
+		desafio = Layout.da_fase(mapa)
+	aguas.assign(desafio.get("agua", []).map(_retangulo))
+
+
+## As passagens deste mapa, todas abertas. Cada partida tem as suas.
+func novas_passagens() -> Array[Passagem]:
+	var lista: Array[Passagem] = []
+	for i: int in desafio.get("cobre", []).size():
+		var ciclo: Dictionary = desafio["ciclo_s"]
+		lista.append(Passagem.new(_retangulo(desafio["passagens"][i]), _retangulo(desafio["cobre"][i]),
+				desafio["travessia"] == "horizontal", { Passagem.Estado.ABERTA: ciclo["aberto"],
+				Passagem.Estado.AVISANDO: ciclo["aviso"], Passagem.Estado.FECHADA: ciclo["fechado"] } as Dictionary[int, float]))
+	return lista
+
+
+## A maré leva qualquer um até a margem dentro do tempo do mapa.
+func velocidade_da_corrente() -> float:
+	var maior: float = 0.0
+	for passagem: Passagem in novas_passagens():
+		maior = maxf(maior, (passagem.cobre.size.x if passagem.horizontal else passagem.cobre.size.y) / 2.0)
+	return (maior + Passagem.FORA) / segundos_ate_a_margem()
+
+
+## As regras do bicho deste mapa, com os lugares já como Vector2, ou vazio.
+func caranguejo() -> Dictionary:
+	if not desafio.has("caranguejo"):
+		return {}
+	var regras: Dictionary = desafio["caranguejo"].duplicate()
+	regras["casa"] = _ponto(regras["casa"])
+	regras["passeio"] = regras["passeio"].map(_ponto)
+	return regras
+
+
+## Quantos segundos leva para voltar o que caiu na água.
+static func segundos_na_agua() -> float:
+	return Layout.dos_mapas()["objeto_volta_s"]
+
+
+## Quantos segundos, no máximo, alguém leva da passagem fechada até a margem.
+static func segundos_ate_a_margem() -> float:
+	return Layout.dos_mapas()["margem_s"]
+
+
+## Se este lugar é chão livre: fora dos palcos, das estações, da água e das passagens.
+func na_areia(lugar: Vector2) -> bool:
+	for area: Rect2 in palcos.values() + paredes + aguas + [deposito, camarim, oficina]:
+		if area.has_point(lugar):
+			return false
+	for zona: Array in desafio.get("passagens", []):
+		if _retangulo(zona).has_point(lugar):
+			return false
+	return chao.has_point(lugar)
+
+
+static func _retangulo(numeros: Array) -> Rect2:
+	return Rect2(numeros[0], numeros[1], numeros[2], numeros[3])
+
+
+static func _ponto(numeros: Array) -> Vector2:
+	return Vector2(numeros[0], numeros[1])
 
 
 static func id_da_marca(estudio: int, marca: int) -> int:

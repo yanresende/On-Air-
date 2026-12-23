@@ -5,6 +5,7 @@ extends "res://visual/desenho.gd"
 const Dados: GDScript = preload("res://dados/estudio.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
+const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Layout: GDScript = preload("res://dados/layout.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
 const EstudioDeTv: GDScript = preload("res://visual/estudio_de_tv.gd")
@@ -53,6 +54,14 @@ var _telas: Array[Array] = []
 var _desenho_da_mesa: Node2D
 var _texturas_da_mesa: Dictionary[String, Texture2D] = {}
 var _borda: StyleBoxTexture = StyleBoxTexture.new()
+## As passagens do mapa, que o turno mantém em dia. Vazio na maioria.
+var _passagens: Array[Passagem] = []
+## O chão com a passagem aberta e com ela fechada. Vazio nos mapas de ladrilho.
+var _fundos: Array[Texture2D] = []
+## A placa do cenário que mostra o estado da passagem.
+var _sinal: Sprite2D
+var _piscou: bool = false
+var _fechada: bool = false
 
 
 func _ready() -> void:
@@ -74,6 +83,11 @@ func montar(predio: Dados) -> void:
 	_moveis.clear()
 	_vagas.clear()
 	_telas.clear()
+	_passagens = []
+	_fundos.clear()
+	for arquivo: String in Layout.fundos(_predio.mapa):
+		_fundos.append(load(arquivo))
+	_sinal = null
 	queue_redraw()
 	for numero: int in _predio.estudios:
 		var estudio: EstudioDeTv = CENA_DO_ESTUDIO.instantiate()
@@ -83,11 +97,8 @@ func montar(predio: Dados) -> void:
 		estudios[numero] = estudio
 	for movel: Dictionary in Layout.moveis(_predio.mapa):
 		var sprite: Sprite2D = Sprite2D.new()
-		sprite.texture = load(Layout.SPRITES % movel["sprite"])
-		sprite.centered = false
-		sprite.offset = Vector2(-sprite.texture.get_width() / 2, -sprite.texture.get_height())
-		sprite.position = movel["base"]
-		add_child(sprite)
+		sprite.texture = load(movel["arquivo"])
+		_por_no_chao(sprite, movel["base"])
 		_moveis.append(sprite)
 		if (movel["sprite"] as String).begins_with("bastidor/mesa_diretor"):
 			sprite.texture = load(MESA % ("mesa_%d_telas" % estudios.size()))
@@ -95,6 +106,37 @@ func montar(predio: Dados) -> void:
 			_desenho_da_mesa.position = sprite.offset
 			_desenho_da_mesa.draw.connect(_desenhar_mesa)
 			sprite.add_child(_desenho_da_mesa)
+	if _predio.desafio.has("sinal"):
+		_sinal = Sprite2D.new()
+		_sinal.texture = _textura_do_sinal(false)
+		_por_no_chao(_sinal, Vector2(_predio.desafio["sinal"]["x"], _predio.desafio["sinal"]["y"]))
+
+
+func _por_no_chao(sprite: Sprite2D, base: Vector2) -> void:
+	sprite.centered = false
+	sprite.offset = Vector2(-sprite.texture.get_width() / 2, -sprite.texture.get_height())
+	sprite.position = base
+	add_child(sprite)
+
+
+func _textura_do_sinal(fechada: bool) -> Texture2D:
+	return load(Layout.SPRITES_DOS_MAPAS % _predio.desafio["sinal"]["fechada" if fechada else "aberta"])
+
+
+## No aviso, o sinal alterna entre os dois desenhos e o contorno do que vai fechar pisca.
+func mostrar_passagens(passagens: Array[Passagem], tempo: float) -> void:
+	_passagens = passagens
+	if passagens.is_empty():
+		return
+	var fechada: bool = passagens[0].estado == Passagem.Estado.FECHADA
+	var pisca: bool = passagens[0].estado == Passagem.Estado.AVISANDO and fmod(tempo, 0.5) < 0.25
+	if fechada == _fechada and pisca == _piscou:
+		return
+	_fechada = fechada
+	_piscou = pisca
+	if _sinal != null:
+		_sinal.texture = _textura_do_sinal(fechada or pisca)
+	queue_redraw()
 
 
 ## Cada tela da mesa do diretor mostra o que o estúdio dela mostra. Chamar depois de mudar os estúdios.
@@ -157,6 +199,25 @@ func esconder_iguais(sprites: Array[String]) -> void:
 
 
 func _draw() -> void:
+	if _fundos.is_empty():
+		_desenhar_ladrilhos()
+	else:
+		var fechada: bool = not _passagens.is_empty() and _passagens[0].estado == Passagem.Estado.FECHADA
+		draw_texture(_fundos[1 if fechada else 0], Vector2.ZERO)
+		for passagem: Passagem in _passagens:
+			if passagem.estado == Passagem.Estado.AVISANDO and _piscou:
+				draw_rect(passagem.cobre.grow(-2.0), RUIM, false, 4.0)
+	var setas: Dictionary = SETAS.get(_predio.mapa, {})
+	for numero: int in setas:
+		_desenhar_seta(setas[numero], Layout.cor_do_estudio(numero))
+	_desenhar_zona(_predio.deposito, "DEPÓSITO")
+	_desenhar_zona(_predio.camarim, "CAMARIM")
+	_desenhar_zona(_predio.oficina, "OFICINA")
+	for vaga: Rect2 in _vagas.values():
+		_desenhar_vaga(vaga)
+
+
+func _desenhar_ladrilhos() -> void:
 	for y: int in range(0, int(TELA.y), LADRILHO):
 		for x: int in range(0, int(TELA.x), LADRILHO):
 			@warning_ignore("integer_division")
@@ -171,14 +232,6 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 74, TELA.x, 1), Color("#5a4a86"))
 	draw_rect(Rect2(0, 75, TELA.x, 5), Color("#2b2348"))
 	draw_rect(Rect2(0, 80, TELA.x, FIM_DA_PAREDE - 80), CONTORNO)
-	var setas: Dictionary = SETAS[_predio.mapa]
-	for numero: int in setas:
-		_desenhar_seta(setas[numero], Layout.cor_do_estudio(numero))
-	_desenhar_zona(_predio.deposito, "DEPÓSITO")
-	_desenhar_zona(_predio.camarim, "CAMARIM")
-	_desenhar_zona(_predio.oficina, "OFICINA")
-	for vaga: Rect2 in _vagas.values():
-		_desenhar_vaga(vaga)
 
 
 ## As listras cercam onde a ação funciona, e a placa diz o que é.
