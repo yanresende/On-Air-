@@ -141,7 +141,7 @@ func _trocar_objetos(id: int) -> void:
 
 ## Os dois na sala, sem ninguém pronto, com a fase de teste na lista.
 func _na_espera() -> void:
-	Fases.todas[DE_TESTE] = { "nome": "Teste", "mapa": "mapa_2_estudios", "programas": { 2: 2 }, "deposito": {} }
+	Fases.todas[DE_TESTE] = { "nome": "Teste", "mapa": "mapa_2_estudios", "programas": { 2: 2 } }
 	_ligar_turnos(9, 2, 0.02)
 	_turnos[1]._pedidos.clear()
 	_andar_com_turno(30)

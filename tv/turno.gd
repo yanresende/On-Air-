@@ -246,7 +246,9 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 		if bloco == _quantos_blocos:
 			_mostrar_resultado()
 		else:
+			var saiu_do_ar: int = estudio_ao_vivo()
 			_comecar_bloco(bloco + 1, tempo)
+			_guardar_objetos(mundo, [_predio().palcos[saiu_do_ar]] as Array[Rect2])
 	if bloco > 0:
 		_virar_se_for_a_hora(tempo)
 		_pedir_outra_roupa_se_for_a_hora(tempo)
@@ -469,6 +471,26 @@ func _atender_pedidos(tempo: float, mundo: Mundo) -> void:
 	_pedidos.clear()
 	if _da_para_confirmar() and prontos.size() == _jogadores.size():
 		_comecar_turno(tempo)
+		_guardar_objetos(mundo, [_predio().chao] as Array[Rect2])
+
+
+func _predio() -> Estudio:
+	return Fases.mapa(escolha)
+
+
+## Os objetos soltos nestas áreas voltam ao depósito, em lugares sorteados.
+func _guardar_objetos(mundo: Mundo, areas: Array[Rect2]) -> void:
+	var voltam: Array[int] = []
+	var ficam: Dictionary[int, Vector2] = {}
+	for id: int in Fases.objetos(escolha):
+		if not mundo.esta_solto(id):
+			continue
+		var lugar: Vector2 = mundo.objetos[id].posicao
+		if areas.any(func(area: Rect2) -> bool: return area.grow(1.0).has_point(lugar)):
+			voltam.append(id)
+		else:
+			ficam[id] = lugar
+	mundo.levar_objetos(_predio().lugares_no_deposito(voltam, ficam, _sorteio))
 
 
 func _da_para_confirmar() -> bool:

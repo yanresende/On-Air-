@@ -302,7 +302,7 @@ func _process(delta: float) -> void:
 		var ao_alcance: Array[int] = []
 		for id: int in _jogadores_daqui():
 			ao_alcance.append(_partida.objeto_ao_alcance(id))
-		_objetos.mostrar(_partida.objetos(), posicoes, ao_alcance)
+		_objetos.mostrar(_partida.objetos(), posicoes, ao_alcance, delta)
 		_desenho_do_camarim.mostrar(_turno, _tecla_de_usar(_quem_pode_usar(_predio.camarim)))
 		_mostrar_oficina(posicoes, usos, delta)
 		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _montagem_do_proximo(), delta)
@@ -906,6 +906,7 @@ func _por_objetos(mundo: Mundo, fase: int) -> void:
 		mundo.adicionar_objeto(id, lugares[id], DadosDosObjetos.TODOS[id]["grande"])
 		sprites.append(DadosDosObjetos.TODOS[id]["sprite"])
 	_mapa.esconder_iguais(sprites)
+	_objetos.esquecer()
 
 
 ## O anfitrião escolheu outra fase: saem os objetos da anterior e entram os da nova.

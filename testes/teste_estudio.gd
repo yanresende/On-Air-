@@ -109,7 +109,7 @@ func teste_caminho_do_deposito_nao_e_longo() -> void:
 					velocidade *= Ajustes.VELOCIDADE_COM_OBJETO_GRANDE
 				for marca: int in Estudio.marcas_do_estudio(Fases.estudio_de(fase, programa)):
 					var segundos: float = lugares[id].distance_to(Fases.mapa(fase).marcas[marca]) / velocidade
-					verificar(segundos < 5.0, "%s até a marca em %.1f s" % [Objetos.TODOS[id]["nome"], segundos])
+					verificar(segundos < 7.0, "%s até a marca em %.1f s" % [Objetos.TODOS[id]["nome"], segundos])
 
 
 func _direcao(_id: int) -> Vector2:

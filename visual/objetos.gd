@@ -6,6 +6,9 @@ const Dados: GDScript = preload("res://dados/objetos.gd")
 ## Onde fica a base do objeto na mão, a partir dos pés de quem carrega.
 const NA_MAO: Vector2 = Vector2(0, -40)
 const ALTURA_DO_VOO: float = 52.0
+## Um objeto solto que aparece mais longe que isto foi levado ao depósito: a tela mostra o caminho.
+const SALTO: float = 60.0
+const SEGUNDOS_DO_SALTO: float = 0.7
 const CONTORNO: Color = Color("#2b1e34")
 const SOMBRA: Color = Color(0.17, 0.12, 0.2, 0.35)
 const COR_DO_QUEBRADO: Color = Color(0.72, 0.66, 0.72)
@@ -15,6 +18,10 @@ var _objetos: Dictionary[int, Mundo.Objeto] = {}
 var _destaques: Array[int] = []
 ## Objeto -> quanto o desenho sobe em relação ao lugar dele.
 var _alturas: Dictionary[int, float] = {}
+## Objeto -> onde estava solto na última vez, para notar quem mudou de lugar sozinho.
+var _soltos: Dictionary[int, Vector2] = {}
+## Objeto -> [de onde saiu, há quantos segundos].
+var _saltos: Dictionary[int, Array] = {}
 var _nos: Dictionary[int, Node2D] = {}
 var _texturas: Dictionary[int, Texture2D] = {}
 
@@ -32,7 +39,7 @@ func _ready() -> void:
 
 
 ## "destaques" são os objetos que os jogadores desta tela pegariam agora: ganham uma moldura e o nome.
-func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, Vector2], destaques: Array[int]) -> void:
+func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, Vector2], destaques: Array[int], delta: float) -> void:
 	_objetos = objetos
 	_destaques = destaques
 	for id: int in _objetos:
@@ -46,12 +53,37 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 			lugar = jogadores[objeto.dono].round() + Vector2(0, 0.1)
 			_alturas[id] = -NA_MAO.y
 		else:
-			lugar = lugar.round()
+			lugar = _no_caminho(id, lugar, delta).round()
+		if objeto.voo != null or objeto.dono != Mundo.NENHUM:
+			_soltos.erase(id)
+			_saltos.erase(id)
 		_nos[id].position = lugar
 		_nos[id].queue_redraw()
 	for id: int in _nos:
 		_nos[id].visible = _objetos.has(id)
 	_nome.queue_redraw()
+
+
+## Onde desenhar um objeto solto: no lugar dele ou, se acabou de ser levado, a caminho.
+func _no_caminho(id: int, lugar: Vector2, delta: float) -> Vector2:
+	if _soltos.has(id) and _soltos[id].distance_to(lugar) > SALTO:
+		_saltos[id] = [_soltos[id], 0.0]
+	_soltos[id] = lugar
+	if not _saltos.has(id):
+		return lugar
+	_saltos[id][1] += delta
+	var parte: float = _saltos[id][1] / SEGUNDOS_DO_SALTO
+	if parte >= 1.0:
+		_saltos.erase(id)
+		return lugar
+	_alturas[id] = roundf(sin(parte * PI) * ALTURA_DO_VOO)
+	return (_saltos[id][0] as Vector2).lerp(lugar, smoothstep(0.0, 1.0, parte))
+
+
+## Para trocar de sala sem mostrar os objetos andando.
+func esquecer() -> void:
+	_soltos.clear()
+	_saltos.clear()
 
 
 func _desenhar(id: int) -> void:

@@ -289,7 +289,7 @@ L1 a L3 vêm antes do equilíbrio, para a D6 já ajustar todos os modos.
 
 **Ritmo: R1 a R4 vêm antes da D6.** O Yan achou a fase 1 fácil: dá para montar tudo e ficar esperando o bloco acabar. O alvo é a equipe terminar a montagem nos últimos segundos, sempre com algo a fazer.
 
-### [ ] R1. Cada bloco começa do zero
+### [x] R1. Cada bloco começa do zero
 - Quando um estúdio sai do ar, os objetos dele voltam ao depósito, em lugares sorteados. Hoje eles ficam no palco, e na segunda vez de cada programa quase não há trabalho.
 - O começo da partida também sorteia os lugares. Ninguém decora onde está cada coisa.
 - O que alguém estiver carregando continua na mão. O que está quebrado continua quebrado.

@@ -63,9 +63,11 @@ func teste_sinal_aparece_para_os_dois() -> void:
 	_ligar_turnos(4, 2, 0.02)
 	_preparar_mundos()
 	_ouvir_sinais()
+	# No começo da partida os objetos vão para lugares sorteados.
+	_andar_com_turno(30)
 	# [onde está, o que sinaliza]
 	for caso: Array in [
-		[Fases.lugar_dos_objetos(1)[2], [Mundo.Alvo.OBJETO, 2]],
+		[_mundos[1].objetos[2].posicao, [Mundo.Alvo.OBJETO, 2]],
 		[_predio.marcas[23], [Mundo.Alvo.ENCAIXE, 23]],
 		[_predio.camarim.get_center(), [Mundo.Alvo.AREA, Estudio.USO_CAMARIM]],
 		[Vector2(420, 300), [Mundo.Alvo.LUGAR, 0]],

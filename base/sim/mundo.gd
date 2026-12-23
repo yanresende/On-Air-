@@ -137,6 +137,18 @@ func adicionar_objeto(id: int, posicao: Vector2, grande: bool = false) -> void:
 	objetos[id].grande = grande
 
 
+## Muda de lugar os objetos que ninguém segura e que não estão no ar.
+func levar_objetos(lugares: Dictionary[int, Vector2]) -> void:
+	for id: int in lugares:
+		if esta_solto(id):
+			objetos[id].posicao = lugares[id]
+			objeto_mudou.emit(id)
+
+
+func esta_solto(id: int) -> bool:
+	return objetos.has(id) and objetos[id].dono == NENHUM and objetos[id].voo == null
+
+
 ## Para trocar todos por outros. Quem segurava algo fica de mãos vazias.
 func tirar_objetos() -> void:
 	objetos.clear()
