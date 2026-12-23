@@ -314,7 +314,6 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 			if _programas[programa_que_saiu].has("temas"):
 				novos = _trocar_tema(mundo)
 			_guardar_objetos(mundo, [_predio().palcos[saiu_do_ar]] as Array[Rect2], novos)
-			_apresentar_as_pecas(mundo, programa_que_saiu)
 	_cuidar_do_corte(tempo, delta, _quem_usa(usos, Estudio.USO_MESA))
 	if bloco > 0:
 		_virar_se_for_a_hora(tempo)
@@ -624,7 +623,7 @@ func _atender_pedidos(tempo: float, mundo: Mundo) -> void:
 		if mundo.producao != null:
 			mundo.producao.esvaziar()
 		for id: int in Fases.objetos(escolha):
-			if id not in Fases.em_pecas(escolha, _equipe, bloco):
+			if id not in Fases.em_pecas(escolha, _equipe):
 				mundo.recompor(id)
 		_guardar_objetos(mundo, [_predio().chao] as Array[Rect2], _trocar_tema(mundo))
 
@@ -714,21 +713,10 @@ func _guardar_objetos(mundo: Mundo, areas: Array[Rect2], novos: Array[int]) -> v
 	_levar_ao_deposito(mundo, voltam)
 
 
-## Na fase que começa sem peças, elas aparecem mesmo que ninguém tenha levado o objeto ao palco.
-func _apresentar_as_pecas(mundo: Mundo, programa_que_saiu: int) -> void:
-	if not Fases.estreia_pecas(escolha, bloco):
-		return
-	var inteiros: Array[int] = []
-	for id: int in Fases.em_pecas(escolha, _equipe, bloco):
-		if id in _programas[programa_que_saiu]["objetos"] and mundo.esta_solto(id):
-			inteiros.append(id)
-	_levar_ao_deposito(mundo, inteiros)
-
-
 ## Alguns voltam em peças, conforme a fase e o tamanho da equipe. O que se produz some: a equipe faz outro.
 func _levar_ao_deposito(mundo: Mundo, quais: Array[int]) -> void:
 	var voltam: Array[int] = []
-	var em_pecas: Array[int] = Fases.em_pecas(escolha, _equipe, bloco)
+	var em_pecas: Array[int] = Fases.em_pecas(escolha, _equipe)
 	var da_producao: Array[int] = Fases.da_producao(escolha)
 	for id: int in quais:
 		if id in da_producao:

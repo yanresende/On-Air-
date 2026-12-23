@@ -8,11 +8,11 @@ extends RefCounted
 ## a câmera chegar de novo àquela marca: o tempo de repor.
 ## O id de uma peça é o do objeto com mais um algarismo.
 
-const Cozinha: GDScript = preload("res://dados/cozinha.gd")
+const Moveis: GDScript = preload("res://dados/moveis.gd")
 const Producao: GDScript = preload("res://dados/producao.gd")
 
-## Os da cozinha vêm de cozinha.gd, e os ingredientes, de producao.gd.
-static var TODOS: Dictionary[int, Dictionary] = _com_copias(Cozinha.todos().merged(Producao.itens()).merged({
+## Os da cozinha e do reino vêm de moveis.gd, e os ingredientes, de producao.gd.
+static var TODOS: Dictionary[int, Dictionary] = _com_copias(Moveis.todos().merged(Producao.itens()).merged({
 	# Telejornal
 	4: { "nome": "Bancada", "sprite": "res://arte/sprites/cenario/bancada_jornal.png", "icone": "res://arte/partida/icones/bancada_jornal.png", "grande": true },
 	5: { "nome": "Microfone", "sprite": "res://arte/sprites/cenario/microfone.png", "icone": "res://arte/partida/icones/microfone.png", "grande": false, "pecas": [51, 52],
@@ -37,6 +37,8 @@ static var TODOS: Dictionary[int, Dictionary] = _com_copias(Cozinha.todos().merg
 			"gasta": { "aviso": "Acabou a pilha!", "estado": "sem pilha", "volta": 12.0 } },
 	15: { "nome": "Caixa de som", "sprite": "res://arte/sprites/cenario/caixa_som.png", "icone": "res://arte/partida/icones/caixa_som.png", "grande": false, "pecas": [151, 152],
 			"gasta": { "aviso": "A caixa de som pifou!", "estado": "pifada", "volta": 12.0 } },
+	16: { "nome": "Microfone do show", "sprite": "res://arte/producao/prontos/microfone.png", "icone": "res://arte/partida/icones/microfone.png", "grande": false,
+			"gasta": { "aviso": "Acabou a pilha!", "estado": "sem pilha", "volta": 12.0 } },
 	# Peças
 	51: { "nome": "Pedestal do microfone", "sprite": "res://visual/provisorio/pedestal.png", "grande": false },
 	52: { "nome": "Cabeça do microfone", "sprite": "res://visual/provisorio/cabeca.png", "grande": false },

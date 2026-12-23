@@ -81,11 +81,12 @@ static func fundos(fase: String) -> Array[String]:
 
 
 ## Os móveis e os enfeites da fase: { "sprite", "arquivo", "base" }. A base é o meio do pé do móvel.
-static func moveis(fase: String) -> Array[Dictionary]:
+## "todos" inclui os que uma máquina substitui.
+static func moveis(fase: String, todos: bool = false) -> Array[Dictionary]:
 	var lista: Array[Dictionary] = []
 	for grupo: Array in [["bastidor", SPRITES], ["enfeites", SPRITES_DOS_MAPAS]]:
 		for movel: Dictionary in da_fase(fase).get(grupo[0], []):
-			if Vector2(movel["x"], movel["y"]) in Producao.SEM_ENFEITES.get(fase, []):
+			if not todos and Vector2(movel["x"], movel["y"]) in Producao.SEM_ENFEITES.get(fase, []):
 				continue
 			lista.append({ "sprite": movel["sprite"], "arquivo": grupo[1] % movel["sprite"], "base": Vector2(movel["x"], movel["y"]) })
 	return lista

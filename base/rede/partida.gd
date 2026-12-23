@@ -372,7 +372,11 @@ func _enviar_objetos(para: int) -> void:
 	if _mundo.producao != null:
 		maquinas = _mundo.producao.resumo()
 		for maquina: Producao.Maquina in _mundo.producao.maquinas().values():
-			ligadas_em.append(tempo() - maquina.decorrido if maquina.decorrido != Producao.PARADA else SEM_VOO)
+			if maquina.modo != Producao.Modo.AUTOMATICO:
+				# Sem um relógio próprio: vai o trabalho já feito.
+				ligadas_em.append(maquina.decorrido)
+			else:
+				ligadas_em.append(tempo() - maquina.decorrido if maquina.decorrido != Producao.PARADA else SEM_VOO)
 	_enviar.call(para, [Mensagem.OBJETOS, _convidados[para].pedido_respondido,
 			_convidados[para].numero_processado(), ids, donos, posicoes, estados,
 			destinos, inicios, _numero, maquinas, ligadas_em], true)
@@ -505,8 +509,12 @@ func _receber_maquinas(maquinas: PackedInt32Array, ligadas_em: PackedFloat64Arra
 	if _mundo.producao == null:
 		return
 	var decorridos: Array[float] = []
-	for quando: float in ligadas_em:
-		decorridos.append(maxf(tempo() - quando, 0.0) if quando != SEM_VOO else Producao.PARADA)
+	var maquinas_daqui: Array[Producao.Maquina] = _mundo.producao.maquinas().values()
+	for i: int in ligadas_em.size():
+		if i < maquinas_daqui.size() and maquinas_daqui[i].modo != Producao.Modo.AUTOMATICO:
+			decorridos.append(ligadas_em[i])
+		else:
+			decorridos.append(maxf(tempo() - ligadas_em[i], 0.0) if ligadas_em[i] != SEM_VOO else Producao.PARADA)
 	_mundo.producao.adotar(maquinas, decorridos)
 
 

@@ -76,6 +76,9 @@ var _pronto_antes: bool = false
 var _cortado: bool = true
 
 
+const SEGUNDOS_POR_BATIDA: float = 0.25
+
+
 func _init(fase: int, equipe: int, fechar_passagens: bool = false) -> void:
 	_fechar_passagens = fechar_passagens
 	_fase = fase
@@ -275,7 +278,7 @@ func _ao_deposito(id: int, numero: int) -> void:
 	_onde.erase(id)
 	if id in Fases.produzidos(_fase):
 		return
-	if id in Fases.em_pecas(_fase, _equipe, numero):
+	if id in Fases.em_pecas(_fase, _equipe):
 		voltam.assign(Objetos.TODOS[id]["pecas"])
 		_gastos.erase(id)
 	_onde.merge(_predio.lugares_no_deposito(voltam, {} as Dictionary[int, Vector2], _sorteio), true)
@@ -357,13 +360,22 @@ func _produzir(pessoa: Pessoa, tempo: float, id: int) -> bool:
 	var maquinas: Dictionary[int, Producao.Maquina] = _producao.maquinas()
 	for posto: int in maquinas:
 		var maquina: Producao.Maquina = maquinas[posto]
-		if maquina.receitas[0].saida != id:
+		var qual: int = maquina.receitas.find_custom(func(receita: Producao.Receita) -> bool: return receita.saida == id)
+		if qual < 0:
 			continue
 		if maquina.estado() == Producao.Estado.QUEIMADA:
 			_ocupados[id] = true
 			_ocupar(pessoa, _chegar(tempo + SEGUNDOS_PENSANDO, pessoa.lugar, maquina.lugar, 1.0), maquina.lugar, func() -> void:
 				_ocupados.erase(id)
 				_soltar_a_maquina(posto, maquina))
+			return true
+		if maquina.espera_alguem():
+			var trabalho: float = maquina.segundos * (SEGUNDOS_POR_BATIDA if maquina.modo == Producao.Modo.BATER else 1.0)
+			_ocupados[id] = true
+			_ocupar(pessoa, _chegar(tempo + SEGUNDOS_PENSANDO, pessoa.lugar, maquina.lugar, 1.0) + trabalho, maquina.lugar, func() -> void:
+				_ocupados.erase(id)
+				_soltar_a_maquina(posto, maquina)
+				_onde[id] = maquina.lugar)
 			return true
 		if maquina.decorrido != Producao.PARADA:
 			# Quem chega cedo espera, em vez de ir e voltar.
@@ -378,7 +390,7 @@ func _produzir(pessoa: Pessoa, tempo: float, id: int) -> bool:
 					_soltar_a_maquina(posto, maquina)
 					_onde[id] = maquina.lugar)
 			return true
-		for entrada: int in maquina.receitas[0].entradas:
+		for entrada: int in maquina.receitas[qual].entradas:
 			if entrada in _reservas.get(posto, []):
 				continue
 			var de: Vector2 = _onde.get(entrada, Vector2.INF)

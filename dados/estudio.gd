@@ -387,7 +387,7 @@ func _zona(area: Rect2) -> Rect2:
 ## O chão em volta da base de todos os móveis com estes sprites.
 func _na_frente_de(sprites: Array) -> Rect2:
 	var area: Rect2 = Rect2()
-	for movel: Dictionary in Layout.moveis(mapa):
+	for movel: Dictionary in Layout.moveis(mapa, true):
 		if movel["sprite"] in sprites:
 			var largura: float = Layout.largura_do_sprite(movel["sprite"])
 			var parte: Rect2 = Rect2(movel["base"] - Vector2(largura / 2.0, ATRAS_DO_MOVEL),

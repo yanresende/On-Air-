@@ -1,0 +1,19 @@
+{
+ "_leia": "O que o jogo precisa e arte/medieval/reino.json nao traz. Mesmo formato de dados/cozinha.json.",
+ "moveis": {
+  "mesa": { "nome": "Mesa do reino", "apresentador": [38, -1] },
+  "trono": { "nome": "Trono", "apresentador": [-32, 2] },
+  "bau": { "nome": "Baú", "apresentador": [-36, -1] }
+ },
+ "objetos": {
+  "banquete": { "nome": "Banquete", "gasta": { "aviso": "Comeram o banquete!", "estado": "vazio", "volta": 12.0 } },
+  "coroa": { "nome": "Coroa", "gasta": { "aviso": "O rei levou a coroa!", "some": true, "volta": 18.0 } },
+  "moedas": { "nome": "Moedas" },
+  "mapa": { "nome": "Mapa do dragão", "gasta": { "aviso": "O mapa rasgou!", "estado": "rasgado", "volta": 12.0 } },
+  "espada": { "nome": "Espada", "gasta": { "aviso": "Levaram a espada!", "some": true, "volta": 18.0 } },
+  "ovo_dragao": { "nome": "Ovo de dragão" },
+  "pocao": { "nome": "Poção", "gasta": { "aviso": "Beberam a poção!", "some": true, "volta": 18.0 } },
+  "livro_magico": { "nome": "Livro mágico", "gasta": { "aviso": "O livro perdeu a magia!", "estado": "sem magia", "volta": 12.0 } },
+  "bola_cristal": { "nome": "Bola de cristal" }
+ }
+}

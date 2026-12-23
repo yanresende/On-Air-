@@ -23,6 +23,9 @@ const ACIMA_DA_MAQUINA: float = 3.0
 ## Onde fica cada vaga dentro do balão, e a distância até a seguinte.
 const PRIMEIRA_VAGA: Vector2 = Vector2(5, 4)
 const ENTRE_VAGAS: float = 24.0
+## Quanto tempo a máquina se mexe depois de cada segundo de trabalho ou batida.
+const SEGUNDOS_DA_BATIDA: float = 0.15
+const COR_DA_FAISCA: Color = Color("#ffd84a")
 const BARRA: Vector2 = Vector2(38, 6)
 ## Estado -> o nome dele no arquivo da arte.
 const NOMES_DOS_ESTADOS: Dictionary[int, String] = { Estado.VAZIA: "vazia", Estado.ESPERANDO: "esperando",
@@ -37,6 +40,8 @@ var _texturas: Dictionary[int, Dictionary] = {}
 var _nos: Dictionary[int, Node2D] = {}
 var _contornos: Dictionary[int, Node2D] = {}
 var _estados: Dictionary[int, int] = {}
+## Máquina -> [quanto já trabalhou, quando mudou], nas que esperam alguém.
+var _trabalhos: Dictionary[int, Array] = {}
 var _ao_alcance: Array[int] = []
 ## Máquina vazia -> o ingrediente que alguém desta tela traz para ela.
 var _trazem: Dictionary[int, int] = {}
@@ -60,6 +65,7 @@ func montar(producao: Producao, desenhos: Dictionary[int, Dictionary]) -> void:
 	_contornos.clear()
 	_texturas.clear()
 	_estados.clear()
+	_trabalhos.clear()
 	_trazem.clear()
 	_ao_alcance.clear()
 	_producao = producao
@@ -93,6 +99,14 @@ func mostrar(ao_alcance: Array[int], trazem: Dictionary[int, int], delta: float)
 			var estado: int = maquinas[id].estado()
 			if estado != _estados.get(id, estado) and SONS.has(estado):
 				sons.append(SONS[estado])
+			if maquinas[id].espera_alguem():
+				var antes: Array = _trabalhos.get(id, [0.0, -1.0])
+				if maquinas[id].decorrido > antes[0]:
+					_trabalhos[id] = [maquinas[id].decorrido, _relogio]
+					if maquinas[id].modo == Producao.Modo.BATER:
+						sons.append(&"batida")
+			else:
+				_trabalhos.erase(id)
 			_estados[id] = estado
 		_nos[id].queue_redraw()
 		_contornos[id].queue_redraw()
@@ -107,8 +121,17 @@ func _textura(id: int) -> Texture2D:
 ## A partir da base. A máquina ligada treme.
 func _area(id: int) -> Rect2:
 	var tamanho: Vector2 = _textura(id).get_size()
-	var treme: float = float(int(_relogio * 16.0) % 2) if _estados.get(id) == Estado.TRABALHANDO else 0.0
+	var treme: float = float(int(_relogio * 16.0) % 2) if _trabalha(id) else 0.0
 	return Rect2(Vector2(treme - floorf(tamanho.x / 2.0), -tamanho.y), tamanho)
+
+
+## As que esperam alguém só se mexem enquanto alguém trabalha nelas.
+func _trabalha(id: int) -> bool:
+	if _estados.get(id) != Estado.TRABALHANDO:
+		return false
+	if _producao.maquinas()[id].modo == Producao.Modo.AUTOMATICO:
+		return true
+	return _trabalhos.has(id) and _relogio - float(_trabalhos[id][1]) < SEGUNDOS_DA_BATIDA
 
 
 func _desenhar(id: int) -> void:
@@ -118,6 +141,11 @@ func _desenhar(id: int) -> void:
 	no.draw_circle(Vector2.ZERO, area.size.x / 2.0 + 2.0, SOMBRA)
 	no.draw_set_transform(Vector2.ZERO)
 	no.draw_texture(_textura(id), area.position)
+	if _trabalha(id) and _producao.maquinas()[id].modo != Producao.Modo.AUTOMATICO:
+		for i: int in 5:
+			var angulo: float = -PI * (i + 0.5) / 5.0
+			var raio: float = 10.0 + fmod(_relogio * 90.0 + i * 5.0, 14.0)
+			no.draw_rect(Rect2((Vector2(0, area.position.y + 10.0) + Vector2.from_angle(angulo) * raio).round(), Vector2(2, 2)), COR_DA_FAISCA)
 	if _estados.get(id) in [Estado.QUEIMANDO, Estado.QUEIMADA]:
 		for i: int in 4:
 			var parte: float = fmod(_relogio * 0.7 + i / 4.0, 1.0)

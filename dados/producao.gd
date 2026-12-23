@@ -3,20 +3,28 @@ extends RefCounted
 ## que tem as caixas dela, se a fase tem o programa. Os nomes e o que a arte não diz ficam aqui.
 ## Cada tipo de ingrediente ou de peça pela metade tem alguns exemplares: o primeiro dá o id do tipo.
 
-const Cozinha: GDScript = preload("res://dados/cozinha.gd")
+const Moveis: GDScript = preload("res://dados/moveis.gd")
 const Producao: GDScript = preload("res://base/sim/producao.gd")
 const ARQUIVO: String = "res://arte/producao/producao.json"
 const PASTA: String = "res://arte/producao/%s.png"
 const QUEIMADO: String = "queimado"
-const NOMES: Dictionary[String, String] = { "farinha": "Farinha", "ovos": "Ovos", "massa": "Massa do bolo", QUEIMADO: "Queimado" }
-const NOMES_DAS_MAQUINAS: Dictionary[String, String] = { "batedeira": "Batedeira", "forno": "Forno" }
-## Id do programa -> o nome dele no arquivo. Os que não estão aqui ainda não produzem nada.
-const PROGRAMAS: Dictionary[int, String] = { 1: "cozinha" }
+const NOMES: Dictionary[String, String] = { "farinha": "Farinha", "ovos": "Ovos", "massa": "Massa do bolo", QUEIMADO: "Queimado",
+		"tomate": "Tomate", "pizza_crua": "Pizza crua", "cenoura": "Cenoura", "lamina": "Lâmina", "lamina_quente": "Lâmina quente",
+		"cabo": "Cabo da espada", "ouro": "Ouro", "ouro_quente": "Ouro quente", "joia": "Joia", "erva": "Erva", "cristal": "Cristal",
+		"tela": "Tela", "pe": "Pés da TV", "cupula": "Cúpula", "base": "Base do abajur", "capsula": "Cápsula do microfone",
+		"pedestal": "Pedestal", "pano": "Pano", "haste": "Haste" }
+const NOMES_DAS_MAQUINAS: Dictionary[String, String] = { "batedeira": "Batedeira", "forno": "Forno",
+		"mesa_preparo": "Mesa de preparo", "oficina": "Bancada da oficina", "fornalha": "Fornalha", "bigorna": "Bigorna", "caldeirao": "Caldeirão" }
+## Os objetos prontos que não são de um tema. Os da cozinha e os do reino estão em moveis.gd.
+const PRONTOS: Dictionary[String, int] = { "mapa_tempo": 6, "bandeirinha": 8, "abajur": 11, "microfone": 16 }
+const MODOS: Dictionary[String, int] = { "automatico": Producao.Modo.AUTOMATICO, "segurar": Producao.Modo.SEGURAR, "bater": Producao.Modo.BATER }
+## Id do programa -> o nome dele no arquivo.
+const PROGRAMAS: Dictionary[int, String] = { 1: "cozinha", 2: "jornal", 3: "esporte", 4: "novela", 5: "show", 6: "reino" }
 ## Mapa -> o nome dele no arquivo. Os que não estão aqui ainda não têm caixas.
-const MAPAS: Dictionary[String, String] = { "mapa_2_estudios": "atual" }
+static var mapas: Dictionary[String, String] = { "mapa_2_estudios": "atual" }
 ## Enfeites que ficariam no lugar das caixas e das máquinas, ou que parecem uma delas.
 const SEM_ENFEITES: Dictionary[String, Array] = {
-	"mapa_2_estudios": [Vector2(228, 470), Vector2(330, 508), Vector2(380, 506)],
+	"mapa_2_estudios": [Vector2(60, 470), Vector2(144, 470), Vector2(228, 470), Vector2(330, 508), Vector2(380, 506)],
 }
 const PRIMEIRO_TIPO: int = 1000
 const ENTRE_TIPOS: int = 10
@@ -27,7 +35,7 @@ const EXEMPLARES_PRONTOS: int = 3
 const PRIMEIRA_COPIA: int = 10000
 ## Os segundos finais antes de queimar.
 const SEGUNDOS_DE_PERIGO: float = 3.0
-## Quanto o tempo até queimar cresce para quem joga sozinho.
+## Quanto o tempo até queimar ou esfriar cresce para quem joga sozinho.
 const VEZES_SOZINHO: float = 2.0
 
 static var _dados: Dictionary = {}
@@ -75,14 +83,28 @@ static func e_item(id: int) -> bool:
 ## As receitas que valem neste mapa com estes programas.
 static func receitas(mapa: String, programas: Array) -> Array[Dictionary]:
 	var lista: Array[Dictionary] = []
-	if not MAPAS.has(mapa):
+	if not mapas.has(mapa):
 		return lista
 	var temas: Dictionary = _do_mapa(mapa)["temas"]
 	for receita: Dictionary in _ler()["receitas"]:
 		var programa: Variant = PROGRAMAS.find_key(receita["programa"])
-		if programa in programas and receita["tema"] == temas.get(receita["programa"]) and _objeto(receita["objeto"]) != 0:
+		if programa in programas and receita["tema"] == temas.get(receita["programa"]) and _tem_as_caixas(mapa, receita):
 			lista.append(receita)
 	return lista
+
+
+## O tema fixo de um programa neste mapa, ou vazio.
+static func tema(mapa: String, programa: int) -> String:
+	return _do_mapa(mapa)["temas"].get(PROGRAMAS[programa], "") if mapas.has(mapa) else ""
+
+
+static func _tem_as_caixas(mapa: String, receita: Dictionary) -> bool:
+	var tenho: Array = _do_mapa(mapa)["caixas"].map(func(caixa: Dictionary) -> String: return caixa["item"])
+	for etapa: Dictionary in receita["etapas"]:
+		if not etapa["entradas"].all(func(nome: String) -> bool: return nome in tenho):
+			return false
+		tenho.append(etapa["saida"])
+	return true
 
 
 ## Os objetos prontos que a equipe faz, em vez de achar no depósito.
@@ -139,7 +161,14 @@ static func postos(mapa: String, programas: Array, queima: bool, sozinho: bool) 
 		var queima_apos: float = INF
 		if queima and regra.has("queima_apos"):
 			queima_apos = float(regra["queima_apos"]) * (VEZES_SOZINHO if sozinho else 1.0)
-		_por(producao, Producao.Maquina.new(_lugar(maquina), dela, regra["tempo"], queima_apos, tipo(QUEIMADO), SEGUNDOS_DE_PERIGO))
+		var nova: Producao.Maquina = Producao.Maquina.new(_lugar(maquina), dela, regra.get("tempo", regra.get("batidas")),
+				queima_apos, tipo(QUEIMADO), SEGUNDOS_DE_PERIGO)
+		nova.modo = MODOS[regra["modo"]] as Producao.Modo
+		_por(producao, nova)
+	for quente: String in _ler()["esfria"]:
+		producao.esfriam[tipo(quente)] = tipo(_ler()["esfria"][quente]["vira"])
+		producao.segundos_quente[tipo(quente)] = (float(_do_mapa(mapa).get("esfria_em", _ler()["esfria"][quente]["tempo"]))
+				* (VEZES_SOZINHO if sozinho else 1.0))
 	var lixo: Array[int] = []
 	lixo.assign(_tipos_dos_itens().values())
 	var lixeira: Array = _do_mapa(mapa)["lixeira"]
@@ -182,7 +211,7 @@ static func tipo(nome: String) -> int:
 
 
 static func _objeto(nome: String) -> int:
-	return Cozinha.id_do_objeto(nome)
+	return PRONTOS[nome] if PRONTOS.has(nome) else Moveis.id_do_objeto(nome)
 
 
 static func _tipos_dos_itens() -> Dictionary[String, int]:
@@ -208,7 +237,7 @@ static func _lugar(coisa: Dictionary) -> Vector2:
 
 
 static func _do_mapa(mapa: String) -> Dictionary:
-	return _ler()["mapas"][MAPAS[mapa]]
+	return _ler()["mapas"][mapas[mapa]]
 
 
 static func _ler() -> Dictionary:

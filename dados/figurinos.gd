@@ -9,4 +9,5 @@ const TODOS: Dictionary[int, Dictionary] = {
 	4: { "nome": "Vestido", "sprite": "res://arte/sprites/personagens/atriz.png", "icone": "res://arte/partida/icones/roupa_gala.png" },
 	5: { "nome": "Cantora", "sprite": "res://arte/sprites/personagens/cantora.png", "icone": "res://arte/partida/icones/roupa_show.png" },
 	6: { "nome": "Tecladista", "sprite": "res://arte/sprites/personagens/tecladista.png", "icone": "res://visual/provisorio/icone_tecladista.png" },
+	7: { "nome": "Manto", "sprite": "res://arte/medieval/personagens/rei.png", "icone": "res://arte/medieval/icones/roupa_manto.png" },
 }

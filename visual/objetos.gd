@@ -7,6 +7,9 @@ const Caranguejo: GDScript = preload("res://tv/caranguejo.gd")
 const Dados: GDScript = preload("res://dados/objetos.gd")
 const Desenho: GDScript = preload("res://visual/desenho.gd")
 const CONTORNO_DO_ALCANCE: Shader = preload("res://visual/contorno.gdshader")
+## Antes de esfriar, a peça pisca.
+const SEGUNDOS_PISCANDO: float = 3.0
+const COR_DO_FRIO: Color = Color(0.55, 0.65, 0.95)
 const BALAO_DA_MAO: Texture2D = preload("res://arte/partida/interface/balao_mao.png")
 const COR_DO_ALCANCE: Color = Color("#ffd84a")
 ## Espaço em volta do objeto para o contorno.
@@ -57,6 +60,8 @@ var _relogio: float = 0.0
 ## Os avisos no lugar em que algo aconteceu: [texto, lugar, quantos segundos faltam].
 var _avisos: Array[Array] = []
 
+## Objeto quente -> quantos segundos falta para esfriar. Quem muda é a tela.
+var quentes: Dictionary[int, float] = {}
 ## Por cima de tudo, para a mão e os avisos não ficarem atrás de nada.
 @onready var _por_cima: Node2D = $PorCima
 
@@ -180,12 +185,16 @@ func _desenhar(id: int) -> void:
 		cor = COR_DO_GASTO
 	elif objeto.quebrado:
 		cor = COR_DO_QUEBRADO
+	elif quentes.get(id, INF) < SEGUNDOS_PISCANDO and fmod(_relogio, 0.3) < 0.15:
+		cor = COR_DO_FRIO
 	no.draw_texture(_textura(id), area.position, cor)
 	if _em_cima.has(id) and not objeto.precisa_de_conserto():
 		if Dados.TODOS[id].get("vapor", false):
 			_desenhar_vapor(no, area)
 		if Dados.TODOS[id].get("vela", false):
 			_desenhar_chama(no, area)
+	if quentes.has(id):
+		_desenhar_vapor(no, area)
 	if objeto.gasto:
 		var balao: Rect2 = Rect2(Vector2(-6, area.position.y - 17), Vector2(12, 14))
 		no.draw_rect(balao.grow(1.5), CONTORNO)

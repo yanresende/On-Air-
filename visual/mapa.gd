@@ -38,6 +38,7 @@ const COR_DA_VAGA: Color = Color("#c3cade")
 const CANTO_DA_VAGA: Vector2 = Vector2(9, 2)
 const LADO_DA_VAGA: Vector2 = Vector2(2, 5)
 const MESA: String = "res://arte/partida/mesa_diretor/%s.png"
+const MESA_PROVISORIA: String = "res://visual/provisorio/%s.png"
 ## Na mesa do diretor, a partir do canto dela: a primeira tela, a faixa do estúdio e o botão.
 const TELA_DA_MESA: Rect2 = Rect2(9, 4, 25, 16)
 const FAIXA_DA_MESA: Rect2 = Rect2(9, 22, 25, 3)
@@ -291,7 +292,7 @@ func _desenhar_mesa() -> void:
 		if estado != EstudioDeTv.Estado.LIVRE and Programas.TODOS.has(_telas[i][0]):
 			nome = "tela_%s" % Programas.TODOS[_telas[i][0]]["arte"]
 		if not _texturas_da_mesa.has(nome):
-			_texturas_da_mesa[nome] = load(MESA % nome)
+			_texturas_da_mesa[nome] = load(MESA % nome if ResourceLoader.exists(MESA % nome) else MESA_PROVISORIA % nome)
 		if estado == EstudioDeTv.Estado.AO_VIVO:
 			_desenho_da_mesa.draw_rect(tela.grow(1.0), RUIM)
 		elif estado == EstudioDeTv.Estado.A_SEGUIR:

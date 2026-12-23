@@ -408,9 +408,9 @@ Ideia do Yan: a equipe também precisa cuidar da troca de programa. Muda a regra
 O pedido do Yan está em `arte/PEDIDO.md`, com os guias em `arte/producao/`, `arte/medieval/` e `arte/plantas/`. Um commit local por etapa e por mapa.
 
 - [x] Etapa 0: plano. A arte nova apagou campos que o jogo lia em `cozinha.json` e `mapas.json`: agora eles ficam em `dados/`
-- [ ] Etapa 1: o bolo no mapa de 2 estúdios (fases 1 e 3), com caixas, batedeira, forno, queimado e lixeira
+- [x] Etapa 1: o bolo no mapa de 2 estúdios (fases 1 e 3), com caixas, batedeira, forno, queimado e lixeira
 - **PARE:** o Yan joga sozinho e com dois jogadores, e diz se pode seguir
-- [ ] Etapa 2: as outras máquinas, a peça que esfria, as dez receitas, a TV do tempo por peças e o programa Reino
+- [x] Etapa 2: as outras máquinas, a peça que esfria, as dez receitas, a TV do tempo por peças e o programa Reino
 - [ ] Etapa 3: tudo do mapa lido dos dados
 - [ ] Etapa 4: Metrô, Praia, Estrada, Neve, Castelo, Emissora e Palco giratório, um de cada vez
 

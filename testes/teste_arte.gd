@@ -24,7 +24,7 @@ func teste_todo_objeto_e_programa_tem_arte() -> void:
 				verificar(ResourceLoader.exists(Layout.SPRITES % nome), nome)
 	for id: int in Programas.TODOS:
 		for parte: String in ["painel", "piso"]:
-			verificar(ResourceLoader.exists(Layout.sprite_do_programa(Programas.TODOS[id]["arte"], parte)),
+			verificar(ResourceLoader.exists(Programas.sprite(id, parte)),
 					"%s de %s" % [parte, Programas.TODOS[id]["nome"]])
 
 

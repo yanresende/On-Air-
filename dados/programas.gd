@@ -5,8 +5,9 @@ extends RefCounted
 ## marcas, nada mais encaixa.
 ## "vezes_o_preparo" é opcional: quanto cresce a preparação da partida quando este programa a abre.
 ## O estúdio de cada programa depende da fase e está em fases.gd.
+## "no_lugar" é opcional: objeto que a equipe produz -> o que ele substitui nos mapas com a receita dele.
 ## "grade" é o nome curto da grade, só com as letras da fonte de pixels.
-## "arte" é o nome do programa em arte/layout.json. "figurino" usa os ids de figurinos.gd.
+## "arte" é o nome do programa em arte/layout.json. Com "cenario", os desenhos do fundo e do piso são estes. "figurino" usa os ids de figurinos.gd.
 
 ## "camera" é opcional: o ritmo próprio da câmera neste programa. Velocidade em pixels por
 ## segundo e, em segundos, o mínimo e o máximo parada em cada marca. Sem ele, valem os ajustes.
@@ -15,6 +16,7 @@ extends RefCounted
 ## do bloco, de 0 a 1, e "folga" é por quantos segundos o antigo ainda vale. Em um bloco curto, o
 ## pedido vem antes, para restarem pelo menos "sobra" segundos em que só o novo vale.
 
+const Layout: GDScript = preload("res://dados/layout.gd")
 const TODOS: Dictionary[int, Dictionary] = {
 	1: { "nome": "Culinária", "grade": "COZINHA", "arte": "cozinha", "objetos": [201, 202, 203], "fixos": { 1: 201, 2: 202, 3: 203 },
 			"moveis": { 1: 1, 2: 2, 3: 3 }, "vezes_o_preparo": 2.0, "figurino": 1 },
@@ -23,9 +25,19 @@ const TODOS: Dictionary[int, Dictionary] = {
 			"camera": { "velocidade": 125.0, "parada_minima": 3.5, "parada_maxima": 5.5 } },
 	4: { "nome": "Novela", "grade": "NOVELA", "arte": "novela", "objetos": [10, 11, 12], "figurino": 4,
 			"reviravolta": 0.5 },
-	5: { "nome": "Show", "grade": "SHOW", "arte": "show", "objetos": [13, 14, 15], "figurino": 5,
+	5: { "nome": "Show", "grade": "SHOW", "arte": "show", "objetos": [13, 14, 15], "figurino": 5, "no_lugar": { 16: 14 },
 			"troca_de_roupa": { "figurino": 6, "quando": 0.5, "folga": 12.0, "sobra": 3.0 } },
+	6: { "nome": "Reino", "grade": "REINO", "arte": "reino", "objetos": [301, 302, 303], "fixos": { 1: 301, 2: 302, 3: 303 },
+			"moveis": { 1: 21, 2: 22, 3: 23 }, "vezes_o_preparo": 2.0, "figurino": 7,
+			"cenario": { "painel": "res://arte/medieval/estudio/painel_tochas_apagadas.png", "piso": "res://arte/medieval/estudio/piso.png" } },
 }
+
+
+## O desenho do fundo do programa. "parte" é "painel" ou "piso".
+static func sprite(programa: int, parte: String) -> String:
+	if TODOS[programa].has("cenario"):
+		return TODOS[programa]["cenario"][parte]
+	return Layout.sprite_do_programa(TODOS[programa]["arte"], parte)
 
 
 ## Quantos segundos antes do fim do bloco o programa pede a outra roupa.
@@ -34,6 +46,6 @@ static func falta_na_troca(programa: int, segundos_do_bloco: float) -> float:
 	return maxf(segundos_do_bloco * (1.0 - troca["quando"]), troca["folga"] + troca["sobra"])
 
 
-## Quantas partes a montagem tem: um objeto por marca e, na cozinha, também um móvel.
+## Quantas partes a montagem tem: um objeto por marca e, na cozinha e no reino, também um móvel.
 static func partes(programa: int) -> int:
 	return TODOS[programa]["objetos"].size() + TODOS[programa].get("moveis", {}).size()

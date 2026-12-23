@@ -21,7 +21,7 @@ class Situacao:
 	var roteiro_de_todos: bool = false
 	## Alguém desta tela carrega um objeto, ou está no palco ao vivo.
 	var carregando: bool = false
-	## Nenhum objeto que se faz nas máquinas está pronto.
+	## Não há nenhum bolo pronto.
 	var falta_produzir: bool = false
 	## O que se carrega é uma peça ou um ingrediente, que não vai para o palco.
 	var leva_peca: bool = false
@@ -31,7 +31,7 @@ class Situacao:
 	var figurino: int = 0
 	var falta_do_bloco: float = 0.0
 	var tem_proximo: bool = false
-	## Quantos objetos ainda estão em peças.
+	## Quantos objetos faltam montar na oficina.
 	var em_pecas: int = 0
 	## Falta alguém cortar na mesa do diretor.
 	var falta_o_corte: bool = false

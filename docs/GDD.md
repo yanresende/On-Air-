@@ -56,7 +56,10 @@ O alvo de ritmo é o do Overcooked: ninguém fica parado, e a montagem termina n
 - Quando um estúdio sai do ar, os objetos do palco dele voltam ao depósito, em lugares sorteados. Cada montagem começa do zero. O que alguém carrega continua na mão.
 - Na cozinha, cada marca recebe primeiro um móvel, sempre o mesmo, e depois um objeto em cima dele: fogão, bancada e geladeira, nas marcas 1, 2 e 3. Só com os dois a marca vale. Com as 6 peças prontas, um enfeite aparece no alto do cenário, e some se algo se gasta.
 - Cada episódio da cozinha tem um tema, que muda os 3 objetos e o enfeite, mas não os móveis: especial de aniversário, sopa da vovó ou noite da pizza. O anfitrião sorteia o tema de cada bloco no começo da partida, sem repetir o anterior. O depósito tem os objetos do tema da próxima cozinha e, na fase 4, mais 2 de outros temas, para confundir. Eles são trocados quando a cozinha sai do ar. Nas fases 1 e 3, em que a equipe faz o bolo, é sempre o aniversário, sem distração. Os temas ficam em `arte/cozinha/cozinha.json`; as distrações, em `dados/fases.gd`.
-- Alguns objetos dos outros programas não vêm prontos: são duas peças no depósito, montadas na oficina. No fim do bloco, o que está no palco volta em peças, inteiras. Montado e deixado fora do palco, continua pronto.
+- Na fase 4, que ainda não tem caixas, alguns objetos vêm em duas peças no depósito, montadas na oficina. No fim do bloco, o que está no palco volta em peças, inteiras. Montado e deixado fora do palco, continua pronto.
+- **Um objeto produzido por programa:** nos mapas com caixas, um dos três objetos de cada programa é feito pela equipe, e os outros dois continuam prontos no depósito, assim como os móveis. São dez receitas, todas em `arte/producao/producao.json`. Uma receita nova só pede dados e sprites. O tema da cozinha e do reino é fixo em cada um desses mapas.
+- **Três tipos de máquina:** batedeira, forno, fornalha e caldeirão trabalham sozinhos. Na mesa de preparo e na oficina, alguém segura o botão de usar por 3 s; soltar pausa sem perder, e duas pessoas levam a metade. Na bigorna, são 6 batidas, uma por aperto.
+- **Peça quente:** a lâmina e o ouro saem quentes da fornalha e esfriam em 10 s, na mão ou no chão (20 s no castelo; sozinho, o dobro). Piscam nos 3 finais. Frios, voltam à fornalha. Na bigorna, não esfriam.
 - **Produção:** nas fases 1 e 3, o bolo não vem do depósito. A equipe pega farinha e ovos nas caixas, põe os dois na batedeira (4 s), leva a massa ao forno (8 s) e tira o bolo. As receitas, os tempos e as posições ficam em `arte/producao/producao.json`.
   - Tudo usa o botão de pegar ou soltar. A caixa nunca acaba e aceita o ingrediente de volta. De mãos livres, a máquina devolve o último ingrediente, se ainda não começou.
   - A máquina só aceita o que serve em uma receita. O que não serve continua na mão, com um aviso. A ordem não importa, e ela começa sozinha.
@@ -83,7 +86,7 @@ O ritmo é decidido quando a partida começa e vale até ela acabar. Os números
 - Sozinho, na fase 1, a bancada da cozinha já começa na marca.
 - O primeiro bloco dura 15% menos, porque a equipe já vem adiantada. Na fase 1, 25% menos.
 - O último dura 40% menos, porque não há próximo programa, e nele mais objetos se gastam.
-- A fase 1 apresenta uma novidade por bloco, em um aviso que todos veem: fazer o bolo; o microfone que perde a pilha; montar peças; e, no último, mais objetos que se gastam.
+- A fase 1 apresenta as novidades em um aviso que todos veem: fazer o bolo; o microfone que perde a pilha; e, no último bloco, mais objetos que se gastam. Montar a TV do tempo aparece nas dicas.
 
 ### Onde cada ação funciona
 
@@ -93,7 +96,7 @@ Listras amarelas no chão cercam o depósito, a oficina e o camarim, cada um com
 
 - Só na fase 1, um cartão mostra dicas curtas, uma por vez: o papel de cada um, pegar e levar, fugir da câmera, fazer o bolo, montar o próximo programa, trocar a roupa, montar peças e repor o que se gastou.
 - Cada dica aparece quando faz sentido, uma vez por partida. As de pegar, levar, trocar a roupa e montar peças somem antes se a pessoa já fez o que elas pedem.
-- A de montar peças fica até alguém conseguir, com uma seta em cima da oficina, e dá a vez às outras.
+- A de montar a TV do tempo fica até alguém conseguir, com uma seta em cima da oficina, e dá a vez às outras.
 - Elas desligam sozinhas quando a primeira partida com dicas termina naquele PC, e podem ser ligadas ou desligadas nas opções.
 
 ### Passo a passo do bloco
@@ -192,6 +195,7 @@ O protótipo responde a uma pergunta: montar o palco fugindo da câmera é diver
 | --- | --- | --- |
 | Culinária | Fogão (grande), panela, bolo | Avental |
 | Telejornal | Bancada (grande), microfone, mapa do tempo | Terno |
+| Reino | Mesa, trono e baú (grandes), com 3 objetos por tema: coroação, dragão ou feitiço | Manto |
 
 | Entra | Fica para depois |
 | --- | --- |

@@ -163,6 +163,7 @@ def efeitos():
         "perigo": (juntar(0.9, *[(i * 0.22, cai(quadrada(880, 0.12, 0.25), 9)) for i in range(4)]), 0.3),
         "queimou": (juntar(0.9, (0, ruido(0.85, 0.5, ACASO_DA_PRODUCAO) * np.linspace(1, 0, len(tempo(0.85))) ** 2),
                            (0, 0.6 * cai(triangular((220, 70), 0.6), 5))), 0.4),
+        "batida": (juntar(0.3, (0, cai(ruido(0.03, 0.4, ACASO_DA_PRODUCAO), 80)), (0, sino(1760, 0.2)), (0, 0.5 * sino(2637, 0.15))), 0.4),
     }
 
 

@@ -419,13 +419,20 @@ def fonte(nome, letras, espaco):
                 "chars count=%d\n%s\n" % (nome, len(linhas), "\n".join(linhas)))
 
 
+
+def tela_reino():
+    """A telinha da mesa do diretor: o meio do cenário, bem menor."""
+    cenario = Image.open(os.path.join(PASTA, "../../arte/medieval/estudio/painel_tochas_acesas.png")).convert("RGBA")
+    return cenario.crop((82, 0, 206, 80)).resize((25, 16), Image.Resampling.BOX)
+
+
 if __name__ == "__main__":
     panela().save(os.path.join(PASTA, "panela.png"))
     bolo().save(os.path.join(PASTA, "bolo.png"))
     fogao().save(os.path.join(PASTA, "fogao.png"))
     for peca in (massa, cobertura, painel, desenhos, traves, rede, pe, cupula, tambores, pratos,
                  panela_vazia, molho, pedestal, cabeca, tampo, pes, caixa_vazia, alto_falantes,
-                 icone_mesinha, icone_tecladista):
+                 icone_mesinha, icone_tecladista, tela_reino):
         peca().save(os.path.join(PASTA, peca.__name__ + ".png"))
     fonte("fonte", desenho_das_letras(), 5)
     fonte("fonte_pequena", desenho_das_letras_pequenas(), 4)

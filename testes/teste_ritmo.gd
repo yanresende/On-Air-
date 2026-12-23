@@ -7,11 +7,11 @@ const SORTEIOS: int = 16
 
 
 func teste_arrumacoes_do_deposito() -> void:
-	for caso: Array in [[1, 2, 2], [2, 4, 1], [3, 4, 1], [4, 1, 1], [4, 4, 1]]:
+	for caso: Array in [[1, 2], [2, 4], [3, 4], [4, 1], [4, 4]]:
 		var fase: int = caso[0]
 		var quais: Array[int] = []
 		for id: int in Fases.objetos(fase):
-			quais.append_array(Objetos.TODOS[id]["pecas"] if id in Fases.em_pecas(fase, caso[1], caso[2]) else [id])
+			quais.append_array(Objetos.TODOS[id]["pecas"] if id in Fases.em_pecas(fase, caso[1]) else [id])
 		var predio: Estudio = Fases.mapa(fase)
 		var vistos: Dictionary[int, Dictionary] = {}
 		for semente: int in 200:
@@ -83,8 +83,22 @@ func teste_cada_partida_comeca_arrumada_de_outro_jeito() -> void:
 
 
 ## Uma equipe simulada, que nunca se confunde, joga cada fase. Quem joga de verdade demora mais.
-func teste_a_equipe_tem_o_que_fazer() -> void:
+func teste_a_equipe_tem_o_que_fazer_nas_fases_1_a_4() -> void:
+	_a_equipe_tem_o_que_fazer(1, 4)
+
+
+func teste_a_equipe_tem_o_que_fazer_nas_fases_5_a_8() -> void:
+	_a_equipe_tem_o_que_fazer(5, 8)
+
+
+func teste_a_equipe_tem_o_que_fazer_nas_ultimas_fases() -> void:
+	_a_equipe_tem_o_que_fazer(9, 98)
+
+
+func _a_equipe_tem_o_que_fazer(primeira: int, ultima: int) -> void:
 	for fase: int in Fases.todas:
+		if fase < primeira or fase > ultima:
+			continue
 		for jogadores: int in range(1, 5):
 			var equipe: Equipe = Equipe.new(fase, jogadores)
 			for semente: int in SORTEIOS:
@@ -155,15 +169,12 @@ func teste_preparacao_antes_de_entrar_no_ar() -> void:
 	verificar_igual(_turnos[1].falta_para_o_ar(_partidas[1].tempo()), 0.0, "depois do corte, está no ar")
 
 
-## A fase 1 começa sem peças nem gasto, e acrescenta um de cada vez.
+## A fase 1 começa sem gasto.
 func teste_novidades_da_primeira_fase() -> void:
 	var fonte: Font = load("res://visual/provisorio/fonte.fnt")
 	for jogadores: int in range(1, 5):
-		verificar(Fases.em_pecas(1, jogadores, 1).is_empty(), "bloco 1: tudo pronto")
 		verificar(Fases.que_se_gastam(1, jogadores, 1).is_empty(), "bloco 1: nada se gasta")
 		verificar(5 in Fases.que_se_gastam(1, jogadores, 2), "bloco 2: o microfone")
-		verificar(Fases.em_pecas(1, jogadores, 2).is_empty(), "bloco 2: ainda sem peças")
-		verificar(not Fases.em_pecas(1, jogadores, 3).is_empty(), "bloco 3: peças")
 	for fase: int in Fases.todas:
 		for bloco: int in range(1, Fases.blocos(fase) + 1):
 			var texto: String = Fases.novidade(fase, bloco)
@@ -173,13 +184,12 @@ func teste_novidades_da_primeira_fase() -> void:
 				verificar(letra == " " or fonte.has_char(letra.unicode_at(0)), "%s em %s" % [letra, texto])
 
 
-## Na partida, com a duração da fase e as peças certas em cada bloco.
-func teste_pecas_e_duracao_na_partida() -> void:
+## Na partida, com a duração da fase. O que a equipe faz some quando o programa sai do ar.
+func teste_producao_e_duracao_na_partida() -> void:
 	_no_ar_com_tudo()
 	for rodada: int in 2:
 		verificar_igual(_turnos[1].programa, 1, "a fase 1 começa pela culinária")
-		verificar(not _mundos[CONVIDADO].objetos[6].guardado, "o mapa do tempo começa pronto")
-		verificar(_mundos[CONVIDADO].objetos[61].guardado, "sem peças")
+		verificar(_mundos[CONVIDADO].objetos[6].guardado, "o mapa do tempo não vem pronto")
 		verificar_igual(_turnos[CONVIDADO].segundos_do_bloco, Fases.segundos(1, 2, 1), "a duração chega ao convidado")
 		verificar_igual(_turnos[CONVIDADO].segundos_depois, Fases.segundos(1, 2, 2) * 2.0 + Fases.segundos(1, 2, 4)
 				+ Fases.intervalo(1, 2) * 3.0, "e o resto, com os intervalos")
@@ -187,13 +197,10 @@ func teste_pecas_e_duracao_na_partida() -> void:
 		_por(202, _predio.marcas[_marca_ao_vivo()])
 		_ate_o_bloco(2)
 		verificar(_mundos[CONVIDADO].objetos[202].guardado, "o bolo some")
-		verificar(not _mundos[CONVIDADO].objetos[6].guardado, "o mapa do tempo ainda está pronto")
-		if rodada == 0:
-			# Na segunda, ninguém leva o mapa ao palco, e ele vira peças do mesmo jeito.
-			_por(6, _predio.marcas[_marca_ao_vivo(1)])
+		verificar(not _mundos[CONVIDADO].objetos[6].guardado, "o mapa do tempo do próximo programa fica")
+		_por(6, _predio.marcas[_marca_ao_vivo(1)])
 		_ate_o_bloco(3)
-		verificar(_mundos[CONVIDADO].objetos[6].guardado, "o mapa do tempo volta em peças")
-		verificar(not _mundos[CONVIDADO].objetos[61].guardado, "o painel aparece")
+		verificar(_mundos[CONVIDADO].objetos[6].guardado, "e some quando o telejornal sai")
 		if rodada == 0:
 			while _turnos[1].fase == Turno.Fase.NO_AR:
 				_turnos[1].fim = minf(_turnos[1].fim, _partidas[1].tempo() + 0.2)

@@ -10,9 +10,9 @@ const EFEITOS: Array[StringName] = [&"pegar", &"soltar", &"encaixar", &"arremess
 		&"contagem", &"comeco", &"estrela", &"botao", &"reviravolta",
 		&"outra_roupa", &"buzina", &"gastou",
 		&"mare", &"na_agua", &"portas", &"trem", &"caminhao", &"rampa", &"trombeta", &"ponte", &"disco_aviso", &"disco", &"tela_preta", &"vento", &"nevasca",
-		&"maquina", &"pronto", &"perigo", &"queimou"]
+		&"maquina", &"pronto", &"perigo", &"queimou", &"batida"]
 ## Os que tocam muito mudam um pouco de tom a cada vez, para não cansar.
-const COM_VARIACAO: Array[StringName] = [&"pegar", &"soltar", &"encaixar", &"arremessar", &"camera", &"buzina"]
+const COM_VARIACAO: Array[StringName] = [&"pegar", &"soltar", &"encaixar", &"arremessar", &"camera", &"buzina", &"batida"]
 const FORMATOS_DA_MUSICA: Array[String] = ["mp3", "ogg", "wav"]
 const VOLUMES_DA_MUSICA: Dictionary[int, float] = { Musica.CALMA: 0.35, Musica.NO_AR: 0.6, Musica.PRESSA: 0.7,
 		Musica.MUDA: 0.0 }

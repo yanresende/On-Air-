@@ -8,11 +8,14 @@ const Fases: GDScript = preload("res://dados/fases.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const Estado: Dictionary = Producao.Estado
 const BOLO: int = 202
+const MAPA: int = 6
+const ESPADA: int = 312
 const LONGE: Vector2 = Vector2(700, 100)
+const DELTA: float = 1.0 / 60.0
 
 
 func teste_dados_do_bolo() -> void:
-	verificar_igual(Fases.produzidos(1), [BOLO], "na fase 1, a equipe faz o bolo")
+	verificar_igual(Fases.produzidos(1), [BOLO, MAPA], "na fase 1, a equipe faz o bolo e a TV do tempo")
 	verificar_igual(Fases.produzidos(3), [BOLO], "e na 3")
 	for fase: int in Fases.todas:
 		var producao: Producao = Fases.producao(fase, false)
@@ -176,6 +179,149 @@ func teste_dois_pedem_ao_mesmo_tempo() -> void:
 	for mundo: Mundo in _mundos.values():
 		verificar_igual(mundo.tipo(mundo.objeto_na_mao(1)), BOLO, "o anfitrião pediu antes")
 		verificar_igual(mundo.objeto_na_mao(CONVIDADO), Mundo.NENHUM, "o outro não leva nada")
+
+
+## As dez receitas do arquivo só pedem dados e sprites: cada uma vira um objeto que existe.
+func teste_todas_as_receitas_tem_um_objeto() -> void:
+	var receitas: Array = Dados._ler()["receitas"]
+	verificar_igual(receitas.size(), 10, "as dez")
+	var feitos: Array[int] = []
+	for receita: Dictionary in receitas:
+		var id: int = Dados._objeto(receita["objeto"])
+		verificar(Objetos.TODOS.has(id) and id not in feitos, receita["objeto"])
+		feitos.append(id)
+		verificar(receita["programa"] in Dados.PROGRAMAS.values(), "o programa existe")
+		for etapa: Dictionary in receita["etapas"]:
+			verificar(Dados.MODOS.has(Dados._ler()["maquinas"][etapa["maquina"]]["modo"]), "a máquina existe")
+			for nome: String in etapa["entradas"] + [etapa["saida"]]:
+				verificar(Objetos.TODOS.has(Dados.tipo(nome)) or Dados._objeto(nome) != 0, nome)
+
+
+func teste_segurar_anda_so_com_alguem() -> void:
+	for quantos: int in [1, 2]:
+		var mundo: Mundo = _cozinha(1, false)
+		mundo.adicionar(2)
+		var maquina: Producao.Maquina = _oficina(mundo)
+		maquina.por(Dados.tipo("tela"))
+		_trabalhar(mundo, maquina, [1], 1.0, false)
+		verificar_igual(maquina.estado(), Estado.ESPERANDO, "falta um ingrediente")
+		maquina.por(Dados.tipo("pe"))
+		_esperar(mundo, 2.0)
+		verificar_igual(maquina.progresso(), 0.0, "ninguém segurou")
+		var gente: Array[int] = [1, 2]
+		gente.resize(quantos)
+		_trabalhar(mundo, maquina, gente, 1.0, false)
+		var parte: float = maquina.progresso()
+		verificar(absf(parte - quantos / 3.0) < 0.03, "%d pessoas: %.2f" % [quantos, parte])
+		_esperar(mundo, 3.0)
+		verificar_igual(maquina.progresso(), parte, "soltar pausa, sem zerar")
+		_trabalhar(mundo, maquina, gente, 2.1, false)
+		verificar_igual(maquina.estado(), Estado.PRONTA, "pronta")
+
+
+## A espada: fornalha, lâmina quente, seis batidas, e a lâmina que esfria no caminho.
+func teste_a_espada() -> void:
+	for sozinho: bool in [false, true]:
+		var mundo: Mundo = _reino(sozinho)
+		var quente: int = Dados.tipo("lamina_quente")
+		var na_mao: int = _um_de(mundo, quente)
+		mundo.objetos[na_mao].guardado = false
+		mundo.objetos[na_mao].dono = 1
+		var segundos: float = mundo.producao.segundos_quente[quente]
+		verificar_igual(segundos, 40.0 if sozinho else 20.0, "o castelo dá mais tempo, e sozinho, o dobro")
+		_esperar(mundo, segundos - 0.5)
+		verificar_igual(mundo.tipo(mundo.objeto_na_mao(1)), quente, "ainda quente")
+		verificar(mundo.falta_para_esfriar(na_mao) < 1.0, "prestes a esfriar")
+		_esperar(mundo, 1.0)
+		verificar_igual(mundo.tipo(mundo.objeto_na_mao(1)), Dados.tipo("lamina"), "esfriou na mão")
+		mundo.objetos[mundo.objeto_na_mao(1)].guardado = true
+		for id: int in mundo.objetos:
+			mundo.objetos[id].dono = Mundo.NENHUM
+		var bigorna: Producao.Maquina = _que_faz(mundo, ESPADA)
+		verificar_igual(bigorna.modo, Producao.Modo.BATER, "a bigorna")
+		bigorna.por(quente)
+		bigorna.por(Dados.tipo("cabo"))
+		_esperar(mundo, segundos * 2.0)
+		verificar_igual(bigorna.estado(), Estado.TRABALHANDO, "na bigorna não esfria")
+		_trabalhar(mundo, bigorna, [1], 1.0, false)
+		verificar(absf(bigorna.progresso() - 1.0 / 6.0) < 0.001, "segurar é uma batida só")
+		_trabalhar(mundo, bigorna, [1], 0.7, true)
+		verificar_igual(bigorna.estado(), Estado.PRONTA, "seis batidas")
+
+
+## O convidado trabalha com uma rede ruim: a barra anda nas duas telas, e só o anfitrião completa.
+func teste_trabalhar_pela_rede() -> void:
+	_ligar(9, 2, 0.05)
+	for id: int in _mundos:
+		_por_cozinha(_mundos[id], 1, false)
+	_partidas[1].reenviar_objetos()
+	var maquina: Producao.Maquina = _oficina(_mundos[1])
+	maquina.por(Dados.tipo("tela"))
+	maquina.por(Dados.tipo("pe"))
+	_partidas[1].reenviar_objetos()
+	for id: int in _mundos:
+		_mundos[id].posicoes[CONVIDADO] = maquina.lugar + Vector2(0, 10)
+	_andar(30, false)
+	_usando.append(CONVIDADO)
+	_andar(80, false)
+	for id: int in _mundos:
+		var parte: float = _oficina(_mundos[id]).progresso()
+		verificar(parte > 0.2 and parte < 0.6, "a barra na tela de %d: %.2f" % [id, parte])
+	_andar(140, false)
+	_usando.clear()
+	_andar(30, false)
+	for id: int in _mundos:
+		verificar_igual(_oficina(_mundos[id]).estado(), Estado.PRONTA, "pronta na tela de %d" % id)
+
+
+func _oficina(mundo: Mundo) -> Producao.Maquina:
+	return _que_faz(mundo, MAPA)
+
+
+func _que_faz(mundo: Mundo, saida: int) -> Producao.Maquina:
+	for maquina: Producao.Maquina in mundo.producao.maquinas().values():
+		if maquina.receitas.any(func(receita: Producao.Receita) -> bool: return receita.saida == saida):
+			return maquina
+	return null
+
+
+func _um_de(mundo: Mundo, tipo: int) -> int:
+	for id: int in mundo.objetos:
+		if mundo.tipo(id) == tipo:
+			return id
+	return Mundo.NENHUM
+
+
+## Todos ao lado da máquina, segurando o botão ou, com "batendo", apertando sem parar.
+func _trabalhar(mundo: Mundo, maquina: Producao.Maquina, quem: Array, segundos: float, batendo: bool) -> void:
+	for i: int in roundi(segundos / DELTA):
+		var acoes: Dictionary[int, Array] = {}
+		var usos: Dictionary[int, int] = {}
+		for id: int in quem:
+			mundo.posicoes[id] = maquina.lugar + Vector2(0, 10)
+			acoes[id] = [not batendo or i % 6 < 3]
+		mundo.passo(DELTA, acoes)
+		for id: int in quem:
+			usos[id] = mundo.uso_de(id)
+		mundo.avancar_montagens(DELTA, usos)
+	var soltam: Dictionary[int, Array] = {}
+	for id: int in quem:
+		soltam[id] = [false]
+	mundo.passo(DELTA, soltam)
+
+
+## O reino no mapa que tem as caixas do dragão, com as máquinas dele.
+func _reino(sozinho: bool) -> Mundo:
+	Dados.mapas["castelo"] = "castelo"
+	var mundo: Mundo = _novo_mundo()
+	mundo.posicoes = { 1: LONGE } as Dictionary[int, Vector2]
+	mundo._alcance = Ajustes.ALCANCE
+	mundo.tipos = Dados.tipos()
+	mundo.producao = Dados.postos("castelo", [6], false, sozinho)
+	for id: int in Dados.exemplares("castelo", [6]):
+		mundo.adicionar_objeto(id, LONGE)
+		mundo.objetos[id].guardado = true
+	return mundo
 
 
 func _maquinas_de(tela: int) -> Dictionary:

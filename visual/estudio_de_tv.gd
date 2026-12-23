@@ -83,6 +83,12 @@ var enfeite: String = "":
 		if enfeite != valor:
 			enfeite = valor
 			_redesenhar()
+## O fundo que vale no lugar do do programa, ou vazio.
+var painel: String = "":
+	set(valor):
+		if painel != valor:
+			painel = valor
+			_redesenhar()
 ## Segundos até entrar no ar. Só aparece a seguir.
 @export var contagem: int = 0:
 	set(valor):
@@ -215,9 +221,8 @@ func _desenhar_fundo() -> void:
 	_fundo.draw_texture(PISO_VAZIO, _palco.position)
 	var pronto: float = cenario if estado == Estado.MONTANDO else 1.0
 	if estado != Estado.LIVRE and programa != NENHUM and pronto > 0.0:
-		var arte: String = Programas.TODOS[programa]["arte"]
-		_trocar_parte(Layout.sprite_do_programa(arte, "painel"), Vector2.ZERO, pronto)
-		_trocar_parte(Layout.sprite_do_programa(arte, "piso"), _palco.position, pronto)
+		_trocar_parte(painel if painel != "" else Programas.sprite(programa, "painel"), Vector2.ZERO, pronto)
+		_trocar_parte(Programas.sprite(programa, "piso"), _palco.position, pronto)
 	if enfeite != "":
 		_fundo.draw_texture(_textura(enfeite), Vector2(0, ALTURA_DO_ENFEITE))
 	_fundo.draw_rect(Rect2(0, _palco.position.y - 1, _palco.size.x, 1), CONTORNO)

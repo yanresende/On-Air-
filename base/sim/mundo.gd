@@ -25,6 +25,8 @@ const NENHUM: int = 0
 ## Evita que a soma de muitos passos pequenos atrase um limite em um passo.
 const FOLGA: float = 0.0001
 const ENTRE_LANCADOS: float = 26.0
+## O uso de uma máquina em que alguém trabalha é este número mais o id do posto.
+const USO_DO_POSTO: int = 100
 const PASSOU: float = -1.0
 ## Quantas vezes mais longe o anfitrião aceita um sinal: o jogador já andou desde então.
 const TOLERANCIA_DO_SINAL: float = 2.0
@@ -150,6 +152,10 @@ var fator_com_objeto_grande: float = 1.0
 
 ## Há quanto tempo cada jogador conserta. PASSOU depois de passar do ponto.
 var _consertos: Dictionary[int, float] = {}
+## Quem estava com o botão de usar apertado no passo anterior: só cada aperto é uma batida.
+var _apertavam: Dictionary[int, bool] = {}
+## Objeto quente que está à vista -> há quantos segundos.
+var _quentes: Dictionary[int, float] = {}
 ## Objeto -> os segundos de trabalho já feitos. Quem para no meio não perde o que fez.
 var _montagens: Dictionary[int, float] = {}
 ## O que caiu na água e ninguém recolheu: [objeto, onde].
@@ -188,6 +194,7 @@ func remover(id: int) -> void:
 	posicoes.erase(id)
 	embalos.erase(id)
 	segurando.erase(id)
+	_apertavam.erase(id)
 	_consertos.erase(id)
 
 
@@ -233,6 +240,7 @@ func tirar_objetos() -> void:
 	_caidos.clear()
 	_consertos.clear()
 	_montagens.clear()
+	_quentes.clear()
 
 
 ## Para trocar de sala: todos voltam aos pontos de entrada, que podem ser outros.
@@ -254,6 +262,9 @@ func passo(delta: float, acoes: Dictionary[int, Array]) -> void:
 		for acao: Variant in acoes[id]:
 			if acao is bool:
 				segurando[id] = acao
+				if acao and not _apertavam.get(id, false):
+					_bater(uso_de(id))
+				_apertavam[id] = acao
 				_avancar_conserto(id, delta)
 			elif acao is Vector2:
 				mover(id, acao, delta)
@@ -264,6 +275,7 @@ func passo(delta: float, acoes: Dictionary[int, Array]) -> void:
 			_avancar_voo(id, delta)
 	if producao != null:
 		producao.passo(delta)
+		_esfriar(delta)
 	if decide_voos and not (aguas.is_empty() and passagens.is_empty()):
 		_perder_na_agua()
 
@@ -362,6 +374,49 @@ func atender(jogador: int, pedido: Pedido) -> void:
 			interagir(jogador, pedido.objeto)
 
 
+## Uma batida na máquina deste uso, se ela trabalha assim.
+func _bater(uso: int) -> void:
+	var maquina: Producao.Maquina = maquina_do_uso(uso)
+	if maquina != null and maquina.modo == Producao.Modo.BATER:
+		maquina.trabalhar(1.0, decide_voos)
+		objeto_mudou.emit(NENHUM)
+
+
+## A máquina em que alguém trabalha com este uso, ou null.
+func maquina_do_uso(uso: int) -> Producao.Maquina:
+	return producao.postos.get(uso - USO_DO_POSTO) as Producao.Maquina if producao != null else null
+
+
+## O que está quente só esfria na mão ou no chão. Frio, volta a ser a peça de antes.
+func _esfriar(delta: float) -> void:
+	for id: int in objetos.keys():
+		if not producao.esfriam.has(tipo(id)):
+			continue
+		if objetos[id].guardado:
+			_quentes.erase(id)
+			continue
+		_quentes[id] = _quentes.get(id, 0.0) + delta
+		if not decide_voos or objetos[id].voo != null or falta_para_esfriar(id) > 0.0:
+			continue
+		var frio: int = _exemplar_livre(producao.esfriam[tipo(id)], objetos[id].posicao)
+		if frio == NENHUM:
+			continue
+		objetos[frio].guardado = false
+		objetos[frio].quebrado = false
+		objetos[frio].gasto = false
+		objetos[frio].posicao = objetos[id].posicao
+		objetos[frio].dono = objetos[id].dono
+		objetos[id].dono = NENHUM
+		objetos[id].guardado = true
+		_quentes.erase(id)
+		objeto_mudou.emit(id)
+
+
+## Quantos segundos este objeto ainda fica quente, ou INF se ele não está quente.
+func falta_para_esfriar(id: int) -> float:
+	return producao.segundos_quente[tipo(id)] - _quentes[id] if _quentes.has(id) else INF
+
+
 ## O tipo de um objeto: o mesmo para todos os iguais a ele.
 func tipo(id: int) -> int:
 	return tipos.get(id, id)
@@ -420,6 +475,11 @@ func _posto_mais_perto(jogador: int, que_serve: bool) -> int:
 	var menor: float = _alcance
 	for id: int in producao.postos:
 		var distancia: float = posicoes[jogador].distance_to(producao.postos[id].lugar)
+		var maquina: Producao.Maquina = producao.postos[id] as Producao.Maquina
+		if que_serve and distancia <= _alcance and maquina != null and maquina.estado() == Producao.Estado.ESPERANDO \
+				and objeto_na_mao(jogador) != NENHUM and troca_com(jogador, id) == Troca.DEIXAR:
+			# Entre duas máquinas iguais, a que já espera por isto.
+			return id
 		if distancia <= menor and (not que_serve or troca_com(jogador, id) != Troca.NADA):
 			menor = distancia
 			melhor = id
@@ -473,6 +533,10 @@ func _na_mao_como(jogador: int, id_objeto: int) -> int:
 
 ## Chamar a cada passo, depois de passo(). "usos" diz que área cada jogador está usando.
 func avancar_montagens(delta: float, usos: Dictionary[int, int]) -> void:
+	for uso: int in usos.values():
+		var maquina: Producao.Maquina = maquina_do_uso(uso)
+		if maquina != null and maquina.modo == Producao.Modo.SEGURAR and maquina.trabalhar(delta, decide_voos):
+			objeto_mudou.emit(NENHUM)
 	var prontas: Array[int] = []
 	for area: int in areas_de_montagem:
 		var id: int = montagem_pronta(area)
@@ -555,7 +619,7 @@ func _montar(id: int) -> void:
 	objeto_mudou.emit(id)
 
 
-## A área que o jogador está usando, ou NENHUM. Precisa estar com as mãos livres ou, nas
+## A área ou a máquina que o jogador está usando, ou NENHUM. Precisa estar com as mãos livres ou, nas
 ## áreas de conserto, com um objeto quebrado ou diante de uma montagem pronta. Enquanto usa, ele não anda nem mexe em objetos.
 func uso_de(jogador: int) -> int:
 	if not segurando.get(jogador, false) or not posicoes.has(jogador):
@@ -572,7 +636,21 @@ func uso_de(jogador: int) -> int:
 				pronto = id in areas_de_montagem and montagem_pronta(id) != NENHUM
 		if pronto:
 			return id
-	return NENHUM
+	return USO_DO_POSTO + maquina_a_trabalhar(jogador) if na_mao == NENHUM and maquina_a_trabalhar(jogador) != NENHUM else NENHUM
+
+
+## A máquina ao alcance que espera alguém trabalhar nela, ou NENHUM.
+func maquina_a_trabalhar(jogador: int) -> int:
+	var melhor: int = NENHUM
+	if producao == null or not posicoes.has(jogador):
+		return melhor
+	var menor: float = _alcance
+	for id: int in producao.postos:
+		var maquina: Producao.Maquina = producao.postos[id] as Producao.Maquina
+		if maquina != null and maquina.espera_alguem() and posicoes[jogador].distance_to(maquina.lugar) <= menor:
+			menor = posicoes[jogador].distance_to(maquina.lugar)
+			melhor = id
+	return melhor
 
 
 ## Não faz nada se o jogador está usando algo, longe, com a mão ocupada, ou se o objeto tem dono.

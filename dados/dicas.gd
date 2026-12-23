@@ -8,6 +8,10 @@ enum Dica { CORTE, FUJA, REFACA, RECARREGUE, DIRETOR, EQUIPE, ROTEIRO, PEGUE, LE
 ## A única fase que mostra dicas.
 const FASE: int = 1
 
+## Os objetos de PRODUZA e de MONTE: o bolo e a TV do tempo.
+const O_QUE_SE_PRODUZ: int = 202
+const O_QUE_SE_MONTA: int = 6
+
 const TODAS: Dictionary[int, Dictionary] = {
 	Dica.CORTE: { "titulo": "CORTE PARA O PRÓXIMO PROGRAMA!", "segundos": INF,
 			"texto": "Alguém precisa ir à mesa do diretor e apertar {usar}.\nSe demorar, vem a tela preta, e a audiência cai." },
@@ -29,8 +33,8 @@ const TODAS: Dictionary[int, Dictionary] = {
 			"texto": "Aperte {pegar_ou_soltar} na marca certa para soltar.\nNa cozinha, o móvel vai antes do objeto." },
 	Dica.ROUPA: { "titulo": "O PRÓXIMO PROGRAMA PEDE OUTRA ROUPA", "segundos": 9.0,
 			"texto": "Quando este acabar, segure {usar} no camarim." },
-	Dica.MONTE: { "titulo": "JUNTE AS DUAS PEÇAS NA OFICINA", "segundos": INF,
-			"texto": "Solte as duas dentro das listras, embaixo da seta.\nDepois, de mãos vazias, segure {usar} ali." },
+	Dica.MONTE: { "titulo": "MONTE A TV DO TEMPO NA OFICINA", "segundos": INF,
+			"texto": "Pegue a tela e os pés nas caixas e leve à bancada.\nDepois, de mãos vazias, segure {usar} ali." },
 	Dica.PRODUZA: { "titulo": "O BOLO NÃO VEM PRONTO: FAÇA UM", "segundos": INF,
 			"texto": "Leve farinha e ovos à batedeira, com {pegar_ou_soltar}.\nDepois, leve a massa ao forno, e o bolo ao palco." },
 	Dica.PROXIMO: { "titulo": "JÁ MONTE O PRÓXIMO PROGRAMA", "segundos": 7.0,

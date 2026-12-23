@@ -2,7 +2,7 @@ extends "res://testes/caso_com_turno.gd"
 ## A cozinha: cada marca recebe um móvel, e cada móvel, um objeto.
 
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
-const Cozinha: GDScript = preload("res://dados/cozinha.gd")
+const Moveis: GDScript = preload("res://dados/moveis.gd")
 const EstudioDeTv: GDScript = preload("res://visual/estudio_de_tv.gd")
 const COZINHA: int = 1
 const FOGAO: int = 1
@@ -117,7 +117,7 @@ func teste_montar_pela_rede_e_o_que_a_audiencia_ve() -> void:
 func teste_a_barra_tem_uma_parte_por_peca() -> void:
 	verificar_igual(Programas.partes(COZINHA), 6, "móveis e objetos")
 	verificar_igual(Programas.partes(2), 3, "os outros programas não mudam")
-	verificar(ResourceLoader.exists(Cozinha.enfeite(0)), "o enfeite do tema existe")
+	verificar(ResourceLoader.exists(Moveis.enfeite(201)), "o enfeite do tema existe")
 	for quantos: int in [3, 6]:
 		var fim: float = -1.0
 		for i: int in quantos:
@@ -143,9 +143,9 @@ func teste_o_tema_e_sorteado_e_nunca_repete_seguido() -> void:
 			for bloco: Roteiro.Bloco in Roteiro.criar(Fases.programas(fase), Estudio.MARCAS_DO_PALCO, 9, _sorteio_com(semente), Fases.ordem(fase)):
 				if bloco.programa != COZINHA:
 					continue
-				var tema: int = Cozinha.tema_do_objeto(bloco.objetos[1])
+				var tema: int = _tema_de(bloco.objetos[1])
 				for marca: int in bloco.objetos:
-					verificar_igual(Cozinha.tema_do_objeto(bloco.objetos[marca]), tema, "os três são do mesmo tema")
+					verificar_igual(_tema_de(bloco.objetos[marca]), tema, "os três são do mesmo tema")
 					verificar_igual(Estudio.numero_da_marca(bloco.objetos[marca]), marca, "cada um no seu móvel")
 				verificar(tema != anterior, "nunca duas vezes seguidas")
 				anterior = tema
@@ -157,7 +157,7 @@ func teste_distracoes_cabem_no_deposito() -> void:
 	for fase: int in [4]:
 		for semente: int in 60:
 			var sorteio: RandomNumberGenerator = _sorteio_com(semente)
-			var pedidos: Array = Cozinha.montagens()[semente % 3].values()
+			var pedidos: Array = Moveis.montagens(COZINHA)[semente % 3].values()
 			var presentes: Array[int] = Fases.presentes(fase, pedidos, sorteio)
 			verificar_igual(presentes.size(), 3 + int(Fases.todas[fase].get("distracoes", 0)), "os do tema e as distrações")
 			verificar(pedidos.all(func(id: int) -> bool: return id in presentes), "nenhum do tema falta")
@@ -236,7 +236,7 @@ func teste_os_objetos_acompanham_o_tema() -> void:
 	var mundo: Mundo = _mundos[1]
 	_por_palco(mundo, 4)
 	for id: int in Fases.dos_temas(4):
-		mundo.objetos[id].guardado = Cozinha.tema_do_objeto(id) != 0
+		mundo.objetos[id].guardado = _tema_de(id) != 0
 	var tempo: float = 0.0
 	var conferidos: Dictionary[int, bool] = {}
 	for i: int in 60 * 30:
@@ -311,3 +311,8 @@ func _por_palco(mundo: Mundo, fase: int = 1) -> void:
 func _levar(mundo: Mundo, id_objeto: int, marca: int, fase: int = 1) -> void:
 	mundo.objetos[id_objeto].dono = 1
 	mundo.posicoes[1] = mundo.encaixes[_marca(marca, fase)]
+
+
+func _tema_de(id: int) -> int:
+	@warning_ignore("integer_division")
+	return id % 100 / 10

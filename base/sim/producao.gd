@@ -2,9 +2,13 @@ extends RefCounted
 ## As caixas de ingredientes, as máquinas e a lixeira de uma sala, chamadas de postos. Aqui fica só o
 ## estado deles: quem mexe nos objetos é o mundo. Tudo usa o tipo dos objetos, e não o id de cada um.
 
+## Como uma máquina trabalha: sozinha, enquanto alguém segura o botão, ou uma batida por aperto.
+enum Modo { AUTOMATICO, SEGURAR, BATER }
 enum Estado { VAZIA, ESPERANDO, TRABALHANDO, PRONTA, QUEIMANDO, QUEIMADA }
 const NENHUM: int = 0
 const PARADA: float = -1.0
+## Só quem decide completa o trabalho. Nos outros, a barra para um pouco antes do fim.
+const QUASE: float = 0.01
 
 
 class Posto:
@@ -42,8 +46,8 @@ class Receita:
 		saida = nova_saida
 
 
-## Começa sozinha quando a receita está completa. Tudo sai de há quanto tempo ela trabalha, então o
-## convidado só precisa saber o que entrou e quando ela começou.
+## Tudo sai de quanto ela já trabalhou desde que a receita ficou completa, então o convidado só precisa
+## saber o que entrou e quanto falta. Nas que pedem batidas, elas contam como segundos.
 class Maquina extends Posto:
 	var receitas: Array[Receita]
 	var segundos: float
@@ -56,6 +60,7 @@ class Maquina extends Posto:
 	## Os tipos que já entraram, em ordem.
 	var entradas: Array[int] = []
 	var decorrido: float = PARADA
+	var modo: Modo = Modo.AUTOMATICO
 
 	func _init(novo_lugar: Vector2, novas_receitas: Array[Receita], novos_segundos: float,
 			novo_queima_apos: float = INF, novo_queimado: int = NENHUM, aviso: float = 0.0) -> void:
@@ -74,6 +79,17 @@ class Maquina extends Posto:
 		if decorrido >= segundos + queima_apos:
 			return Estado.QUEIMADA
 		return Estado.QUEIMANDO if decorrido >= segundos + queima_apos - segundos_de_aviso else Estado.PRONTA
+
+	## Se ela só anda com alguém trabalhando nela.
+	func espera_alguem() -> bool:
+		return modo != Modo.AUTOMATICO and estado() == Estado.TRABALHANDO
+
+	## Verdadeiro se ficou pronta agora.
+	func trabalhar(quanto: float, decide: bool) -> bool:
+		if not espera_alguem():
+			return false
+		decorrido = minf(decorrido + quanto, segundos if decide else segundos - QUASE)
+		return estado() == Estado.PRONTA
 
 	## De 0 a 1.
 	func progresso() -> float:
@@ -127,11 +143,14 @@ class Maquina extends Posto:
 
 ## Em ordem de id, que começa em 1.
 var postos: Dictionary[int, Posto] = {}
+## Tipo do que está quente -> no que vira ao esfriar, e em quantos segundos na mão ou no chão.
+var esfriam: Dictionary[int, int] = {}
+var segundos_quente: Dictionary[int, float] = {}
 
 
 func passo(delta: float) -> void:
 	for maquina: Maquina in maquinas().values():
-		if maquina.decorrido != PARADA:
+		if maquina.decorrido != PARADA and maquina.modo == Modo.AUTOMATICO:
 			maquina.decorrido += delta
 
 
@@ -173,7 +192,11 @@ func adotar(numeros: PackedInt32Array, decorridos: Array[float]) -> bool:
 		return false
 	var qual: int = 0
 	for id: int in novas:
+		var iguais: bool = Array(todas[id].entradas) == novas[id]
 		todas[id].entradas.assign(novas[id])
+		# As batidas desta tela que ainda estão a caminho não voltam atrás.
+		if iguais and todas[id].espera_alguem() and decorridos[qual] != PARADA:
+			decorridos[qual] = maxf(decorridos[qual], todas[id].decorrido)
 		# Só uma receita completa trabalha.
 		todas[id].decorrido = decorridos[qual] if todas[id]._completa() != null else PARADA
 		qual += 1

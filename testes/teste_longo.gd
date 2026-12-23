@@ -4,6 +4,7 @@ extends "res://testes/caso_com_rede.gd"
 const Estudio: GDScript = preload("res://dados/estudio.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
+const Producao: GDScript = preload("res://dados/producao.gd")
 const PASSOS: int = 10 * 60 * 60
 
 var _predio: Estudio = Estudio.new("mapa_2_estudios")
@@ -29,6 +30,7 @@ func teste_dez_minutos_terminam_iguais() -> void:
 		mundo.raio_de_captura = 50.0
 		mundo.chance_de_quebrar = 0.5
 		mundo.receitas = Objetos.receitas()
+		mundo.inquebraveis.assign(Producao.itens().keys())
 		mundo.areas_de_montagem = [Estudio.USO_OFICINA]
 		mundo.segundos_da_montagem = 1.0
 		for id: int in Fases.todos_os_objetos(1):

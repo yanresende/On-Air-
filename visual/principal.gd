@@ -30,7 +30,7 @@ const DadosDaProducao: GDScript = preload("res://dados/producao.gd")
 const Producao: GDScript = preload("res://base/sim/producao.gd")
 const DesenhoDaProducao: GDScript = preload("res://visual/producao.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
-const Cozinha: GDScript = preload("res://dados/cozinha.gd")
+const Moveis: GDScript = preload("res://dados/moveis.gd")
 const DadosDasDicas: GDScript = preload("res://dados/dicas.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Cartaz: GDScript = preload("res://visual/cartaz.gd")
@@ -78,9 +78,10 @@ const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Si
 ## O texto da alavanca, a partir do lugar dela.
 const ACIMA_DA_ALAVANCA: Vector2 = Vector2(0, -38)
 ## Nestes mapas, o lugar de sempre já tem algo desenhado.
-const SITUACAO_NO_MAPA: Dictionary[String, float] = { "giratorio": 335.0, "neve": 365.0 }
+const SITUACAO_NO_MAPA: Dictionary[String, float] = { "mapa_2_estudios": 335.0, "giratorio": 335.0, "neve": 365.0 }
 const ACIMA_DA_MESA: Vector2 = Vector2(0, -50)
 ## A que distância de uma máquina vazia quem traz um ingrediente vê o que ela pede.
+const EMBAIXO_DA_MAQUINA: Vector2 = Vector2(0, 32)
 const PERTO_DA_MAQUINA: float = 110.0
 const ACIMA_DO_TEXTO: Vector2 = Vector2(0, -12)
 var com_steam: bool = true
@@ -418,17 +419,18 @@ func _situacao_das_dicas(posicoes: Dictionary[int, Vector2]) -> Dicas.Situacao:
 		if posicoes.has(id) and _predio.palcos[_turno.estudio_ao_vivo()].has_point(posicoes[id]):
 			agora.no_palco = true
 	var objetos: Dictionary[int, Mundo.Objeto] = _partida.objetos()
-	var produzidos: Array[int] = Fases.produzidos(_turno.escolha)
-	agora.falta_produzir = not produzidos.is_empty()
+	agora.falta_produzir = true
+	agora.em_pecas = 1
 	for id: int in objetos:
-		if _mundo.tipo(id) in produzidos and not objetos[id].guardado:
-			agora.falta_produzir = false
+		if not objetos[id].guardado:
+			if _mundo.tipo(id) == DadosDasDicas.O_QUE_SE_PRODUZ:
+				agora.falta_produzir = false
+			elif _mundo.tipo(id) == DadosDasDicas.O_QUE_SE_MONTA:
+				agora.em_pecas = 0
 		if objetos[id].dono in daqui:
 			agora.carregando = true
 			agora.leva_peca = (DadosDaProducao.e_item(id)
 					or _mundo.receitas.values().any(func(pecas: Array) -> bool: return id in pecas))
-		elif _mundo.receitas.has(id) and objetos[id].guardado:
-			agora.em_pecas += 1
 		elif objetos[id].dono == Mundo.NENHUM and _mundo.encaixes.values().has(objetos[id].posicao):
 			agora.nas_marcas += 1
 	return agora
@@ -552,7 +554,9 @@ func _ao_mudar_passagem(passagem: Passagem) -> void:
 
 func _ao_cair_na_agua(objeto: int, lugar: Vector2) -> void:
 	if DadosDosObjetos.TODOS.has(objeto):
-		_objetos.avisar("%s %s" % [DadosDosObjetos.TODOS[objeto]["nome"], _predio.desafio["avisos"]["caiu"]], lugar)
+		var produzido: bool = _mundo.tipo(objeto) in Fases.produzidos(_turno.escolha)
+		_objetos.avisar("%s: façam outro!" % DadosDosObjetos.TODOS[objeto]["nome"] if produzido
+				else "%s %s" % [DadosDosObjetos.TODOS[objeto]["nome"], _predio.desafio["avisos"]["caiu"]], lugar)
 		_sons.tocar(_predio.desafio["sons"]["caiu"])
 
 
@@ -940,12 +944,14 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Arra
 	estudio.partes = partes
 	var completo: bool = programa != Mundo.NENHUM and Programas.TODOS[programa].has("moveis") and false not in partes
 	estudio.enfeite = ""
+	estudio.painel = ""
 	if completo:
 		# Pelo que está no palco: quem não dirige não recebe o tema.
 		for marca: int in DadosDoEstudio.marcas_do_estudio(numero):
 			var objeto: int = no_lugar.get(DadosDoEstudio.em_cima_da_marca(marca), Mundo.NENHUM)
 			if objeto != Mundo.NENHUM:
-				estudio.enfeite = Cozinha.enfeite(Cozinha.tema_do_objeto(_mundo.tipo(objeto)))
+				estudio.enfeite = Moveis.enfeite(_mundo.tipo(objeto))
+				estudio.painel = Moveis.painel(_mundo.tipo(objeto))
 
 
 ## As marcas em que o objeto do roteiro está no lugar e vale. Vazio para quem não tem o roteiro.
@@ -1149,6 +1155,13 @@ func _mostrar_maquinas(tempo: float, delta: float) -> void:
 		var tecla: String = _mesmo_pc.aparelhos[id].nome_de_pegar() if _mesmo_pc != null else Comandos.nome(&"pegar_ou_soltar")
 		textos[Vector2(_predio.catapulta.get_center().x, _predio.catapulta.end.y + 18.0)] = ("%s: lançar" % tecla
 				if _mundo.pode_lancar(id) else "Só objetos pequenos")
+	if _mundo.producao != null:
+		for id: int in _jogadores_daqui():
+			var posto: int = _mundo.maquina_a_trabalhar(id)
+			# Na oficina, é a dica dela que diz.
+			if posto != Mundo.NENHUM and _mundo.objeto_na_mao(id) == Mundo.NENHUM and not _predio.oficina.has_point(_mundo.posicoes[id]):
+				var bate: bool = _mundo.producao.maquinas()[posto].modo == Producao.Modo.BATER
+				textos[_mundo.producao.postos[posto].lugar + EMBAIXO_DA_MAQUINA] = ("%s várias vezes" if bate else "Segure %s") % _tecla_de_usar(id)
 	var seta: Vector2 = Vector2.INF
 	if _turno.corte != Turno.Corte.FEITO:
 		var mesa: Vector2 = Vector2(_predio.mesa.get_center().x, _predio.mesa.position.y) + ACIMA_DA_MESA
@@ -1177,6 +1190,10 @@ func _mostrar_producao(delta: float) -> void:
 		for maquina: int in maquinas:
 			if maquinas[maquina].aceita(na_mao) and _mundo.posicoes[id].distance_to(maquinas[maquina].lugar) <= PERTO_DA_MAQUINA:
 				trazem[maquina] = na_mao
+	_objetos.quentes.clear()
+	for id: int in _mundo.objetos:
+		if _mundo.falta_para_esfriar(id) < INF:
+			_objetos.quentes[id] = _mundo.falta_para_esfriar(id)
 	for som: StringName in _producao.mostrar(ao_alcance, trazem, delta):
 		_sons.tocar(som)
 
@@ -1185,6 +1202,8 @@ func _mostrar_producao(delta: float) -> void:
 func _dica_da_montagem(jogador: int) -> String:
 	var area: int = DadosDoEstudio.USO_OFICINA
 	var na_mao: int = _mundo.objeto_na_mao(jogador)
+	if na_mao == Mundo.NENHUM and _mundo.maquina_a_trabalhar(jogador) != Mundo.NENHUM:
+		return "Segure %s para montar" % _tecla_de_usar(jogador)
 	var pronta: int = _mundo.montagem_pronta(area)
 	if pronta != Mundo.NENHUM and na_mao == Mundo.NENHUM:
 		return "Segure %s: montar %s" % [_tecla_de_usar(jogador), DadosDosObjetos.TODOS[pronta]["nome"]]

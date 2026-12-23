@@ -40,7 +40,8 @@ func _draw() -> void:
 		var escolher: bool = Fases.figurinos(_turno.escolha).size() > 2
 		_legenda(("Segure %s e escolha com os lados" if escolher else "Segure %s para trocar") % _tecla, COR, FONTE_PEQUENA)
 	else:
-		_legenda("Vestindo: %s" % Figurinos.TODOS[_turno.figurino]["nome"], Color.WHITE, FONTE)
+		# No chão da zona, para não ficar por cima do balão de uma máquina ali perto.
+		escrever(self, area.get_center() + Vector2(0, 4), "Vestindo: %s" % Figurinos.TODOS[_turno.figurino]["nome"], Color.WHITE, 1, FONTE_PEQUENA)
 
 
 func _desenhar_roupas(area: Rect2) -> void:

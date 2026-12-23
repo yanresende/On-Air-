@@ -16,13 +16,13 @@ extends RefCounted
 ## - "distracoes" é quantos objetos de outros temas ficam no depósito, para confundir.
 ## - "moveis_montados" é opcional: os móveis que já começam na marca, sempre que o cenário recomeça.
 ## - "forno_queima" é opcional: se o que fica esquecido na máquina queima.
-## "pecas_desde" e "gastam_desde" são opcionais: o bloco em que isso começa.
+## "gastam_desde" é opcional: o bloco em que isso começa.
 ## "estrelas" é quantas a equipe precisa ter para abrir a fase, somando o melhor de cada uma.
 
 const Estudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDaProducao: GDScript = preload("res://dados/producao.gd")
 const Producao: GDScript = preload("res://base/sim/producao.gd")
-const Cozinha: GDScript = preload("res://dados/cozinha.gd")
+const Moveis: GDScript = preload("res://dados/moveis.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
@@ -34,7 +34,8 @@ const ULTIMO_BLOCO: String = "ÚLTIMO BLOCO: MAIS OBJETOS SE GASTAM!"
 const JOGADORES_NA_ESPERA: int = 2
 
 ## Os mapas já montados.
-static var _com_temas: Dictionary[int, Dictionary] = {}
+## [mapa, programas, sorteia o tema] -> o que "programas" responde.
+static var _programas: Dictionary[Array, Dictionary] = {}
 static var _mapas: Dictionary[String, Estudio] = {}
 static var todas: Dictionary[int, Dictionary] = {
 	1: {
@@ -42,14 +43,12 @@ static var todas: Dictionary[int, Dictionary] = {
 		"mapa": "mapa_2_estudios",
 		"programas": { 1: 2, 2: 1 },
 		"ordem": [1, 2],
-		"novidades": ["FAÇA O BOLO: FARINHA E OVOS NA BATEDEIRA", "NOVO: O MICROFONE PERDE A PILHA! RECARREGUE",
-				"NOVO: MONTE AS PEÇAS NA BANCADA DA OFICINA"],
-		"pecas_desde": 3,
+		"novidades": ["FAÇA O BOLO: FARINHA E OVOS NA BATEDEIRA", "NOVO: O MICROFONE PERDE A PILHA! RECARREGUE"],
 		"gastam_desde": 2,
 		"preparo": [30.0, 20.0, 15.0, 12.0],
-		"segundos": [56.0, 26.0, 21.0, 18.0],
+		"segundos": [56.0, 26.0, 18.0, 15.0],
 		"moveis_montados": [[2], [], [], []],
-		"pecas": [[6], [6], [6, 5], [6, 5]],
+		"pecas": [[], [], [], []],
 		"gastam": [[202, 5], [202, 5], [202, 5], [201, 202, 5, 6]],
 		"gastam_no_fim": [[202, 5], [201, 202, 5, 6], [201, 202, 5, 6], [201, 202, 5, 6]],
 	},
@@ -59,8 +58,8 @@ static var todas: Dictionary[int, Dictionary] = {
 		"mapa": "mapa_2_estudios",
 		"programas": { 2: 1, 3: 2 },
 		"preparo": [35.0, 24.0, 22.0, 20.0],
-		"segundos": [46.0, 30.0, 24.0, 20.0],
-		"pecas": [[7], [6, 7], [6, 7, 5], [6, 7, 5]],
+		"segundos": [40.0, 25.0, 19.0, 16.0],
+		"pecas": [[], [], [], []],
 		"gastam": [[5], [5, 9], [5, 6, 8, 9], [5, 6, 8, 9]],
 		"gastam_no_fim": [[5, 9], [5, 6, 8, 9], [5, 6, 8, 9], [5, 6, 8, 9]],
 	},
@@ -71,8 +70,8 @@ static var todas: Dictionary[int, Dictionary] = {
 		"programas": { 1: 2, 4: 1 },
 		"forno_queima": true,
 		"preparo": [35.0, 22.0, 22.0, 20.0],
-		"segundos": [53.0, 28.0, 22.0, 20.0],
-		"pecas": [[], [11], [11, 12], [11, 12]],
+		"segundos": [53.0, 27.0, 20.0, 17.0],
+		"pecas": [[], [], [], []],
 		"gastam": [[202], [202, 11], [201, 202, 11, 12], [201, 202, 11, 12]],
 		"gastam_no_fim": [[202, 11], [201, 202, 11, 12], [201, 202, 11, 12], [201, 202, 11, 12]],
 	},
@@ -185,17 +184,34 @@ static func blocos(fase: int) -> int:
 	return todas[fase].get("blocos", Ajustes.BLOCOS_POR_TURNO)
 
 
-## Id -> o que programas.gd diz dele, só dos programas da fase. Se a fase sorteia o tema, o programa
-## com móveis ganha "temas": as montagens possíveis.
+## Id -> o que programas.gd diz dele, só dos programas da fase, com os objetos que este mapa pede: os do
+## tema fixo dele e os que se produzem. Se a fase sorteia o tema, o programa com móveis ganha "temas":
+## as montagens possíveis.
 static func programas(fase: int) -> Dictionary[int, Dictionary]:
-	var lista: Dictionary[int, Dictionary] = {}
-	for id: int in todas[fase]["programas"]:
-		lista[id] = Programas.TODOS[id]
-		if todas[fase].get("temas", false) and lista[id].has("moveis"):
-			if not _com_temas.has(id):
-				_com_temas[id] = lista[id].merged({ "temas": Cozinha.montagens() })
-			lista[id] = _com_temas[id]
-	return lista
+	var chave: Array = [todas[fase]["mapa"], todas[fase]["programas"].keys(), todas[fase].get("temas", false)]
+	if not _programas.has(chave):
+		var lista: Dictionary[int, Dictionary] = {}
+		for id: int in todas[fase]["programas"]:
+			lista[id] = _neste_mapa(id, todas[fase]["mapa"], todas[fase].get("temas", false))
+		_programas[chave] = lista
+	return _programas[chave]
+
+
+static func _neste_mapa(id: int, no_mapa: String, sorteia: bool) -> Dictionary:
+	var programa: Dictionary = Programas.TODOS[id]
+	var tema: String = DadosDaProducao.tema(no_mapa, id)
+	if programa.has("moveis") and tema != "":
+		var montagem: Dictionary[int, int] = Moveis.montagem(id, tema)
+		return programa.merged({ "objetos": montagem.values(), "fixos": montagem }, true)
+	if programa.has("moveis") and sorteia:
+		return programa.merged({ "temas": Moveis.montagens(id) })
+	var trocas: Dictionary = {}
+	for novo: int in programa.get("no_lugar", {}):
+		if novo in DadosDaProducao.produzidos(no_mapa, [id]):
+			trocas[programa["no_lugar"][novo]] = novo
+	if trocas.is_empty():
+		return programa
+	return programa.merged({ "objetos": programa["objetos"].map(func(objeto: int) -> int: return trocas.get(objeto, objeto)) }, true)
 
 
 ## Os objetos de todos os temas, ou vazio se a fase não sorteia.
@@ -280,7 +296,7 @@ static func suportes(fase: int) -> Dictionary[int, int]:
 static func _marcas_com_movel(fase: int) -> Dictionary[int, Array]:
 	var lista: Dictionary[int, Array] = {}
 	for id: int in programas(fase):
-		var programa: Dictionary = Programas.TODOS[id]
+		var programa: Dictionary = programas(fase)[id]
 		for marca: int in programa.get("moveis", {}):
 			lista[Estudio.id_da_marca(estudio_de(fase, id), marca)] = [programa["moveis"][marca], programa["fixos"][marca]]
 	return lista
@@ -317,23 +333,16 @@ static func segundos(fase: int, jogadores: int, bloco: int) -> float:
 	if bloco == blocos(fase):
 		return duracao * Ajustes.PARTE_DO_ULTIMO_BLOCO
 	if bloco == 1:
-		var sem_pecas: bool = em_pecas(fase, jogadores, bloco).is_empty()
+		var sem_pecas: bool = em_pecas(fase, jogadores).is_empty() and produzidos(fase).is_empty()
 		return duracao * (Ajustes.PARTE_DO_PRIMEIRO_SEM_PECAS if sem_pecas else Ajustes.PARTE_DO_PRIMEIRO_BLOCO)
 	return duracao
 
 
-## Os objetos que, neste bloco, voltam ao depósito em peças.
-static func em_pecas(fase: int, jogadores: int, bloco: int) -> Array[int]:
+## Os objetos que voltam ao depósito em peças.
+static func em_pecas(fase: int, jogadores: int) -> Array[int]:
 	var lista: Array[int] = []
-	if bloco >= todas[fase].get("pecas_desde", 1):
-		lista.assign(_do_ritmo(fase, "pecas", jogadores))
+	lista.assign(_do_ritmo(fase, "pecas", jogadores))
 	return lista
-
-
-## Se as peças de algum programa aparecem pela primeira vez neste bloco. Vale um bloco por programa.
-static func estreia_pecas(fase: int, bloco: int) -> bool:
-	var desde: int = todas[fase].get("pecas_desde", 1)
-	return desde > 1 and bloco >= desde and bloco < desde + programas(fase).size()
 
 
 ## Os objetos que, neste bloco, se gastam depois que a câmera os mostra.
@@ -344,12 +353,11 @@ static func que_se_gastam(fase: int, jogadores: int, bloco: int) -> Array[int]:
 	elif bloco >= todas[fase].get("gastam_desde", 1):
 		lista.assign(_do_ritmo(fase, "gastam", jogadores))
 	# As listas citam o primeiro tema. Vale o mesmo para o objeto da mesma marca nos outros.
-	var no_primeiro: Array[int] = lista.duplicate()
-	for id: int in dos_temas(fase):
-		if (id not in lista and Objetos.TODOS[id].has("gasta")
-				and no_primeiro.has(Cozinha.PRIMEIRO_OBJETO + Estudio.numero_da_marca(id))):
-			lista.append(id)
-	return lista
+	var desta_fase: Array[int] = []
+	for id: int in objetos(fase) + dos_temas(fase):
+		if id not in desta_fase and Objetos.TODOS[id].has("gasta") and Moveis.no_primeiro_tema(id) in lista:
+			desta_fase.append(id)
+	return desta_fase
 
 
 ## O recado do começo do bloco, ou vazio.
@@ -375,7 +383,7 @@ static func _do_ritmo(fase: int, o_que: String, jogadores: int) -> Variant:
 ## O que fica no depósito quando a partida começa: as peças no lugar dos objetos que não vêm prontos.
 static func no_deposito(fase: int, jogadores: int = JOGADORES_NA_ESPERA) -> Array[int]:
 	var lista: Array[int] = []
-	var separados: Array[int] = em_pecas(fase, jogadores, 1)
+	var separados: Array[int] = em_pecas(fase, jogadores)
 	for id: int in objetos(fase):
 		if id in produzidos(fase):
 			continue
