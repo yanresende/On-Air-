@@ -293,6 +293,34 @@ L1 a L3 vêm antes do equilíbrio, para a D6 já ajustar todos os modos.
 
 **Yan confere:** uma dupla e um grupo de 4 conseguem 2 estrelas nas fases 1 e 2 sem conhecer o jogo.
 
+M1 a M3 vêm depois da D6, porque ela muda quantas estrelas as pessoas ganham.
+
+### [ ] M1. Estrelas guardadas e fases liberadas
+- O melhor resultado de cada fase fica guardado no PC, separado por modo: online, sozinho e no mesmo PC.
+- A fase 1 começa aberta. As outras abrem com a soma das melhores estrelas de cada fase, em qualquer modo: 2 para a fase 2, 4 para a 3 e 6 para a 4. Os números ficam em `dados/`.
+- No online valem as fases e as estrelas do anfitrião. O convidado também guarda o resultado dele, mas isso não abre fases na sala dos outros.
+- Nas opções, "Liberar todas as fases", para testar e para quem só quer jogar com os amigos.
+- O resultado mostra se foi recorde e se uma fase abriu.
+
+**Yan confere:** ganhar estrelas na fase 1, ver a fase 2 abrir, fechar o jogo e abrir de novo. Nada se perde.
+
+### [ ] M2. Mapa da cidade
+- No lugar da troca com T ou RB: uma cidade vista de cima, em que a equipe dirige a van da emissora por ruas até cada fase. Referência do Yan: o mapa do Overcooked 2, sem copiar o desenho dele.
+- Cada fase é um lugar com uma antena de TV: a emissora (1), o estádio (2), o casarão da novela (3) e o teatro do show (4).
+- Perto de uma antena, uma placa mostra o número e o nome da fase, os programas e as melhores estrelas do modo. O total de estrelas fica no canto da tela.
+- Fase trancada: antena apagada, rua em obras e quantas estrelas faltam. Ao abrir, a antena acende e a rua é liberada na frente de todos.
+- O anfitrião dirige e entra com o botão de pegar. Os outros vão na van, veem tudo e podem buzinar com o botão de sinalizar. No mesmo PC, qualquer um dirige.
+- Depois do resultado, dá para jogar de novo ou voltar à cidade.
+- Primeiro com formas simples, para aprovar o jeito de andar.
+
+**Yan confere:** nos três modos, dirigir até uma fase, jogar e voltar. Ninguém pergunta aonde ir.
+
+### [ ] M3. Arte da cidade
+- Yan: a direção visual da cidade, como na arte dos estúdios.
+- O desenho final do mapa, da van e das antenas, com vida: nuvens, água, árvores e gente se mexendo.
+
+**Yan confere:** o mapa parece do mesmo jogo que os estúdios e dá vontade de passear.
+
 ### [ ] D7. Primeira partida
 - Dicas curtas durante a fase 1, para quem nunca jogou: o que é o diretor, como montar e por que fugir da câmera.
 - Aparecem só na primeira partida de cada PC e podem ser desligadas nas opções.
@@ -325,7 +353,7 @@ L1 a L3 vêm antes do equilíbrio, para a D6 já ajustar todos os modos.
 - [ ] A loja foi revisada e aprovada pela Steam
 - [ ] Jogadores de fora terminam a demo e pedem mais
 
-**Fica fora da demo:** eventos inesperados (como o fogão pegando fogo), objetos carregados por duas pessoas, mapas de 4 e 5 estúdios, progressão, busca de partidas e versão no itch.io.
+**Fica fora da demo:** eventos inesperados (como o fogão pegando fogo), objetos carregados por duas pessoas, mapas de 4 e 5 estúdios, melhorias compradas entre partidas, busca de partidas e versão no itch.io.
 
 ## Anotações dos testes
 

@@ -112,6 +112,15 @@ O online é o modo principal. Os outros dois usam as mesmas fases e regras, e ne
 - **Sozinho:** o jogador é sempre o diretor e vê o roteiro inteiro. Vira uma corrida contra o tempo, com metas de estrelas próprias. Abrir as opções pausa a partida.
 - **No mesmo PC:** de 2 a 4 pessoas em uma tela só. O roteiro aparece para todos, e não há diretor. O desafio é dividir as tarefas e fugir da câmera. Cada pessoa usa um controle ou metade do teclado, e entra apertando o próprio botão de pegar. Qualquer um pausa, e a partida também para se um controle desligar.
 
+### Mapa da cidade e progressão
+
+Entre as partidas, a equipe dirige a van da emissora por uma cidade vista de cima. Cada fase é um lugar com uma antena de TV: a emissora, o estádio, o casarão da novela e o teatro do show.
+
+- **Estrelas:** o melhor resultado de cada fase fica guardado no PC, separado por modo.
+- **Fases:** a primeira começa aberta. As outras abrem com a soma das melhores estrelas de cada fase, em qualquer modo: 2, 4 e 6. Uma opção libera todas.
+- **Online:** valem as fases e as estrelas do anfitrião, que dirige. Os outros vão na van e podem buzinar.
+- **No mesmo PC:** qualquer um dirige.
+
 ### Pontuação e falha
 
 - A audiência é a pontuação e fica sempre visível.
@@ -291,7 +300,7 @@ O camarim só oferece os figurinos dos programas da fase.
 
 **Mapa de 3 estúdios:** a partida tem 6 blocos de 1 minuto, e cada programa entra duas vezes, sempre na mesma ordem. A grade mostra os três, mas o diretor só recebe o roteiro do que está no ar e do próximo. O terceiro estúdio fica livre até a vez dele. Quando a fase muda de mapa, todos voltam às entradas.
 
-Ficam para depois da demo: eventos inesperados, objetos carregados por duas pessoas, mapas de 4 e 5 estúdios e progressão.
+Ficam para depois da demo: eventos inesperados, objetos carregados por duas pessoas, mapas de 4 e 5 estúdios e melhorias compradas entre partidas.
 
 ### Teste de rede em detalhe
 
