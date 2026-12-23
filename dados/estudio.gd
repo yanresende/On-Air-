@@ -5,6 +5,7 @@ extends RefCounted
 const Layout: GDScript = preload("res://dados/layout.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
+const Disco: GDScript = preload("res://base/sim/disco.gd")
 ## Os números pintados no chão de cada palco. Na partida, cada marca tem um id próprio, com o
 ## número do estúdio na frente: 23 é a marca 3 do estúdio 2.
 const MARCAS_DO_PALCO: Array[int] = [1, 2, 3]
@@ -59,6 +60,11 @@ const MAPAS: Dictionary[String, Dictionary] = {
 		"deposito": Rect2(542, 96, 260, 152),
 		"fileiras": [48, 96, 142],
 		"entradas": [Vector2(440, 220), Vector2(400, 350), Vector2(510, 220), Vector2(440, 420)],
+	},
+	"giratorio": {
+		"deposito": Rect2(664, 98, 272, 140),
+		"fileiras": [66, 130],
+		"entradas": [Vector2(610, 200), Vector2(300, 440), Vector2(340, 200), Vector2(610, 440)],
 	},
 	"metro": {
 		"deposito": Rect2(620, 98, 248, 128),
@@ -151,6 +157,11 @@ func _init(qual: String) -> void:
 ## As passagens deste mapa, todas abertas. Cada partida tem as suas.
 func novas_passagens() -> Array[Passagem]:
 	var lista: Array[Passagem] = []
+	if desafio.has("disco"):
+		var disco: Dictionary = desafio["disco"]
+		lista.append(Disco.new(Vector2(disco["x"], disco["y"]), disco["raio"], desafio["barreira"], {
+				Passagem.Estado.ABERTA: desafio["ciclo_s"]["parado"], Passagem.Estado.AVISANDO: desafio["ciclo_s"]["aviso"],
+				Passagem.Estado.FECHADA: desafio["ciclo_s"]["girando"] } as Dictionary[int, float]))
 	for i: int in desafio.get("cobre", []).size():
 		var ciclo: Dictionary = desafio["ciclo_s"]
 		lista.append(Passagem.new(_retangulo(desafio["passagens"][i]), _retangulo(desafio["cobre"][i]),

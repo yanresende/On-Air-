@@ -646,6 +646,82 @@
     98,
     272,
     140
+   ],
+   "_acrescentado": "agua: as valas. barreira: a grossura do que ninguem atravessa no meio do disco, um pouco mais que o desenho da parede. aberta_virada: a faixa quando a parede esta deitada. O programa reino ainda nao tem arte: o show ocupa o estudio 1.",
+   "agua": [
+    [
+     448,
+     66,
+     64,
+     474
+    ],
+    [
+     0,
+     249,
+     960,
+     55
+    ]
+   ],
+   "barreira": 32,
+   "avisos": {
+    "aberta": "PASSAGEM: CIMA E BAIXO",
+    "aberta_virada": "PASSAGEM: LADO A LADO",
+    "avisando": "O DISCO VAI GIRAR!",
+    "fechada": "GIRANDO!",
+    "caiu": "caiu na vala!",
+    "movel": "O móvel não fica no disco!"
+   },
+   "sons": {
+    "avisando": "disco_aviso",
+    "fechada": "disco",
+    "caiu": "quebrar"
+   },
+   "bastidor": [
+    {
+     "sprite": "bastidor/refletor",
+     "x": 344,
+     "y": 140
+    },
+    {
+     "sprite": "bastidor/prateleira_a",
+     "x": 620,
+     "y": 140
+    },
+    {
+     "sprite": "bastidor/arara",
+     "x": 60,
+     "y": 374
+    },
+    {
+     "sprite": "bastidor/camarim",
+     "x": 140,
+     "y": 376
+    },
+    {
+     "sprite": "cenario/planta",
+     "x": 206,
+     "y": 376
+    },
+    {
+     "sprite": "bastidor/case_cinza",
+     "x": 340,
+     "y": 400
+    },
+    {
+     "sprite": "bastidor/bancada_conserto",
+     "x": 70,
+     "y": 470
+    },
+    {
+     "sprite": "bastidor/extintor",
+     "x": 118,
+     "y": 468
+    },
+    {
+     "sprite": "bastidor/mesa_diretor_2",
+     "x": 260,
+     "y": 480
+    }
    ]
   },
   "neve": {

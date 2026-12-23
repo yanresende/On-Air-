@@ -328,7 +328,7 @@ func _process(delta: float) -> void:
 		var a_vista: Dictionary[int, Vector2] = posicoes.duplicate()
 		var viajando: Array[Array] = []
 		for id: int in posicoes:
-			if _mundo.viajando(id):
+			if _mundo.viajando(id) and _predio.desafio.has("trem"):
 				a_vista.erase(id)
 				viajando.append([posicoes[id], vagas[id]])
 		_passageiros.mostrar(viajando, _turno.passagens[0].muda_em - tempo if not viajando.is_empty() else 0.0)
@@ -1184,7 +1184,7 @@ func _arrumar_interface() -> void:
 		elif _predio.estudios.size() == 3 and INTERFACE_NO_MAPA_DE_3.has(controle.name):
 			controle.position = INTERFACE_NO_MAPA_DE_3[controle.name]
 	# O branco some em um chão claro.
-	_situacao.self_modulate = Desenho.CONTORNO if not (_predio.desafio.is_empty() or _predio.desafio.has("desliza")) else Color.WHITE
+	_situacao.self_modulate = Desenho.CONTORNO if not (_predio.desafio.is_empty() or _predio.desafio.has("desliza") or _predio.desafio.has("disco")) else Color.WHITE
 	_abrir_opcoes.self_modulate.a = 0.0 if na_cidade else 1.0
 	if na_cidade:
 		_situacao.hide()

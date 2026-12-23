@@ -18,6 +18,8 @@ var leva_junto: bool = false
 ## Estado -> quantos segundos dura.
 var segundos: Dictionary[int, float] = {}
 var estado: int = Estado.ABERTA
+## Quantas vezes já fechou e abriu de novo.
+var voltas: int = 0
 ## A hora da próxima mudança, em segundos da partida. Zero se não vai mudar.
 var muda_em: float = 0.0
 
@@ -29,9 +31,16 @@ func _init(nova_zona: Rect2, o_que_cobre: Rect2, na_horizontal: bool, duracoes: 
 	segundos = duracoes
 
 
-func mudar(novo: int, ate: float) -> void:
+## "novas_voltas" vem de quem conduz, para quem chegou depois saber quantas foram.
+func mudar(novo: int, ate: float, novas_voltas: int = voltas_ao_mudar(novo)) -> void:
+	voltas = novas_voltas
 	estado = novo
 	muda_em = ate
+
+
+## Quantas voltas terá ao passar agora para este estado.
+func voltas_ao_mudar(novo: int) -> int:
+	return voltas + int(estado == Estado.FECHADA and novo == Estado.ABERTA)
 
 
 func seguinte() -> int:
@@ -45,6 +54,45 @@ func esta_na_hora(tempo: float) -> bool:
 ## Se este lugar está fechado agora.
 func fecha(lugar: Vector2) -> bool:
 	return estado == Estado.FECHADA and cobre.has_point(lugar)
+
+
+func na_zona(lugar: Vector2) -> bool:
+	return zona.has_point(lugar)
+
+
+## Se aqui dá para pisar mesmo com água embaixo.
+func segura(_lugar: Vector2) -> bool:
+	return false
+
+
+## Se o que está solto nela cai quando fecha.
+func derruba() -> bool:
+	return true
+
+
+## Se há uma barreira neste lugar, com a passagem em qualquer estado.
+func barra(_lugar: Vector2) -> bool:
+	return false
+
+
+## O lugar ou, se há uma barreira nele, o mais perto fora dela.
+func fora_da_barreira(lugar: Vector2) -> Vector2:
+	return lugar
+
+
+## Quanto ela girou desde a última chamada, em radianos.
+func avancar(_tempo: float) -> float:
+	return 0.0
+
+
+## Onde fica, depois de girar tanto, o que estava neste lugar.
+func girado(lugar: Vector2, _quanto: float) -> Vector2:
+	return lugar
+
+
+## Onde está agora o que estava neste lugar em "quando" e só foi levado por ela.
+func levado_desde(lugar: Vector2, _quando: float) -> Vector2:
+	return lugar
 
 
 ## O lugar livre mais perto, em uma das duas pontas do caminho.

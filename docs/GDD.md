@@ -158,7 +158,7 @@ O online é o modo principal. Os outros dois usam as mesmas fases e regras, e ne
 Entre as partidas, a equipe dirige a van da emissora por uma cidade vista de cima. Cada fase é um lugar com uma placa em forma de TV: a emissora, o estádio, o casarão da novela e o palco do show.
 
 - **Estrelas:** o melhor resultado de cada fase fica guardado no PC, separado por modo.
-- **Fases:** a primeira começa aberta. As outras abrem com a soma das melhores estrelas de cada fase, em qualquer modo: 2, 4, 6, 8, 10, 12 e 14. Uma opção libera todas. Até abrir, a placa tem um cadeado e uma barreira fecha a rua; ao abrir, a barreira some na frente de todos.
+- **Fases:** a primeira começa aberta. As outras abrem com a soma das melhores estrelas de cada fase, em qualquer modo: 2, 4, 6, 8, 10, 12, 14 e 16. Uma opção libera todas. Até abrir, a placa tem um cadeado e uma barreira fecha a rua; ao abrir, a barreira some na frente de todos.
 - **Botões:** os de andar dirigem, o de pegar entra na fase e o de sinalizar buzina. T ou RB volta à cidade, na espera ou no resultado.
 - **Depois do resultado:** quando todos confirmam, a equipe volta à cidade para escolher a próxima fase. A van fica parada na fase que acabou, então repetir é só entrar de novo.
 - **Online:** valem as fases e as estrelas do anfitrião, que dirige. O convidado guarda as dele para quando criar a sala. Os outros vão na van e podem buzinar.
@@ -375,7 +375,13 @@ Na catapulta, o botão de pegar ou soltar lança o objeto pequeno que está na m
 
 No guia, o estúdio da direita é o programa Reino, que ainda não tem arte. A novela ocupa o lugar dele por enquanto.
 
-Na cidade, as ruas e as placas das fases 5, 6, 7 e 8 são provisórias, porque a arte tem lugar para 4 fases.
+**Fase 9, Palco giratório:** show e esporte, com 16 estrelas para abrir. Duas valas dividem o estúdio em quatro cantos, e só o disco do meio os liga. Uma parede corta o disco: em pé, liga cima e baixo; deitada, liga os lados. O disco fica 16 segundos parado, avisa por 3 e gira um quarto de volta em 2. A parede começa em pé, e o esporte é sempre o primeiro programa, porque fica embaixo do depósito. Metade da equipe começa perto do depósito, e metade, perto do camarim.
+
+Quem está no disco gira junto, do mesmo lado da parede e com o que carrega. Enquanto gira, ninguém entra, anda, pega nem solta. É assim que se chega ao canto da diagonal. Objetos pequenos podem ficar no disco e giram também; móveis não. O que cai na vala volta ao depósito. Objetos pequenos podem ser arremessados por cima da vala e da parede.
+
+No guia, o estúdio de cima é o programa Reino, que ainda não tem arte. O show ocupa o lugar dele por enquanto.
+
+Na cidade, as ruas e as placas das fases 5, 6, 7, 8 e 9 são provisórias, porque a arte tem lugar para 4 fases.
 
 ### Teste de rede em detalhe
 

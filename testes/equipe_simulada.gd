@@ -3,6 +3,7 @@ extends RefCounted
 ## câmera e os números de verdade, mas não a simulação: cada tarefa é só uma caminhada e uma espera.
 
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
+const Disco: GDScript = preload("res://base/sim/disco.gd")
 const Camera: GDScript = preload("res://tv/camera.gd")
 const Roteiro: GDScript = preload("res://tv/roteiro.gd")
 const Estudio: GDScript = preload("res://dados/estudio.gd")
@@ -17,6 +18,8 @@ const DESVIO: float = 1.25
 const SEGUNDOS_PENSANDO: float = 1.5
 ## Nestes mapas, a passagem é só um atalho.
 const COM_OUTRO_CAMINHO: Array[String] = ["praia"]
+## Mais que isto só para chegar é sinal de que a pessoa esperaria o disco.
+const SEGUNDOS_SEM_ESPERA: float = 8.0
 ## Com menos que isto de passagem aberta, ninguém começa a cruzar.
 const SEGUNDOS_PARA_CRUZAR: float = 1.0
 
@@ -73,7 +76,8 @@ func _init(fase: int, equipe: int, fechar_passagens: bool = false) -> void:
 		for y: int in _grade.region.size.y:
 			var lugar: Vector2 = Vector2(x, y) * CELULA
 			_grade.set_point_solid(Vector2i(x, y), not _predio.chao.has_point(lugar)
-					or (_predio.paredes + _predio.aguas + _fechadas()).any(func(parede: Rect2) -> bool: return parede.has_point(lugar)))
+					or (not _passagens.any(func(passagem: Passagem) -> bool: return passagem.segura(lugar))
+					and (_predio.paredes + _predio.aguas + _fechadas()).any(func(parede: Rect2) -> bool: return parede.has_point(lugar))))
 
 
 func _fechadas() -> Array[Rect2]:
@@ -245,9 +249,13 @@ func _gastar(lugar: Vector2, quais: Array[int], certos: Dictionary[int, Vector2]
 ## Primeiro o que está no ar, depois o próximo programa.
 func _dar_tarefa(pessoa: Pessoa, tempo: float, certos: Dictionary[int, Vector2],
 		seguintes: Dictionary[int, Vector2], roupa: int) -> bool:
-	if _roupa != roupa and not _trocando:
+	var ate_a_roupa: float = _chegar(tempo, pessoa.lugar, _predio.camarim.get_center(), 1.0)
+	# Com o disco no caminho, só vai logo quem não precisa esperar por ele.
+	var espera_o_disco: bool = _passagens.any(func(passagem: Passagem) -> bool: return passagem is Disco) \
+			and ate_a_roupa - tempo > SEGUNDOS_SEM_ESPERA
+	if _roupa != roupa and not _trocando and not (espera_o_disco and _tem_o_que_levar(pessoa, tempo, certos)):
 		_trocando = true
-		var ate: float = _chegar(tempo, pessoa.lugar, _predio.camarim.get_center(), 1.0) + Ajustes.SEGUNDOS_PARA_TROCAR_FIGURINO
+		var ate: float = ate_a_roupa + Ajustes.SEGUNDOS_PARA_TROCAR_FIGURINO
 		_ocupar(pessoa, ate, _predio.camarim.get_center(), func() -> void:
 			_roupa = roupa
 			_trocando = false)
@@ -272,6 +280,15 @@ func _dar_tarefa(pessoa: Pessoa, tempo: float, certos: Dictionary[int, Vector2],
 					melhor = parte
 		if melhor != 0:
 			_mandar(pessoa, tempo, melhor, menor, lugares)
+			return true
+	return false
+
+
+## Se há algo para levar ao palco sem esperar o disco.
+func _tem_o_que_levar(pessoa: Pessoa, tempo: float, certos: Dictionary[int, Vector2]) -> bool:
+	for id: int in certos:
+		if _onde.has(id) and _onde[id] != certos[id] and not _ocupados.has(id) \
+				and _chegar(tempo, pessoa.lugar, _onde[id], 1.0) - tempo < SEGUNDOS_SEM_ESPERA:
 			return true
 	return false
 
@@ -324,6 +341,9 @@ func _ocupar(pessoa: Pessoa, ate: float, lugar: Vector2, ao_acabar: Callable) ->
 func _chegar(agora: float, de: Vector2, para: Vector2, fator: float) -> float:
 	var leva: float = _andar(de, para, fator)
 	for passagem: Passagem in _passagens:
+		if passagem is Disco:
+			leva += _espera_no_disco(passagem, agora + leva / 2.0, de, para)
+			continue
 		var eixo: int = Vector2.AXIS_X if passagem.horizontal else Vector2.AXIS_Y
 		var meio: float = passagem.cobre.get_center()[eixo]
 		if _predio.mapa in COM_OUTRO_CAMINHO or (de[eixo] < meio) == (para[eixo] < meio):
@@ -339,6 +359,21 @@ func _chegar(agora: float, de: Vector2, para: Vector2, fator: float) -> float:
 				espera = minf(espera, maxf(_predio.desafio["alavanca_espera_s"] - (na_volta - aberta), 0.0) + SEGUNDOS_PENSANDO)
 			leva += espera
 	return agora + leva
+
+
+## A parede em pé liga cima e baixo; deitada, os lados. Na diagonal, sempre é preciso um giro.
+func _espera_no_disco(disco: Disco, quando: float, de: Vector2, para: Vector2) -> float:
+	var troca_de_lado: bool = (de.x < disco.centro.x) != (para.x < disco.centro.x)
+	var troca_de_altura: bool = (de.y < disco.centro.y) != (para.y < disco.centro.y)
+	if not troca_de_lado and not troca_de_altura:
+		return 0.0
+	var parado: float = disco.segundos[Passagem.Estado.ABERTA] + disco.segundos[Passagem.Estado.AVISANDO]
+	var ciclo: float = parado + disco.segundos[Passagem.Estado.FECHADA]
+	var em_pe: bool = int(quando / ciclo) % 2 == 0
+	var na_volta: float = fmod(quando, ciclo)
+	if troca_de_lado != troca_de_altura and em_pe == troca_de_altura and na_volta < parado - SEGUNDOS_PARA_CRUZAR:
+		return 0.0
+	return ciclo - na_volta
 
 
 func _andar(de: Vector2, para: Vector2, fator: float) -> float:

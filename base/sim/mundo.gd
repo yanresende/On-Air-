@@ -271,7 +271,10 @@ func recolher_caidos() -> Array[Array]:
 
 
 func _na_agua(lugar: Vector2) -> bool:
-	return aguas.any(func(agua: Rect2) -> bool: return agua.has_point(lugar)) or _fechada_em(lugar) != null
+	var fechada: Passagem = _fechada_em(lugar)
+	return ((fechada != null and fechada.derruba())
+			or (aguas.any(func(agua: Rect2) -> bool: return agua.has_point(lugar))
+			and not passagens.any(func(passagem: Passagem) -> bool: return passagem.segura(lugar))))
 
 
 ## A passagem fechada neste lugar, ou null.
@@ -280,6 +283,26 @@ func _fechada_em(lugar: Vector2) -> Passagem:
 		if passagem.fecha(lugar):
 			return passagem
 	return null
+
+
+## Leva quem e o que está em uma passagem que gira. Chamar a cada passo, depois de passo().
+func acompanhar_passagens(tempo: float) -> void:
+	for passagem: Passagem in passagens:
+		var quanto: float = passagem.avancar(tempo)
+		if quanto == 0.0:
+			continue
+		for id: int in posicoes:
+			posicoes[id] = passagem.girado(posicoes[id], quanto)
+		for id: int in objetos:
+			if esta_solto(id):
+				objetos[id].posicao = passagem.girado(objetos[id].posicao, quanto)
+
+
+## Onde está agora o que estava neste lugar em "quando", se uma passagem o levou.
+func levado_desde(lugar: Vector2, quando: float) -> Vector2:
+	for passagem: Passagem in passagens:
+		lugar = passagem.levado_desde(lugar, quando)
+	return lugar
 
 
 ## Se o jogador foi embora dentro de uma passagem. Até ela abrir, ele não faz nada.
@@ -451,7 +474,7 @@ func _largar(id_objeto: int, lugar: Vector2) -> void:
 func recusa(jogador: int) -> Recusa:
 	var na_mao: int = objeto_na_mao(jogador)
 	if (na_mao != NENHUM and objetos[na_mao].grande
-			and passagens.any(func(passagem: Passagem) -> bool: return passagem.zona.has_point(posicoes[jogador]))):
+			and passagens.any(func(passagem: Passagem) -> bool: return passagem.na_zona(posicoes[jogador]))):
 		return Recusa.NA_PASSAGEM
 	var encaixe: int = encaixe_ao_alcance(jogador)
 	if encaixe != NENHUM and not _serve(na_mao, encaixe):
@@ -611,7 +634,7 @@ func mover(id: int, direcao: Vector2, delta: float) -> void:
 
 ## A velocidade do jogador agora, conforme o que ele carrega.
 func velocidade_de(id: int) -> float:
-	if uso_de(id) != NENHUM:
+	if uso_de(id) != NENHUM or viajando(id):
 		return 0.0
 	var na_mao: int = objeto_na_mao(id)
 	if na_mao != NENHUM and objetos[na_mao].grande:
@@ -638,7 +661,8 @@ func mover_a(velocidade: float, id: int, direcao: Vector2, delta: float) -> void
 
 
 func _livre(lugar: Vector2) -> bool:
-	return _parede_em(lugar) == -1 and not _na_agua(lugar)
+	return (_parede_em(lugar) == -1 and not _na_agua(lugar) and _fechada_em(lugar) == null
+			and not passagens.any(func(passagem: Passagem) -> bool: return passagem.barra(lugar)))
 
 
 ## De 0 a 1 na barra, ou negativo se o jogador não está consertando.
@@ -715,6 +739,8 @@ func _parede_em(lugar: Vector2) -> int:
 
 ## Um objeto jogado em uma parede cai na frente dela, onde dá para ver.
 func _na_frente_da_parede(lugar: Vector2) -> Vector2:
+	for passagem: Passagem in passagens:
+		lugar = passagem.fora_da_barreira(lugar)
 	var parede: int = _parede_em(lugar)
 	if parede == -1:
 		return lugar

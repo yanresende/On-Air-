@@ -269,9 +269,9 @@ func receber(de: int, mensagem: Array) -> void:
 			_receber_estado(mensagem[1], mensagem[2], mensagem[3], mensagem[4], mensagem[5])
 		elif _formato(mensagem, Mensagem.OBJETOS,
 				[TYPE_INT, TYPE_INT, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_VECTOR2_ARRAY,
-				TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_VECTOR2_ARRAY, TYPE_PACKED_FLOAT64_ARRAY]):
+				TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_VECTOR2_ARRAY, TYPE_PACKED_FLOAT64_ARRAY, TYPE_INT]):
 			_receber_objetos(mensagem[1], mensagem[2], mensagem[3], mensagem[4], mensagem[5], mensagem[6],
-					mensagem[7], mensagem[8])
+					mensagem[7], mensagem[8], mensagem[9])
 		elif _formato(mensagem, Mensagem.VEICULO, [TYPE_INT, TYPE_VECTOR2, TYPE_VECTOR2]):
 			if mensagem[1] > _ultimo_veiculo:
 				_ultimo_veiculo = mensagem[1]
@@ -364,7 +364,7 @@ func _enviar_objetos(para: int) -> void:
 		inicios.append(tempo() - objeto.voo.decorrido if objeto.voo != null else SEM_VOO)
 	_enviar.call(para, [Mensagem.OBJETOS, _convidados[para].pedido_respondido,
 			_convidados[para].numero_processado(), ids, donos, posicoes, estados,
-			destinos, inicios], true)
+			destinos, inicios, _numero], true)
 
 
 ## Avisa mesmo quando não deu certo, caso o convidado tenha visto outro resultado.
@@ -488,7 +488,7 @@ func _ao_consertar(jogador: int, certo: bool, _passou: bool) -> void:
 ## Um pedido recusado some aqui.
 func _receber_objetos(pedido_respondido: int, meu_numero_processado: int, ids: PackedInt32Array, donos: PackedInt32Array,
 		posicoes: PackedVector2Array, estados: PackedByteArray, destinos: PackedVector2Array,
-		inicios: PackedFloat64Array) -> void:
+		inicios: PackedFloat64Array, numero: int) -> void:
 	for tamanho: int in [donos.size(), posicoes.size(), estados.size(), destinos.size(), inicios.size()]:
 		if tamanho != ids.size():
 			return
@@ -499,7 +499,7 @@ func _receber_objetos(pedido_respondido: int, meu_numero_processado: int, ids: P
 			var objeto: Mundo.Objeto = _mundo.objetos[ids[i]]
 			if objeto.voo != null:
 				voos_antes[ids[i]] = objeto.voo
-			objeto.posicao = posicoes[i]
+			objeto.posicao = posicoes[i] if inicios[i] != SEM_VOO else _mundo.levado_desde(posicoes[i], _hora_do_estado(numero))
 			objeto.dono = donos[i]
 			objeto.quebrado = estados[i] & QUEBRADO != 0
 			objeto.guardado = estados[i] & GUARDADO != 0
@@ -551,15 +551,20 @@ func _receber_estado(numero: int, ids: PackedInt32Array, numeros: PackedInt64Arr
 	for i: int in ids.size():
 		if ids[i] == _meu_id:
 			_acertar_relogio(numero, numeros[i])
-			_corrigir_previsao(numeros[i], posicoes[i])
+			_corrigir_previsao(numeros[i], _mundo.levado_desde(posicoes[i], _hora_do_estado(numero)))
 		else:
-			_mundo.posicoes[ids[i]] = posicoes[i]
+			_mundo.posicoes[ids[i]] = _mundo.levado_desde(posicoes[i], _hora_do_estado(numero))
 			_usos_dos_outros[ids[i]] = usando[i]
 			_mostrar_outro(ids[i], numeros[i], posicoes[i])
 	for id: int in _mundo.posicoes.keys():
 		if id not in ids:
 			_mundo.remover(id)
 			_interpoladores.erase(id)
+
+
+## Até quando as passagens que giram já tinham levado todos, no que o anfitrião mandou neste passo.
+static func _hora_do_estado(numero: int) -> float:
+	return (numero - 1) * PASSO
 
 
 ## Desde que o anfitrião mandou o estado, passou o tempo da vinda: metade da ida e volta.

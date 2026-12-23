@@ -379,7 +379,7 @@ func _desenhar_aviso() -> void:
 func _desenhar_passagem(passagem: Passagem) -> void:
 	var textos: Dictionary = Fases.mapa(_turno.escolha).desafio["avisos"]
 	var falta: float = maxf(passagem.muda_em - _tempo, 0.0)
-	var texto: String = textos["aberta"]
+	var texto: String = textos.get("aberta_virada", textos["aberta"]) if passagem.voltas % 2 == 1 else textos["aberta"]
 	var cor: Color = COR_DA_ABERTA
 	if passagem.estado == Passagem.Estado.ABERTA:
 		if falta < passagem.segundos[Passagem.Estado.ABERTA] - SEGUNDOS_DA_ABERTURA:

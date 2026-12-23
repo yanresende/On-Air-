@@ -144,6 +144,10 @@ def efeitos():
         # As correntes da ponte correm, e ela bate.
         "ponte": (juntar(0.9, *[(i * 0.055, 0.5 * cai(triangular((900 - i * 40, 500), 0.04), 50)) for i in range(9)],
                          (0.5, cai(triangular((140, 45), 0.35), 9))), 0.5),
+        # A campainha do palco, e o motor que o gira.
+        "disco_aviso": (juntar(1.2, *[(i * 0.2, sino(660 if i % 2 else 880, 0.3)) for i in range(5)]), 0.35),
+        "disco": (juntar(1.95, *[(i * 0.12, 0.6 * cai(triangular((75 + 25 * np.sin(np.pi * i / 16), 60), 0.13), 6, 0.01)) for i in range(15)],
+                         (1.75, cai(triangular((160, 50), 0.15), 14))), 0.5),
 
 
     }

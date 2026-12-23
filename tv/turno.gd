@@ -283,6 +283,7 @@ func quantos_jogadores() -> int:
 ## "usos" diz que área cada jogador está usando. Quem só recebe os eventos avança apenas o
 ## progresso do camarim, para mostrar na tela.
 func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
+	mundo.acompanhar_passagens(tempo)
 	# O relógio do convidado dá um salto ao entrar e se ajusta um pouco depois.
 	var delta: float = clampf(tempo - _tempo_anterior, 0.0, MAIOR_PASSO)
 	_tempo_anterior = tempo
@@ -389,10 +390,10 @@ func receber(evento: Array) -> void:
 		vagas = evento[1]
 	elif _formato(evento, Evento.GASTOU, [TYPE_INT, TYPE_VECTOR2]):
 		gastou.emit(evento[1], evento[2])
-	elif _formato(evento, Evento.PASSAGEM, [TYPE_INT, TYPE_INT, TYPE_FLOAT]):
+	elif _formato(evento, Evento.PASSAGEM, [TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_INT]):
 		if evento[1] >= 0 and evento[1] < passagens.size() and evento[2] in Passagem.Estado.values():
 			var mudou: bool = passagens[evento[1]].estado != evento[2]
-			passagens[evento[1]].mudar(evento[2], evento[3])
+			passagens[evento[1]].mudar(evento[2], evento[3], evento[4])
 			if mudou:
 				passagem_mudou.emit(passagens[evento[1]])
 	elif _formato(evento, Evento.ALAVANCA, [TYPE_FLOAT]):
@@ -536,7 +537,7 @@ func _acertar_vagas() -> void:
 func _apresentar(id: int) -> void:
 	_enviar(id, [Evento.ESCOLHA, escolha])
 	for i: int in passagens.size():
-		_enviar(id, [Evento.PASSAGEM, i, passagens[i].estado, passagens[i].muda_em])
+		_enviar(id, [Evento.PASSAGEM, i, passagens[i].estado, passagens[i].muda_em, passagens[i].voltas])
 	_enviar(id, [Evento.ALAVANCA, alavanca_livre_em])
 	if caranguejo != null:
 		_enviar(id, [Evento.CARANGUEJO, caranguejo.de, caranguejo.para, caranguejo.inicio, caranguejo.objeto])
@@ -645,7 +646,8 @@ func _mudar_passagem(qual: int, estado: int, tempo: float) -> void:
 	if estado == Passagem.Estado.FECHADA and _alavancou:
 		_alavancou = false
 		_enviar(TODOS, [Evento.ALAVANCA, tempo + float(_predio().desafio["alavanca_espera_s"])])
-	_enviar(TODOS, [Evento.PASSAGEM, qual, estado, tempo + passagens[qual].segundos[estado]])
+	_enviar(TODOS, [Evento.PASSAGEM, qual, estado, tempo + passagens[qual].segundos[estado],
+			passagens[qual].voltas_ao_mudar(estado)])
 
 
 func _predio() -> Estudio:
@@ -741,7 +743,7 @@ func _mudar_fase(nova: Fase) -> void:
 	_enviar(TODOS, [Evento.ALAVANCA, 0.0])
 	# Fora do ar, nada fecha.
 	for i: int in passagens.size():
-		_enviar(TODOS, [Evento.PASSAGEM, i, Passagem.Estado.ABERTA, 0.0])
+		_enviar(TODOS, [Evento.PASSAGEM, i, Passagem.Estado.ABERTA, 0.0, passagens[i].voltas_ao_mudar(Passagem.Estado.ABERTA)])
 
 
 func _mostrar_resultado() -> void:

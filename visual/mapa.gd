@@ -18,6 +18,12 @@ const SEGUNDOS_DO_CAMINHAO: float = 1.0
 ## Quanto a ponte leva para subir, e para descer.
 const SEGUNDOS_DA_PONTE: float = 0.5
 const CATAPULTA: String = "castelo/catapulta_%s"
+const PECA_DO_DISCO: String = "giratorio/%s"
+## As luzes da borda dele, que piscam antes de girar.
+const LUZES_DO_DISCO: int = 24
+const DO_CENTRO_ATE_A_LUZ: float = 105.5
+## Os desenhos da parede, a partir do centro do disco.
+const PAREDE_EM_PE: Vector2 = Vector2(-1, 1)
 const ESTRADA: Color = Color("#5b5570")
 const LADRILHO: int = 32
 const CHAO: Array[Color] = [Color("#5d6a8c"), Color("#586488")]
@@ -74,6 +80,10 @@ var _trem: float = 0.0
 var _deslize: float = 0.0
 ## Quanto da ponte está abaixado, de 0 a 1.
 var _ponte: float = 1.0
+## Quanto o disco já girou desta vez, em radianos.
+var _giro: float = 0.0
+## A parede em cima do disco. null se o mapa não tem um.
+var _parede: Sprite2D
 ## null se o mapa não tem uma.
 var _catapulta: Sprite2D
 ## Os desenhos do caminhão e das rampas. Sem guardar, sumiriam depois de desenhados.
@@ -112,6 +122,8 @@ func montar(predio: Dados) -> void:
 	_deslize = 0.0
 	_ponte = 1.0
 	_catapulta = null
+	_giro = 0.0
+	_parede = null
 	_lugares.clear()
 	_pecas.clear()
 	if _predio.desafio.has("desliza"):
@@ -143,6 +155,13 @@ func montar(predio: Dados) -> void:
 		_catapulta = Sprite2D.new()
 		_catapulta.texture = _pecas[CATAPULTA % "armada"]
 		_por_no_chao(_catapulta, Vector2(_predio.desafio["catapulta"][0], _predio.desafio["catapulta"][1]))
+	if _predio.desafio.has("disco"):
+		for peca: String in ["disco", "parede_vertical", "parede_horizontal"]:
+			_pecas[PECA_DO_DISCO % peca] = load(Layout.SPRITES_DOS_MAPAS % (PECA_DO_DISCO % peca))
+		_parede = Sprite2D.new()
+		_parede.position = Vector2(_predio.desafio["disco"]["x"], _predio.desafio["disco"]["y"])
+		add_child(_parede)
+		_mostrar_parede(true)
 	for sinal: Dictionary in _predio.desafio.get("sinal", []):
 		var sprite: Sprite2D = Sprite2D.new()
 		sprite.texture = load(Layout.SPRITES_DOS_MAPAS % sinal["aberta"])
@@ -169,17 +188,22 @@ func mostrar_passagens(passagens: Array[Passagem], tempo: float) -> void:
 	_passagens = passagens
 	if passagens.is_empty():
 		return
+	var giro: float = _giro_do_disco(passagens[0], tempo)
+	if _parede != null:
+		_mostrar_parede((passagens[0].voltas % 2 == 0) or giro > 0.0)
+		_parede.rotation = giro + (PI / 2.0 if giro > 0.0 and passagens[0].voltas % 2 == 1 else 0.0)
 	var fechada: bool = passagens[0].estado == Passagem.Estado.FECHADA
 	var pisca: bool = passagens[0].estado == Passagem.Estado.AVISANDO and fmod(tempo, 0.5) < 0.25
 	var trem: float = _posicao_do_trem(passagens[0], tempo)
 	var deslize: float = _posicao_do_caminhao(passagens[0], tempo)
 	var ponte: float = _parte_da_ponte(passagens[0], tempo)
-	if fechada == _fechada and pisca == _piscou and trem == _trem and deslize == _deslize and ponte == _ponte:
+	if fechada == _fechada and pisca == _piscou and trem == _trem and deslize == _deslize and ponte == _ponte and giro == _giro:
 		return
 	_fechada = fechada
 	_piscou = pisca
 	_trem = trem
 	_ponte = ponte
+	_giro = giro
 	if deslize != _deslize:
 		_deslize = deslize
 		for no: Node2D in _lugares:
@@ -208,6 +232,18 @@ func _posicao_do_caminhao(passagem: Passagem, tempo: float) -> float:
 	var falta: float = passagem.muda_em - tempo
 	var passou: float = passagem.segundos[Passagem.Estado.FECHADA] - falta
 	return roundf(_predio.desafio["desliza"]["x"] * smoothstep(0.0, SEGUNDOS_DO_CAMINHAO, minf(passou, falta)))
+
+
+func _giro_do_disco(passagem: Passagem, tempo: float) -> float:
+	if passagem.estado != Passagem.Estado.FECHADA or not _predio.desafio.has("disco"):
+		return 0.0
+	return PI / 2.0 * clampf(1.0 - (passagem.muda_em - tempo) / passagem.segundos[Passagem.Estado.FECHADA], 0.001, 1.0)
+
+
+## Deitada, ela mostra a frente. Girando, é vista só de cima.
+func _mostrar_parede(em_pe: bool) -> void:
+	_parede.texture = _pecas[PECA_DO_DISCO % ("parede_vertical" if em_pe else "parede_horizontal")]
+	_parede.offset = PAREDE_EM_PE if em_pe else Vector2.ZERO
 
 
 func _parte_da_ponte(passagem: Passagem, tempo: float) -> float:
@@ -306,8 +342,10 @@ func _draw() -> void:
 			var ponte: Rect2 = Rect2(_predio.desafio["ponte"][0], _predio.desafio["ponte"][1], _predio.desafio["ponte"][2], _predio.desafio["ponte"][3])
 			var largura: float = roundf(ponte.size.x * _ponte)
 			draw_texture_rect_region(_fundos[0], Rect2(ponte.end.x - largura, ponte.position.y, largura, ponte.size.y), ponte)
+		if _parede != null:
+			_desenhar_disco()
 		for passagem: Passagem in _passagens:
-			if passagem.estado == Passagem.Estado.AVISANDO and _piscou:
+			if passagem.estado == Passagem.Estado.AVISANDO and _piscou and _parede == null:
 				for area: Rect2 in _rampas() if _predio.desafio.has("rampa") else [passagem.cobre] as Array[Rect2]:
 					draw_rect(area.grow(-2.0), RUIM, false, 4.0)
 	var setas: Dictionary = SETAS.get(_predio.mapa, {})
@@ -322,6 +360,20 @@ func _draw() -> void:
 		_desenhar_zona(_predio.catapulta, "CATAPULTA")
 	for vaga: Rect2 in _vagas.values():
 		_desenhar_vaga(vaga)
+
+
+## Parado, ele já está no fundo.
+func _desenhar_disco() -> void:
+	if _giro > 0.0:
+		var disco: Texture2D = _pecas[PECA_DO_DISCO % "disco"]
+		draw_set_transform(_parede.position, _giro)
+		draw_texture(disco, -disco.get_size() / 2.0)
+		draw_set_transform(Vector2.ZERO)
+	if _piscou:
+		for i: int in LUZES_DO_DISCO:
+			var luz: Vector2 = (_parede.position + Vector2.from_angle(TAU * i / LUZES_DO_DISCO) * DO_CENTRO_ATE_A_LUZ).round()
+			draw_rect(Rect2(luz - Vector2(4, 4), Vector2(8, 8)), CONTORNO)
+			draw_rect(Rect2(luz - Vector2(3, 3), Vector2(6, 6)), RUIM)
 
 
 func _desenhar_caminhoes(fechada: bool) -> void:

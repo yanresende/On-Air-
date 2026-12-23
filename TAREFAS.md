@@ -381,7 +381,7 @@ O guia do Yan está em `arte/mapas/MAPAS.md`. Um mapa por vez: o próximo só co
 - [x] Metrô: só se cruza com o trem parado, e quem fica no vagão volta na próxima parada
 - [x] Estrada: as rampas recolhem, e o caminhão de baixo se afasta com tudo o que está nele
 - [x] Castelo: a ponte sobe, as alavancas a baixam antes da hora, e a catapulta lança por cima do fosso
-- [ ] Palco giratório
+- [x] Palco giratório: o disco gira, leva quem está em cima e muda quais cantos se ligam
 - [ ] Neve
 
 ### [x] D7. Primeira partida
