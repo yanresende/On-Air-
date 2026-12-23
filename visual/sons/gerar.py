@@ -110,6 +110,8 @@ def efeitos():
         "fim_de_bloco": (juntar(1.3, *[(i * 0.13, sino(nota(n), 0.9 if i == 3 else 0.5)) for i, n in enumerate((3, 7, 10, 15))]), 0.6),
         "fora_do_ar": (juntar(1.7, (0, cai(quadrada((440, 55), 0.7), 2.5)), (0.45, 0.35 * cai(ruido(1.2), 2.2, 0.1))), 0.5),
         "sinal": (juntar(0.24, (0, cai(seno(1320, 0.08), 20)), (0.1, cai(seno(1760, 0.13), 16))), 0.55),
+        # Dois bipes de alarme, repetidos enquanto ninguém corta.
+        "tela_preta": (juntar(0.6, *[(d, cai(quadrada(620, 0.2, 0.5) + 0.7 * quadrada(440, 0.2, 0.5), 4)) for d in (0, 0.26)]), 0.5),
         "contagem": (juntar(0.1, (0, cai(quadrada(988, 0.08, 0.25), 30))), 0.4),
         "comeco": (juntar(1.1, *[(d, cai(quadrada(nota(n), s, 0.25) + 0.6 * triangular(nota(n - 12), s), 3 / s))
                    for d, n, s in ((0, 3, 0.14), (0.15, 3, 0.14), (0.3, 7, 0.14), (0.45, 10, 0.6))]), 0.55),

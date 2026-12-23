@@ -6,7 +6,7 @@ const Dados: GDScript = preload("res://dados/dicas.gd")
 const Dica: Dictionary = Dados.Dica
 const NENHUMA: int = -1
 ## Estas passam na frente da que estiver na tela, que volta depois.
-const URGENTES: Array[int] = [Dica.FUJA, Dica.REFACA, Dica.RECARREGUE]
+const URGENTES: Array[int] = [Dica.CORTE, Dica.FUJA, Dica.REFACA, Dica.RECARREGUE]
 ## As outras, na ordem em que aparecem se mais de uma servir.
 const EM_ORDEM: Array[int] = [Dica.DIRETOR, Dica.EQUIPE, Dica.ROTEIRO, Dica.PEGUE, Dica.LEVE, Dica.ROUPA, Dica.PROXIMO,
 		Dica.MONTE]
@@ -31,6 +31,8 @@ class Situacao:
 	var tem_proximo: bool = false
 	## Quantos objetos ainda estão em peças.
 	var em_pecas: int = 0
+	## Falta alguém cortar na mesa do diretor.
+	var falta_o_corte: bool = false
 
 
 var _aviso_da_roupa: float
@@ -45,6 +47,7 @@ var _carregava: bool = false
 var _marcas_antes: int = 0
 var _figurino_antes: int = 0
 var _pecas_antes: int = 0
+var _faltava_o_corte: bool = false
 
 
 ## "aviso_da_roupa" é quantos segundos antes do fim do bloco lembrar do figurino.
@@ -66,7 +69,7 @@ func passo(delta: float, situacao: Situacao) -> int:
 			_prontas[_agora] = true
 	if _agora != NENHUMA and not _serve(_agora, situacao):
 		_agora = NENHUMA
-	if _agora not in URGENTES:
+	if _agora not in URGENTES or (situacao.falta_o_corte and _agora != Dica.CORTE):
 		for dica: int in URGENTES:
 			if _serve(dica, situacao):
 				_agora = dica
@@ -92,6 +95,9 @@ func _notar(situacao: Situacao) -> void:
 		_prontas[Dica.MONTE] = true
 	if situacao.no_palco:
 		_chamadas[Dica.FUJA] = true
+	if _faltava_o_corte and not situacao.falta_o_corte:
+		_prontas[Dica.CORTE] = true
+	_faltava_o_corte = situacao.falta_o_corte
 	_carregava = situacao.carregando
 	_marcas_antes = situacao.nas_marcas
 	_figurino_antes = situacao.figurino
@@ -102,6 +108,8 @@ func _serve(dica: int, situacao: Situacao) -> bool:
 	if _prontas.has(dica):
 		return false
 	match dica:
+		Dica.CORTE:
+			return situacao.falta_o_corte
 		Dica.DIRETOR:
 			return situacao.sou_diretor and not situacao.roteiro_de_todos
 		Dica.EQUIPE:

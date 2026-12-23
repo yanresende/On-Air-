@@ -40,6 +40,9 @@ var prontos_no_ar: Array[int] = []
 ## Quantos segundos depois de entrar no ar tudo ficou pronto. Negativo se foi antes.
 var atrasos: Array[float] = []
 
+## Por intervalo, quantos segundos de tela preta até alguém chegar à mesa.
+var telas_pretas: Array[float] = []
+
 ## Para medir o pior caso: todas as passagens fechadas o tempo todo.
 var _fechar_passagens: bool = false
 var _fase: int
@@ -58,6 +61,11 @@ var _gastos: Dictionary[int, bool] = {}
 var _ocupados: Dictionary[int, bool] = {}
 var _roupa: int = 0
 var _trocando: bool = false
+## Alguém já está indo cortar.
+var _cortando: bool = false
+var _pronto_antes: bool = false
+## O programa entrou no ar.
+var _cortado: bool = true
 
 
 func _init(fase: int, equipe: int, fechar_passagens: bool = false) -> void:
@@ -117,7 +125,8 @@ func jogar(semente: int) -> void:
 		camera.mudar_ritmo(ritmo.get("velocidade", Ajustes.VELOCIDADE_DA_CAMERA),
 				ritmo.get("parada_minima", Ajustes.CAMERA_PARADA_MINIMA),
 				ritmo.get("parada_maxima", Ajustes.CAMERA_PARADA_MAXIMA))
-		camera.cortar(comeco, Estudio.id_da_marca(estudio, Estudio.MARCA_DO_MEIO), Estudio.marcas_do_estudio(estudio))
+		if numero == 1:
+			camera.cortar(comeco, Estudio.id_da_marca(estudio, Estudio.MARCA_DO_MEIO), Estudio.marcas_do_estudio(estudio))
 		if numero > 1:
 			_guardar(blocos[numero - 2], numero)
 			if Fases.programas(_fase)[blocos[numero - 2].programa].has("temas"):
@@ -129,9 +138,22 @@ func jogar(semente: int) -> void:
 		var pronto_em: float = -1.0
 		var maior_espera: float = 0.0
 		var tempo: float = comeco if numero > 1 else 0.0
+		var limite: float = comeco
+		if numero > 1:
+			comeco = INF
+			limite = tempo + Fases.intervalo(_fase, _equipe)
+			_cortado = false
+			_cortando = false
 		var contou: bool = numero > 1
 		var atraso: float = INF
+		var contou_o_anterior: bool = numero == 1 or _pronto_antes
 		while tempo < comeco + duracao:
+			if not _cortado and tempo >= limite + Ajustes.SEGUNDOS_DE_TELA_PRETA:
+				_cortado = true
+			if _cortado and comeco == INF:
+				comeco = tempo
+				telas_pretas.append(maxf(tempo - limite, 0.0))
+				camera.cortar(comeco, Estudio.id_da_marca(estudio, Estudio.MARCA_DO_MEIO), Estudio.marcas_do_estudio(estudio))
 			var virou: bool = not agora.depois.is_empty() and tempo > comeco + duracao * float(programa.get("reviravolta", 1.0))
 			var certos: Dictionary[int, Vector2] = _lugares(agora.programa, agora.depois if virou else agora.objetos)
 			var roupa: int = agora.figurino
@@ -161,7 +183,11 @@ func jogar(semente: int) -> void:
 				if pessoa.ao_acabar.is_valid():
 					pessoa.ao_acabar.call()
 					pessoa.ao_acabar = Callable()
-				if _dar_tarefa(pessoa, tempo, certos, seguintes, roupa):
+				if comeco == INF and not _cortando and _vai_cortar(pessoa, pessoas, tempo, limite, _tudo_no_lugar(certos) and _roupa == roupa):
+					_cortando = true
+					_ocupar(pessoa, _chegar(tempo, pessoa.lugar, _predio.mesa.get_center(), 1.0), _predio.mesa.get_center(), _cortar)
+					pessoa.parada = 0.0
+				elif _dar_tarefa(pessoa, tempo, certos, seguintes, roupa):
 					pessoa.parada = 0.0
 				else:
 					pessoa.parada += PASSO
@@ -169,8 +195,13 @@ func jogar(semente: int) -> void:
 			if pronto_em < 0.0 and proximo != null and _tudo_no_lugar(seguintes):
 				pronto_em = tempo
 			tempo += PASSO
-		if proximo != null:
-			sobras.append(comeco + duracao - pronto_em if pronto_em >= 0.0 else -1.0)
+			# O intervalo ainda serve para acabar o cenário que vai entrar.
+			if not contou_o_anterior and (comeco < INF or _tudo_no_lugar(certos)):
+				contou_o_anterior = true
+				sobras.append(limite - tempo if _tudo_no_lugar(certos) else -1.0)
+		if pronto_em >= 0.0:
+			sobras.append(comeco + duracao + Fases.intervalo(_fase, _equipe) - pronto_em)
+		_pronto_antes = pronto_em >= 0.0
 		esperas.append(maior_espera)
 		if numero == 1:
 			atrasos.append(minf(atraso, 99.0))
@@ -244,6 +275,21 @@ func _gastar(lugar: Vector2, quais: Array[int], certos: Dictionary[int, Vector2]
 			_ao_deposito(id, numero)
 		else:
 			_gastos[id] = true
+
+
+func _cortar() -> void:
+	_cortado = true
+
+
+## Vai quem chega antes, e só quando está tudo pronto ou já é hora de sair.
+func _vai_cortar(pessoa: Pessoa, pessoas: Array[Pessoa], tempo: float, limite: float, pronto: bool) -> bool:
+	var chega: float = _chegar(tempo, pessoa.lugar, _predio.mesa.get_center(), 1.0)
+	if not pronto and chega + SEGUNDOS_PENSANDO + PASSO < limite:
+		return false
+	for outra: Pessoa in pessoas:
+		if outra.livre_em <= tempo and _chegar(tempo, outra.lugar, _predio.mesa.get_center(), 1.0) < chega:
+			return false
+	return true
 
 
 ## Primeiro o que está no ar, depois o próximo programa.

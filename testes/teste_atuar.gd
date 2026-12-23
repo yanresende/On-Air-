@@ -4,7 +4,7 @@ const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const DELTA: float = 1.0 / 60.0
 const NINGUEM: Array[int] = []
 const NO_PALCO: Vector2 = Vector2(152, 144)
-const FORA_DO_PALCO: Vector2 = Vector2(480, 300)
+const FORA_DO_PALCO: Vector2 = Vector2(560, 360)
 const VAZIA: Audiencia.Situacao = Audiencia.Situacao.MARCA_VAZIA
 
 

@@ -63,7 +63,11 @@ func _draw() -> void:
 	var estudio: int = _turno.estudio_ao_vivo()
 	var avisos: Vector2 = AVISOS[Fases.mapa(_turno.escolha).mapa][estudio]
 	var palco: Rect2 = Fases.mapa(_turno.escolha).palcos[estudio]
-	if _turno.fora_do_ar():
+	if _turno.corte == Turno.Corte.TELA_PRETA:
+		draw_rect(palco, Color(0.0, 0.0, 0.0, 0.9))
+		Desenho.escrever(self, palco.get_center() + Vector2(0, 5), "TELA PRETA", RUIM, 3)
+		Desenho.escrever(self, palco.get_center() + Vector2(0, 28), "Corte na mesa do diretor!", Color.WHITE, 1, Desenho.FONTE_PEQUENA)
+	elif _turno.fora_do_ar():
 		draw_rect(palco, Color(0.03, 0.03, 0.05, 0.85))
 		Desenho.escrever(self, palco.get_center() + Vector2(0, 5), "FORA DO AR", RUIM, 3)
 		Desenho.escrever(self, palco.get_center() + Vector2(0, 28), "A audiência chegou a zero. Voltamos já!", Color.WHITE, 1, Desenho.FONTE_PEQUENA)

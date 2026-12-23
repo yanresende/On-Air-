@@ -98,7 +98,11 @@ func teste_a_equipe_tem_o_que_fazer() -> void:
 			var qual: String = "fase %d com %d" % [fase, jogadores]
 			print("  %s: %s, %d%% dos cenários prontos a tempo, maior espera de %.0f s" % [qual,
 					"faltam segundos" if sobra < 0.0 else "sobram %.0f s" % sobra, 100 * prontos / equipe.sobras.size(), espera])
-			verificar(sobra < 12.0, "%s: a montagem acaba perto do fim do bloco" % qual)
+			# O intervalo também serve para montar, então conta como sobra.
+			verificar(sobra < Fases.intervalo(fase, jogadores) + 15.0, "%s: a montagem acaba perto do fim do bloco" % qual)
+			var pretas: int = equipe.telas_pretas.filter(func(valor: float) -> bool: return valor > 0.0).size()
+			print("    tela preta em %d%% dos intervalos, no máximo %.0f s" % [100 * pretas / equipe.telas_pretas.size(), equipe.telas_pretas.max()])
+			verificar(pretas * 10 <= equipe.telas_pretas.size() * 7, "%s: dá para chegar à mesa" % qual)
 			verificar(prontos * 5 >= equipe.sobras.size(), "%s: dá para acabar a tempo" % qual)
 			equipe.prontos_no_ar.sort()
 			equipe.atrasos.sort()
@@ -147,7 +151,7 @@ func teste_preparacao_antes_de_entrar_no_ar() -> void:
 	verificar(_turnos[1].audiencia < Ajustes.AUDIENCIA_INICIAL, "e a audiência vale")
 	verificar(absf(_turnos[1].fim - _partidas[1].tempo() - Fases.segundos(1, 2, 1)) < 1.5, "o bloco começa inteiro")
 	_ate_o_bloco(2)
-	verificar_igual(_turnos[1].falta_para_o_ar(_partidas[1].tempo()), 0.0, "só antes do primeiro")
+	verificar_igual(_turnos[1].falta_para_o_ar(_partidas[1].tempo()), 0.0, "depois do corte, está no ar")
 
 
 ## A fase 1 começa sem peças nem gasto, e acrescenta um de cada vez.
@@ -176,7 +180,8 @@ func teste_pecas_e_duracao_na_partida() -> void:
 		verificar(not _mundos[CONVIDADO].objetos[6].guardado, "o mapa do tempo começa pronto")
 		verificar(_mundos[CONVIDADO].objetos[61].guardado, "sem peças")
 		verificar_igual(_turnos[CONVIDADO].segundos_do_bloco, Fases.segundos(1, 2, 1), "a duração chega ao convidado")
-		verificar_igual(_turnos[CONVIDADO].segundos_depois, Fases.segundos(1, 2, 2) * 2.0 + Fases.segundos(1, 2, 4), "e o resto")
+		verificar_igual(_turnos[CONVIDADO].segundos_depois, Fases.segundos(1, 2, 2) * 2.0 + Fases.segundos(1, 2, 4)
+				+ Fases.intervalo(1, 2) * 3.0, "e o resto, com os intervalos")
 		_por(202, _predio.marcas[_marca_ao_vivo()])
 		_ate_o_bloco(2)
 		verificar(_predio.deposito.has_point(_mundos[CONVIDADO].objetos[202].posicao), "o bolo volta inteiro")
@@ -191,6 +196,7 @@ func teste_pecas_e_duracao_na_partida() -> void:
 			while _turnos[1].fase == Turno.Fase.NO_AR:
 				_turnos[1].fim = minf(_turnos[1].fim, _partidas[1].tempo() + 0.2)
 				_andar_com_turno(5)
+				_cortar()
 			_confirmar_todos()
 			_andar_com_turno(30)
 
@@ -207,6 +213,12 @@ func teste_a_hora_do_terceiro_programa() -> void:
 	_andar_com_turno(30)
 	var terceiro: int = _turnos[CONVIDADO].programa_depois_do_proximo()
 	var previsto: float = _turnos[CONVIDADO].fim + _turnos[CONVIDADO].segundos_do_proximo
+	while _turnos[1].bloco == 1:
+		_andar_com_turno(1)
+	verificar_igual(_turnos[1].corte, Turno.Corte.INTERVALO, "o intervalo começou")
+	while _turnos[1].falta_para_o_ar(_partidas[1].tempo()) > 0.05:
+		_andar_com_turno(1)
+	_cortar()
 	while _turnos[1].programa != terceiro:
 		_andar_com_turno(1)
 	verificar(absf(_partidas[1].tempo() - previsto) < 0.1, "entrou %.1f s depois do previsto" % (_partidas[1].tempo() - previsto))
@@ -218,6 +230,7 @@ func _ate_o_bloco(numero: int) -> void:
 	while _turnos[1].bloco < numero:
 		_turnos[1].fim = minf(_turnos[1].fim, _partidas[1].tempo() + 0.2)
 		_andar_com_turno(1)
+		_cortar()
 	_andar_com_turno(30)
 
 

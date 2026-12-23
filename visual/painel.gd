@@ -64,6 +64,7 @@ var _falta_do_aviso: float = 0.0
 var _bloco_avisado: int = 0
 ## O último programa que o painel avisou que ia entrar no ar.
 var _entrada_avisada: int = 0
+var _corte_avisado: int = Turno.Corte.FEITO
 ## As marcas que a reviravolta mudou, e por quanto tempo ainda piscar.
 var _mudaram: Array[int] = []
 var _falta_da_mudanca: float = 0.0
@@ -147,13 +148,27 @@ func _avisar_o_que_mudou() -> void:
 			_avisar(novidade)
 		elif _falta_para_o_ar > 0.0:
 			_avisar("MONTE O ESTÚDIO %d!" % _turno.estudio_ao_vivo())
-	var entra: int = _turno.programa if _falta_para_o_ar > 0.0 else _turno.proximo_programa
+		if _turno.corte != Turno.Corte.FEITO:
+			# O mais urgente vem primeiro.
+			_avisos.push_front("CORTE NA MESA! A SEGUIR: %s" % Programas.TODOS[_turno.programa]["grade"])
+			_falta_do_aviso = SEGUNDOS_DO_AVISO
+	if _turno.corte != Turno.Corte.FEITO:
+		if _turno.corte == Turno.Corte.TELA_PRETA and _corte_avisado != _turno.corte:
+			_avisar_ja("TELA PRETA! CORTE NA MESA DO DIRETOR!")
+			_falta_do_aviso = INF
+		_corte_avisado = _turno.corte
+		return
+	if _corte_avisado == Turno.Corte.TELA_PRETA:
+		_avisos.clear()
+	_corte_avisado = _turno.corte
+	var preparando: bool = _falta_para_o_ar > 0.0
+	var entra: int = _turno.programa if preparando else _turno.proximo_programa
 	var falta: float = _falta_para_o_ar if _falta_para_o_ar > 0.0 else _falta_do_bloco()
 	if _turno.bloco > 0 and entra != Turno.NENHUM and entra != _entrada_avisada and falta <= SEGUNDOS_PARA_ENTRAR:
 		_entrada_avisada = entra
 		# Com outro aviso na tela, este chegaria atrasado.
 		if _avisos.is_empty():
-			_avisar("%s ENTRA EM %d SEGUNDOS!" % [Programas.TODOS[entra]["grade"], ceili(falta)])
+			_avisar("%s %s EM %d SEGUNDOS!" % [Programas.TODOS[_turno.programa]["grade"], "ENTRA" if preparando else "ACABA", ceili(falta)])
 
 
 func _roteiro_de_todos() -> bool:
@@ -196,7 +211,11 @@ func _desenhar_audiencia() -> void:
 	draw_rect(Rect2(319, 9, 6, 6), Color("#4c86c8"))
 	draw_rect(Rect2(321, 11, 2, 2), CONTORNO)
 	_letras(Vector2(336, 6), str(ceili(valor)), RUIM if valor < 25.0 else CONTORNO, 2)
-	var momento: String = "PREPARAÇÃO" if _falta_para_o_ar > 0.0 else ("FORA DO AR" if _turno.fora_do_ar() else "NO AR")
+	var momento: String = "FORA DO AR" if _turno.fora_do_ar() else "NO AR"
+	if _turno.corte != Turno.Corte.FEITO:
+		momento = "INTERVALO" if _turno.corte == Turno.Corte.INTERVALO else "TELA PRETA"
+	elif _falta_para_o_ar > 0.0:
+		momento = "PREPARAÇÃO"
 	_letras(Vector2(_meio(BARRA, momento), 3), momento, FRACO)
 	draw_rect(BARRA.grow(1.0), CONTORNO)
 	draw_rect(_pedaco(maxf(valor, _valor_mostrado)), RUIM.lightened(0.4) if _valor_mostrado > valor else BOM.lightened(0.4))
@@ -220,6 +239,9 @@ func _desenhar_relogio() -> void:
 
 
 func _falta_do_bloco() -> float:
+	if _turno.corte == Turno.Corte.TELA_PRETA:
+		# O relógio da partida espera o corte.
+		return _turno.segundos_do_bloco
 	return maxf(_turno.fim - _tempo, 0.0)
 
 
@@ -271,7 +293,7 @@ func _quando(id: int) -> String:
 	if _ao_vivo(id):
 		return "AO VIVO"
 	if id == _turno.programa:
-		return _tempo_escrito(_falta_para_o_ar)
+		return "CORTE!" if _turno.corte == Turno.Corte.TELA_PRETA else _tempo_escrito(_falta_para_o_ar)
 	if id == _turno.proximo_programa:
 		return _tempo_escrito(_falta_do_bloco())
 	return _tempo_escrito(_falta_do_bloco() + _turno.segundos_do_proximo)

@@ -3,12 +3,14 @@ extends RefCounted
 ## Cada linha do texto é uma linha do cartão.
 ## "segundos" é o máximo que cada uma fica na tela: várias somem antes, quando a pessoa faz o que pedem.
 
-enum Dica { FUJA, REFACA, RECARREGUE, DIRETOR, EQUIPE, ROTEIRO, PEGUE, LEVE, ROUPA, MONTE, PROXIMO }
+enum Dica { CORTE, FUJA, REFACA, RECARREGUE, DIRETOR, EQUIPE, ROTEIRO, PEGUE, LEVE, ROUPA, MONTE, PROXIMO }
 
 ## A única fase que mostra dicas.
 const FASE: int = 1
 
 const TODAS: Dictionary[int, Dictionary] = {
+	Dica.CORTE: { "titulo": "CORTE PARA O PRÓXIMO PROGRAMA!", "segundos": INF,
+			"texto": "Alguém precisa ir à mesa do diretor e apertar {usar}.\nSe demorar, vem a tela preta, e a audiência cai." },
 	Dica.FUJA: { "titulo": "FUJA DO QUADRO VERMELHO!", "segundos": 7.0,
 			"texto": "Aparecer custa audiência. Se ficar, segure {usar}." },
 	Dica.REFACA: { "titulo": "O BOLO SOME DEPOIS DE APARECER", "segundos": 8.0,
@@ -30,5 +32,5 @@ const TODAS: Dictionary[int, Dictionary] = {
 	Dica.MONTE: { "titulo": "JUNTE AS DUAS PEÇAS NA OFICINA", "segundos": INF,
 			"texto": "Solte as duas dentro das listras, embaixo da seta.\nDepois, de mãos vazias, segure {usar} ali." },
 	Dica.PROXIMO: { "titulo": "JÁ MONTE O PRÓXIMO PROGRAMA", "segundos": 7.0,
-			"texto": "Ele entra no ar no outro estúdio quando o bloco acabar." },
+			"texto": "Ele entra no ar no outro estúdio depois deste." },
 }

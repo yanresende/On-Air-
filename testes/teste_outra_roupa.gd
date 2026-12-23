@@ -82,6 +82,10 @@ func teste_ignorar_a_troca_sempre_custa() -> void:
 			var falta: float = Programas.falta_na_troca(SHOW, duracao)
 			verificar(falta < duracao, "%d jogadores, bloco %d: o pedido vem depois do começo" % [jogadores, bloco])
 			verificar(falta - FOLGA >= 2.9, "%d jogadores, bloco %d: sobra tempo só para a nova" % [jogadores, bloco])
+	for fase: int in Fases.todas:
+		if SHOW in Fases.programas(fase):
+			for bloco: int in [1, Fases.blocos(fase)]:
+				verificar(Fases.segundos(fase, 4, bloco) > 15.0, "fase %d: cabe o pedido no bloco %d" % [fase, bloco])
 	# O bloco mais curto que existe: o último, com quatro pessoas.
 	_comecar_o_show(Fases.segundos(FASE, 4, Fases.blocos(FASE)))
 	var antiga: int = _turnos[1]._roupa_certa

@@ -42,11 +42,15 @@ O jogo mais parecido é [Stagehands!](https://www.indiedb.com/games/stagehands/p
 
 Cada turno é uma transmissão ao vivo dividida em 4 blocos, ou 6 no mapa de 3 estúdios. Os programas se alternam a cada bloco. Cada palco tem 3 marcas no chão, e o roteiro diz o que deve estar em cada uma.
 
-A partir da fatia vertical, o mapa tem 2 estúdios, e só um está ao vivo por vez. Enquanto um programa vai ao ar, a equipe monta o próximo no outro estúdio. Quando o bloco acaba, o próximo entra no ar mesmo sem estar pronto, e a audiência cai pelo que falta.
+A partir da fatia vertical, o mapa tem 2 estúdios, e só um está ao vivo por vez. Enquanto um programa vai ao ar, a equipe monta o próximo no outro estúdio. Quando o bloco acaba, alguém corta para o próximo na mesa do diretor. Ele entra no ar mesmo sem estar pronto, e a audiência cai pelo que falta.
 
-O alvo de ritmo é o do Overcooked: ninguém fica parado, e a montagem termina nos últimos segundos do bloco. Quem monta deve torcer para o programa que está no ar não acabar.
+O alvo de ritmo é o do Overcooked: ninguém fica parado, e a montagem termina nos últimos segundos do bloco ou no intervalo. Quem monta deve torcer para o programa que está no ar não acabar.
 
 - Antes do primeiro programa há uma preparação: todos veem quanto falta para entrar no ar, e o diretor já tem o roteiro. A câmera fica desligada e a audiência não muda. Quem estiver no quadro quando ela liga é pego.
+- Entre dois programas há um intervalo: a câmera desliga, a audiência não muda, e a equipe continua montando. O próximo entra no ar quando qualquer jogador aperta o botão de usar na mesa do diretor, mesmo carregando algo. Quem já segurava o botão precisa apertar de novo.
+- O intervalo dura 10 segundos, 15 para quem joga sozinho e em mapas com passagem que fecha por muito tempo (metrô e castelo), e 20 no palco giratório.
+- Se ninguém cortar a tempo, vem a tela preta, e a audiência cai 2 pontos por segundo, sem chegar a zero, até alguém cortar. Depois de 10 segundos de tela preta, o programa entra sozinho.
+- O tempo do bloco só conta quando ele entra no ar. O primeiro entra sozinho, no fim da preparação.
 - Cada programa tem um estúdio fixo: telejornal no 1 e culinária no 2. O que abre a partida é sorteado, menos na fase 1, que começa pela culinária.
 - Nos últimos 15 segundos, o próximo estúdio mostra a contagem para todos. Quem ainda estiver no quadro quando ele entra no ar é pego.
 - Quando um estúdio sai do ar, os objetos do palco dele voltam ao depósito, em lugares sorteados. Cada montagem começa do zero. O que alguém carrega continua na mão.
@@ -167,7 +171,7 @@ Entre as partidas, a equipe dirige a van da emissora por uma cidade vista de cim
 ### Pontuação e falha
 
 - A audiência é a pontuação e fica sempre visível.
-- Se ela chega a zero, o programa sai do ar por 5 segundos e volta com a audiência baixa.
+- Se ela chega a zero, o programa sai do ar por 5 segundos e volta com a audiência baixa. Se o bloco acabar antes, ele volta no próximo.
 - O turno termina com 1 a 3 estrelas, conforme a audiência média: 1 é garantida, 2 a partir de 40 e 3 a partir de 65. Não há game over no meio do programa.
 - A partida só começa, ou recomeça, quando todos confirmam que estão prontos. No começo, os objetos vão para lugares sorteados do depósito; os quebrados continuam quebrados, e o figurino fica como estava.
 - Se alguém sai no meio, a partida acaba para todos, e quem ficou pode começar outra. Quem chega no meio entra jogando.

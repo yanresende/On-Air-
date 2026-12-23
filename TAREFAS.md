@@ -384,7 +384,7 @@ O guia do Yan está em `arte/mapas/MAPAS.md`. Um mapa por vez: o próximo só co
 - [x] Palco giratório: o disco gira, leva quem está em cima e muda quais cantos se ligam
 - [ ] Neve
 
-### [ ] M7. Mesa do diretor
+### [x] M7. Mesa do diretor
 
 Ideia do Yan: a equipe também precisa cuidar da troca de programa. Muda a regra do GDD em que o próximo programa entra sozinho no ar.
 
@@ -394,7 +394,7 @@ Ideia do Yan: a equipe também precisa cuidar da troca de programa. Muda a regra
 - Depois de 10 segundos de tela preta, o programa entra sozinho. Assim, a partida nunca trava.
 - O tempo do bloco só começa a contar quando o programa entra no ar.
 - O primeiro programa continua entrando sozinho, no fim da preparação. Na fase 1, a mesa é a novidade do bloco 2, com uma dica.
-- O intervalo é de 15 segundos para quem joga sozinho, e de 20 no palco giratório, em que o disco pode demorar até 21 para abrir o caminho da mesa.
+- O intervalo é de 15 segundos para quem joga sozinho e no metrô e no castelo, em que a passagem fecha por muito tempo, e de 20 no palco giratório, em que o disco pode demorar até 21 para abrir o caminho da mesa.
 - Na tela: contagem do intervalo no topo, listras amarelas em volta da mesa, o botão do próximo estúdio piscando e um som de alerta na tela preta.
 - O ritmo de todas as fases é medido de novo, porque o intervalo dá mais tempo para montar.
 

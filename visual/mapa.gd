@@ -66,6 +66,8 @@ var _vagas: Dictionary[int, Rect2] = {}
 ## O que a mesa mostra agora: [programa, estado] de cada estúdio.
 var _telas: Array[Array] = []
 var _desenho_da_mesa: Node2D
+## O estúdio cujo botão pisca, à espera do corte, ou zero.
+var _a_cortar: int = 0
 var _texturas_da_mesa: Dictionary[String, Texture2D] = {}
 var _borda: StyleBoxTexture = StyleBoxTexture.new()
 ## As passagens do mapa, que o turno mantém em dia. Vazio na maioria.
@@ -266,7 +268,12 @@ func _posicao_do_trem(passagem: Passagem, tempo: float) -> float:
 
 
 ## Cada tela da mesa do diretor mostra o que o estúdio dela mostra. Chamar depois de mudar os estúdios.
-func atualizar_mesa() -> void:
+## "a_cortar" é o estúdio que espera o corte, ou zero.
+func atualizar_mesa(a_cortar: int, tempo: float) -> void:
+	var aceso: int = a_cortar if fmod(tempo, 0.5) < 0.3 else 0
+	if aceso != _a_cortar:
+		_a_cortar = aceso
+		_telas.clear()
 	var telas: Array[Array] = []
 	for numero: int in estudios:
 		telas.append([estudios[numero].programa, estudios[numero].estado])
@@ -291,7 +298,7 @@ func _desenhar_mesa() -> void:
 			_desenho_da_mesa.draw_rect(tela.grow(1.0), AMARELO)
 		_desenho_da_mesa.draw_texture(_texturas_da_mesa[nome], tela.position)
 		_desenho_da_mesa.draw_rect(Rect2(FAIXA_DA_MESA.position + passo, FAIXA_DA_MESA.size), Layout.cor_do_estudio(i + 1))
-		if estado == EstudioDeTv.Estado.AO_VIVO:
+		if estado == EstudioDeTv.Estado.AO_VIVO or i + 1 == _a_cortar:
 			var botao: Rect2 = Rect2(BOTAO_DA_MESA.position + passo, BOTAO_DA_MESA.size)
 			_desenho_da_mesa.draw_rect(botao, RUIM)
 			_desenho_da_mesa.draw_rect(Rect2(botao.position + Vector2(2, 1), Vector2(botao.size.x - 4, 1)), RUIM.lightened(0.5))
@@ -354,6 +361,7 @@ func _draw() -> void:
 	_desenhar_zona(_predio.deposito, "DEPÓSITO")
 	_desenhar_zona(_predio.camarim, "CAMARIM")
 	_desenhar_zona(_predio.oficina, "OFICINA")
+	_desenhar_zona(_predio.mesa, "MESA")
 	for uso: int in _predio.alavancas:
 		_desenhar_zona(_predio.areas_de_uso[uso], "PONTE")
 	if _predio.catapulta.has_area():

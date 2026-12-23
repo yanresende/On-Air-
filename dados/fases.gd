@@ -7,6 +7,7 @@ extends RefCounted
 ## "novidades" é opcional: o recado no começo de cada bloco, só com as letras da fonte de pixels.
 ## O ritmo depende de quantas pessoas jogam. Cada lista vai de 1 a 4 jogadores:
 ## - "preparo" são os segundos para montar o primeiro cenário antes de ele entrar no ar.
+## - "intervalo" é opcional: os segundos para cortar na mesa, nos mapas em que é difícil chegar a ela.
 ## - "segundos" é a duração do bloco. O primeiro e o último são mais curtos.
 ## - "pecas" são os objetos que não vêm prontos. Mais peças enchem o depósito, e há um limite. Precisam de "pecas" em objetos.gd.
 ## - "gastam" são os que se gastam depois que a câmera os mostra. Precisam de "gasta" em objetos.gd.
@@ -43,7 +44,7 @@ static var todas: Dictionary[int, Dictionary] = {
 		"pecas_desde": 3,
 		"gastam_desde": 2,
 		"preparo": [30.0, 20.0, 15.0, 12.0],
-		"segundos": [57.0, 38.0, 32.0, 27.0],
+		"segundos": [44.0, 26.0, 21.0, 18.0],
 		"moveis_montados": [[2], [], [], []],
 		"pecas": [[6], [6], [6, 5], [6, 5]],
 		"gastam": [[202, 5], [202, 5], [202, 5], [201, 202, 5, 6]],
@@ -55,7 +56,7 @@ static var todas: Dictionary[int, Dictionary] = {
 		"mapa": "mapa_2_estudios",
 		"programas": { 2: 1, 3: 2 },
 		"preparo": [35.0, 24.0, 22.0, 20.0],
-		"segundos": [56.0, 40.0, 35.0, 29.0],
+		"segundos": [46.0, 30.0, 24.0, 20.0],
 		"pecas": [[7], [6, 7], [6, 7, 5], [6, 7, 5]],
 		"gastam": [[5], [5, 9], [5, 6, 8, 9], [5, 6, 8, 9]],
 		"gastam_no_fim": [[5, 9], [5, 6, 8, 9], [5, 6, 8, 9], [5, 6, 8, 9]],
@@ -68,7 +69,7 @@ static var todas: Dictionary[int, Dictionary] = {
 		"temas": true,
 		"distracoes": 1,
 		"preparo": [35.0, 22.0, 22.0, 20.0],
-		"segundos": [60.0, 38.0, 34.0, 30.0],
+		"segundos": [47.0, 28.0, 22.0, 20.0],
 		"pecas": [[], [11], [11, 12], [11, 12]],
 		"gastam": [[202], [202, 11], [201, 202, 11, 12], [201, 202, 11, 12]],
 		"gastam_no_fim": [[202, 11], [201, 202, 11, 12], [201, 202, 11, 12], [201, 202, 11, 12]],
@@ -82,7 +83,7 @@ static var todas: Dictionary[int, Dictionary] = {
 		"temas": true,
 		"distracoes": 2,
 		"preparo": [35.0, 22.0, 18.0, 16.0],
-		"segundos": [63.0, 38.0, 33.0, 29.0],
+		"segundos": [50.0, 28.0, 23.0, 21.0],
 		"pecas": [[13], [11, 13], [11, 13, 15], [11, 13, 15]],
 		"gastam": [[202, 14], [202, 11, 14], [201, 202, 11, 12, 14, 15], [201, 202, 11, 12, 14, 15]],
 		"gastam_no_fim": [[202, 11, 14], [201, 202, 11, 12, 14, 15], [201, 202, 11, 12, 14, 15], [201, 202, 11, 12, 14, 15]],
@@ -95,7 +96,7 @@ static var todas: Dictionary[int, Dictionary] = {
 		"temas": true,
 		"novidades": ["O ATALHO SOME NA MARÉ ALTA! A PASSARELA, NUNCA"],
 		"preparo": [35.0, 24.0, 22.0, 20.0],
-		"segundos": [58.0, 36.0, 28.0, 24.0],
+		"segundos": [45.0, 26.0, 22.0, 21.0],
 		"pecas": [[], [13], [13], [13, 15]],
 		"gastam": [[202], [202, 14], [201, 202, 14, 15], [201, 202, 14, 15]],
 		"gastam_no_fim": [[202, 14], [201, 202, 14, 15], [201, 202, 14, 15], [201, 202, 14, 15]],
@@ -104,10 +105,11 @@ static var todas: Dictionary[int, Dictionary] = {
 		"nome": "Metrô",
 		"estrelas": 10,
 		"mapa": "metro",
+		"intervalo": 15.0,
 		"programas": { 4: 1, 2: 2 },
 		"novidades": ["SÓ DÁ PARA CRUZAR COM O TREM PARADO"],
 		"preparo": [40.0, 28.0, 24.0, 22.0],
-		"segundos": [56.0, 38.0, 34.0, 32.0],
+		"segundos": [43.0, 28.0, 23.0, 20.0],
 		"pecas": [[], [11], [11, 6], [11, 12, 6]],
 		"gastam": [[5], [5, 11], [5, 6, 11, 12], [5, 6, 11, 12]],
 		"gastam_no_fim": [[5, 11], [5, 6, 11, 12], [5, 6, 11, 12], [5, 6, 11, 12]],
@@ -120,7 +122,7 @@ static var todas: Dictionary[int, Dictionary] = {
 		"temas": true,
 		"novidades": ["AS RAMPAS RECOLHEM! TENHA GENTE DOS DOIS LADOS"],
 		"preparo": [40.0, 28.0, 24.0, 22.0],
-		"segundos": [62.0, 42.0, 34.0, 30.0],
+		"segundos": [50.0, 34.0, 24.0, 20.0],
 		"pecas": [[], [6], [6], [6, 5]],
 		"gastam": [[202], [202, 5], [201, 202, 5, 6], [201, 202, 5, 6]],
 		"gastam_no_fim": [[202, 5], [201, 202, 5, 6], [201, 202, 5, 6], [201, 202, 5, 6]],
@@ -129,11 +131,12 @@ static var todas: Dictionary[int, Dictionary] = {
 		"nome": "Castelo",
 		"estrelas": 14,
 		"mapa": "castelo",
+		"intervalo": 15.0,
 		"programas": { 1: 1, 4: 2 },
 		"temas": true,
 		"novidades": ["A CATAPULTA LANÇA. A ALAVANCA BAIXA A PONTE"],
 		"preparo": [40.0, 28.0, 24.0, 22.0],
-		"segundos": [66.0, 44.0, 32.0, 28.0],
+		"segundos": [54.0, 28.0, 24.0, 20.0],
 		"pecas": [[], [11], [11], [11, 12]],
 		"gastam": [[202], [202, 11], [201, 202, 11, 12], [201, 202, 11, 12]],
 		"gastam_no_fim": [[202, 11], [201, 202, 11, 12], [201, 202, 11, 12], [201, 202, 11, 12]],
@@ -143,10 +146,11 @@ static var todas: Dictionary[int, Dictionary] = {
 		"estrelas": 16,
 		"mapa": "giratorio",
 		"programas": { 5: 1, 3: 2 },
+		"intervalo": 20.0,
 		"novidades": ["PEGUE CARONA NO DISCO PARA TROCAR DE CANTO"],
 		"ordem": [3, 5],
 		"preparo": [45.0, 40.0, 38.0, 36.0],
-		"segundos": [78.0, 46.0, 36.0, 34.0],
+		"segundos": [78.0, 38.0, 28.0, 25.0],
 		"pecas": [[], [], [], [13]],
 		"gastam": [[14], [14, 9], [14, 15, 8, 9], [14, 15, 8, 9]],
 		"gastam_no_fim": [[14, 9], [14, 15, 9], [14, 15, 8, 9], [14, 15, 8, 9]],
@@ -284,6 +288,12 @@ static func moveis_montados(fase: int, jogadores: int) -> Dictionary[int, int]:
 ## Quanto a equipe tem para montar o cenário do primeiro programa, antes de a câmera ligar.
 static func preparo(fase: int, jogadores: int, primeiro: int) -> float:
 	return _do_ritmo(fase, "preparo", jogadores) * Programas.TODOS[primeiro].get("vezes_o_preparo", 1.0)
+
+
+## Quanto a equipe tem para cortar na mesa do diretor, entre um programa e o seguinte.
+static func intervalo(fase: int, jogadores: int) -> float:
+	return maxf(todas[fase].get("intervalo", 0.0),
+			Ajustes.SEGUNDOS_DO_INTERVALO_SOZINHO if jogadores == 1 else Ajustes.SEGUNDOS_DO_INTERVALO)
 
 
 ## A duração de um bloco. O primeiro vem depois da preparação, e no último não há próximo cenário.

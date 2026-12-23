@@ -43,6 +43,13 @@ func _ligar_convidado(id: int) -> void:
 	_turnos[id].pedido_a_enviar.connect(_partidas[id].pedir_evento)
 
 
+## Se é hora, corta para o próximo programa sem ninguém ir à mesa.
+func _cortar() -> void:
+	if _turnos[1].corte != Turno.Corte.FEITO:
+		_turnos[1]._na_mesa = []
+		_turnos[1]._cuidar_do_corte(_partidas[1].tempo(), 0.0, [1] as Array[int])
+
+
 ## Todos confirmam na mesma hora, sem esperar a rede.
 ## Do resultado de volta à mesma fase, passando pela cidade.
 func _voltar_a_fase() -> void:

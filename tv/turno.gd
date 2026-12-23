@@ -37,9 +37,11 @@ signal caiu(objeto: int, lugar: Vector2)
 ## ROTEIRO, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
 enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO, FASE, RESULTADO,
 		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA, CIDADE, BUZINA, GASTOU,
-		ROUPA_ESCOLHIDA, PRONTOS, PASSAGEM, CAIU, CARANGUEJO, ALAVANCA }
+		ROUPA_ESCOLHIDA, PRONTOS, PASSAGEM, CAIU, CARANGUEJO, ALAVANCA, CORTE }
 ## INTERROMPIDA: alguém saiu com o programa no ar. Quem ficou pode começar outro.
 enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
+## Entre dois programas: no INTERVALO, falta alguém cortar na mesa do diretor; na TELA_PRETA, passou da hora.
+enum Corte { FEITO, INTERVALO, TELA_PRETA }
 ## O que um jogador pede. PRONTO vale para começar, na fase que ele viu, e para sair do resultado.
 enum Pedido { PRONTO, SINAL, BUZINA, ROUPA }
 
@@ -61,6 +63,7 @@ const JOGADORES_PARA_COMECAR: int = 2
 ## Quando todos confirmam em uma destas, o programa começa.
 const FASES_DE_CONFIRMAR: Array[int] = [Fase.INICIO, Fase.RESULTADO, Fase.INTERROMPIDA]
 const MAIOR_PASSO: float = 0.1
+const INSTANTE: float = 0.001
 ## Com a roupa errada, o objeto certo também foi ao ar.
 const VALEM_COMO_MOSTRADO: Array[int] = [Audiencia.Situacao.OBJETO_CERTO, Audiencia.Situacao.FIGURINO_ERRADO]
 const SEGUNDOS_ENTRE_AUDIENCIAS: float = 0.2
@@ -89,13 +92,14 @@ var estrelas: int = 0
 var bloco: int = 0
 var total: int = 0
 var diretor: int = NENHUM
-## Quando o bloco acaba. O primeiro só começa depois da preparação: veja falta_para_o_ar().
+var corte: int = Corte.FEITO
+## Quando o bloco acaba. Ele só começa depois da preparação ou do intervalo: veja falta_para_o_ar().
 var fim: float = 0.0
 ## Quanto dura este bloco.
 var segundos_do_bloco: float = 0.0
-## Quanto a partida ainda dura depois dele.
+## Quanto a partida ainda dura depois dele, com os intervalos.
 var segundos_depois: float = 0.0
-## Quanto dura o próximo bloco, ou zero se este é o último.
+## Quanto dura o próximo bloco com o intervalo antes dele, ou zero se este é o último.
 var segundos_do_proximo: float = 0.0
 var audiencia: float = 0.0
 var situacao: int = Audiencia.Situacao.CAMERA_EM_MOVIMENTO
@@ -168,6 +172,8 @@ var _proximo_sinal: Dictionary[int, float] = {}
 var _na_agua: Dictionary[int, float] = {}
 ## Quem já estava com o botão apertado em uma alavanca: segurar não puxa de novo.
 var _nas_alavancas: Array[int] = []
+## O mesmo, na mesa do diretor.
+var _na_mesa: Array[int] = []
 ## A passagem está aberta porque alguém puxou uma alavanca.
 var _alavancou: bool = false
 ## Para a média do turno: a audiência somada no tempo, e quanto tempo passou.
@@ -301,12 +307,15 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 		else:
 			var saiu_do_ar: int = estudio_ao_vivo()
 			var programa_que_saiu: int = programa
-			_comecar_bloco(bloco + 1, tempo)
+			_comecar_bloco(bloco + 1, tempo + _intervalo())
+			if _intervalo() > 0.0:
+				_enviar(TODOS, [Evento.CORTE, Corte.INTERVALO, fim])
 			var novos: Array[int] = []
 			if _programas[programa_que_saiu].has("temas"):
 				novos = _trocar_tema(mundo)
 			_guardar_objetos(mundo, [_predio().palcos[saiu_do_ar]] as Array[Rect2], novos)
 			_apresentar_as_pecas(mundo, programa_que_saiu)
+	_cuidar_do_corte(tempo, delta, _quem_usa(usos, Estudio.USO_MESA))
 	if bloco > 0:
 		_virar_se_for_a_hora(tempo)
 		_pedir_outra_roupa_se_for_a_hora(tempo)
@@ -337,12 +346,17 @@ func receber(evento: Array) -> void:
 		segundos_do_bloco = evento[7]
 		segundos_depois = evento[8]
 		segundos_do_proximo = evento[9]
+		corte = Corte.FEITO
 		prontos_agora = 0
 		prontos_no_proximo = 0
 		roteiro = {}
 		proxima_marca = NENHUM
 		roupa_pedida = NENHUM
 		proxima_roupa = NENHUM
+	elif _formato(evento, Evento.CORTE, [TYPE_INT, TYPE_FLOAT]):
+		if evento[1] in Corte.values():
+			corte = evento[1]
+			fim = evento[2]
 	elif _formato(evento, Evento.ROTEIRO, [TYPE_PACKED_INT32_ARRAY]):
 		_ler_roteiro(evento[1])
 	elif _formato(evento, Evento.REVIRAVOLTA, [TYPE_PACKED_INT32_ARRAY]):
@@ -468,10 +482,13 @@ func roupa_escolhida() -> int:
 	return _camarim.escolha()
 
 
-## Quantos segundos a equipe ainda tem para montar o primeiro cenário, ou zero. Até lá a câmera está
-## desligada, e a audiência não muda.
+## Quantos segundos faltam para o programa do bloco entrar no ar, ou zero. Até lá a câmera está desligada:
+## é a preparação, o intervalo ou a tela preta. Só o anfitrião acaba com estes dois, então, até ele
+## avisar, sempre falta um pouco.
 func falta_para_o_ar(tempo: float) -> float:
-	return maxf(fim - segundos_do_bloco - tempo, 0.0) if bloco == 1 else 0.0
+	if bloco == 0 or (bloco > 1 and corte == Corte.FEITO):
+		return 0.0
+	return maxf(fim - segundos_do_bloco - tempo, 0.0 if corte == Corte.FEITO else INSTANTE)
 
 
 func fora_do_ar() -> bool:
@@ -547,6 +564,7 @@ func _apresentar(id: int) -> void:
 		_enviar(id, [Evento.TRAJETO] + _camera.trajeto_atual())
 	_enviar(id, [Evento.BLOCO, bloco, total, diretor, fim, programa, proximo_programa, segundos_do_bloco, segundos_depois,
 			segundos_do_proximo])
+	_enviar(id, [Evento.CORTE, corte, fim])
 	_enviar(id, [Evento.PRONTOS, prontos_agora, prontos_no_proximo])
 	_enviar(id, [Evento.AUDIENCIA, audiencia, situacao])
 	_enviar(id, [Evento.RESULTADO, media, estrelas])
@@ -772,16 +790,11 @@ func _comecar_bloco(numero: int, tempo: float) -> void:
 	var segundos: float = _duracao(numero)
 	var depois: float = 0.0
 	for seguinte: int in range(numero + 1, _quantos_blocos + 1):
-		depois += _duracao(seguinte)
+		depois += _intervalo() + _duracao(seguinte)
 	_enviar(TODOS, [Evento.BLOCO, numero, _quantos_blocos, novo_diretor, tempo + segundos,
 			_blocos[numero - 1].programa, _blocos[numero].programa if numero < _blocos.size() else NENHUM, segundos, depois,
-			_duracao(numero + 1) if numero < _quantos_blocos else 0.0])
-	var estudio: int = estudio_ao_vivo()
-	var ritmo: Dictionary = _programas[programa].get("camera", {})
-	_camera.mudar_ritmo(ritmo.get("velocidade", Ajustes.VELOCIDADE_DA_CAMERA),
-			ritmo.get("parada_minima", Ajustes.CAMERA_PARADA_MINIMA),
-			ritmo.get("parada_maxima", Ajustes.CAMERA_PARADA_MAXIMA))
-	_camera.cortar(tempo, Estudio.id_da_marca(estudio, Estudio.MARCA_DO_MEIO), Estudio.marcas_do_estudio(estudio))
+			_intervalo() + _duracao(numero + 1) if numero < _quantos_blocos else 0.0])
+	_ligar_camera(tempo)
 	_virou = false
 	_perdoados = {}
 	_marca_no_ar = NENHUM
@@ -793,6 +806,42 @@ func _comecar_bloco(numero: int, tempo: float) -> void:
 	_enviar(novo_diretor, [Evento.ROUPAS, _roupa_certa,
 			_blocos[numero].figurino if numero < _blocos.size() else NENHUM])
 	_marca_avisada = NENHUM
+
+
+func _ligar_camera(tempo: float) -> void:
+	var estudio: int = estudio_ao_vivo()
+	var ritmo: Dictionary = _programas[programa].get("camera", {})
+	_camera.mudar_ritmo(ritmo.get("velocidade", Ajustes.VELOCIDADE_DA_CAMERA),
+			ritmo.get("parada_minima", Ajustes.CAMERA_PARADA_MINIMA),
+			ritmo.get("parada_maxima", Ajustes.CAMERA_PARADA_MAXIMA))
+	_camera.cortar(tempo, Estudio.id_da_marca(estudio, Estudio.MARCA_DO_MEIO), Estudio.marcas_do_estudio(estudio))
+
+
+## Alguém aperta a mesa, e o programa entra no ar. Sem isso, vem a tela preta e, depois, ele entra sozinho.
+func _cuidar_do_corte(tempo: float, delta: float, na_mesa: Array[int]) -> void:
+	# Quem já estava com o botão apertado quando o programa anterior acabou precisa apertar de novo.
+	var apertou: bool = na_mesa.any(func(jogador: int) -> bool: return jogador not in _na_mesa)
+	_na_mesa = na_mesa
+	if bloco == 0 or corte == Corte.FEITO:
+		return
+	var acabou: bool = tempo >= fim - segundos_do_bloco
+	if apertou or (acabou and corte == Corte.TELA_PRETA):
+		_enviar(TODOS, [Evento.CORTE, Corte.FEITO, tempo + segundos_do_bloco])
+		_ligar_camera(tempo)
+		return
+	if acabou:
+		_enviar(TODOS, [Evento.CORTE, Corte.TELA_PRETA, tempo + Ajustes.SEGUNDOS_DE_TELA_PRETA + segundos_do_bloco])
+	var preta: bool = corte == Corte.TELA_PRETA
+	_regra_da_audiencia.passo_sem_camera(delta, preta)
+	if preta:
+		_audiencia_somada += _regra_da_audiencia.valor * delta
+		_segundos_somados += delta
+	_enviar_folegos(tempo)
+	_enviar_audiencia_se_mudou(tempo)
+
+
+func _intervalo() -> float:
+	return 0.0 if _segundos_por_bloco > 0.0 else Fases.intervalo(escolha, _equipe)
 
 
 func _duracao(numero: int) -> float:
@@ -901,6 +950,10 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 	_audiencia_somada += _regra_da_audiencia.valor * delta
 	_segundos_somados += delta
 	_enviar_folegos(tempo)
+	_enviar_audiencia_se_mudou(tempo)
+
+
+func _enviar_audiencia_se_mudou(tempo: float) -> void:
 	if (_regra_da_audiencia.situacao != situacao
 			or (_regra_da_audiencia.valor != audiencia
 			and tempo - _audiencia_enviada_em >= SEGUNDOS_ENTRE_AUDIENCIAS)):

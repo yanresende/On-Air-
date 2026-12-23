@@ -55,6 +55,19 @@ func passo(delta: float, na_marca: Situacao, no_quadro: Array[int], atuando: Arr
 		_falta_para_voltar = Ajustes.SEGUNDOS_FORA_DO_AR
 
 
+## Entre dois programas a câmera está desligada: ninguém é pego, e o fôlego volta. A audiência só muda
+## com a tela preta. Quem estava fora do ar volta no próximo programa.
+func passo_sem_camera(delta: float, tela_preta: bool) -> void:
+	if situacao == Situacao.FORA_DO_AR:
+		valor = Ajustes.AUDIENCIA_NA_VOLTA
+	situacao = Situacao.CAMERA_EM_MOVIMENTO
+	_tempo_no_quadro.clear()
+	_proxima_queda.clear()
+	_gastar_folego(delta, [], [])
+	if tela_preta:
+		valor = maxf(valor - Ajustes.AUDIENCIA_CAI_NA_TELA_PRETA * delta, minf(valor, Ajustes.AUDIENCIA_MINIMA_NA_TELA_PRETA))
+
+
 static func estrelas(media_do_turno: float, sozinho: bool = false) -> int:
 	if media_do_turno >= media_para(3, sozinho):
 		return 3

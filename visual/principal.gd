@@ -73,6 +73,9 @@ const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Si
 ## Os testes automáticos desligam, para não abrir a Steam.
 ## O texto da alavanca, a partir do lugar dela.
 const ACIMA_DA_ALAVANCA: Vector2 = Vector2(0, -38)
+const SITUACAO_NO_DISCO: float = 335.0
+const ACIMA_DA_MESA: Vector2 = Vector2(0, -50)
+const ACIMA_DO_TEXTO: Vector2 = Vector2(0, -12)
 var com_steam: bool = true
 ## Os testes automáticos trocam por outro, para não mexer no de quem joga.
 var _progresso: Progresso = Progresso.new()
@@ -352,7 +355,7 @@ func _process(delta: float) -> void:
 		_mapa.mostrar_vagas(_partida.objetos())
 		_desenho_do_camarim.mostrar(_turno, _tecla_de_usar(_quem_pode_usar(_predio.camarim)))
 		_mostrar_oficina(posicoes, usos, delta)
-		_mostrar_maquinas(tempo)
+		_mostrar_maquinas(tempo, delta)
 		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _marcas_prontas(),
 				_marcas_com_movel(), delta)
 		_mostrar_dicas(posicoes, 0.0 if _pausada() else delta)
@@ -392,6 +395,7 @@ func _situacao_das_dicas(posicoes: Dictionary[int, Vector2]) -> Dicas.Situacao:
 	agora.sou_diretor = _turno.diretor == _rede.meu_id()
 	agora.roteiro_de_todos = _rede.sem_rede()
 	agora.figurino = _turno.figurino
+	agora.falta_o_corte = _turno.corte != Turno.Corte.FEITO
 	agora.falta_do_bloco = _turno.fim - _partida.tempo()
 	agora.tem_proximo = _turno.proximo_programa != Turno.NENHUM
 	var daqui: Array[int] = _jogadores_daqui()
@@ -821,7 +825,7 @@ func _mostrar_estudios(tempo: float, delta: float) -> void:
 	var prontas: Array[int] = _marcas_prontas()
 	for numero: int in _mapa.estudios:
 		_mostrar_estudio(numero, no_lugar, prontas, tempo)
-	_mapa.atualizar_mesa()
+	_mapa.atualizar_mesa(_turno.estudio_ao_vivo() if _turno.corte != Turno.Corte.FEITO else 0, tempo)
 	var centro: Vector2 = _camera.quadro(tempo).get_center()
 	var mais_perto: int = DadosDoEstudio.MARCA_INICIAL_DA_CAMERA
 	for marca: int in _predio.quadros:
@@ -848,7 +852,8 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Arra
 	if numero == _turno.estudio_ao_vivo() and _turno.falta_para_o_ar(tempo) > 0.0:
 		estado = EstudioDeTv.Estado.A_SEGUIR
 		programa = _turno.programa
-		falta = _turno.falta_para_o_ar(tempo)
+		# Na tela preta, já passou da hora.
+		falta = _turno.falta_para_o_ar(tempo) if _turno.corte != Turno.Corte.TELA_PRETA else 0.0
 	elif numero == _turno.estudio_ao_vivo():
 		estado = EstudioDeTv.Estado.AO_VIVO
 		programa = _turno.programa
@@ -998,8 +1003,11 @@ func _tocar_sons(tempo: float) -> void:
 	if preparo == 0.0 and _turno.bloco > 0 and _espera_o_ar:
 		_sons.tocar(&"comeco")
 	elif _turno.bloco != _bloco_anterior:
-		if preparo == 0.0:
+		if preparo == 0.0 or _turno.corte != Turno.Corte.FEITO:
 			_sons.tocar(&"fim_de_bloco")
+	elif _turno.corte == Turno.Corte.TELA_PRETA:
+		if falta != _falta_anterior and falta % 2 == 0:
+			_sons.tocar(&"tela_preta")
 	elif _turno.bloco > 0:
 		if _marca_anterior != Mundo.NENHUM and marca == Mundo.NENHUM:
 			_sons.tocar(&"camera")
@@ -1028,7 +1036,7 @@ func _tocar_sons(tempo: float) -> void:
 func _musica_de_agora(falta: int, preparando: bool) -> Sons.Musica:
 	if _turno.bloco == 0:
 		return Sons.Musica.CALMA
-	if _turno.fora_do_ar():
+	if _turno.fora_do_ar() or _turno.corte == Turno.Corte.TELA_PRETA:
 		return Sons.Musica.MUDA
 	# A preparação toda já é curta: a pressa fica para a contagem.
 	var pressa: int = Ajustes.SEGUNDOS_DA_CONTAGEM if preparando else int(Ajustes.SEGUNDOS_A_SEGUIR)
@@ -1082,7 +1090,7 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 
 
 ## As alavancas dizem a todos quanto falta; o resto, só a quem está perto.
-func _mostrar_maquinas(tempo: float) -> void:
+func _mostrar_maquinas(tempo: float, delta: float) -> void:
 	var textos: Dictionary[Vector2, String] = {}
 	var fechada: bool = not _turno.passagens.is_empty() and _turno.passagens[0].estado == Passagem.Estado.FECHADA
 	for uso: int in _predio.alavancas:
@@ -1100,7 +1108,16 @@ func _mostrar_maquinas(tempo: float) -> void:
 		var tecla: String = _mesmo_pc.aparelhos[id].nome_de_pegar() if _mesmo_pc != null else Comandos.nome(&"pegar_ou_soltar")
 		textos[Vector2(_predio.catapulta.get_center().x, _predio.catapulta.end.y + 18.0)] = ("%s: lançar" % tecla
 				if _mundo.pode_lancar(id) else "Só objetos pequenos")
-	_maquinas.mostrar(textos)
+	var seta: Vector2 = Vector2.INF
+	if _turno.corte != Turno.Corte.FEITO:
+		var mesa: Vector2 = Vector2(_predio.mesa.get_center().x, _predio.mesa.position.y) + ACIMA_DA_MESA
+		mesa += _mapa.deslocamento(_predio.mesa.get_center())
+		textos[mesa] = "Corte! %d" % ceili(_turno.falta_para_o_ar(tempo)) if _turno.corte == Turno.Corte.INTERVALO else "Corte já!"
+		for id: int in _jogadores_daqui():
+			if _mundo.posicoes.has(id) and _predio.mesa.has_point(_mundo.posicoes[id]):
+				textos[mesa] = "%s: cortar" % _tecla_de_usar(id)
+		seta = mesa + ACIMA_DO_TEXTO
+	_maquinas.mostrar(textos, seta, delta)
 	_mapa.mostrar_catapulta(_partida.objetos().values().any(func(objeto: Mundo.Objeto) -> bool:
 			return objeto.voo != null and objeto.voo.destino == _predio.alvo))
 
@@ -1155,7 +1172,7 @@ func _por_paredes(mundo: Mundo) -> void:
 	mundo.paredes = _predio.paredes
 	mundo.areas_de_uso = _predio.areas_de_uso
 	mundo.aguas = _predio.aguas
-	mundo.areas_de_mao_cheia = DadosDoEstudio.USOS_DA_ALAVANCA
+	mundo.areas_de_mao_cheia = DadosDoEstudio.USOS_DE_MAO_CHEIA
 	mundo.catapulta = _predio.catapulta
 	mundo.alvo = _predio.alvo
 	mundo.velocidade_da_corrente = _predio.velocidade_da_corrente()
@@ -1183,6 +1200,9 @@ func _arrumar_interface() -> void:
 			controle.position = INTERFACE_NA_CIDADE[controle.name]
 		elif _predio.estudios.size() == 3 and INTERFACE_NO_MAPA_DE_3.has(controle.name):
 			controle.position = INTERFACE_NO_MAPA_DE_3[controle.name]
+	if not na_cidade and _predio.desafio.has("disco"):
+		# Ao lado da mesa do diretor, que fica embaixo.
+		_situacao.position.x = SITUACAO_NO_DISCO
 	# O branco some em um chão claro.
 	_situacao.self_modulate = Desenho.CONTORNO if not (_predio.desafio.is_empty() or _predio.desafio.has("desliza") or _predio.desafio.has("disco")) else Color.WHITE
 	_abrir_opcoes.self_modulate.a = 0.0 if na_cidade else 1.0

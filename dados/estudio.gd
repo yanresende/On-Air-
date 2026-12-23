@@ -23,12 +23,15 @@ const USO_PALCO_2: int = 4
 const USO_PALCO_3: int = 5
 const USO_ALAVANCA_1: int = 6
 const USO_ALAVANCA_2: int = 7
+const USO_MESA: int = 8
+## Nestes, dá para usar carregando algo.
+const USOS_DE_MAO_CHEIA: Array[int] = [USO_ALAVANCA_1, USO_ALAVANCA_2, USO_MESA]
 const USOS_DA_ALAVANCA: Array[int] = [USO_ALAVANCA_1, USO_ALAVANCA_2]
 ## Número do estúdio -> área de atuar no palco dele.
 const USOS_DO_PALCO: Dictionary[int, int] = { 1: USO_PALCO_1, 2: USO_PALCO_2, 3: USO_PALCO_3 }
 const NOMES_DAS_AREAS: Dictionary[int, String] = { USO_PALCO_1: "Estúdio 1", USO_PALCO_2: "Estúdio 2",
 		USO_PALCO_3: "Estúdio 3", USO_CAMARIM: "Camarim", USO_OFICINA: "Oficina",
-		USO_ALAVANCA_1: "Alavanca", USO_ALAVANCA_2: "Alavanca" }
+		USO_ALAVANCA_1: "Alavanca", USO_ALAVANCA_2: "Alavanca", USO_MESA: "Mesa do diretor" }
 
 ## Quanto uma estação alcança atrás e na frente da base dos móveis dela.
 const ATRAS_DO_MOVEL: float = 16.0
@@ -107,6 +110,8 @@ var palcos: Dictionary[int, Rect2]
 var deposito: Rect2
 var camarim: Rect2
 var oficina: Rect2
+## Onde alguém corta para o próximo programa.
+var mesa: Rect2
 var areas_de_uso: Dictionary[int, Rect2] = {}
 ## Id da marca -> onde fica o objeto encaixado nela.
 var marcas: Dictionary[int, Vector2]
@@ -133,10 +138,13 @@ func _init(qual: String) -> void:
 	deposito = MAPAS[mapa]["deposito"]
 	camarim = _zona(_na_frente_de(["bastidor/arara", "bastidor/camarim"]))
 	oficina = _zona(_na_frente_de(["bastidor/bancada_conserto"]))
+	mesa = _zona(_na_frente_de(Layout.moveis(mapa).map(func(movel: Dictionary) -> String: return movel["sprite"]).filter(
+			func(sprite: String) -> bool: return sprite.begins_with("bastidor/mesa_diretor"))))
 	for estudio: int in palcos:
 		areas_de_uso[USOS_DO_PALCO[estudio]] = palcos[estudio]
 	areas_de_uso[USO_CAMARIM] = camarim
 	areas_de_uso[USO_OFICINA] = oficina
+	areas_de_uso[USO_MESA] = mesa
 	marcas = _nos_estudios(Layout.bases_das_marcas())
 	quadros = _nos_estudios(Layout.centros_da_moldura())
 	pontos_de_entrada.assign(MAPAS[mapa]["entradas"])
@@ -204,7 +212,7 @@ static func segundos_ate_a_margem() -> float:
 
 ## Se este lugar é chão livre: fora dos palcos, das estações, da água e das passagens.
 func na_areia(lugar: Vector2) -> bool:
-	for area: Rect2 in palcos.values() + paredes + aguas + [deposito, camarim, oficina]:
+	for area: Rect2 in palcos.values() + paredes + aguas + [deposito, camarim, oficina, mesa]:
 		if area.has_point(lugar):
 			return false
 	for zona: Array in desafio.get("passagens", []):
@@ -359,7 +367,7 @@ func _zona(area: Rect2) -> Rect2:
 
 
 ## O chão em volta da base de todos os móveis com estes sprites.
-func _na_frente_de(sprites: Array[String]) -> Rect2:
+func _na_frente_de(sprites: Array) -> Rect2:
 	var area: Rect2 = Rect2()
 	for movel: Dictionary in Layout.moveis(mapa):
 		if movel["sprite"] in sprites:

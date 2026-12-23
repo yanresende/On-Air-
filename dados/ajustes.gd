@@ -29,7 +29,15 @@ const BLOCOS_POR_TURNO: int = 4
 ## o trabalho, ainda mais se nada vem em peças. A duração dos outros está em fases.gd.
 const PARTE_DO_PRIMEIRO_BLOCO: float = 0.85
 const PARTE_DO_PRIMEIRO_SEM_PECAS: float = 0.75
-const PARTE_DO_ULTIMO_BLOCO: float = 0.6
+const PARTE_DO_ULTIMO_BLOCO: float = 0.75
+## Entre dois programas, quanto a equipe tem para alguém cortar na mesa do diretor. fases.gd pode pedir mais.
+const SEGUNDOS_DO_INTERVALO: float = 10.0
+const SEGUNDOS_DO_INTERVALO_SOZINHO: float = 15.0
+## Depois disso vem a tela preta, até alguém cortar ou o programa entrar sozinho.
+const SEGUNDOS_DE_TELA_PRETA: float = 10.0
+## Pontos por segundo, e o mínimo: a tela preta sozinha não tira o programa do ar.
+const AUDIENCIA_CAI_NA_TELA_PRETA: float = 2.0
+const AUDIENCIA_MINIMA_NA_TELA_PRETA: float = 1.0
 ## Quanto antes de entrar no ar o próximo estúdio mostra a contagem para todos.
 const SEGUNDOS_A_SEGUIR: float = 15.0
 ## Os últimos segundos do bloco, com um toque em cada um.
