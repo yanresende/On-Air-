@@ -11,7 +11,7 @@ Um co-op online caótico para PC em que a equipe de bastidores troca cenário, f
 | Gênero | Co-op online caótico de tarefas |
 | Plataforma | PC (Steam) |
 | Jogadores | Online desde o protótipo: 2 no protótipo, até 4 no jogo completo. Também sozinho ou em até 4 no mesmo PC |
-| Sessão | Turnos de cerca de 4 minutos |
+| Sessão | Partidas de 2 a 6 minutos, conforme a fase e o número de jogadores |
 | Referências | Overcooked e General Practice |
 | Equipe | Yan dirige e testa; Claude Code programa |
 
@@ -40,18 +40,35 @@ O jogo mais parecido é [Stagehands!](https://www.indiedb.com/games/stagehands/p
 
 ## Loop e mecânicas
 
-Cada turno é uma transmissão ao vivo de cerca de 4 minutos, dividida em 4 blocos de 1 minuto. Os programas se alternam a cada bloco. Cada palco tem 3 marcas no chão, e o roteiro diz o que deve estar em cada uma.
+Cada turno é uma transmissão ao vivo dividida em 4 blocos, ou 6 no mapa de 3 estúdios. Os programas se alternam a cada bloco. Cada palco tem 3 marcas no chão, e o roteiro diz o que deve estar em cada uma.
 
 A partir da fatia vertical, o mapa tem 2 estúdios, e só um está ao vivo por vez. Enquanto um programa vai ao ar, a equipe monta o próximo no outro estúdio. Quando o bloco acaba, o próximo entra no ar mesmo sem estar pronto, e a audiência cai pelo que falta.
 
 O alvo de ritmo é o do Overcooked: ninguém fica parado, e a montagem termina nos últimos segundos do bloco. Quem monta deve torcer para o programa que está no ar não acabar.
 
-- Cada programa tem um estúdio fixo: telejornal no 1 e culinária no 2. O que abre a partida é sorteado.
+- Cada programa tem um estúdio fixo: telejornal no 1 e culinária no 2. O que abre a partida é sorteado, menos na fase 1, que começa pela culinária.
 - Nos últimos 15 segundos, o próximo estúdio mostra a contagem para todos. Quem ainda estiver no quadro quando ele entra no ar é pego.
 - Quando um estúdio sai do ar, os objetos do palco dele voltam ao depósito, em lugares sorteados. Cada montagem começa do zero. O que alguém carrega continua na mão.
-- Um objeto de cada programa não vem pronto: são duas peças no depósito, montadas na oficina. No fim do bloco, o que está no palco volta em peças, inteiras. Montado e deixado fora do palco, continua pronto.
-- Alguns objetos se gastam depois que a câmera os mostra, se estavam certos e inteiros. O bolo é comido: a marca fica vazia, e as peças voltam ao depósito. O microfone, a bola, o abajur e o teclado ficam na marca sem valer, até serem recarregados na oficina. A câmera espera um mínimo antes de voltar àquela marca: 18 s para o bolo e 12 s para os outros. Cada fase diz quais se gastam, no máximo um por programa.
+- Alguns objetos não vêm prontos: são duas peças no depósito, montadas na oficina. No fim do bloco, o que está no palco volta em peças, inteiras. Montado e deixado fora do palco, continua pronto.
+- Alguns objetos se gastam depois que a câmera os mostra, se estavam certos e inteiros. O bolo é comido: a marca fica vazia, e as peças voltam ao depósito. Os outros objetos pequenos ficam na marca sem valer, até serem recarregados na oficina. A câmera espera um mínimo antes de voltar àquela marca: 18 s para o bolo e 12 s para os outros. Os objetos grandes nunca se gastam.
 - O apresentador é um só e vai para o estúdio que está ao vivo. Trocar a roupa antes da hora prejudica o programa que está no ar.
+
+### Ritmo por número de jogadores
+
+O ritmo é decidido quando a partida começa e vale até ela acabar. Os números ficam em `dados/fases.gd`.
+
+| Jogadores | Bloco normal | Trabalho |
+| --- | --- | --- |
+| 1 | 60 a 65 s | Menos objetos em peças e menos que se gastam |
+| 2 | 38 a 40 s | Um objeto em peças por programa |
+| 3 | 34 a 36 s | Mais peças e mais objetos que se gastam |
+| 4 | 30 s | Como com 3, em menos tempo |
+
+- O primeiro bloco dura 35% mais, porque há dois cenários a montar. Na fase 1, não: tudo começa pronto.
+- O último dura 40% menos, porque não há próximo programa, e nele mais objetos se gastam.
+- A fase 1 apresenta uma novidade por bloco, em uma faixa que todos veem: levar os objetos e trocar a roupa, montar peças, o bolo que é comido e, no último, mais objetos que se gastam.
+
+### Passo a passo do bloco
 
 1. O diretor do bloco recebe o roteiro dele e o do bloco seguinte: quais objetos, em quais marcas, e com qual figurino. Os objetos são sorteados entre as marcas, menos a bancada, que só cabe na marca 2.
 2. Ele conta aos outros o que buscar enquanto trabalha também.
@@ -284,7 +301,7 @@ Antes de tudo vem um **teste de rede**: dois quadrados que andam e passam um ite
 
 ### Fases da demo
 
-O anfitrião escolhe a fase na sala de espera. Todas ficam abertas desde o começo. Trocar de fase desfaz as confirmações, e não dá para trocar com o programa no ar. Cada fase traz uma novidade só.
+O anfitrião escolhe a fase na sala de espera. Elas abrem com estrelas, como descrito em Mapa da cidade e progressão. Trocar de fase desfaz as confirmações, e não dá para trocar com o programa no ar. Cada fase traz uma novidade só.
 
 | Fase | Mapa | Programas | Novidade |
 | --- | --- | --- | --- |
@@ -301,11 +318,11 @@ O anfitrião escolhe a fase na sala de espera. Todas ficam abertas desde o come�
 
 **Reviravolta:** na metade do bloco da novela, dois objetos trocam de marca, e só o diretor é avisado. A marca que está no ar e a próxima da câmera ainda aceitam o objeto antigo até a câmera sair delas.
 
-**Outra roupa:** na metade do bloco do show, ele pede o outro figurino, e só o diretor é avisado. O antigo ainda vale por 12 segundos. Na segunda vez que o show entra, a ordem se inverte.
+**Outra roupa:** na metade do bloco do show, ele pede o outro figurino, e só o diretor é avisado. O antigo ainda vale por 12 segundos. Em um bloco curto, o pedido vem antes da metade, para sobrarem pelo menos 3 segundos em que só o novo vale. Na segunda vez que o show entra, a ordem se inverte.
 
 O camarim só oferece os figurinos dos programas da fase.
 
-**Mapa de 3 estúdios:** a partida tem 6 blocos de 1 minuto, e cada programa entra duas vezes, sempre na mesma ordem. A grade mostra os três, mas o diretor só recebe o roteiro do que está no ar e do próximo. O terceiro estúdio fica livre até a vez dele. Quando a fase muda de mapa, todos voltam às entradas.
+**Mapa de 3 estúdios:** a partida tem 6 blocos, e cada programa entra duas vezes, sempre na mesma ordem. A grade mostra os três, mas o diretor só recebe o roteiro do que está no ar e do próximo. O terceiro estúdio fica livre até a vez dele. Quando a fase muda de mapa, todos voltam às entradas.
 
 Ficam para depois da demo: eventos inesperados, objetos carregados por duas pessoas, mapas de 4 e 5 estúdios e melhorias compradas entre partidas.
 

@@ -631,7 +631,7 @@ func _comecar_partida() -> void:
 	if _rede.sou_anfitriao():
 		_camera.dirigir(randi(), Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
 				Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
-		_turno.conduzir(randi(), DadosDoEstudio.MARCAS_DO_PALCO, Ajustes.SEGUNDOS_POR_BLOCO, Ajustes.CORPO_DO_JOGADOR)
+		_turno.conduzir(randi(), DadosDoEstudio.MARCAS_DO_PALCO, 0.0, Ajustes.CORPO_DO_JOGADOR)
 		_turno.evento_a_enviar.connect(_partida.enviar_evento)
 		_partida.evento_pedido.connect(_turno.receber_pedido)
 		_ir_a_cidade()

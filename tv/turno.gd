@@ -42,6 +42,7 @@ const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Estudio: GDScript = preload("res://dados/estudio.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
+const Programas: GDScript = preload("res://dados/programas.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const Roteiro: GDScript = preload("res://tv/roteiro.gd")
 const TODOS: int = 0
@@ -80,6 +81,10 @@ var total: int = 0
 var diretor: int = NENHUM
 ## Quando o bloco acaba.
 var fim: float = 0.0
+## Quanto dura este bloco.
+var segundos_do_bloco: float = 0.0
+## Quanto a partida ainda dura depois dele.
+var segundos_depois: float = 0.0
 var audiencia: float = 0.0
 var situacao: int = Audiencia.Situacao.CAMERA_EM_MOVIMENTO
 ## O que o apresentador veste.
@@ -105,7 +110,10 @@ var _sorteio: RandomNumberGenerator
 var _programas: Dictionary[int, Dictionary]
 var _marcas: Array[int]
 var _quantos_blocos: int
+## Zero usa a duração da fase. Os testes escolhem outra.
 var _segundos_por_bloco: float
+## Com quantos a partida começou. Dita o ritmo até ela acabar.
+var _equipe: int = 1
 ## Em ordem de vaga.
 var _jogadores: Array[int] = []
 ## Quem está conectado. O próximo passo acerta as vagas.
@@ -254,8 +262,10 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 			_mostrar_resultado()
 		else:
 			var saiu_do_ar: int = estudio_ao_vivo()
+			var programa_que_saiu: int = programa
 			_comecar_bloco(bloco + 1, tempo)
 			_guardar_objetos(mundo, [_predio().palcos[saiu_do_ar]] as Array[Rect2])
+			_apresentar_as_pecas(mundo, programa_que_saiu)
 	if bloco > 0:
 		_virar_se_for_a_hora(tempo)
 		_pedir_outra_roupa_se_for_a_hora(tempo)
@@ -271,13 +281,15 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 func receber(evento: Array) -> void:
 	if _formato(evento, Evento.TRAJETO, [TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_FLOAT]):
 		_camera.receber(evento.slice(1))
-	elif _formato(evento, Evento.BLOCO, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_INT, TYPE_INT]):
+	elif _formato(evento, Evento.BLOCO, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_FLOAT]):
 		bloco = evento[1]
 		total = evento[2]
 		diretor = evento[3]
 		fim = evento[4]
 		programa = evento[5]
 		proximo_programa = evento[6]
+		segundos_do_bloco = evento[7]
+		segundos_depois = evento[8]
 		roteiro = {}
 		proxima_marca = NENHUM
 		roupa_pedida = NENHUM
@@ -439,7 +451,7 @@ func _apresentar(id: int) -> void:
 	_enviar(id, [Evento.FIGURINO, _camarim.figurino])
 	if not _camera.trajeto_atual().is_empty():
 		_enviar(id, [Evento.TRAJETO] + _camera.trajeto_atual())
-	_enviar(id, [Evento.BLOCO, bloco, total, diretor, fim, programa, proximo_programa])
+	_enviar(id, [Evento.BLOCO, bloco, total, diretor, fim, programa, proximo_programa, segundos_do_bloco, segundos_depois])
 	_enviar(id, [Evento.AUDIENCIA, audiencia, situacao])
 	_enviar(id, [Evento.RESULTADO, media, estrelas])
 	for jogador: int in _folegos:
@@ -480,6 +492,9 @@ func _atender_pedidos(tempo: float, mundo: Mundo) -> void:
 	_pedidos.clear()
 	if _da_para_confirmar() and prontos.size() == _jogadores.size():
 		_comecar_turno(tempo)
+		for id: int in Fases.objetos(escolha):
+			if id not in Fases.em_pecas(escolha, _equipe, bloco):
+				mundo.recompor(id)
 		_guardar_objetos(mundo, [_predio().chao] as Array[Rect2])
 
 
@@ -498,11 +513,23 @@ func _guardar_objetos(mundo: Mundo, areas: Array[Rect2]) -> void:
 	_levar_ao_deposito(mundo, voltam)
 
 
-## Os montados voltam em peças.
+## Na fase que começa sem peças, elas aparecem mesmo que ninguém tenha levado o objeto ao palco.
+func _apresentar_as_pecas(mundo: Mundo, programa_que_saiu: int) -> void:
+	if not Fases.estreia_pecas(escolha, bloco):
+		return
+	var inteiros: Array[int] = []
+	for id: int in Fases.em_pecas(escolha, _equipe, bloco):
+		if id in _programas[programa_que_saiu]["objetos"] and mundo.esta_solto(id):
+			inteiros.append(id)
+	_levar_ao_deposito(mundo, inteiros)
+
+
+## Alguns voltam em peças, conforme a fase e o tamanho da equipe.
 func _levar_ao_deposito(mundo: Mundo, quais: Array[int]) -> void:
 	var voltam: Array[int] = []
+	var em_pecas: Array[int] = Fases.em_pecas(escolha, _equipe, bloco)
 	for id: int in quais:
-		if mundo.desmontar(id):
+		if id in em_pecas and mundo.desmontar(id):
 			voltam.append_array(mundo.receitas[id])
 		else:
 			voltam.append(id)
@@ -529,7 +556,7 @@ func _atender_sinal(jogador: int, pedido: Array, tempo: float, mundo: Mundo) -> 
 
 ## Muda para uma fase em que o programa não está no ar.
 func _mudar_fase(nova: Fase) -> void:
-	_enviar(TODOS, [Evento.BLOCO, 0, _quantos_blocos, NENHUM, 0.0, NENHUM, NENHUM])
+	_enviar(TODOS, [Evento.BLOCO, 0, _quantos_blocos, NENHUM, 0.0, NENHUM, NENHUM, 0.0, 0.0])
 	_enviar(TODOS, [Evento.FASE, nova, PackedInt32Array()])
 
 
@@ -543,7 +570,8 @@ func _comecar_turno(tempo: float) -> void:
 	_audiencia_somada = 0.0
 	_segundos_somados = 0.0
 	_enviar(TODOS, [Evento.FASE, Fase.NO_AR, PackedInt32Array()])
-	_blocos = Roteiro.criar(_programas, _marcas, _quantos_blocos, _sorteio)
+	_equipe = _jogadores.size()
+	_blocos = Roteiro.criar(_programas, _marcas, _quantos_blocos, _sorteio, Fases.ordem(escolha))
 	_regra_da_audiencia = Audiencia.new()
 	_regra_da_audiencia.flagrante.connect(_enviar_flagrante)
 	_comecar_bloco(1, tempo)
@@ -552,8 +580,12 @@ func _comecar_turno(tempo: float) -> void:
 
 func _comecar_bloco(numero: int, tempo: float) -> void:
 	var novo_diretor: int = _escolher_diretor()
-	_enviar(TODOS, [Evento.BLOCO, numero, _quantos_blocos, novo_diretor, tempo + _segundos_por_bloco,
-			_blocos[numero - 1].programa, _blocos[numero].programa if numero < _blocos.size() else NENHUM])
+	var segundos: float = _duracao(numero)
+	var depois: float = 0.0
+	for seguinte: int in range(numero + 1, _quantos_blocos + 1):
+		depois += _duracao(seguinte)
+	_enviar(TODOS, [Evento.BLOCO, numero, _quantos_blocos, novo_diretor, tempo + segundos,
+			_blocos[numero - 1].programa, _blocos[numero].programa if numero < _blocos.size() else NENHUM, segundos, depois])
 	var estudio: int = estudio_ao_vivo()
 	var ritmo: Dictionary = _programas[programa].get("camera", {})
 	_camera.mudar_ritmo(ritmo.get("velocidade", Ajustes.VELOCIDADE_DA_CAMERA),
@@ -573,12 +605,16 @@ func _comecar_bloco(numero: int, tempo: float) -> void:
 	_marca_avisada = NENHUM
 
 
+func _duracao(numero: int) -> float:
+	return _segundos_por_bloco if _segundos_por_bloco > 0.0 else Fases.segundos(escolha, _equipe, numero)
+
+
 ## Em alguns programas, dois objetos trocam de marca no meio do bloco. A marca que está no ar e a
 ## próxima ainda aceitam o objeto antigo até a câmera sair delas, para dar tempo de corrigir.
 func _virar_se_for_a_hora(tempo: float) -> void:
 	if _virou or not _programas[programa].has("reviravolta"):
 		return
-	if tempo < fim - _segundos_por_bloco * (1.0 - _programas[programa]["reviravolta"]):
+	if tempo < fim - segundos_do_bloco * (1.0 - _programas[programa]["reviravolta"]):
 		return
 	_virou = true
 	for marca: int in [_camera.marca_parada(tempo), _camera.proxima_marca()]:
@@ -594,7 +630,7 @@ func _pedir_outra_roupa_se_for_a_hora(tempo: float) -> void:
 	if nova == NENHUM or nova == _roupa_certa:
 		return
 	var troca: Dictionary = _programas[programa]["troca_de_roupa"]
-	if tempo < fim - _segundos_por_bloco * (1.0 - troca["quando"]):
+	if tempo < fim - Programas.falta_na_troca(programa, segundos_do_bloco):
 		return
 	_roupa_antiga = _roupa_certa
 	_roupa_antiga_ate = tempo + troca["folga"]
@@ -664,7 +700,7 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 func _gastar_o_mostrado(tempo: float, mundo: Mundo) -> void:
 	var objeto: int = _mostrado
 	_mostrado = NENHUM
-	if objeto == NENHUM or not Fases.gasta(escolha, objeto) or mundo.objeto_no_encaixe(_marca_no_ar) != objeto:
+	if objeto == NENHUM or objeto not in Fases.que_se_gastam(escolha, _equipe, bloco) or mundo.objeto_no_encaixe(_marca_no_ar) != objeto:
 		return
 	var regra: Dictionary = Objetos.TODOS[objeto]["gasta"]
 	_camera.evitar(_marca_no_ar, tempo + regra["volta"])

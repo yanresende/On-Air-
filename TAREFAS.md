@@ -312,7 +312,7 @@ L1 a L3 vêm antes do equilíbrio, para a D6 já ajustar todos os modos.
 
 **Yan confere:** a equipe precisa escolher entre cuidar do programa no ar e montar o próximo.
 
-### [ ] R4. Ritmo de cada fase
+### [x] R4. Ritmo de cada fase
 - Quantas peças, objetos que se gastam e segundos por bloco cada fase tem, conforme o número de jogadores. Sozinho tem menos trabalho; 4 pessoas têm mais.
 - A fase 1 apresenta uma novidade por bloco, para quem nunca jogou também acompanhar.
 

@@ -153,6 +153,10 @@ func _sortear_marca() -> int:
 		return chegada >= _livre_em.get(marca, 0.0))
 	if not livres.is_empty():
 		opcoes = livres
+	elif not opcoes.is_empty():
+		# Todas pediram tempo: vai à que está esperando há mais.
+		opcoes.sort_custom(func(a: int, b: int) -> bool: return _livre_em.get(a, 0.0) < _livre_em.get(b, 0.0))
+		return opcoes[0]
 	return opcoes[_sorteio.randi_range(0, opcoes.size() - 1)]
 
 

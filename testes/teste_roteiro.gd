@@ -11,7 +11,6 @@ func teste_programas_batem_com_o_gdd() -> void:
 			verificar(Figurinos.TODOS.has(programa["figurino"]), "%s: figurino existe" % programa["nome"])
 			verificar(Objetos.TODOS.has(objeto), "%s: objeto %d existe" % [programa["nome"], objeto])
 	verificar_igual(Ajustes.BLOCOS_POR_TURNO, 4, "blocos")
-	verificar_igual(Ajustes.SEGUNDOS_POR_BLOCO, 60.0, "duração do bloco")
 
 
 func teste_roteiro_alterna_programas_e_nunca_repete_a_montagem() -> void:
@@ -55,7 +54,7 @@ func teste_segredos_nunca_chegam_a_quem_nao_e_diretor() -> void:
 				verificar_igual(envio["para"], envio["diretor"], "segredo enviado só ao diretor")
 			Turno.Evento.BLOCO:
 				publicos += 1
-				verificar_igual(evento.size(), 7, "o anúncio do bloco não leva mais nada")
+				verificar_igual(evento.size(), 9, "o anúncio do bloco não leva mais nada")
 			Turno.Evento.TRAJETO:
 				publicos += 1
 				verificar(evento[3] - envio["tempo"] <= Ajustes.ANTECEDENCIA_DO_TRAJETO + 0.001,

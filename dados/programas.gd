@@ -9,7 +9,8 @@ extends RefCounted
 ## segundo e, em segundos, o mínimo e o máximo parada em cada marca. Sem ele, valem os ajustes.
 ## "reviravolta" é opcional: em que parte do bloco, de 0 a 1, dois objetos trocam de marca.
 ## "troca_de_roupa" é opcional: no meio do bloco o programa pede outro figurino. "quando" é a parte
-## do bloco, de 0 a 1, e "folga" é por quantos segundos o antigo ainda vale.
+## do bloco, de 0 a 1, e "folga" é por quantos segundos o antigo ainda vale. Em um bloco curto, o
+## pedido vem antes, para restarem pelo menos "sobra" segundos em que só o novo vale.
 
 const TODOS: Dictionary[int, Dictionary] = {
 	1: { "nome": "Culinária", "grade": "COZINHA", "arte": "cozinha", "objetos": [1, 2, 3], "figurino": 1 },
@@ -19,5 +20,11 @@ const TODOS: Dictionary[int, Dictionary] = {
 	4: { "nome": "Novela", "grade": "NOVELA", "arte": "novela", "objetos": [10, 11, 12], "figurino": 4,
 			"reviravolta": 0.5 },
 	5: { "nome": "Show", "grade": "SHOW", "arte": "show", "objetos": [13, 14, 15], "figurino": 5,
-			"troca_de_roupa": { "figurino": 6, "quando": 0.5, "folga": 12.0 } },
+			"troca_de_roupa": { "figurino": 6, "quando": 0.5, "folga": 12.0, "sobra": 3.0 } },
 }
+
+
+## Quantos segundos antes do fim do bloco o programa pede a outra roupa.
+static func falta_na_troca(programa: int, segundos_do_bloco: float) -> float:
+	var troca: Dictionary = TODOS[programa]["troca_de_roupa"]
+	return maxf(segundos_do_bloco * (1.0 - troca["quando"]), troca["folga"] + troca["sobra"])

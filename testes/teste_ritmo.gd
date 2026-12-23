@@ -1,19 +1,23 @@
 extends "res://testes/caso_com_turno.gd"
-## A volta dos objetos ao depósito e quanto tempo a montagem de cada programa pede.
+## A volta dos objetos ao depósito e o ritmo de cada fase.
 
+const Equipe: GDScript = preload("res://testes/equipe_simulada.gd")
 const LONGE: Vector2 = Vector2(420, 300)
-const CELULA: float = 8.0
 const SORTEIOS: int = 8
 
 
 func teste_arrumacoes_do_deposito() -> void:
-	for fase: int in Fases.todas:
+	for caso: Array in [[1, 2, 2], [2, 4, 1], [3, 4, 1], [4, 1, 1], [4, 4, 1]]:
+		var fase: int = caso[0]
+		var quais: Array[int] = []
+		for id: int in Fases.objetos(fase):
+			quais.append_array(Objetos.TODOS[id]["pecas"] if id in Fases.em_pecas(fase, caso[1], caso[2]) else [id])
 		var predio: Estudio = Fases.mapa(fase)
 		var vistos: Dictionary[int, Dictionary] = {}
 		for semente: int in 200:
-			var lugares: Dictionary[int, Vector2] = predio.lugares_no_deposito(Fases.no_deposito(fase),
+			var lugares: Dictionary[int, Vector2] = predio.lugares_no_deposito(quais,
 					{} as Dictionary[int, Vector2], _sorteio_com(semente))
-			verificar_igual(lugares.size(), Fases.no_deposito(fase).size(), "fase %d: todos têm lugar" % fase)
+			verificar_igual(lugares.size(), quais.size(), "fase %d: todos têm lugar" % fase)
 			for id: int in lugares:
 				vistos.get_or_add(id, {})[lugares[id]] = true
 				verificar(predio.deposito.has_point(lugares[id]) and predio.chao.has_point(lugares[id]), "no depósito")
@@ -77,91 +81,103 @@ func teste_cada_partida_comeca_arrumada_de_outro_jeito() -> void:
 	verificar(mudaram >= 4, "%d mudaram de lugar" % mudaram)
 
 
-## O mínimo para montar cada cenário, andando sem errar o caminho. Não conta o figurino.
-func teste_tempo_minimo_de_montagem() -> void:
+## Uma equipe simulada, que nunca se confunde, joga cada fase. Quem joga de verdade demora mais.
+func teste_a_equipe_tem_o_que_fazer() -> void:
 	for fase: int in Fases.todas:
-		var predio: Estudio = Fases.mapa(fase)
-		var grade: AStarGrid2D = _grade(predio)
-		for programa: int in Fases.programas(fase):
-			var objetos: Array[int] = []
-			objetos.assign(Fases.programas(fase)[programa]["objetos"])
-			var marcas: Array[int] = Estudio.marcas_do_estudio(Fases.estudio_de(fase, programa))
-			var tempos: Array[float] = [0.0, 0.0]
+		for jogadores: int in range(1, 5):
+			var equipe: Equipe = Equipe.new(fase, jogadores)
 			for semente: int in SORTEIOS:
-				var sorteio: RandomNumberGenerator = _sorteio_com(semente)
-				var lugares: Dictionary[int, Vector2] = predio.lugares_no_deposito(Fases.no_deposito(fase),
-						{} as Dictionary[int, Vector2], sorteio)
-				var voltas: Array[Vector2] = []
-				for i: int in objetos.size():
-					var marca: Vector2 = predio.marcas[marcas[(i + semente) % 3]]
-					var fator: float = Ajustes.VELOCIDADE_COM_OBJETO_GRANDE if Objetos.TODOS[objetos[i]]["grande"] else 1.0
-					if lugares.has(objetos[i]):
-						var caminho: float = _segundos(grade, lugares[objetos[i]], marca, Ajustes.RAIO_DO_ENCAIXE)
-						voltas.append(Vector2(caminho / fator, _segundos(grade, marca, lugares[objetos[i]], Ajustes.ALCANCE)))
-						continue
-					# Uma peça, a volta, a outra peça, a montagem e a ida até a marca.
-					var pecas: Array = Objetos.TODOS[objetos[i]]["pecas"]
-					var bancada: Vector2 = predio.oficina.get_center()
-					var total: float = Ajustes.SEGUNDOS_DA_MONTAGEM
-					for peca: int in pecas:
-						total += _segundos(grade, lugares[peca], bancada, 0.0)
-					total += _segundos(grade, bancada, lugares[pecas[1]], Ajustes.ALCANCE)
-					total += _segundos(grade, bancada, marca, Ajustes.RAIO_DO_ENCAIXE) / fator
-					voltas.append(Vector2(total, _segundos(grade, marca, lugares[pecas[0]], Ajustes.ALCANCE)))
-				tempos[0] += _de_uma_pessoa(voltas) / SORTEIOS
-				tempos[1] += _de_uma_dupla(voltas) / SORTEIOS
-			print("  fase %d, %s: %.0f s sozinho, %.0f s em dupla" % [fase, Programas.TODOS[programa]["nome"],
-					tempos[0], tempos[1]])
-			verificar(tempos[0] > 0.0 and tempos[0] < Ajustes.SEGUNDOS_POR_BLOCO, "dá para montar sozinho em um bloco")
-			verificar(tempos[1] < tempos[0], "em dupla é mais rápido")
+				equipe.jogar(semente)
+			equipe.sobras.sort()
+			equipe.esperas.sort()
+			@warning_ignore("integer_division")
+			var sobra: float = equipe.sobras[equipe.sobras.size() / 2]
+			@warning_ignore("integer_division")
+			var espera: float = equipe.esperas[equipe.esperas.size() / 2]
+			var prontos: int = equipe.sobras.filter(func(valor: float) -> bool: return valor >= 0.0).size()
+			var qual: String = "fase %d com %d" % [fase, jogadores]
+			print("  %s: %s, %d%% dos cenários prontos a tempo, maior espera de %.0f s" % [qual,
+					"faltam segundos" if sobra < 0.0 else "sobram %.0f s" % sobra, 100 * prontos / equipe.sobras.size(), espera])
+			verificar(sobra < 12.0, "%s: a montagem acaba perto do fim do bloco" % qual)
+			verificar(prontos * 5 >= equipe.sobras.size(), "%s: dá para acabar a tempo" % qual)
+			verificar(espera < 22.0, "%s: ninguém fica parado muito tempo" % qual)
 
 
-## Vai e volta com todos, menos a volta do último: a mais longa.
-static func _de_uma_pessoa(voltas: Array[Vector2]) -> float:
-	var soma: float = 0.0
-	var maior: float = 0.0
-	for volta: Vector2 in voltas:
-		soma += volta.x + volta.y
-		maior = maxf(maior, volta.y)
-	return soma - maior
+func teste_ritmo_muda_com_a_equipe() -> void:
+	for fase: int in Fases.todas:
+		for o_que: String in ["segundos", "pecas", "gastam", "gastam_no_fim"]:
+			verificar_igual(Fases.todas[fase][o_que].size(), 4, "fase %d: %s de 1 a 4 jogadores" % [fase, o_que])
+		for jogadores: int in range(1, 5):
+			for id: int in Fases.todas[fase]["pecas"][jogadores - 1]:
+				verificar(id in Fases.objetos(fase) and Objetos.TODOS[id].has("pecas"), "%d se monta" % id)
+			for id: int in Fases.todas[fase]["gastam"][jogadores - 1] + Fases.todas[fase]["gastam_no_fim"][jogadores - 1]:
+				verificar(id in Fases.objetos(fase) and Objetos.TODOS[id].has("gasta"), "%d se gasta" % id)
+			if jogadores > 1:
+				verificar(Fases.segundos(fase, jogadores, 2) < Fases.segundos(fase, jogadores - 1, 2), "mais gente, menos tempo")
 
 
-## A melhor divisão dos objetos entre dois.
-static func _de_uma_dupla(voltas: Array[Vector2]) -> float:
-	var melhor: float = INF
-	for divisao: int in 1 << voltas.size():
-		var partes: Array = [[] as Array[Vector2], [] as Array[Vector2]]
-		for i: int in voltas.size():
-			partes[(divisao >> i) & 1].append(voltas[i])
-		melhor = minf(melhor, maxf(_de_uma_pessoa(partes[0]), _de_uma_pessoa(partes[1])))
-	return melhor
+## A fase 1 começa sem peças nem gasto, e acrescenta um de cada vez.
+func teste_novidades_da_primeira_fase() -> void:
+	var fonte: Font = load("res://visual/provisorio/fonte.fnt")
+	for jogadores: int in range(1, 5):
+		verificar(Fases.em_pecas(1, jogadores, 1).is_empty(), "bloco 1: tudo pronto")
+		verificar(not Fases.em_pecas(1, jogadores, 2).is_empty(), "bloco 2: peças")
+		verificar(Fases.que_se_gastam(1, jogadores, 2).is_empty(), "bloco 2: nada se gasta")
+		verificar(3 in Fases.que_se_gastam(1, jogadores, 3), "bloco 3: o bolo")
+	for fase: int in Fases.todas:
+		for bloco: int in range(1, Fases.blocos(fase) + 1):
+			var texto: String = Fases.novidade(fase, bloco)
+			verificar((texto != "") == (fase == 1 or bloco == Fases.blocos(fase)), "fase %d, bloco %d" % [fase, bloco])
+			verificar(fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x <= 320.0, "cabe: %s" % texto)
+			for letra: String in texto:
+				verificar(letra == " " or fonte.has_char(letra.unicode_at(0)), "%s em %s" % [letra, texto])
 
 
-func _grade(predio: Estudio) -> AStarGrid2D:
-	var grade: AStarGrid2D = AStarGrid2D.new()
-	grade.region = Rect2i(0, 0, ceili(predio.chao.end.x / CELULA), ceili(predio.chao.end.y / CELULA))
-	grade.cell_size = Vector2(CELULA, CELULA)
-	grade.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	grade.update()
-	for x: int in grade.region.size.x:
-		for y: int in grade.region.size.y:
-			var lugar: Vector2 = Vector2(x, y) * CELULA
-			grade.set_point_solid(Vector2i(x, y), not predio.chao.has_point(lugar)
-					or predio.paredes.any(func(parede: Rect2) -> bool: return parede.has_point(lugar)))
-	return grade
+## Na partida, com a duração da fase e as peças certas em cada bloco.
+func teste_pecas_e_duracao_na_partida() -> void:
+	_no_ar_com_tudo()
+	for rodada: int in 2:
+		verificar_igual(_turnos[1].programa, 1, "a fase 1 começa pela culinária")
+		verificar(not _mundos[CONVIDADO].objetos[3].guardado, "o bolo começa pronto")
+		verificar(_mundos[CONVIDADO].objetos[31].guardado, "sem peças")
+		verificar_igual(_turnos[CONVIDADO].segundos_do_bloco, Fases.segundos(1, 2, 1), "a duração chega ao convidado")
+		verificar_igual(_turnos[CONVIDADO].segundos_depois, Fases.segundos(1, 2, 2) * 2.0 + Fases.segundos(1, 2, 4), "e o resto")
+		if rodada == 0:
+			# Na segunda, ninguém leva o bolo ao palco, e ele vira peças do mesmo jeito.
+			_por(3, _predio.marcas[_marca_ao_vivo()])
+		_ate_o_bloco(2)
+		verificar(_mundos[CONVIDADO].objetos[3].guardado, "o bolo volta em peças")
+		verificar(not _mundos[CONVIDADO].objetos[31].guardado, "a massa aparece")
+		verificar(not _mundos[CONVIDADO].objetos[6].guardado, "o mapa do tempo ainda está pronto")
+		_por(6, _predio.marcas[_marca_ao_vivo(1)])
+		_ate_o_bloco(3)
+		verificar(_mundos[CONVIDADO].objetos[6].guardado, "o mapa do tempo volta em peças")
+		if rodada == 0:
+			while _turnos[1].fase == Turno.Fase.NO_AR:
+				_turnos[1].fim = minf(_turnos[1].fim, _partidas[1].tempo() + 0.2)
+				_andar_com_turno(5)
+			_confirmar_todos()
+			_andar_com_turno(30)
 
 
-func _segundos(grade: AStarGrid2D, de: Vector2, para: Vector2, sobra: float) -> float:
-	return maxf(_caminho(grade, de, para) - sobra, 0.0) / Ajustes.VELOCIDADE_DO_JOGADOR
+func _ate_o_bloco(numero: int) -> void:
+	_turnos[1].fim = _partidas[1].tempo() + 0.2
+	while _turnos[1].bloco < numero:
+		_andar_com_turno(1)
+	_andar_com_turno(30)
 
 
-func _caminho(grade: AStarGrid2D, de: Vector2, para: Vector2) -> float:
-	var pontos: PackedVector2Array = grade.get_point_path(Vector2i((de / CELULA).round()), Vector2i((para / CELULA).round()))
-	verificar(pontos.size() > 0, "há caminho de %s a %s" % [de, para])
-	var soma: float = 0.0
-	for i: int in range(1, pontos.size()):
-		soma += pontos[i].distance_to(pontos[i - 1])
-	return soma
+func _no_ar_com_tudo() -> void:
+	_ligar_turnos(9, 2, 0.0)
+	_turnos[1]._segundos_por_bloco = 0.0
+	for mundo: Mundo in _mundos.values():
+		mundo.encaixes = _predio.marcas
+		mundo.raio_do_encaixe = Ajustes.RAIO_DO_ENCAIXE
+		mundo.receitas = Objetos.receitas()
+		for id: int in Fases.todos_os_objetos(1):
+			mundo.adicionar_objeto(id, LONGE)
+			mundo.objetos[id].guardado = id not in Fases.no_deposito(1)
+	_andar_com_turno(30)
 
 
 func _sorteio_com(semente: int) -> RandomNumberGenerator:

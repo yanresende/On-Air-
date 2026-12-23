@@ -25,7 +25,9 @@ const CAMERA_PARADA_MAXIMA: float = 8.0
 const ANTECEDENCIA_DO_TRAJETO: float = 0.5
 
 const BLOCOS_POR_TURNO: int = 4
-const SEGUNDOS_POR_BLOCO: float = 60.0
+## Quanto duram o primeiro e o último bloco, comparados aos outros. A duração deles está em fases.gd.
+const PARTE_DO_PRIMEIRO_BLOCO: float = 1.35
+const PARTE_DO_ULTIMO_BLOCO: float = 0.6
 ## Quanto antes de entrar no ar o próximo estúdio mostra a contagem para todos.
 const SEGUNDOS_A_SEGUIR: float = 15.0
 ## Os últimos segundos do bloco, com um toque em cada um.

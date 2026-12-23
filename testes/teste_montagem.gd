@@ -97,7 +97,7 @@ func teste_no_fim_do_bloco_volta_em_pecas() -> void:
 		_por_objetos(mundo)
 	_andar_com_turno(30)
 	for id: int in _mundos:
-		_montado(id, false, "a partida começa em peças")
+		_montado(id, true, "na fase 1, a partida começa com tudo pronto")
 	while _turnos[1].programa != 1:
 		_andar_com_turno(30)
 	# Pronto na marca, como se a equipe tivesse montado.

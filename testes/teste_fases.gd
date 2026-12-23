@@ -21,13 +21,11 @@ func teste_dados_de_cada_fase() -> void:
 		var no_deposito: Array[int] = lugares.keys()
 		no_deposito.sort()
 		var prontos: Array[int] = []
-		var que_se_montam: int = 0
+		var em_pecas: Array[int] = Fases.em_pecas(fase, Fases.JOGADORES_NA_ESPERA, 1)
 		for id: int in pedidos:
-			prontos.append_array(Objetos.TODOS[id].get("pecas", [id]))
-			que_se_montam += int(Objetos.TODOS[id].has("pecas"))
+			prontos.append_array(Objetos.TODOS[id]["pecas"] if id in em_pecas else [id])
 		prontos.sort()
 		verificar_igual(no_deposito, prontos, "%s: só os objetos dos programas, em peças" % nome)
-		verificar_igual(que_se_montam, estudios.size(), "%s: um objeto para montar por programa" % nome)
 		for id: int in lugares:
 			verificar(Fases.mapa(fase).deposito.has_point(lugares[id]), "%s: %s no depósito" % [nome, Objetos.TODOS[id]["nome"]])
 		for figurino: int in Fases.figurinos(fase):
@@ -148,7 +146,8 @@ func _trocar_objetos(id: int) -> void:
 
 ## Os dois na sala, sem ninguém pronto, com a fase de teste na lista.
 func _na_espera() -> void:
-	Fases.todas[DE_TESTE] = { "nome": "Teste", "mapa": "mapa_2_estudios", "programas": { 2: 2 } }
+	Fases.todas[DE_TESTE] = { "nome": "Teste", "mapa": "mapa_2_estudios", "programas": { 2: 2 },
+			"segundos": [60.0], "pecas": [[6]], "gastam": [[]], "gastam_no_fim": [[]] }
 	_ligar_turnos(9, 2, 0.02)
 	_turnos[1]._pedidos.clear()
 	_andar_com_turno(30)

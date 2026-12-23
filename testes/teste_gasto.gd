@@ -13,19 +13,13 @@ var _avisos: Array[Array] = []
 
 
 func teste_dados_do_que_se_gasta() -> void:
-	verificar_igual(Fases.todas[1]["gastam"], [BOLO], "na fase 1, só o bolo")
-	for fase: int in Fases.todas:
-		for id: int in Fases.todas[fase]["gastam"]:
-			verificar(id in Fases.objetos(fase), "fase %d: %d é da fase" % [fase, id])
-			var regra: Dictionary = Objetos.TODOS[id]["gasta"]
-			verificar(regra["volta"] > 0.0 and regra["aviso"] != "", "regra completa")
-			verificar(regra.get("some", false) == not regra.has("estado"), "ou some, ou tem um estado para mostrar")
-			verificar(not regra.get("some", false) or Objetos.TODOS[id].has("pecas"), "só some o que se monta")
-		for programa: Dictionary in Fases.programas(fase).values():
-			var quantos: int = 0
-			for id: int in programa["objetos"]:
-				quantos += int(Fases.gasta(fase, id))
-			verificar(quantos <= 1, "um por programa: sempre sobra uma marca para a câmera")
+	for id: int in Objetos.TODOS:
+		if not Objetos.TODOS[id].has("gasta"):
+			continue
+		var regra: Dictionary = Objetos.TODOS[id]["gasta"]
+		verificar(regra["volta"] > 0.0 and regra["aviso"] != "", "regra completa")
+		verificar(regra.get("some", false) == not regra.has("estado"), "ou some, ou tem um estado para mostrar")
+		verificar(not Objetos.TODOS[id]["grande"], "a câmera sempre tem uma marca livre: a do objeto grande")
 
 
 func teste_comem_o_bolo_e_as_pecas_voltam() -> void:
@@ -68,6 +62,7 @@ func teste_microfone_fica_sem_pilha_ate_a_oficina() -> void:
 
 
 func teste_so_gasta_o_que_valeu() -> void:
+	var de_sempre: Array = Fases.todas[2]["gastam"]
 	for caso: String in ["quebrado", "tirado", "errado", "outra fase"]:
 		_no_ar(2, TELEJORNAL)
 		var marca: int = _montar_tudo(MICROFONE)
@@ -77,7 +72,7 @@ func teste_so_gasta_o_que_valeu() -> void:
 			"errado":
 				_turnos[1]._certos[marca] = 4
 			"outra fase":
-				Fases.todas[2]["gastam"] = []
+				Fases.todas[2]["gastam"] = [[], [], [], []]
 		_ate_a_camera_chegar_a(marca)
 		_andar_com_turno(30)
 		if caso == "tirado":
@@ -86,7 +81,7 @@ func teste_so_gasta_o_que_valeu() -> void:
 		_andar_com_turno(5)
 		verificar(not _mundos[1].objetos[MICROFONE].gasto, "%s: não gasta" % caso)
 		verificar(_avisos.is_empty(), "%s: sem aviso" % caso)
-		Fases.todas[2]["gastam"] = [5, 9]
+		Fases.todas[2]["gastam"] = de_sempre
 
 
 ## O tempo de repor é garantido, e a câmera volta com frequência suficiente para valer a pena.
@@ -95,7 +90,7 @@ func teste_a_camera_da_tempo_de_repor() -> void:
 		for programa: int in Fases.programas(fase):
 			var gasto: int = Turno.NENHUM
 			for id: int in Fases.programas(fase)[programa]["objetos"]:
-				if Fases.gasta(fase, id):
+				if id in Fases.que_se_gastam(fase, 2, 3):
 					gasto = id
 			if gasto == Turno.NENHUM:
 				continue
@@ -151,7 +146,9 @@ func _no_ar(fase: int, programa: int) -> void:
 		for objeto: int in Fases.todos_os_objetos(fase):
 			mundo.adicionar_objeto(objeto, LONGE)
 	_andar_com_turno(1)
-	while _turnos[1].programa != programa:
+	# Na fase 1, o bolo só se gasta do bloco 3 em diante.
+	while _turnos[1].bloco < 3 or _turnos[1].programa != programa:
+		_turnos[1].fim = minf(_turnos[1].fim, _partidas[1].tempo() + 0.2)
 		_andar_com_turno(10)
 
 

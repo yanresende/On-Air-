@@ -13,11 +13,13 @@ class Bloco:
 	var figurino_depois: int = 0
 
 
-## Os programas se alternam a cada bloco. Quando um volta, a montagem é diferente da anterior.
+## Os programas se alternam a cada bloco, na ordem pedida ou em uma sorteada. Quando um volta, a montagem é diferente da anterior.
 static func criar(programas: Dictionary[int, Dictionary], marcas: Array[int], quantos: int,
-		sorteio: RandomNumberGenerator) -> Array[Bloco]:
-	var ordem: Array[int] = programas.keys()
-	_embaralhar(ordem, sorteio)
+		sorteio: RandomNumberGenerator, ordem_fixa: Array[int] = []) -> Array[Bloco]:
+	var ordem: Array[int] = ordem_fixa.duplicate()
+	if ordem.is_empty():
+		ordem = programas.keys()
+		_embaralhar(ordem, sorteio)
 	var blocos: Array[Bloco] = []
 	var montagens: Dictionary[int, Array] = {}
 	var vezes: Dictionary[int, int] = {}

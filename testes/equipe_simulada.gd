@@ -1,0 +1,256 @@
+extends RefCounted
+## Uma equipe que trabalha sem parar, para medir o ritmo de uma fase. Usa o prédio, o roteiro, a
+## câmera e os números de verdade, mas não a simulação: cada tarefa é só uma caminhada e uma espera.
+
+const Camera: GDScript = preload("res://tv/camera.gd")
+const Roteiro: GDScript = preload("res://tv/roteiro.gd")
+const Estudio: GDScript = preload("res://dados/estudio.gd")
+const Fases: GDScript = preload("res://dados/fases.gd")
+const Objetos: GDScript = preload("res://dados/objetos.gd")
+const Programas: GDScript = preload("res://dados/programas.gd")
+const Ajustes: GDScript = preload("res://dados/ajustes.gd")
+const PASSO: float = 0.25
+const CELULA: float = 16.0
+## Ninguém anda em linha perfeita nem decide na hora.
+const DESVIO: float = 1.25
+const SEGUNDOS_PENSANDO: float = 1.5
+
+
+class Pessoa:
+	var lugar: Vector2
+	var livre_em: float = 0.0
+	var parada: float = 0.0
+	var ao_acabar: Callable = Callable()
+
+
+## Por bloco: quantos segundos antes do fim o próximo cenário ficou pronto. Negativo se não ficou.
+var sobras: Array[float] = []
+## Por bloco, a maior espera sem nada para fazer.
+var esperas: Array[float] = []
+
+var _fase: int
+var _equipe: int
+var _predio: Estudio
+var _grade: AStarGrid2D
+var _caminhos: Dictionary[Vector4i, float] = {}
+var _sorteio: RandomNumberGenerator = RandomNumberGenerator.new()
+## Objeto ou peça -> onde está. Os objetos que estão em peças não aparecem.
+var _onde: Dictionary[int, Vector2] = {}
+var _gastos: Dictionary[int, bool] = {}
+var _ocupados: Dictionary[int, bool] = {}
+var _roupa: int = 0
+var _trocando: bool = false
+
+
+func _init(fase: int, equipe: int) -> void:
+	_fase = fase
+	_equipe = equipe
+	_predio = Fases.mapa(fase)
+	_grade = AStarGrid2D.new()
+	_grade.region = Rect2i(0, 0, ceili(_predio.chao.end.x / CELULA) + 1, ceili(_predio.chao.end.y / CELULA) + 1)
+	_grade.cell_size = Vector2(CELULA, CELULA)
+	_grade.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_grade.update()
+	for x: int in _grade.region.size.x:
+		for y: int in _grade.region.size.y:
+			var lugar: Vector2 = Vector2(x, y) * CELULA
+			_grade.set_point_solid(Vector2i(x, y), not _predio.chao.has_point(lugar)
+					or _predio.paredes.any(func(parede: Rect2) -> bool: return parede.has_point(lugar)))
+
+
+func jogar(semente: int) -> void:
+	_sorteio.seed = semente
+	_gastos.clear()
+	_ocupados.clear()
+	_onde = _predio.lugares_no_deposito(Fases.no_deposito(_fase, _equipe), {} as Dictionary[int, Vector2], _sorteio)
+	_roupa = 0
+	_trocando = false
+	var blocos: Array[Roteiro.Bloco] = Roteiro.criar(Fases.programas(_fase), Estudio.MARCAS_DO_PALCO,
+			Fases.blocos(_fase), _sorteio, Fases.ordem(_fase))
+	var camera: Camera = Camera.new(_predio.quadros, Ajustes.QUADRO_DA_CAMERA, Estudio.MARCA_INICIAL_DA_CAMERA)
+	camera.dirigir(semente, Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
+			Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
+	var pessoas: Array[Pessoa] = []
+	for i: int in _equipe:
+		pessoas.append(Pessoa.new())
+		pessoas[-1].lugar = _predio.pontos_de_entrada[i]
+	var comeco: float = 0.0
+	for numero: int in range(1, blocos.size() + 1):
+		var agora: Roteiro.Bloco = blocos[numero - 1]
+		var proximo: Roteiro.Bloco = blocos[numero] if numero < blocos.size() else null
+		var programa: Dictionary = Programas.TODOS[agora.programa]
+		var ritmo: Dictionary = programa.get("camera", {})
+		var duracao: float = Fases.segundos(_fase, _equipe, numero)
+		var estudio: int = Fases.estudio_de(_fase, agora.programa)
+		camera.mudar_ritmo(ritmo.get("velocidade", Ajustes.VELOCIDADE_DA_CAMERA),
+				ritmo.get("parada_minima", Ajustes.CAMERA_PARADA_MINIMA),
+				ritmo.get("parada_maxima", Ajustes.CAMERA_PARADA_MAXIMA))
+		camera.cortar(comeco, Estudio.id_da_marca(estudio, Estudio.MARCA_DO_MEIO), Estudio.marcas_do_estudio(estudio))
+		if numero > 1:
+			_guardar(blocos[numero - 2], numero)
+		for pessoa: Pessoa in pessoas:
+			pessoa.parada = 0.0
+		var que_gastam: Array[int] = Fases.que_se_gastam(_fase, _equipe, numero)
+		var marca_antes: int = 0
+		var pronto_em: float = -1.0
+		var maior_espera: float = 0.0
+		var tempo: float = comeco
+		while tempo < comeco + duracao:
+			var virou: bool = not agora.depois.is_empty() and tempo > comeco + duracao * float(programa.get("reviravolta", 1.0))
+			var certos: Dictionary[int, Vector2] = _lugares(agora.programa, agora.depois if virou else agora.objetos)
+			var roupa: int = agora.figurino
+			if agora.figurino_depois != 0 and tempo > comeco + duracao - Programas.falta_na_troca(agora.programa, duracao):
+				roupa = agora.figurino_depois
+			camera.passo(tempo)
+			var marca: int = camera.marca_parada(tempo)
+			if marca != marca_antes:
+				if marca_antes != 0:
+					_gastar(_predio.marcas[marca_antes], que_gastam, certos, camera, marca_antes, tempo, numero)
+				marca_antes = marca
+			var seguintes: Dictionary[int, Vector2] = {}
+			if proximo != null:
+				seguintes = _lugares(proximo.programa, proximo.objetos)
+			for pessoa: Pessoa in pessoas:
+				if tempo < pessoa.livre_em:
+					continue
+				if pessoa.ao_acabar.is_valid():
+					pessoa.ao_acabar.call()
+					pessoa.ao_acabar = Callable()
+				if _dar_tarefa(pessoa, tempo, certos, seguintes, roupa):
+					pessoa.parada = 0.0
+				else:
+					pessoa.parada += PASSO
+					maior_espera = maxf(maior_espera, pessoa.parada)
+			if pronto_em < 0.0 and proximo != null and _tudo_no_lugar(seguintes):
+				pronto_em = tempo
+			tempo += PASSO
+		if proximo != null:
+			sobras.append(comeco + duracao - pronto_em if pronto_em >= 0.0 else -1.0)
+		esperas.append(maior_espera)
+		comeco += duracao
+
+
+func _lugares(programa: int, objetos: Dictionary[int, int]) -> Dictionary[int, Vector2]:
+	var lugares: Dictionary[int, Vector2] = {}
+	for marca: int in objetos:
+		lugares[objetos[marca]] = _predio.marcas[Estudio.id_da_marca(Fases.estudio_de(_fase, programa), marca)]
+	return lugares
+
+
+func _tudo_no_lugar(certos: Dictionary[int, Vector2]) -> bool:
+	return certos.keys().all(func(id: int) -> bool: return _onde.get(id, Vector2.INF) == certos[id])
+
+
+func _guardar(saiu: Roteiro.Bloco, numero: int) -> void:
+	for id: int in saiu.objetos.values():
+		if not _ocupados.has(id) and _onde.has(id):
+			_ao_deposito(id, numero)
+
+
+func _ao_deposito(id: int, numero: int) -> void:
+	var voltam: Array[int] = [id]
+	_onde.erase(id)
+	if id in Fases.em_pecas(_fase, _equipe, numero):
+		voltam.assign(Objetos.TODOS[id]["pecas"])
+		_gastos.erase(id)
+	_onde.merge(_predio.lugares_no_deposito(voltam, {} as Dictionary[int, Vector2], _sorteio), true)
+
+
+func _gastar(lugar: Vector2, quais: Array[int], certos: Dictionary[int, Vector2], camera: Camera, marca: int,
+		tempo: float, numero: int) -> void:
+	for id: int in quais:
+		if certos.get(id, Vector2.INF) != lugar or _onde.get(id, Vector2.ZERO) != lugar or _gastos.has(id) or _ocupados.has(id):
+			continue
+		camera.evitar(marca, tempo + float(Objetos.TODOS[id]["gasta"]["volta"]))
+		if Objetos.TODOS[id]["gasta"].get("some", false):
+			_ao_deposito(id, numero)
+		else:
+			_gastos[id] = true
+
+
+## Primeiro o que está no ar, depois o próximo programa.
+func _dar_tarefa(pessoa: Pessoa, tempo: float, certos: Dictionary[int, Vector2],
+		seguintes: Dictionary[int, Vector2], roupa: int) -> bool:
+	if _roupa != roupa and not _trocando:
+		_trocando = true
+		var ate: float = _andar(pessoa.lugar, _predio.camarim.get_center(), 1.0) + Ajustes.SEGUNDOS_PARA_TROCAR_FIGURINO
+		_ocupar(pessoa, tempo + ate, _predio.camarim.get_center(), func() -> void:
+			_roupa = roupa
+			_trocando = false)
+		return true
+	for lugares: Dictionary[int, Vector2] in [certos, seguintes]:
+		var melhor: int = 0
+		var menor: float = INF
+		for id: int in lugares:
+			var precisa: Array = [id] if _onde.has(id) else Objetos.TODOS[id].get("pecas", [])
+			for parte: int in precisa:
+				if _ocupados.has(parte) or not _onde.has(parte) or (parte == id and _onde[id] == lugares[id] and not _gastos.has(id)):
+					continue
+				if parte != id and _na_bancada(parte):
+					# A última peça leva à montagem; a primeira só espera.
+					if not precisa.all(func(peca: int) -> bool: return _na_bancada(peca) and not _ocupados.has(peca)):
+						continue
+				var distancia: float = _andar(pessoa.lugar, _onde[parte], 1.0)
+				if distancia < menor:
+					menor = distancia
+					melhor = parte
+		if melhor != 0:
+			_mandar(pessoa, tempo, melhor, menor, lugares)
+			return true
+	return false
+
+
+func _na_bancada(id: int) -> bool:
+	return _onde.get(id, Vector2.INF) == _predio.oficina.get_center()
+
+
+func _mandar(pessoa: Pessoa, tempo: float, id: int, ida: float, lugares: Dictionary[int, Vector2]) -> void:
+	var bancada: Vector2 = _predio.oficina.get_center()
+	var ate: float = tempo + SEGUNDOS_PENSANDO + ida
+	if lugares.has(id):
+		var fator: float = Ajustes.VELOCIDADE_COM_OBJETO_GRANDE if Objetos.TODOS[id]["grande"] else 1.0
+		if _gastos.has(id):
+			ate += _andar(_onde[id], bancada, fator) + Ajustes.SEGUNDOS_DO_CONSERTO + _andar(bancada, lugares[id], fator)
+		else:
+			ate += _andar(_onde[id], lugares[id], fator)
+		_ocupados[id] = true
+		_ocupar(pessoa, ate, lugares[id], func() -> void:
+			_ocupados.erase(id)
+			_gastos.erase(id)
+			_onde[id] = lugares[id])
+		return
+	@warning_ignore("integer_division")
+	var inteiro: int = id / 10
+	var pecas: Array = Objetos.TODOS[inteiro]["pecas"]
+	if _na_bancada(id):
+		for peca: int in pecas:
+			_ocupados[peca] = true
+		_ocupar(pessoa, ate + Ajustes.SEGUNDOS_DA_MONTAGEM, bancada, func() -> void:
+			for peca: int in pecas:
+				_ocupados.erase(peca)
+				_onde.erase(peca)
+			_onde[inteiro] = bancada)
+		return
+	_ocupados[id] = true
+	_ocupar(pessoa, ate + _andar(_onde[id], bancada, 1.0), bancada, func() -> void:
+		_ocupados.erase(id)
+		_onde[id] = bancada)
+
+
+func _ocupar(pessoa: Pessoa, ate: float, lugar: Vector2, ao_acabar: Callable) -> void:
+	pessoa.livre_em = ate
+	pessoa.lugar = lugar
+	pessoa.ao_acabar = ao_acabar
+
+
+func _andar(de: Vector2, para: Vector2, fator: float) -> float:
+	var a: Vector2i = Vector2i((de / CELULA).round())
+	var b: Vector2i = Vector2i((para / CELULA).round())
+	var chave: Vector4i = Vector4i(a.x, a.y, b.x, b.y)
+	if not _caminhos.has(chave):
+		var pontos: PackedVector2Array = _grade.get_point_path(a, b, true)
+		var soma: float = 0.0
+		for i: int in range(1, pontos.size()):
+			soma += pontos[i].distance_to(pontos[i - 1])
+		_caminhos[chave] = soma
+	return _caminhos[chave] * DESVIO / (Ajustes.VELOCIDADE_DO_JOGADOR * fator)

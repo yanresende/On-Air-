@@ -19,6 +19,8 @@ const ENTRE_CARTOES: float = 8.0
 ## O aviso da reviravolta, logo embaixo do roteiro.
 const AVISO: Rect2 = Rect2(314, 115, 332, 21)
 const SEGUNDOS_DO_AVISO: float = 7.0
+const COR_DA_NOVIDADE: Color = Color("#2f6fb0")
+const SEGUNDOS_DA_NOVIDADE: float = 9.0
 
 var progresso: Progresso
 var _turno: Turno
@@ -77,6 +79,8 @@ func _draw() -> void:
 	_desenhar_proximo(cartao)
 	cartao.position.x += cartao.size.x + ENTRE_CARTOES
 	_desenhar_depois(cartao)
+	if _turno.segundos_do_bloco - _falta_do_bloco() < SEGUNDOS_DA_NOVIDADE:
+		_desenhar_novidade()
 	if _sou_diretor:
 		_desenhar_roteiro()
 		_desenhar_proxima_marca()
@@ -111,7 +115,7 @@ func _pedaco(valor: float) -> Rect2:
 
 ## Quanto falta para a partida acabar. O tempo do bloco está no cartão do próximo programa.
 func _desenhar_relogio() -> void:
-	var texto: String = _tempo_escrito(_falta_do_bloco() + (_turno.total - _turno.bloco) * Ajustes.SEGUNDOS_POR_BLOCO)
+	var texto: String = _tempo_escrito(_falta_do_bloco() + _turno.segundos_depois)
 	_letras(Vector2(612 - _largura(texto, 2), 7), texto, CONTORNO, 2)
 	# A ampulheta.
 	for y: float in [4.0, 21.0]:
@@ -135,7 +139,7 @@ func _desenhar_ao_vivo(cartao: Rect2) -> void:
 	_caixa(cartao, RUIM)
 	_caixa(cartao.grow(-2.0), FUNDO)
 	_desenhar_programa(cartao, _turno.programa, "AO VIVO", RUIM)
-	_desenhar_barrinha(cartao, 1.0 - _falta_do_bloco() / Ajustes.SEGUNDOS_POR_BLOCO, RUIM)
+	_desenhar_barrinha(cartao, 1.0 - _falta_do_bloco() / maxf(_turno.segundos_do_bloco, 1.0), RUIM)
 
 
 func _desenhar_proximo(cartao: Rect2) -> void:
@@ -156,7 +160,7 @@ func _desenhar_depois(cartao: Rect2) -> void:
 	var id: int = _turno.programa_depois_do_proximo()
 	if id != Turno.NENHUM:
 		_caixa(cartao, CARTAO_EM_ESPERA)
-		_desenhar_programa(cartao, id, "EM " + _tempo_escrito(_falta_do_bloco() + Ajustes.SEGUNDOS_POR_BLOCO), FRACO)
+		_desenhar_programa(cartao, id, "EM " + _tempo_escrito(_falta_do_bloco() + _turno.segundos_do_bloco), FRACO)
 
 
 func _desenhar_programa(cartao: Rect2, id: int, recado: String, cor: Color) -> void:
@@ -192,6 +196,15 @@ func _desenhar_reviravolta() -> void:
 		partes.append("%d %s" % [DadosDoEstudio.numero_da_marca(marca),
 				(DadosDosObjetos.TODOS[_mudancas[marca]]["nome"] as String).to_upper()])
 	_faixa_de_aviso("REVIRAVOLTA!  AGORA: %s" % "  ".join(partes), _falta_do_aviso)
+
+
+## Para todos: o que muda neste bloco.
+func _desenhar_novidade() -> void:
+	var texto: String = Fases.novidade(_turno.escolha, _turno.bloco)
+	if texto != "":
+		_caixa(AVISO.grow(1.0), CONTORNO)
+		_caixa(AVISO, COR_DA_NOVIDADE)
+		_letras(Vector2(_meio(AVISO, texto), AVISO.position.y + 8), texto, FUNDO)
 
 
 ## Conta o tempo que resta para trocar.

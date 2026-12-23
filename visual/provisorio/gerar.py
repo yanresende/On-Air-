@@ -174,6 +174,67 @@ def pratos():
     return im
 
 
+def panela_vazia():
+    im = panela()
+    ImageDraw.Draw(im).ellipse((7, 2, 22, 7), fill="#3a62ac")
+    return im
+
+
+def molho():
+    im, d = nova(22, 24)
+    d.rounded_rectangle((2, 4, 19, 23), 4, fill=CONTORNO)
+    d.rounded_rectangle((3, 5, 18, 22), 3, fill="#dd3b46")
+    d.rectangle((3, 11, 18, 17), fill="#fff8ea")
+    d.rectangle((9, 13, 12, 15), fill="#7fd06a")
+    d.rounded_rectangle((4, 0, 17, 5), 1, fill=CONTORNO)
+    d.rectangle((5, 1, 16, 4), fill="#ffc05a")
+    return im
+
+
+def pedestal():
+    return contornar(da_arte("microfone").crop((0, 13, 16, 48)))
+
+
+def cabeca():
+    im = da_arte("microfone").crop((0, 0, 16, 13)).resize((32, 26), Image.NEAREST).crop((4, 0, 28, 26))
+    return contornar(im)
+
+
+def tampo():
+    return contornar(da_arte("mesinha").crop((0, 0, 42, 19)))
+
+
+def pes():
+    im, d = nova(32, 20)
+    for x, cor in ((0, "#a86a3a"), (12, "#8a5a3c"), (24, "#a86a3a")):
+        d.rectangle((x, 0, x + 7, 19), fill=CONTORNO)
+        d.rectangle((x + 1, 1, x + 6, 18), fill=cor)
+    return im
+
+
+def caixa_vazia():
+    """A caixa de som com os dois buracos, e mais baixa."""
+    caixa = da_arte("caixa_som")
+    d = ImageDraw.Draw(caixa)
+    d.ellipse((10, 8, 21, 19), fill="#14101c")
+    d.ellipse((4, 24, 27, 47), fill="#14101c")
+    im, _ = nova(32, 54)
+    im.paste(caixa.crop((0, 0, 32, 49)), (0, 0))
+    im.paste(caixa.crop((0, 55, 32, 60)), (0, 49))
+    return im
+
+
+def alto_falantes():
+    caixa = da_arte("caixa_som")
+    im, _ = nova(38, 26)
+    for area, lugar in (((4, 24, 28, 48), (0, 1)), ((10, 8, 22, 20), (25, 12))):
+        cone = caixa.crop(area)
+        forma, f = nova(*cone.size)
+        f.ellipse((0, 0, cone.width - 1, cone.height - 1), fill="#ffffff")
+        im.paste(cone, lugar, forma)
+    return contornar(im)
+
+
 # Letras de 6 x 7, com as hastes verticais de 2 pixels.
 LETRAS = {
     "A": ".####. ##..## ##..## ###### ##..## ##..## ##..##",
@@ -274,6 +335,7 @@ if __name__ == "__main__":
     panela().save(os.path.join(PASTA, "panela.png"))
     bolo().save(os.path.join(PASTA, "bolo.png"))
     fogao().save(os.path.join(PASTA, "fogao.png"))
-    for peca in (massa, cobertura, painel, desenhos, traves, rede, pe, cupula, tambores, pratos):
+    for peca in (massa, cobertura, painel, desenhos, traves, rede, pe, cupula, tambores, pratos,
+                 panela_vazia, molho, pedestal, cabeca, tampo, pes, caixa_vazia, alto_falantes):
         peca().save(os.path.join(PASTA, peca.__name__ + ".png"))
     fonte()

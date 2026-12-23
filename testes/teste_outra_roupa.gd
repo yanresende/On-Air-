@@ -74,17 +74,45 @@ func teste_a_folga_vale_para_as_duas_roupas() -> void:
 		verificar_igual(punido, not troca_na_hora, "depois, só a roupa nova")
 
 
+## Em qualquer bloco, de qualquer tamanho de equipe, não trocar tem custo, e quem troca tem a folga inteira.
+func teste_ignorar_a_troca_sempre_custa() -> void:
+	for jogadores: int in range(1, 5):
+		for bloco: int in range(1, Fases.blocos(FASE) + 1):
+			var duracao: float = Fases.segundos(FASE, jogadores, bloco)
+			var falta: float = Programas.falta_na_troca(SHOW, duracao)
+			verificar(falta < duracao, "%d jogadores, bloco %d: o pedido vem depois do começo" % [jogadores, bloco])
+			verificar(falta - FOLGA >= 2.9, "%d jogadores, bloco %d: sobra tempo só para a nova" % [jogadores, bloco])
+	# O bloco mais curto que existe: o último, com quatro pessoas.
+	_comecar_o_show(Fases.segundos(FASE, 4, Fases.blocos(FASE)))
+	var antiga: int = _turnos[1]._roupa_certa
+	_vestir_certo()
+	while _turnos[1]._roupa_certa == antiga:
+		_andar_com_turno(1)
+	var bloco_do_show: int = _turnos[1].bloco
+	var valeu_por: int = 0
+	var recusada_por: int = 0
+	while _turnos[1].bloco == bloco_do_show:
+		if _turnos[1]._roupa_vale(_partidas[1].tempo()):
+			valeu_por += 1
+		else:
+			recusada_por += 1
+		_andar_com_turno(1)
+	verificar(absf(valeu_por / 60.0 - FOLGA) < 0.1, "a antiga valeu %.1f s" % (valeu_por / 60.0))
+	verificar(recusada_por / 60.0 > 2.8, "e deixou de valer por %.1f s" % (recusada_por / 60.0))
+
+
 func _situacao() -> int:
 	return _turnos[1]._regra_da_audiencia.situacao
 
 
-func _comecar_o_show() -> void:
+func _comecar_o_show(segundos_do_bloco: float = 60.0) -> void:
 	_enviados.clear()
 	_correio.clear()
 	_ultima_confiavel.clear()
 	_passo_atual = 0
 	_ligar_turnos(9, 2, 0.0)
 	_turnos[1]._pedidos.clear()
+	_turnos[1]._segundos_por_bloco = segundos_do_bloco
 	_andar_com_turno(30)
 	_turnos[1].escolher_fase(FASE)
 	for id: int in _turnos:

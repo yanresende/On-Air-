@@ -275,6 +275,13 @@ func desmontar(id: int) -> bool:
 	return true
 
 
+## O contrário de desmontar. Só vale com todas as peças soltas.
+func recompor(id: int) -> void:
+	if (objetos.has(id) and objetos[id].guardado and receitas.has(id)
+			and receitas[id].all(func(peca: int) -> bool: return esta_solto(peca))):
+		_montar(id)
+
+
 func _montar(id: int) -> void:
 	var meio: Vector2 = Vector2.ZERO
 	for peca: int in receitas[id]:
