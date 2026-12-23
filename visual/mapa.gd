@@ -16,6 +16,10 @@ const PAREDE_ESCURA: Color = Color("#322952")
 const PAREDE_CLARA: Color = Color("#453a6e")
 const CONTORNO: Color = Color("#2b1e34")
 const FIM_DA_PAREDE: float = 85.0
+## As listras em volta de onde se conserta, monta e troca a roupa.
+const LISTRA_CLARA: Color = Color("#ffd23f")
+const LARGURA_DA_FAIXA: int = 5
+const LARGURA_DA_LISTRA: int = 6
 ## Mapa -> estúdio -> o caminho pintado no chão até ele.
 const SETAS: Dictionary[String, Dictionary] = {
 	"mapa_2_estudios": {
@@ -90,6 +94,34 @@ func _draw() -> void:
 	var setas: Dictionary = SETAS[_predio.mapa]
 	for numero: int in setas:
 		_desenhar_seta(setas[numero], Layout.cor_do_estudio(numero))
+
+
+	for area: Rect2 in [_predio.oficina, _predio.camarim]:
+		_desenhar_faixa(area)
+
+
+## Listras inclinadas na borda, por dentro: com os pés ali, o botão de usar funciona.
+func _desenhar_faixa(area: Rect2) -> void:
+	draw_rect(area, Color(LISTRA_CLARA, 0.1))
+	var largura: int = int(area.size.x)
+	var altura: int = int(area.size.y)
+	for y: int in altura:
+		if y < LARGURA_DA_FAIXA or y >= altura - LARGURA_DA_FAIXA:
+			_desenhar_listras(area.position, 0, largura, y)
+		else:
+			_desenhar_listras(area.position, 0, LARGURA_DA_FAIXA, y)
+			_desenhar_listras(area.position, largura - LARGURA_DA_FAIXA, largura, y)
+
+
+## Uma linha de pixels, de "de" até antes de "ate", trocando de cor a cada listra.
+func _desenhar_listras(canto: Vector2, de: int, ate: int, y: int) -> void:
+	var x: int = de
+	while x < ate:
+		var fim: int = mini(x + LARGURA_DA_LISTRA - (x + y) % LARGURA_DA_LISTRA, ate)
+		@warning_ignore("integer_division")
+		var clara: bool = (x + y) / LARGURA_DA_LISTRA % 2 == 0
+		draw_rect(Rect2(canto + Vector2(x, y), Vector2(fim - x, 1)), LISTRA_CLARA if clara else CONTORNO)
+		x = fim
 
 
 func _desenhar_seta(caminho: Array, cor: Color) -> void:

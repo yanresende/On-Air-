@@ -28,7 +28,7 @@ const TODAS: Dictionary[int, Dictionary] = {
 	Dica.ROUPA: { "titulo": "O PRÓXIMO PROGRAMA PEDE OUTRA ROUPA", "segundos": 9.0,
 			"texto": "Quando este acabar, segure {usar} no camarim." },
 	Dica.MONTE: { "titulo": "JUNTE AS DUAS PEÇAS NA OFICINA", "segundos": INF,
-			"texto": "Solte as duas lá, na área da seta amarela.\nDepois, de mãos vazias, segure {usar} ali." },
+			"texto": "Solte as duas dentro das listras, embaixo da seta.\nDepois, de mãos vazias, segure {usar} ali." },
 	Dica.PROXIMO: { "titulo": "JÁ MONTE O PRÓXIMO PROGRAMA", "segundos": 7.0,
 			"texto": "Ele entra no ar no outro estúdio quando o bloco acabar." },
 }

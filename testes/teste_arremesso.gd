@@ -87,6 +87,30 @@ func teste_quem_esta_livre_agarra_no_ar() -> void:
 	verificar(mundo.objetos[PEQUENO].quebrado, "caiu e quebrou")
 
 
+func teste_acertar_a_marca_nao_quebra() -> void:
+	# Onde cai, se a marca já tem outro objeto, se já estava quebrado -> se termina quebrado.
+	for caso: Array in [
+		[Vector2.ZERO, false, false, false],
+		[Vector2(60, 0), false, false, false],
+		[Vector2(100, 0), false, false, true],
+		[Vector2.ZERO, true, false, true],
+		[Vector2.ZERO, false, true, true],
+	]:
+		var mundo: Mundo = _preparar(_novo_mundo())
+		mundo.chance_de_quebrar = 1.0
+		mundo.encaixes = { 1: ALI } as Dictionary[int, Vector2]
+		mundo.raio_do_encaixe = 80.0
+		mundo.posicoes = { 1: AQUI } as Dictionary[int, Vector2]
+		if caso[1]:
+			mundo.objetos[GRANDE].posicao = ALI
+		mundo.objetos[PEQUENO].quebrado = caso[2]
+		mundo.pegar(1, PEQUENO)
+		mundo.arremessar(1, PEQUENO, ALI - AQUI + caso[0])
+		_passar(mundo, 1.2)
+		verificar(mundo.objetos[PEQUENO].voo == null, "caiu: %s" % [caso])
+		verificar_igual(mundo.objetos[PEQUENO].quebrado, caso[3], "quebrado: %s" % [caso])
+
+
 func teste_arremesso_encaixa_na_marca() -> void:
 	var mundo: Mundo = _preparar(_novo_mundo())
 	mundo.encaixes = { 1: ALI } as Dictionary[int, Vector2]

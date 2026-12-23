@@ -497,9 +497,11 @@ func _avancar_voo(id: int, delta: float) -> void:
 			objeto_mudou.emit(id)
 			return
 	if objeto.voo.parte() >= 1.0:
+		var acertou: bool = encaixe_perto(objeto.voo.destino) != NENHUM
 		objeto.posicao = _onde_fica(objeto.voo.destino)
 		objeto.voo = null
-		if sorteio.randf() < chance_de_quebrar:
+		# Acertar um encaixe livre é o prêmio da boa mira: ali nada quebra.
+		if not acertou and sorteio.randf() < chance_de_quebrar:
 			objeto.quebrado = true
 		objeto_mudou.emit(id)
 

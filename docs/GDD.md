@@ -68,6 +68,10 @@ O ritmo é decidido quando a partida começa e vale até ela acabar. Os números
 - O último dura 40% menos, porque não há próximo programa, e nele mais objetos se gastam.
 - A fase 1 apresenta uma novidade por bloco, em uma faixa que todos veem: levar os objetos e trocar a roupa, montar peças, o bolo que é comido e, no último, mais objetos que se gastam.
 
+### Onde cada ação funciona
+
+Listras amarelas no chão cercam a oficina e o camarim. Com os pés dentro delas, o botão de usar funciona. As peças também precisam ser soltas dentro das listras da oficina.
+
 ### Dicas da primeira partida
 
 - Só na fase 1, um cartão mostra dicas curtas, uma por vez: o papel de cada um, pegar e levar, fugir da câmera, montar o próximo programa, trocar a roupa, montar peças e repor o que se gastou.
@@ -94,7 +98,7 @@ O controle usa movimento e três botões, para que qualquer pessoa jogue em meno
 | Pegar / soltar | Botão 1 | Um item por vez |
 | Usar estação | Botão 2 | Segurar ou acertar o tempo, conforme a estação |
 | Atuar | Segurar botão 2 no palco | O jogador finge ser parte do programa |
-| Arremessar | Segurar botão 1 | Só objetos pequenos; se cair, pode quebrar, mesmo encaixando em uma marca. Quem está de mãos livres agarra no ar, e aí não quebra |
+| Arremessar | Segurar botão 1 | Só objetos pequenos; se cair no chão, pode quebrar. Se acertar uma marca livre, encaixa e nunca quebra. Quem está de mãos livres agarra no ar, e aí não quebra |
 | Sinalizar | Botão 3 | Destaca na tela de todos o objeto, lugar ou estação perto do jogador |
 
 ### Estações
