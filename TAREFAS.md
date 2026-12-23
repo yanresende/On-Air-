@@ -412,14 +412,16 @@ O pedido do Yan está em `arte/PEDIDO.md`, com os guias em `arte/producao/`, `ar
 - **PARE:** o Yan joga sozinho e com dois jogadores, e diz se pode seguir
 - [x] Etapa 2: as outras máquinas, a peça que esfria, as dez receitas, a TV do tempo por peças e o programa Reino
 - [x] Etapa 3: tudo do mapa lido dos dados
-- [ ] Etapa 4: os mapas nas plantas novas, um de cada vez
+- [x] Etapa 4: os mapas nas plantas novas, um de cada vez
   - [x] Metrô: os dois estúdios em cima, o bastidor embaixo e o trem no meio, com três portas. As portas seguem o desenho do fundo, 20 pixels à direita de `plantas.json`
   - [x] Praia: três ilhas, dois atalhos que se alternam e a jangada, em que só cabe uma pessoa
   - [x] Estrada: três caminhões lado a lado e duas rampas, que recolhem juntas. Os caminhões não se afastam mais
   - [x] Neve: um palco só, no meio do lago, para os dois programas. As peças do que saiu do ar ficam nele
   - [x] Castelo: cinco salas com muros. Duas placas abrem os portões do depósito e da torre, e o reino estreia no lugar da novela
   - [x] Emissora: fase nova, a 11, "Parede de vidro", com rua e placa provisórias na cidade. Três esteiras que invertem levam as coisas pelo vidro, e uma porta abre para quem está sozinho
-  - [ ] Palco giratório
+  - [x] Palco giratório: o disco dá meia volta quando o programa muda, com reino e esporte
+
+**Yan confere:** os sete mapas com uma e com mais pessoas, e o ritmo de cada um.
 
 ### [x] D7. Primeira partida
 - Dicas curtas durante a fase 1, para quem nunca jogou: o que é o diretor, como montar e por que fugir da câmera.

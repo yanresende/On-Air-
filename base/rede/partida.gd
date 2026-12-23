@@ -123,6 +123,7 @@ func _init(meu_id: int, mundo: Mundo, enviar: Callable) -> void:
 	_meu_id = meu_id
 	_mundo = mundo
 	_enviar = enviar
+	_mundo.girou.connect(_ao_girar)
 	if _sou_anfitriao():
 		_mundo.adicionar(_meu_id)
 		_posicao_anterior = _mundo.posicoes[_meu_id]
@@ -589,7 +590,7 @@ func _receber_estado(numero: int, ids: PackedInt32Array, numeros: PackedInt64Arr
 		else:
 			_mundo.posicoes[ids[i]] = _mundo.levado_desde(posicoes[i], _hora_do_estado(numero), true)
 			_usos_dos_outros[ids[i]] = usando[i]
-			_mostrar_outro(ids[i], numeros[i], posicoes[i])
+			_mostrar_outro(ids[i], numeros[i], _mundo.posicoes[ids[i]])
 	for id: int in _mundo.posicoes.keys():
 		if id not in ids:
 			_mundo.remover(id)
@@ -624,6 +625,13 @@ func _corrigir_previsao(numero_processado: int, posicao: Vector2, embalo: Vector
 	for i: int in _pendentes.size():
 		_mundo.mover_a(_velocidades_pendentes[i], _meu_id, _pendentes[i], PASSO)
 	_posicao_anterior += _mundo.posicoes[_meu_id] - prevista
+
+
+func _ao_girar(passagem: RefCounted, quanto: float) -> void:
+	var muda: Callable = func(lugar: Vector2) -> Vector2: return passagem.girado(lugar, quanto)
+	_posicao_anterior = muda.call(_posicao_anterior)
+	for interpolador: Interpolador in _interpoladores.values():
+		interpolador.mudar_posicoes(muda)
 
 
 func _mostrar_outro(id: int, numero: int, posicao: Vector2) -> void:

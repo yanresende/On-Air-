@@ -7,6 +7,7 @@ const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Esteira: GDScript = preload("res://base/sim/esteira.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
+const Disco: GDScript = preload("res://base/sim/disco.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
@@ -441,7 +442,12 @@ func _desenhar_passagem(qual: int) -> void:
 	var falta: float = maxf(passagem.muda_em - _tempo, 0.0)
 	var texto: String = _deste(textos["aberta_virada" if textos.has("aberta_virada") and passagem.voltas % 2 == 1 else "aberta"], qual)
 	var cor: Color = COR_DA_ABERTA
-	if passagem.estado == Passagem.Estado.ABERTA:
+	if passagem is Disco and passagem.estado == Passagem.Estado.ABERTA:
+		if _turno.proximo_programa == Turno.NENHUM or _turno.falta_para_o_ar(_tempo) > 0.0:
+			return
+		texto = "%s %d:%02d" % [textos["espera"], ceili(_turno.fim - _tempo) / 60, ceili(_turno.fim - _tempo) % 60]
+		cor = COR_DO_RECADO
+	elif passagem.estado == Passagem.Estado.ABERTA:
 		if texto == "" or falta < passagem.segundos[Passagem.Estado.ABERTA] - SEGUNDOS_DA_ABERTURA:
 			return
 	else:
@@ -477,7 +483,7 @@ func _desenhar_proxima_marca() -> void:
 	if _turno.proxima_marca == Turno.NENHUM:
 		return
 	var tamanho: Vector2 = Ajustes.QUADRO_DA_CAMERA
-	var quadro: Rect2 = Rect2(Fases.mapa(_turno.escolha).quadros[_turno.proxima_marca] - tamanho / 2.0, tamanho).grow(-3.0)
+	var quadro: Rect2 = Rect2(Fases.mapa(_turno.escolha, _turno.virado).quadros[_turno.proxima_marca] - tamanho / 2.0, tamanho).grow(-3.0)
 	var direita: Vector2 = Vector2(quadro.end.x, quadro.position.y)
 	var embaixo: Vector2 = Vector2(quadro.position.x, quadro.end.y)
 	for lado: Array in [[quadro.position, direita], [direita, quadro.end], [quadro.end, embaixo], [embaixo, quadro.position]]:

@@ -98,10 +98,13 @@ var gelo: Gelo = null
 var desafio: Dictionary = {}
 
 
-func _init(qual: String) -> void:
+## "virado" troca os estúdios 1 e 2 de lugar.
+func _init(qual: String, virado: bool = false) -> void:
 	mapa = qual
 	var dados: Dictionary = Layout.da_fase(mapa)
 	estudios = Layout.estudios(mapa)
+	if virado:
+		estudios.assign({ 1: estudios[2], 2: estudios[1] })
 	palco_unico = dados.get("palco_unico", false)
 	if palco_unico:
 		estudios[2] = estudios[1]
@@ -148,6 +151,11 @@ func numero_na_placa(estudio: int) -> int:
 	return mini(estudio, 1) if palco_unico else estudio
 
 
+## O que está mais perto de quem vê. No palco que gira, é o do programa no ar.
+func estudio_da_frente() -> int:
+	return estudios.keys().reduce(func(um: int, outro: int) -> int: return um if estudios[um].y >= estudios[outro].y else outro)
+
+
 func uso_do_palco(estudio: int) -> int:
 	return USOS_DO_PALCO[numero_na_placa(estudio)]
 
@@ -157,9 +165,13 @@ func novas_passagens() -> Array[Passagem]:
 	var lista: Array[Passagem] = []
 	if desafio.has("disco"):
 		var disco: Dictionary = desafio["disco"]
-		lista.append(Disco.new(Vector2(disco["x"], disco["y"]), disco["raio"], desafio["barreira"], {
-				Passagem.Estado.ABERTA: desafio["ciclo_s"]["parado"], Passagem.Estado.AVISANDO: desafio["ciclo_s"]["aviso"],
-				Passagem.Estado.FECHADA: desafio["ciclo_s"]["girando"] } as Dictionary[int, float]))
+		# Ele gira quando o programa muda, e não de tempos em tempos.
+		var novo: Disco = Disco.new(Vector2(disco["x"], disco["y"]), desafio["raio_de_andar"], desafio["raio_do_vao"],
+				_retangulo(desafio["frente"]), _retangulo(desafio["fundo"]), { Passagem.Estado.ABERTA: 0.0,
+				Passagem.Estado.AVISANDO: desafio["ciclo_s"]["aviso"], Passagem.Estado.FECHADA: desafio["ciclo_s"]["girando"] } as Dictionary[int, float])
+		novo.chao = chao
+		novo.pontes.assign(desafio["pontes"].map(_retangulo))
+		lista.append(novo)
 	if desafio.has("raio_de_visao"):
 		# A nevasca tem o mesmo ciclo, mas não fecha lugar nenhum: só esconde.
 		var ciclo: Dictionary = desafio["ciclo_s"]
@@ -232,7 +244,7 @@ func na_areia(lugar: Vector2) -> bool:
 	for area: Rect2 in palcos.values() + paredes + aguas + jangadas + [deposito, camarim, oficina, mesa]:
 		if area.has_point(lugar):
 			return false
-	for zona: Array in desafio.get("passagens", []):
+	for zona: Array in desafio.get("pontes", desafio.get("passagens", [])):
 		if _retangulo(zona).has_point(lugar):
 			return false
 	return chao.has_point(lugar)

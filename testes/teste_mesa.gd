@@ -13,7 +13,7 @@ func teste_a_mesa_nao_encosta_em_outra_area() -> void:
 		for parede: Rect2 in predio.paredes:
 			verificar(not parede.has_point(predio.mesa.get_center()), "%s: dá para chegar" % predio.mapa)
 		verificar(predio.chao.has_point(predio.mesa.get_center()), "%s: no chão" % predio.mapa)
-	verificar_igual([Fases.intervalo(1, 1), Fases.intervalo(1, 2), Fases.intervalo(9, 1), Fases.intervalo(9, 4)], [15.0, 10.0, 20.0, 20.0], "segundos do intervalo")
+	verificar_igual([Fases.intervalo(1, 1), Fases.intervalo(1, 2), Fases.intervalo(10, 1), Fases.intervalo(10, 4)], [15.0, 10.0, 36.0, 13.0], "segundos do intervalo")
 
 
 func teste_alguem_corta_carregando_um_objeto() -> void:

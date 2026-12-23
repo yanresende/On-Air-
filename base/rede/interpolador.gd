@@ -22,6 +22,12 @@ func adicionar(tempo: float, posicao: Vector2) -> void:
 	_posicoes.append(posicao)
 
 
+## Muda tudo que já foi guardado, quando o próprio chão mudou de lugar.
+func mudar_posicoes(muda: Callable) -> void:
+	for i: int in _posicoes.size():
+		_posicoes[i] = muda.call(_posicoes[i])
+
+
 func avancar(delta: float) -> void:
 	if _tempos.is_empty():
 		return

@@ -7,6 +7,7 @@ const Fases: GDScript = preload("res://dados/fases.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Esteira: GDScript = preload("res://base/sim/esteira.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
+const Disco: GDScript = preload("res://base/sim/disco.gd")
 const Layout: GDScript = preload("res://dados/layout.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
 const EstudioDeTv: GDScript = preload("res://visual/estudio_de_tv.gd")
@@ -15,12 +16,10 @@ const TELA: Vector2 = Vector2(960, 540)
 ## Quanto ele leva para sair da estação, e para chegar.
 const SEGUNDOS_DO_TREM: float = 1.2
 const CATAPULTA: String = "castelo/catapulta_%s"
-const PECA_DO_DISCO: String = "giratorio/%s"
+const DESENHO_DO_DISCO: Texture2D = preload("res://visual/provisorio/disco.png")
 ## As luzes da borda dele, que piscam antes de girar.
 const LUZES_DO_DISCO: int = 24
-const DO_CENTRO_ATE_A_LUZ: float = 105.5
-## Os desenhos da parede, a partir do centro do disco.
-const PAREDE_EM_PE: Vector2 = Vector2(-1, 1)
+const DO_CENTRO_ATE_A_LUZ: float = 279.0
 const LADRILHO: int = 32
 const CHAO: Array[Color] = [Color("#5d6a8c"), Color("#586488")]
 const REJUNTE: Color = Color("#4f5a7c")
@@ -73,8 +72,8 @@ var _sinais: Array[Sprite2D] = []
 var _trem: float = 0.0
 ## Quanto o disco já girou desta vez, em radianos.
 var _giro: float = 0.0
-## A parede em cima do disco. null se o mapa não tem um.
-var _parede: Sprite2D
+## O palco que gira, ou null.
+var _disco: Disco = null
 ## null se o mapa não tem uma.
 var _catapulta: Sprite2D
 ## Os desenhos soltos do mapa. Sem guardar, sumiriam depois de desenhados.
@@ -101,6 +100,12 @@ func _ready() -> void:
 func montar(predio: Dados) -> void:
 	if predio == _predio:
 		return
+	if _predio != null and predio.mapa == _predio.mapa:
+		# O palco girou: só os estúdios mudam de lugar.
+		_predio = predio
+		_por_os_estudios(0.0)
+		queue_redraw()
+		return
 	_predio = predio
 	for antigo: Node in get_children():
 		antigo.free()
@@ -110,6 +115,7 @@ func montar(predio: Dados) -> void:
 	_telas.clear()
 	_passagens = []
 	_esteira = null
+	_disco = null
 	_fundos.clear()
 	for arquivo: String in Layout.fundos(_predio.mapa):
 		_fundos.append(load(arquivo))
@@ -117,7 +123,6 @@ func montar(predio: Dados) -> void:
 	_trem = 0.0
 	_catapulta = null
 	_giro = 0.0
-	_parede = null
 	_pecas.clear()
 	for trecho: Dictionary in _predio.desafio.get("trechos", []):
 		for momento: String in ["aberta", "fechada"]:
@@ -150,13 +155,6 @@ func montar(predio: Dados) -> void:
 		_catapulta = Sprite2D.new()
 		_catapulta.texture = _pecas[CATAPULTA % "armada"]
 		_por_no_chao(_catapulta, Vector2(_predio.desafio["catapulta"][0], _predio.desafio["catapulta"][1]))
-	if _predio.desafio.has("disco"):
-		for peca: String in ["disco", "parede_vertical", "parede_horizontal"]:
-			_pecas[PECA_DO_DISCO % peca] = load(Layout.SPRITES_DOS_MAPAS % (PECA_DO_DISCO % peca))
-		_parede = Sprite2D.new()
-		_parede.position = Vector2(_predio.desafio["disco"]["x"], _predio.desafio["disco"]["y"])
-		add_child(_parede)
-		_mostrar_parede(true)
 	for sinal: Dictionary in _predio.desafio.get("sinal", []):
 		var sprite: Sprite2D = Sprite2D.new()
 		sprite.texture = load(Layout.SPRITES_DOS_MAPAS % sinal["aberta"])
@@ -184,10 +182,8 @@ func mostrar_passagens(passagens: Array[Passagem], tempo: float) -> void:
 		return
 	_esteira = passagens[0] as Esteira
 	var andou: int = roundi(_esteira.andou) if _esteira != null else 0
-	var giro: float = _giro_do_disco(passagens[0], tempo)
-	if _parede != null:
-		_mostrar_parede((passagens[0].voltas % 2 == 0) or giro > 0.0)
-		_parede.rotation = giro + (PI / 2.0 if giro > 0.0 and passagens[0].voltas % 2 == 1 else 0.0)
+	_disco = passagens[0] as Disco
+	var giro: float = _disco.giro(tempo) if _disco != null else 0.0
 	var fechada: bool = passagens[0].estado == Passagem.Estado.FECHADA
 	var estados: Array = passagens.map(func(passagem: Passagem) -> int: return passagem.estado)
 	var pisca: bool = Passagem.Estado.AVISANDO in estados and fmod(tempo, 0.5) < 0.25
@@ -198,6 +194,8 @@ func mostrar_passagens(passagens: Array[Passagem], tempo: float) -> void:
 	_estados = estados
 	_piscou = pisca
 	_trem = trem
+	if giro != _giro:
+		_por_os_estudios(giro)
 	_giro = giro
 	_andou = andou
 	for i: int in _sinais.size():
@@ -205,16 +203,11 @@ func mostrar_passagens(passagens: Array[Passagem], tempo: float) -> void:
 	queue_redraw()
 
 
-func _giro_do_disco(passagem: Passagem, tempo: float) -> float:
-	if passagem.estado != Passagem.Estado.FECHADA or not _predio.desafio.has("disco"):
-		return 0.0
-	return PI / 2.0 * clampf(1.0 - (passagem.muda_em - tempo) / passagem.segundos[Passagem.Estado.FECHADA], 0.001, 1.0)
-
-
-## Deitada, ela mostra a frente. Girando, é vista só de cima.
-func _mostrar_parede(em_pe: bool) -> void:
-	_parede.texture = _pecas[PECA_DO_DISCO % ("parede_vertical" if em_pe else "parede_horizontal")]
-	_parede.offset = PAREDE_EM_PE if em_pe else Vector2.ZERO
+## Com o disco girando, eles vão junto, sempre de pé.
+func _por_os_estudios(giro: float) -> void:
+	for numero: int in estudios:
+		var lugar: Vector2 = _predio.estudios[numero]
+		estudios[numero].position = _disco.na_tela(lugar, giro).round() if _disco != null else lugar
 
 
 ## Fechada a passagem, ele sai pela direita. Um pouco antes de abrir, chega pela esquerda.
@@ -316,10 +309,10 @@ func _draw() -> void:
 			var faixa: Array = _predio.desafio["trem"]
 			var trem: Rect2 = Rect2(faixa[0], faixa[1], faixa[2], faixa[3])
 			draw_texture_rect_region(_fundos[0], Rect2(trem.position + Vector2(roundf(_trem), 0), trem.size), trem)
-		if _parede != null:
+		if _disco != null:
 			_desenhar_disco()
 		for passagem: Passagem in _passagens:
-			if passagem.estado == Passagem.Estado.AVISANDO and _piscou and _parede == null and passagem.cobre.has_area():
+			if passagem.estado == Passagem.Estado.AVISANDO and _piscou and _disco == null and passagem.cobre.has_area():
 				draw_rect(passagem.cobre.grow(-2.0), RUIM, false, 4.0)
 	var setas: Dictionary = Layout.da_fase(_predio.mapa).get("setas", {})
 	for estudio: String in setas:
@@ -356,13 +349,12 @@ func _desenhar_esteiras() -> void:
 ## Parado, ele já está no fundo.
 func _desenhar_disco() -> void:
 	if _giro > 0.0:
-		var disco: Texture2D = _pecas[PECA_DO_DISCO % "disco"]
-		draw_set_transform(_parede.position, _giro)
-		draw_texture(disco, -disco.get_size() / 2.0)
+		draw_set_transform(_disco.centro, _giro)
+		draw_texture(DESENHO_DO_DISCO, -DESENHO_DO_DISCO.get_size() / 2.0)
 		draw_set_transform(Vector2.ZERO)
 	if _piscou:
 		for i: int in LUZES_DO_DISCO:
-			var luz: Vector2 = (_parede.position + Vector2.from_angle(TAU * i / LUZES_DO_DISCO) * DO_CENTRO_ATE_A_LUZ).round()
+			var luz: Vector2 = (_disco.centro + Vector2.from_angle(TAU * i / LUZES_DO_DISCO) * DO_CENTRO_ATE_A_LUZ).round()
 			draw_rect(Rect2(luz - Vector2(4, 4), Vector2(8, 8)), CONTORNO)
 			draw_rect(Rect2(luz - Vector2(3, 3), Vector2(6, 6)), RUIM)
 

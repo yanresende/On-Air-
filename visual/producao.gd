@@ -60,6 +60,8 @@ func _ready() -> void:
 ## "desenhos" é o que dados/producao.gd diz de cada posto. "producao" é null se a fase não produz nada.
 func montar(producao: Producao, desenhos: Dictionary[int, Dictionary]) -> void:
 	for no: Node2D in _nos.values():
+		# Ele só some no fim do quadro. Até lá, não pode ser desenhado.
+		no.hide()
 		no.queue_free()
 	_nos.clear()
 	_contornos.clear()

@@ -314,6 +314,10 @@ func _process(delta: float) -> void:
 		if _turno.bloco == 0 or _turno.fora_do_ar() or _turno.falta_para_o_ar(tempo) > 0.0:
 			no_quadro = []
 		_mapa.mostrar_passagens(_turno.passagens, tempo)
+		var giro: float = _turno.disco().giro(tempo) if _turno.disco() != null else 0.0
+		_objetos.na_tela = func(lugar: Vector2) -> Vector2: return _turno.disco().na_tela(lugar, giro) if giro > 0.0 else lugar
+		for id: int in posicoes:
+			posicoes[id] = _objetos.na_tela.call(posicoes[id])
 		_mostrar_estudios(tempo, delta)
 		var atuando: Array[int] = []
 		var folegos: Dictionary[int, float] = {}
@@ -523,6 +527,13 @@ func _avisar_recusa(jogador: int, tentou: bool) -> void:
 		return
 	_objetos.avisar(_predio.desafio["avisos"]["movel"] if recusa == Mundo.Recusa.NA_PASSAGEM else "O móvel vem antes!", _mundo.posicoes[jogador])
 	_sons.tocar(&"conserto_errado")
+
+
+## Os estúdios trocaram de lugar, e as marcas foram com eles.
+func _ao_virar_o_palco() -> void:
+	_mudar_predio(_turno.escolha, _turno.virado)
+	_por_paredes(_mundo)
+	_mundo.encaixes = Fases.encaixes(_turno.escolha, _turno.virado)
 
 
 func _ao_mudar_passagem(passagem: Passagem) -> void:
@@ -797,6 +808,7 @@ func _comecar_partida() -> void:
 	_turno.buzinou.connect(_ao_buzinar)
 	_turno.gastou.connect(_ao_gastar)
 	_turno.passagem_mudou.connect(_ao_mudar_passagem)
+	_turno.palco_virou.connect(_ao_virar_o_palco)
 	_turno.caiu.connect(_ao_cair_na_agua)
 	_turno.apresentado.connect(_partida.reenviar_objetos)
 	_cidade = Cidade.new(Fases.PRIMEIRA)
@@ -853,7 +865,7 @@ func _mostrar_estudios(tempo: float, delta: float) -> void:
 		if (_predio.quadros[marca].distance_to(centro)
 				< _predio.quadros[mais_perto].distance_to(centro)):
 			mais_perto = marca
-	_apresentador.mostrar(Vector2(centro.x, _predio.marcas[mais_perto].y), _turno.figurino,
+	_apresentador.mostrar(_objetos.na_tela.call(Vector2(centro.x, _predio.marcas[mais_perto].y)), _turno.figurino,
 			no_lugar.get(mais_perto, _movel_da_marca(mais_perto)), _turno.falta_para_o_ar(tempo) == 0.0,
 			_turno.roupa_pedida, delta)
 
@@ -1236,8 +1248,8 @@ func _por_paredes(mundo: Mundo) -> void:
 
 
 ## Desenha o prédio da fase e põe a interface onde ela não cobre um estúdio.
-func _mudar_predio(fase: int) -> void:
-	_predio = Fases.mapa(fase)
+func _mudar_predio(fase: int, virado: bool = false) -> void:
+	_predio = Fases.mapa(fase, virado)
 	_mapa.montar(_predio)
 	_jogadores.predio = _predio
 	_oficina.predio = _predio

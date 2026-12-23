@@ -31,6 +31,8 @@ signal gastou(objeto: int, lugar: Vector2)
 
 ## Uma passagem do mapa mudou de estado.
 signal passagem_mudou(passagem: Passagem)
+## Os dois estúdios trocaram de lugar.
+signal palco_virou
 ## Um objeto caiu na água.
 signal caiu(objeto: int, lugar: Vector2)
 
@@ -50,6 +52,7 @@ const Camera: GDScript = preload("res://tv/camera.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
+const Disco: GDScript = preload("res://base/sim/disco.gd")
 const Caranguejo: GDScript = preload("res://tv/caranguejo.gd")
 const Estudio: GDScript = preload("res://dados/estudio.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
@@ -122,6 +125,8 @@ var proxima_roupa: int = NENHUM
 
 ## As do mapa da fase. O mundo desta tela usa estas mesmas.
 var passagens: Array[Passagem] = []
+## O estúdio que começou no fundo está na frente.
+var virado: bool = false
 ## null se o mapa não tem um.
 var caranguejo: Caranguejo
 
@@ -284,6 +289,7 @@ func quantos_jogadores() -> int:
 ## progresso do camarim, para mostrar na tela.
 func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 	mundo.acompanhar_passagens(tempo)
+	_acompanhar_o_disco()
 	# O relógio do convidado dá um salto ao entrar e se ajusta um pouco depois.
 	var delta: float = clampf(tempo - _tempo_anterior, 0.0, MAIOR_PASSO)
 	_tempo_anterior = tempo
@@ -427,6 +433,7 @@ func receber(evento: Array) -> void:
 				_camera.mudar_marcas(Fases.mapa(escolha).quadros)
 			if _sorteio == null:
 				_camarim.mudar_figurinos(Fases.figurinos(escolha))
+			virado = false
 			passagens = _predio().novas_passagens()
 			caranguejo = Caranguejo.new(_predio().caranguejo()) if not _predio().caranguejo().is_empty() else null
 			_na_agua.clear()
@@ -629,6 +636,7 @@ func _cuidar_do_mapa(tempo: float, mundo: Mundo) -> void:
 			mundo.trazer_de_volta(id)
 			_levar_ao_deposito(mundo, [id] as Array[int])
 	if bloco > 0:
+		_cuidar_do_disco(tempo)
 		_cuidar_dos_portoes(tempo, mundo)
 	for i: int in passagens.size():
 		if passagens[i].esta_na_hora(tempo):
@@ -663,7 +671,28 @@ func _mudar_passagem(qual: int, estado: int, tempo: float) -> void:
 
 
 func _predio() -> Estudio:
-	return Fases.mapa(escolha)
+	return Fases.mapa(escolha, virado)
+
+
+## O palco que gira, ou null.
+func disco() -> Disco:
+	return passagens[0] as Disco if not passagens.is_empty() else null
+
+
+func _acompanhar_o_disco() -> void:
+	if disco() != null and disco().virado() != virado:
+		virado = disco().virado()
+		_camera.mover_marcas(_predio().quadros)
+		palco_virou.emit()
+
+
+## Ele avisa no fim do bloco e gira na troca, para o próximo programa ficar na frente.
+func _cuidar_do_disco(tempo: float) -> void:
+	if (disco() == null or disco().estado != Passagem.Estado.ABERTA or falta_para_o_ar(tempo) > 0.0
+			or proximo_estudio() in [0, _predio().estudio_da_frente()]):
+		return
+	if tempo >= fim - disco().segundos[Passagem.Estado.AVISANDO]:
+		_enviar(TODOS, [Evento.PASSAGEM, 0, Passagem.Estado.AVISANDO, fim, disco().voltas])
 
 
 ## Prepara os objetos do tema da próxima cozinha, com alguns de outros temas para confundir. Os que
@@ -764,6 +793,10 @@ func _comecar_turno(tempo: float) -> void:
 			passagens[i].segundos[Passagem.Estado.AVISANDO] = _predio().segundos_do_portao(_equipe)
 		_mudar_passagem(i, passagens[i].comeca, tempo)
 	_blocos = Roteiro.criar(_programas, _marcas, _quantos_blocos, _sorteio, Fases.ordem(escolha))
+	if disco() != null:
+		# O primeiro programa começa na frente.
+		var do_primeiro: int = estudio_de(_blocos[0].programa)
+		_enviar(TODOS, [Evento.PASSAGEM, 0, Passagem.Estado.ABERTA, 0.0, int(do_primeiro != Fases.mapa(escolha).estudio_da_frente())])
 	_regra_da_audiencia = Audiencia.new()
 	_regra_da_audiencia.flagrante.connect(_enviar_flagrante)
 	_comecar_bloco(1, tempo + (0.0 if _segundos_por_bloco > 0.0 else Fases.preparo(escolha, _equipe, _blocos[0].programa)))
@@ -806,8 +839,11 @@ func _ligar_camera(tempo: float) -> void:
 ## Alguém aperta a mesa, e o programa entra no ar. Sem isso, vem a tela preta e, depois, ele entra sozinho.
 func _cuidar_do_corte(tempo: float, delta: float, na_mesa: Array[int]) -> void:
 	# Quem já estava com o botão apertado quando o programa anterior acabou precisa apertar de novo.
-	var apertou: bool = na_mesa.any(func(jogador: int) -> bool: return jogador not in _na_mesa)
-	_na_mesa = na_mesa
+	# Com o palco girando, a mesa espera.
+	var girando: bool = disco() != null and disco().estado == Passagem.Estado.FECHADA
+	var apertou: bool = not girando and na_mesa.any(func(jogador: int) -> bool: return jogador not in _na_mesa)
+	if not girando:
+		_na_mesa = na_mesa
 	if bloco == 0 or corte == Corte.FEITO:
 		return
 	var acabou: bool = tempo >= fim - segundos_do_bloco

@@ -26,8 +26,6 @@ const SEGUNDOS_NA_PLACA: float = 1.5
 const SEGUNDOS_NO_PORTAO: float = 3.0
 ## Pegar embalo e frear, para quem cruza um chão que escorrega.
 const SEGUNDOS_NO_GELO: float = 0.8
-## Mais que isto só para chegar é sinal de que a pessoa esperaria o disco.
-const SEGUNDOS_SEM_ESPERA: float = 8.0
 ## Com menos que isto de passagem aberta, ninguém começa a cruzar.
 const SEGUNDOS_PARA_CRUZAR: float = 1.0
 
@@ -37,6 +35,8 @@ class Pessoa:
 	var livre_em: float = 0.0
 	var parada: float = 0.0
 	var ao_acabar: Callable = Callable()
+	## O palco girou enquanto ela fazia isto.
+	var girou: bool = false
 
 
 ## Por bloco: quantos segundos antes do fim o próximo cenário ficou pronto. Negativo se não ficou.
@@ -107,7 +107,7 @@ func _init(fase: int, equipe: int, fechar_passagens: bool = false) -> void:
 			_grade.set_point_solid(Vector2i(x, y), not _predio.chao.has_point(lugar)
 					or (not _predio.jangadas.any(func(jangada: Rect2) -> bool: return jangada.has_point(lugar))
 					and not _passagens.any(func(passagem: Passagem) -> bool: return passagem.segura(lugar))
-					and (_predio.paredes + _predio.aguas + _fechadas()).any(func(parede: Rect2) -> bool: return parede.has_point(lugar))))
+					and (_passagens.any(func(passagem: Passagem) -> bool: return passagem.barra(lugar)) or (_predio.paredes + _predio.aguas + _fechadas()).any(func(parede: Rect2) -> bool: return parede.has_point(lugar)))))
 
 
 func _fechadas() -> Array[Rect2]:
@@ -129,6 +129,8 @@ func jogar(semente: int) -> void:
 	_onde = _predio.lugares_no_deposito(Fases.no_deposito(_fase, _equipe), {} as Dictionary[int, Vector2], _sorteio)
 	_roupa = 0
 	_trocando = false
+	_predio = Fases.mapa(_fase)
+	_encaixes = Fases.encaixes(_fase)
 	_montar_moveis()
 	var blocos: Array[Roteiro.Bloco] = Roteiro.criar(Fases.programas(_fase), Estudio.MARCAS_DO_PALCO,
 			Fases.blocos(_fase), _sorteio, Fases.ordem(_fase))
@@ -157,6 +159,8 @@ func jogar(semente: int) -> void:
 			_guardar(blocos[numero - 2], numero)
 			if Fases.programas(_fase)[blocos[numero - 2].programa].has("temas"):
 				_trocar_tema(blocos.slice(numero - 1))
+		if numero > 1:
+			_girar_o_palco(estudio, comeco, pessoas, camera)
 		for pessoa: Pessoa in pessoas:
 			pessoa.parada = 0.0
 		var que_gastam: Array[int] = Fases.que_se_gastam(_fase, _equipe, numero)
@@ -216,8 +220,14 @@ func jogar(semente: int) -> void:
 				if tempo < pessoa.livre_em:
 					continue
 				if pessoa.ao_acabar.is_valid():
+					var antes: Dictionary[int, Vector2] = _onde.duplicate()
 					pessoa.ao_acabar.call()
 					pessoa.ao_acabar = Callable()
+					if pessoa.girou:
+						for id: int in _onde:
+							if antes.get(id, Vector2.INF) != _onde[id]:
+								_onde[id] = (_passagens[0] as Disco).girado(_onde[id], 1.0)
+				pessoa.girou = false
 				if comeco == INF and not _cortando and _vai_cortar(pessoa, pessoas, tempo, limite, _tudo_no_lugar(certos) and _roupa == roupa):
 					_cortando = true
 					_ocupar(pessoa, _chegar(tempo, pessoa.lugar, _predio.mesa.get_center(), 1.0), _predio.mesa.get_center(), _cortar)
@@ -243,6 +253,23 @@ func jogar(semente: int) -> void:
 		if numero == 1:
 			atrasos.append(minf(atraso, 99.0))
 		comeco += duracao
+
+
+## Na troca de programa, o que vai entrar no ar vem para a frente, com tudo e todos que estão no disco.
+func _girar_o_palco(estudio: int, tempo: float, pessoas: Array[Pessoa], camera: Camera) -> void:
+	if _passagens.is_empty() or not _passagens[0] is Disco or _predio.estudio_da_frente() == estudio:
+		return
+	var disco: Disco = _passagens[0]
+	var virado: bool = _predio == Fases.mapa(_fase)
+	_predio = Fases.mapa(_fase, virado)
+	_encaixes = Fases.encaixes(_fase, virado)
+	camera.mover_marcas(_predio.quadros)
+	for id: int in _onde:
+		_onde[id] = disco.girado(_onde[id], 1.0)
+	for pessoa: Pessoa in pessoas:
+		pessoa.lugar = disco.girado(pessoa.lugar, 1.0)
+		pessoa.livre_em = maxf(pessoa.livre_em, tempo) + disco.segundos[Passagem.Estado.FECHADA]
+		pessoa.girou = pessoa.ao_acabar.is_valid()
 
 
 func _lugares(programa: int, objetos: Dictionary[int, int]) -> Dictionary[int, Vector2]:
@@ -350,10 +377,7 @@ func _vai_cortar(pessoa: Pessoa, pessoas: Array[Pessoa], tempo: float, limite: f
 func _dar_tarefa(pessoa: Pessoa, tempo: float, certos: Dictionary[int, Vector2],
 		seguintes: Dictionary[int, Vector2], roupa: int) -> bool:
 	var ate_a_roupa: float = _chegar(tempo, pessoa.lugar, _predio.camarim.get_center(), 1.0)
-	# Com o disco no caminho, só vai logo quem não precisa esperar por ele.
-	var espera_o_disco: bool = _passagens.any(func(passagem: Passagem) -> bool: return passagem is Disco) \
-			and ate_a_roupa - tempo > SEGUNDOS_SEM_ESPERA
-	if _roupa != roupa and not _trocando and _do_mesmo_lado(pessoa.lugar, _predio.camarim.get_center()) and not (espera_o_disco and _tem_o_que_levar(pessoa, tempo, certos)):
+	if _roupa != roupa and not _trocando and _do_mesmo_lado(pessoa.lugar, _predio.camarim.get_center()):
 		_trocando = true
 		var ate: float = ate_a_roupa + Ajustes.SEGUNDOS_PARA_TROCAR_FIGURINO
 		_ocupar(pessoa, ate, _predio.camarim.get_center(), func() -> void:
@@ -468,15 +492,6 @@ func _soltar_a_maquina(posto: int, maquina: Producao.Maquina) -> void:
 	_reservas.erase(posto)
 
 
-## Se há algo para levar ao palco sem esperar o disco.
-func _tem_o_que_levar(pessoa: Pessoa, tempo: float, certos: Dictionary[int, Vector2]) -> bool:
-	for id: int in certos:
-		if _onde.has(id) and _onde[id] != certos[id] and not _ocupados.has(id) \
-				and _chegar(tempo, pessoa.lugar, _onde[id], 1.0) - tempo < SEGUNDOS_SEM_ESPERA:
-			return true
-	return false
-
-
 func _na_bancada(id: int) -> bool:
 	return _onde.get(id, Vector2.INF) == _predio.oficina.get_center()
 
@@ -560,7 +575,6 @@ func _chegar(agora: float, de: Vector2, para: Vector2, fator: float) -> float:
 	var leva: float = _andar(de, para, fator)
 	for passagem: Passagem in _passagens:
 		if passagem is Disco:
-			leva += _espera_no_disco(passagem, agora + leva / 2.0, de, para)
 			continue
 		var eixo: int = Vector2.AXIS_X if passagem.horizontal else Vector2.AXIS_Y
 		var meio: float = passagem.cobre.get_center()[eixo]
@@ -588,21 +602,6 @@ func _chegar(agora: float, de: Vector2, para: Vector2, fator: float) -> float:
 					espera = minf(espera, SEGUNDOS_ATE_A_JANGADA)
 			leva += espera
 	return agora + leva
-
-
-## A parede em pé liga cima e baixo; deitada, os lados. Na diagonal, sempre é preciso um giro.
-func _espera_no_disco(disco: Disco, quando: float, de: Vector2, para: Vector2) -> float:
-	var troca_de_lado: bool = (de.x < disco.centro.x) != (para.x < disco.centro.x)
-	var troca_de_altura: bool = (de.y < disco.centro.y) != (para.y < disco.centro.y)
-	if not troca_de_lado and not troca_de_altura:
-		return 0.0
-	var parado: float = disco.segundos[Passagem.Estado.ABERTA] + disco.segundos[Passagem.Estado.AVISANDO]
-	var ciclo: float = parado + disco.segundos[Passagem.Estado.FECHADA]
-	var em_pe: bool = int(quando / ciclo) % 2 == 0
-	var na_volta: float = fmod(quando, ciclo)
-	if troca_de_lado != troca_de_altura and em_pe == troca_de_altura and na_volta < parado - SEGUNDOS_PARA_CRUZAR:
-		return 0.0
-	return ciclo - na_volta
 
 
 func _andar(de: Vector2, para: Vector2, fator: float) -> float:

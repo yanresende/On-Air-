@@ -59,6 +59,8 @@ static func estudios(fase: String) -> Dictionary[int, Vector2]:
 	var lugares: Dictionary[int, Vector2] = {}
 	for estudio: Dictionary in da_fase(fase)["estudios"]:
 		lugares[int(estudio["numero"])] = Vector2(estudio["x"], estudio["y"])
+	# Em ordem, para as telas da mesa do diretor.
+	lugares.sort()
 	return lugares
 
 

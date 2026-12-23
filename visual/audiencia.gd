@@ -18,7 +18,7 @@ const AVISOS: Dictionary[String, Dictionary] = {
 	"emissora": { 1: Vector2(580, 232), 2: Vector2(580, 480) },
 	"castelo": { 1: Vector2(158, 262), 2: Vector2(760, 262) },
 	"estrada": { 1: Vector2(425, 205), 2: Vector2(385, 440) },
-	"giratorio": { 1: Vector2(158, 270), 2: Vector2(790, 270) },
+	"giratorio": { 1: Vector2(720, 400), 2: Vector2(720, 400) },
 	"metro": { 1: Vector2(420, 205), 2: Vector2(480, 440) },
 	"neve": { 1: Vector2(158, 256), 2: Vector2(790, 280) },
 	"praia": { 1: Vector2(158, 256), 2: Vector2(790, 270) },
@@ -64,7 +64,7 @@ func _draw() -> void:
 		return
 	var estudio: int = _turno.estudio_ao_vivo()
 	var avisos: Vector2 = AVISOS[Fases.mapa(_turno.escolha).mapa][estudio]
-	var palco: Rect2 = Fases.mapa(_turno.escolha).palcos[estudio]
+	var palco: Rect2 = Fases.mapa(_turno.escolha, _turno.virado).palcos[estudio]
 	if _turno.corte == Turno.Corte.TELA_PRETA:
 		draw_rect(palco, Color(0.0, 0.0, 0.0, 0.9))
 		Desenho.escrever(self, palco.get_center() + Vector2(0, 5), "TELA PRETA", RUIM, 3)

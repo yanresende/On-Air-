@@ -393,11 +393,11 @@ A espada é feita na fornalha, no pátio, e na bigorna, ao lado do camarim: a l�
 
 Na catapulta, no pátio, o botão de pegar ou soltar lança o objeto pequeno que está na mão até o alvo, na sala do meio. Ele sempre cai no alvo, nunca quebra, e só quem está perto do alvo o agarra no ar. Se o alvo está ocupado, cai ao lado. O arremesso comum por cima dos muros também vale, com o risco de quebrar.
 
-**Fase 9, Palco giratório:** show e esporte, com 16 estrelas para abrir. Duas valas dividem o estúdio em quatro cantos, e só o disco do meio os liga. Uma parede corta o disco: em pé, liga cima e baixo; deitada, liga os lados. O disco fica 16 segundos parado, avisa por 3 e gira um quarto de volta em 2. A parede começa em pé, e o esporte é sempre o primeiro programa, porque fica embaixo do depósito. Metade da equipe começa perto do depósito, e metade, perto do camarim.
+**Fase 9, Palco giratório:** reino e esporte em um disco enorme, com 16 estrelas para abrir. Os dois estúdios ficam nele, um na frente e outro atrás. O programa no ar está sempre na frente, e a equipe monta o próximo atrás.
 
-Quem está no disco gira junto, do mesmo lado da parede e com o que carrega. Enquanto gira, ninguém entra, anda, pega nem solta. É assim que se chega ao canto da diagonal. Objetos pequenos podem ficar no disco e giram também; móveis não. O que cai na vala volta ao depósito. Objetos pequenos podem ser arremessados por cima da vala e da parede.
+Quando o programa muda, o disco avisa por 4 segundos e dá meia volta em 2: o estúdio de trás vem para a frente. Estúdios, objetos e pessoas em cima dele vão juntos, sempre de pé. Enquanto gira, ninguém entra, anda, pega nem solta, e a mesa do diretor não corta. O painel mostra quanto falta para o giro.
 
-No guia, o estúdio de cima é o programa Reino, que ainda não tem arte. O show ocupa o lugar dele por enquanto.
+O disco só se cruza por duas pontes: a da esquerda leva ao depósito e a da direita, ao camarim, à oficina e à mesa do diretor. As receitas usam os dois lados: a erva e o pano estão na esquerda, o cristal e a haste, na direita. Móveis podem ficar no disco, mas não nas pontes. O que se joga no vão para na beira. O painel do topo fica no canto esquerdo, porque o estúdio de trás ocupa o alto da tela.
 
 **Fase 10, Lago gelado:** novela e jornal no mesmo palco, em uma ilha no meio do lago, com 18 estrelas para abrir. Quando um programa sai do ar, as peças dele ficam no palco: a equipe tira as velhas para pôr as novas, e nenhuma cabe em cima de outra. Durante o bloco, só dá para juntar as peças do próximo perto do palco. Por isso o intervalo é mais longo aqui: de 13 segundos, com quatro pessoas, a 36, jogando sozinho. O corte pode vir antes.
 

@@ -54,6 +54,8 @@ var _em_cima: Dictionary[int, int] = {}
 ## Os móveis com algo em cima: o fogão aceso e a geladeira aberta.
 var _texturas_com_objeto: Dictionary[int, Texture2D] = {}
 var _relogio: float = 0.0
+## Lugar -> onde desenhar, enquanto o chão gira.
+var na_tela: Callable = func(lugar: Vector2) -> Vector2: return lugar
 
 ## Os avisos no lugar em que algo aconteceu: [texto, lugar, quantos segundos faltam].
 var _avisos: Array[Array] = []
@@ -92,7 +94,7 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 	_destaques = destaques
 	for id: int in _objetos:
 		var objeto: Mundo.Objeto = _objetos[id]
-		var lugar: Vector2 = objeto.posicao
+		var lugar: Vector2 = na_tela.call(objeto.posicao) if objeto.voo == null else objeto.posicao
 		_alturas[id] = 0.0
 		if objeto.guardado:
 			_soltos.erase(id)
@@ -110,7 +112,7 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 		else:
 			lugar = _no_caminho(id, lugar, delta).round()
 			if _em_cima.has(id):
-				_alturas[id] = lugar.y - _objetos[_em_cima[id]].posicao.y - Dados.TODOS[id]["em_cima"].y
+				_alturas[id] = lugar.y - na_tela.call(_objetos[_em_cima[id]].posicao).y - Dados.TODOS[id]["em_cima"].y
 		if objeto.voo != null or objeto.dono != Mundo.NENHUM:
 			_soltos.erase(id)
 			_saltos.erase(id)

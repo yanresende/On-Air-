@@ -184,9 +184,6 @@ func teste_todo_mapa_diz_onde_fica_cada_coisa() -> void:
 func teste_da_para_chegar_a_tudo() -> void:
 	for fase: int in Fases.todas:
 		var predio: Estudio = Fases.mapa(fase)
-		if predio.desafio.has("barreira"):
-			# A parede do disco sempre fecha algum lado, e só abre girando.
-			continue
 		var mundo: Mundo = _novo_mundo()
 		mundo.limitar(predio.chao)
 		mundo.paredes = predio.paredes

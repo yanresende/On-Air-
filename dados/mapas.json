@@ -140,34 +140,35 @@
    "placas": {"CAMARIM": [697, 421]}
   },
   "giratorio": {
-   "painel": "topo_centro",
-   "deposito": [664, 98, 272, 140],
-   "fileiras": [66, 130],
-   "entradas": [[610, 200], [300, 440], [340, 200], [610, 440]],
-   "interface": {"Situacao": [335, null]},
-   "_acrescentado": "agua: as valas. barreira: a grossura do que ninguem atravessa no meio do disco, um pouco mais que o desenho da parede. aberta_virada: a faixa quando a parede esta deitada. O programa reino ainda nao tem arte: o show ocupa o estudio 1.",
-   "agua": [[448, 66, 64, 474], [0, 249, 960, 55]],
-   "barreira": 32,
+   "_acrescentado": "raio_de_andar e raio_do_vao: ate onde se anda no disco e onde acaba a borda escura. frente e fundo: os dois lugares que trocam no giro; o da frente vai ate embaixo. pontes: um pouco maiores que o desenho, para encostar no disco. ciclo_s: o disco gira quando o programa muda.",
+   "planta_nova": true,
+   "chao": [6, 96, 950, 436],
+   "fileiras": [60, 104, 148],
+   "entradas": [[420, 262], [540, 262], [240, 262], [720, 262]],
+   "raio_de_andar": 276,
+   "raio_do_vao": 306,
+   "frente": [336, 318, 288, 222],
+   "fundo": [336, 16, 288, 189],
+   "pontes": [[164, 236, 48, 60], [748, 236, 48, 60]],
+   "ciclo_s": {"aviso": 4, "girando": 2},
    "avisos": {
-    "aberta": "PASSAGEM: CIMA E BAIXO",
-    "aberta_virada": "PASSAGEM: LADO A LADO",
-    "avisando": "O DISCO VAI GIRAR!",
+    "aberta": "",
+    "espera": "VAI GIRAR EM",
+    "avisando": "O PALCO VAI GIRAR!",
     "fechada": "GIRANDO!",
-    "caiu": "caiu na vala!",
-    "movel": "O móvel não fica no disco!"
+    "caiu": "caiu no vão!",
+    "movel": "O móvel não fica na ponte!"
    },
    "sons": {"avisando": "disco_aviso", "fechada": "disco", "caiu": "quebrar"},
    "bastidor": [
-    {"sprite": "bastidor/refletor", "x": 344, "y": 140},
-    {"sprite": "bastidor/prateleira_a", "x": 620, "y": 140},
-    {"sprite": "bastidor/arara", "x": 60, "y": 374},
-    {"sprite": "bastidor/camarim", "x": 140, "y": 376},
-    {"sprite": "cenario/planta", "x": 206, "y": 376},
-    {"sprite": "bastidor/case_cinza", "x": 340, "y": 400},
-    {"sprite": "bastidor/bancada_conserto", "x": 70, "y": 470},
-    {"sprite": "bastidor/extintor", "x": 118, "y": 468},
-    {"sprite": "bastidor/mesa_diretor_2", "x": 260, "y": 480}
-   ]
+    {"sprite": "bastidor/arara", "x": 836, "y": 180},
+    {"sprite": "bastidor/camarim", "x": 918, "y": 180},
+    {"sprite": "bastidor/bancada_conserto", "x": 880, "y": 300},
+    {"sprite": "bastidor/extintor", "x": 928, "y": 298},
+    {"sprite": "bastidor/mesa_diretor_2", "x": 886, "y": 430},
+    {"sprite": "bastidor/prateleira_a", "x": 130, "y": 484}
+   ],
+   "interface": {"Situacao": [8, null]}
   },
   "metro": {
    "_acrescentado": "passagens: as portas como estao no desenho do fundo, 20 pixels a direita do que diz plantas.json. cobre: o trem. agua: as paredes dele e o espaco entre os vagoes. leva_junto: quem fica dentro volta na proxima parada. trem: a faixa do fundo que desliza. fechado_por_cima: os trilhos vazios, tirados do fundo antigo.",

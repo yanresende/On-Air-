@@ -2,6 +2,8 @@ extends RefCounted
 ## Regras dos jogadores e dos objetos na sala. Roda sem abrir o jogo.
 
 ## Um objeto foi pego, solto, arremessado, quebrado ou consertado.
+## Uma passagem acaba de levar quem estava em cima dela para outro lugar, de uma vez.
+signal girou(passagem: Passagem, quanto: float)
 signal objeto_mudou(id: int)
 ## O jogador largou o botão ou passou do ponto. "passou" só faz sentido se não deu certo.
 signal conserto_terminou(jogador: int, certo: bool, passou: bool)
@@ -345,6 +347,7 @@ func acompanhar_passagens(tempo: float) -> void:
 			continue
 		for id: int in posicoes:
 			posicoes[id] = passagem.girado(posicoes[id], quanto)
+		girou.emit(passagem, quanto)
 		for id: int in objetos:
 			if esta_solto(id):
 				objetos[id].posicao = passagem.girado(objetos[id].posicao, quanto)

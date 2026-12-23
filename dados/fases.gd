@@ -146,15 +146,14 @@ static var todas: Dictionary[int, Dictionary] = {
 		"nome": "Palco giratório",
 		"estrelas": 16,
 		"mapa": "giratorio",
-		"programas": { 5: 1, 3: 2 },
-		"intervalo": [20.0, 20.0, 20.0, 20.0],
-		"novidades": ["PEGUE CARONA NO DISCO PARA TROCAR DE CANTO"],
-		"ordem": [3, 5],
-		"preparo": [45.0, 40.0, 38.0, 36.0],
-		"segundos": [78.0, 38.0, 28.0, 25.0],
-		"pecas": [[], [], [], [13]],
-		"gastam": [[14], [14, 9], [14, 15, 8, 9], [14, 15, 8, 9]],
-		"gastam_no_fim": [[14, 9], [14, 15, 9], [14, 15, 8, 9], [14, 15, 8, 9]],
+		"programas": { 6: 1, 3: 2 },
+		"novidades": ["MONTE O PRÓXIMO NAS COSTAS DO PALCO"],
+		"ordem": [6, 3],
+		"preparo": [34.0, 20.0, 14.0, 12.0],
+		"segundos": [52.0, 27.0, 17.0, 14.0],
+		"pecas": [[], [], [], []],
+		"gastam": [[], [8], [8, 9], [8, 9]],
+		"gastam_no_fim": [[9], [8, 9], [8, 9], [8, 9]],
 	},
 	10: {
 		"nome": "Lago gelado",
@@ -184,12 +183,13 @@ static var todas: Dictionary[int, Dictionary] = {
 }
 
 
-## O prédio em que a fase acontece.
-static func mapa(fase: int) -> Estudio:
+## O prédio em que a fase acontece. "virado" é com os dois estúdios trocados de lugar, no palco que gira.
+static func mapa(fase: int, virado: bool = false) -> Estudio:
 	var nome: String = todas[fase]["mapa"]
-	if not _mapas.has(nome):
-		_mapas[nome] = Estudio.new(nome)
-	return _mapas[nome]
+	var chave: String = nome + ("|virado" if virado else "")
+	if not _mapas.has(chave):
+		_mapas[chave] = Estudio.new(nome, virado)
+	return _mapas[chave]
 
 
 ## Quantos blocos tem a partida.
@@ -279,8 +279,8 @@ static func objetos(fase: int) -> Array[int]:
 
 
 ## Id do encaixe -> lugar: as marcas e, nos programas com móveis, em cima deles.
-static func encaixes(fase: int) -> Dictionary[int, Vector2]:
-	var lugares: Dictionary[int, Vector2] = mapa(fase).marcas.duplicate()
+static func encaixes(fase: int, virado: bool = false) -> Dictionary[int, Vector2]:
+	var lugares: Dictionary[int, Vector2] = mapa(fase, virado).marcas.duplicate()
 	for marca: int in _marcas_com_movel(fase):
 		var objeto: int = _marcas_com_movel(fase)[marca][1]
 		lugares[Estudio.em_cima_da_marca(marca)] = lugares[marca] + Vector2(Objetos.TODOS[objeto]["em_cima"].x, NA_FRENTE_DO_MOVEL)

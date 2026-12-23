@@ -567,7 +567,29 @@ def emissora():
         porta.save(os.path.join(PASTA, "porta_de_vidro_%s.png" % nome))
 
 
+def disco():
+    """O palco giratório, recortado do fundo. O que passa da tela, em cima e embaixo, vem dos lados."""
+    fundo = Image.open(os.path.join(PASTA, "..", "..", "arte", "plantas", "fundos", "giratorio.png")).convert("RGBA")
+    raio = 283
+    lado = raio * 2
+    pronto = Image.new("RGBA", (lado, lado), (0, 0, 0, 0))
+    for y in range(lado):
+        for x in range(lado):
+            dx, dy = x - raio, y - raio
+            if dx * dx + dy * dy >= raio * raio:
+                continue
+            if not 0 <= 266 + dy < fundo.height or (abs(dx) > 262 and abs(dy) < 40):
+                # As pontes também não giram.
+                dx, dy = (dy, dx) if abs(dy) > abs(dx) else (int(dx * 0.9), int(abs(dx) * 0.43))
+                if abs(dx) > 262 and abs(dy) < 40:
+                    longe = (dx * dx + dy * dy) ** 0.5
+                    dx, dy = int(longe * 0.9 * (1 if dx > 0 else -1)), int(longe * 0.43)
+            pronto.putpixel((x, y), fundo.getpixel((480 + dx, 266 + dy)))
+    pronto.save(os.path.join(PASTA, "disco.png"))
+
+
 if __name__ == "__main__":
+    disco()
     castelo()
     emissora()
     panela().save(os.path.join(PASTA, "panela.png"))
