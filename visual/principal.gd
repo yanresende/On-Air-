@@ -841,12 +841,13 @@ func _mostrar_estudios(tempo: float, delta: float) -> void:
 	for id: int in objetos:
 		if _mundo.esta_solto(id):
 			# Aqui entram também os encaixes em cima dos móveis.
-			var encaixe: Variant = _mundo.encaixes.find_key(objetos[id].posicao)
-			if encaixe != null:
-				no_lugar[encaixe] = id
+			for encaixe: int in _mundo.encaixes:
+				if _mundo.encaixes[encaixe] == objetos[id].posicao:
+					no_lugar[encaixe] = id
 	var prontas: Array[int] = _marcas_prontas()
 	for numero: int in _mapa.estudios:
 		_mostrar_estudio(numero, no_lugar, prontas, tempo)
+		_mapa.estudios[numero].visible = not _predio.palco_unico or numero == maxi(_turno.estudio_ao_vivo(), 1)
 	_mapa.atualizar_mesa(_turno.estudio_ao_vivo() if _turno.corte != Turno.Corte.FEITO else 0, tempo)
 	var centro: Vector2 = _camera.quadro(tempo).get_center()
 	var mais_perto: int = DadosDoEstudio.MARCA_INICIAL_DA_CAMERA
@@ -890,7 +891,7 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Arra
 	estudio.destaque = Mundo.NENHUM
 	for id: int in _jogadores_daqui():
 		var encaixe: int = _partida.encaixe_ao_alcance(id)
-		if DadosDoEstudio.estudio_da_marca(encaixe) == numero:
+		if _predio.numero_na_placa(DadosDoEstudio.estudio_da_marca(encaixe)) == estudio.numero:
 			estudio.destaque = DadosDoEstudio.numero_da_marca(encaixe)
 	var faltam: Dictionary[int, int] = {}
 	var placas: Dictionary[int, int] = {}

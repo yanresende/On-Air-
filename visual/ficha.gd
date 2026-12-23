@@ -25,7 +25,7 @@ func _desenhar_ficha(area: Rect2, fase: int, estrelas: int, recado: String, cor_
 		largura += 40.0 + _largura(Programas.TODOS[id]["grade"])
 	x = roundf(area.get_center().x - largura / 2.0)
 	for id: int in programas:
-		_desenhar_numero(Vector2(x, y + 34), 17, Fases.estudio_de(fase, id))
+		_desenhar_numero(Vector2(x, y + 34), 17, Fases.numero_do_estudio(fase, id))
 		_letras(Vector2(x + 23, y + 39), Programas.TODOS[id]["grade"], CONTORNO)
 		x += 40.0 + _largura(Programas.TODOS[id]["grade"])
 	_letras(Vector2(_meio(area, recado), y + 61), recado, cor_do_recado)

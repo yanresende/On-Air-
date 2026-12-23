@@ -399,7 +399,9 @@ Quem está no disco gira junto, do mesmo lado da parede e com o que carrega. Enq
 
 No guia, o estúdio de cima é o programa Reino, que ainda não tem arte. O show ocupa o lugar dele por enquanto.
 
-**Fase 10, Lago gelado:** jornal e novela, separados por um lago, com 18 estrelas para abrir. No gelo, o jogador demora a andar, a virar e a parar: quem solta os botões em velocidade máxima ainda desliza perto de 100 pixels. Dá para contornar o lago pela neve, por baixo. Nada cai nem se perde, e objetos podem ficar no gelo.
+**Fase 10, Lago gelado:** novela e jornal no mesmo palco, em uma ilha no meio do lago, com 18 estrelas para abrir. Quando um programa sai do ar, as peças dele ficam no palco: a equipe tira as velhas para pôr as novas, e nenhuma cabe em cima de outra. Durante o bloco, só dá para juntar as peças do próximo perto do palco. Por isso o intervalo é mais longo aqui: de 13 segundos, com quatro pessoas, a 36, jogando sozinho. O corte pode vir antes.
+
+No gelo, o jogador demora a andar, a virar e a parar: quem solta os botões em velocidade máxima ainda desliza perto de 100 pixels. O caminho de neve ao sul leva ao palco sem escorregar. O depósito fica à esquerda, e o camarim, a mesa do diretor e a oficina, à direita. Nada cai nem se perde, e objetos podem ficar no gelo.
 
 A cada 25 segundos, uma nevasca avisa por 3 e dura 10. Nela, cada um só vê bem em volta de si: online, em volta do próprio jogador; no mesmo PC, em volta de cada jogador daquela tela. O resto fica quase coberto. A grade, os avisos e os sinais dos colegas continuam visíveis. A câmera e a audiência não mudam.
 

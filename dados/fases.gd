@@ -161,10 +161,11 @@ static var todas: Dictionary[int, Dictionary] = {
 		"estrelas": 18,
 		"mapa": "neve",
 		"programas": { 2: 1, 4: 2 },
-		"novidades": ["NO GELO, SOLTE ANTES DE CHEGAR"],
+		"novidades": ["NO GELO, SOLTE ANTES DE CHEGAR", "MESMO PALCO: TIREM AS PEÇAS VELHAS"],
 		"preparo": [40.0, 28.0, 24.0, 22.0],
-		"segundos": [43.0, 28.0, 23.0, 20.0],
-		"pecas": [[], [11], [11, 6], [11, 12, 6]],
+		"segundos": [43.0, 24.0, 16.0, 14.0],
+		"intervalo": [36.0, 20.0, 15.0, 13.0],
+		"pecas": [[], [], [], []],
 		"gastam": [[5], [5, 11], [5, 6, 11, 12], [5, 6, 11, 12]],
 		"gastam_no_fim": [[5, 11], [5, 6, 11, 12], [5, 6, 11, 12], [5, 6, 11, 12]],
 	},
@@ -236,6 +237,11 @@ static func presentes(fase: int, pedidos: Array, sorteio: RandomNumberGenerator)
 ## O estúdio de um programa, ou zero se ele não é desta fase.
 static func estudio_de(fase: int, programa: int) -> int:
 	return todas[fase]["programas"].get(programa, 0)
+
+
+## O número do estúdio que aparece na tela.
+static func numero_do_estudio(fase: int, programa: int) -> int:
+	return mapa(fase).numero_na_placa(estudio_de(fase, programa))
 
 
 ## Os figurinos que os programas da fase pedem, sem repetir.

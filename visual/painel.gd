@@ -156,7 +156,7 @@ func _avisar_o_que_mudou() -> void:
 		if novidade != "":
 			_avisar(novidade)
 		elif _falta_para_o_ar > 0.0:
-			_avisar("MONTE O ESTÚDIO %d!" % _turno.estudio_ao_vivo())
+			_avisar("MONTE O ESTÚDIO %d!" % Fases.numero_do_estudio(_turno.escolha, _turno.programa))
 		if _turno.corte != Turno.Corte.FEITO:
 			# O mais urgente vem primeiro.
 			_avisos.push_front("CORTE NA MESA! A SEGUIR: %s" % Programas.TODOS[_turno.programa]["grade"])
@@ -316,7 +316,7 @@ func _quando(id: int) -> String:
 func _desenhar_cartao(cartao: Rect2, id: int) -> void:
 	var canto: Vector2 = cartao.position
 	draw_style_box(_moldura(id), cartao)
-	_desenhar_numero(canto + Vector2(5, 5), 15, _turno.estudio_de(id))
+	_desenhar_numero(canto + Vector2(5, 5), 15, Fases.numero_do_estudio(_turno.escolha, id))
 	_letras(canto + Vector2(24, 5), Programas.TODOS[id]["grade"], CONTORNO)
 	_letras(canto + Vector2(24, 15), _quando(id), RUIM if _ao_vivo(id) or _entra_agora(id) else FRACO)
 	var marcas: Array[int] = _marcas_de(id)
@@ -363,7 +363,7 @@ func _prontos_de(id: int) -> int:
 func _desenhar_compacto(cartao: Rect2, id: int) -> void:
 	var canto: Vector2 = cartao.position
 	draw_style_box(_moldura(id), cartao)
-	_desenhar_numero(canto + Vector2(5, 5), 15, _turno.estudio_de(id))
+	_desenhar_numero(canto + Vector2(5, 5), 15, Fases.numero_do_estudio(_turno.escolha, id))
 	_letras(Vector2(_meio(cartao, Programas.TODOS[id]["grade"]), canto.y + 24), Programas.TODOS[id]["grade"],
 			RUIM if _ao_vivo(id) else CONTORNO)
 	if not _ao_vivo(id):

@@ -69,6 +69,8 @@ var estudios: Dictionary[int, Vector2]
 var paredes: Array[Rect2]
 ## Número do estúdio -> palco.
 var palcos: Dictionary[int, Rect2]
+## Os dois programas usam o mesmo palco: os estúdios 1 e 2 ficam no mesmo lugar, e só se vê um.
+var palco_unico: bool = false
 var deposito: Rect2
 ## As alturas, dentro dele, em que os objetos ficam, de ponta a ponta.
 var fileiras: Array[int] = []
@@ -99,10 +101,13 @@ var desafio: Dictionary = {}
 
 func _init(qual: String) -> void:
 	mapa = qual
+	var dados: Dictionary = Layout.da_fase(mapa)
 	estudios = Layout.estudios(mapa)
+	palco_unico = dados.get("palco_unico", false)
+	if palco_unico:
+		estudios[2] = estudios[1]
 	paredes = _paineis()
 	palcos = _palcos()
-	var dados: Dictionary = Layout.da_fase(mapa)
 	if dados.has("chao"):
 		chao = _retangulo(dados["chao"])
 	deposito = _retangulo(dados["deposito"])
@@ -112,7 +117,7 @@ func _init(qual: String) -> void:
 	mesa = _zona(_na_frente_de(Layout.moveis(mapa).map(func(movel: Dictionary) -> String: return movel["sprite"]).filter(
 			func(sprite: String) -> bool: return sprite.begins_with("bastidor/mesa_diretor"))))
 	for estudio: int in palcos:
-		areas_de_uso[USOS_DO_PALCO[estudio]] = palcos[estudio]
+		areas_de_uso[uso_do_palco(estudio)] = palcos[estudio]
 	areas_de_uso[USO_CAMARIM] = camarim
 	areas_de_uso[USO_OFICINA] = oficina
 	areas_de_uso[USO_MESA] = mesa
@@ -137,6 +142,15 @@ func _init(qual: String) -> void:
 		gelo = Gelo.new(contorno, desafio["gelo"]["aceleracao"], desafio["gelo"]["freio"])
 	for borda: Array in desafio.get("borda", []):
 		paredes.append(_retangulo(borda))
+
+
+## O número que as pessoas leem. No palco único, os dois programas são do estúdio 1.
+func numero_na_placa(estudio: int) -> int:
+	return mini(estudio, 1) if palco_unico else estudio
+
+
+func uso_do_palco(estudio: int) -> int:
+	return USOS_DO_PALCO[numero_na_placa(estudio)]
 
 
 ## As passagens deste mapa, todas abertas. Cada partida tem as suas.

@@ -4,9 +4,11 @@ extends "res://testes/caso_com_turno.gd"
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Nevasca: GDScript = preload("res://visual/nevasca.gd")
 const FASE: int = 10
+const VELHO: int = 5
+const NOVO: int = 10
 const PASSO: float = 1.0 / 60.0
-const NO_LAGO: Vector2 = Vector2(480, 300)
-const NA_NEVE: Vector2 = Vector2(200, 300)
+const NO_LAGO: Vector2 = Vector2(230, 440)
+const NA_NEVE: Vector2 = Vector2(480, 460)
 
 var _neve: Estudio = Estudio.new("neve")
 
@@ -36,22 +38,45 @@ func teste_na_neve_anda_e_para_na_hora() -> void:
 
 func teste_quem_entra_correndo_leva_o_embalo_e_para_na_margem() -> void:
 	var mundo: Mundo = _novo_lago()
-	mundo.posicoes[1] = Vector2(280, 300)
+	mundo.posicoes[1] = Vector2(180, 300)
 	_mover(mundo, Vector2.RIGHT, 10)
 	verificar(_neve.gelo.tem(mundo.posicoes[1]), "já está no lago")
 	verificar(mundo.embalos[1].x > 230.0, "na mesma velocidade")
-	mundo.posicoes[1] = Vector2(645, 300)
+	mundo.posicoes[1] = Vector2(300, 300)
 	_mover(mundo, Vector2.ZERO, 30)
-	verificar(not _neve.gelo.tem(mundo.posicoes[1]) and mundo.posicoes[1].x < 665.0, "a neve segura: %s" % mundo.posicoes[1])
+	verificar(not _neve.gelo.tem(mundo.posicoes[1]) and mundo.posicoes[1].x < 335.0, "a neve segura: %s" % mundo.posicoes[1])
 
 
-func teste_da_para_contornar_o_lago() -> void:
-	for lugar: Vector2 in [Vector2(260, 520), Vector2(400, 525), Vector2(530, 525), Vector2(640, 520), Vector2(250, 260), Vector2(700, 270)]:
+func teste_da_para_chegar_ao_palco_pela_neve() -> void:
+	for lugar: Vector2 in [Vector2(190, 520), Vector2(400, 525), Vector2(530, 525), Vector2(770, 520),
+			Vector2(480, 460), Vector2(480, 380), Vector2(325, 300), Vector2(630, 300), Vector2(190, 260), Vector2(780, 270)]:
 		verificar(not _neve.gelo.tem(lugar) and _neve.chao.has_point(lugar), "neve em %s" % lugar)
 	for area: Rect2 in [_neve.mesa, _neve.camarim, _neve.oficina, _neve.deposito]:
 		verificar(area.has_area(), "a estação existe")
 		for canto: Vector2 in [area.position, area.end, Vector2(area.end.x, area.position.y), Vector2(area.position.x, area.end.y)]:
 			verificar(not _neve.gelo.tem(canto), "nenhuma estação no gelo")
+
+
+func teste_os_dois_programas_usam_o_mesmo_palco() -> void:
+	_na_neve()
+	verificar_igual(_neve.palcos[1], _neve.palcos[2], "o mesmo lugar")
+	verificar_igual([_neve.numero_na_placa(1), _neve.numero_na_placa(2)], [1, 1], "e o mesmo número")
+	var turno: Turno = _turnos[1]
+	var mundo: Mundo = _mundos[1]
+	var antes: int = turno.estudio_ao_vivo()
+	mundo.adicionar_objeto(VELHO, mundo.encaixes[Estudio.id_da_marca(antes, 1)])
+	_andar_com_turno(60 * 2)
+	while turno.bloco == 1:
+		_andar_com_turno(30)
+	_andar_com_turno(30)
+	verificar(turno.estudio_ao_vivo() != antes, "entrou o outro programa")
+	var marca: int = Estudio.id_da_marca(turno.estudio_ao_vivo(), 1)
+	verificar_igual(mundo.objeto_no_encaixe(marca), VELHO, "a peça velha ficou no palco")
+	mundo.adicionar_objeto(NOVO, mundo.encaixes[marca])
+	mundo.objetos[NOVO].dono = 1
+	mundo.posicoes[1] = mundo.encaixes[marca]
+	mundo.soltar(1, NOVO)
+	verificar(mundo.objetos[NOVO].posicao != mundo.encaixes[marca], "a nova não cabe em cima dela")
 
 
 func teste_a_nevasca_vem_e_vai_sem_fechar_nada() -> void:

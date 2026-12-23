@@ -313,7 +313,9 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 			var novos: Array[int] = []
 			if _programas[programa_que_saiu].has("temas"):
 				novos = _trocar_tema(mundo)
-			_guardar_objetos(mundo, [_predio().palcos[saiu_do_ar]] as Array[Rect2], novos)
+			# No palco único, quem tira as peças velhas é a equipe.
+			if not _predio().palco_unico:
+				_guardar_objetos(mundo, [_predio().palcos[saiu_do_ar]] as Array[Rect2], novos)
 	_cuidar_do_corte(tempo, delta, _quem_usa(usos, Estudio.USO_MESA))
 	if bloco > 0:
 		_virar_se_for_a_hora(tempo)
@@ -325,7 +327,7 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 		_marca_avisada = _camera.proxima_marca()
 		_enviar(diretor, [Evento.PROXIMA_MARCA, _marca_avisada])
 	if bloco > 0 and falta_para_o_ar(tempo) == 0.0:
-		_avaliar(tempo, delta, mundo, _quem_usa(usos, Estudio.USOS_DO_PALCO[estudio_ao_vivo()]))
+		_avaliar(tempo, delta, mundo, _quem_usa(usos, _predio().uso_do_palco(estudio_ao_vivo())))
 	if bloco > 0:
 		_contar_prontos(mundo)
 

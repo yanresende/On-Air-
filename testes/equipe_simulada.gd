@@ -143,7 +143,7 @@ func jogar(semente: int) -> void:
 				ritmo.get("parada_maxima", Ajustes.CAMERA_PARADA_MAXIMA))
 		if numero == 1:
 			camera.cortar(comeco, Estudio.id_da_marca(estudio, Estudio.MARCA_DO_MEIO), Estudio.marcas_do_estudio(estudio))
-		if numero > 1:
+		if numero > 1 and not _predio.palco_unico:
 			_guardar(blocos[numero - 2], numero)
 			if Fases.programas(_fase)[blocos[numero - 2].programa].has("temas"):
 				_trocar_tema(blocos.slice(numero - 1))
@@ -193,6 +193,10 @@ func jogar(semente: int) -> void:
 			var seguintes: Dictionary[int, Vector2] = {}
 			if proximo != null:
 				seguintes = _lugares(proximo.programa, proximo.objetos)
+				if _predio.palco_unico:
+					# O palco ainda está ocupado: as peças esperam ao lado dele.
+					for id: int in seguintes:
+						seguintes[id] = _ao_lado_do_palco(id)
 			for pessoa: Pessoa in pessoas:
 				if tempo < pessoa.livre_em:
 					continue
@@ -208,7 +212,7 @@ func jogar(semente: int) -> void:
 				else:
 					pessoa.parada += PASSO
 					maior_espera = maxf(maior_espera, pessoa.parada)
-			if pronto_em < 0.0 and proximo != null and _tudo_no_lugar(seguintes):
+			if not _predio.palco_unico and pronto_em < 0.0 and proximo != null and _tudo_no_lugar(seguintes):
 				pronto_em = tempo
 			tempo += PASSO
 			if _producao != null:
@@ -237,6 +241,19 @@ func _lugares(programa: int, objetos: Dictionary[int, int]) -> Dictionary[int, V
 			id = Estudio.em_cima_da_marca(id)
 		lugares[objetos[marca]] = _encaixes[id]
 	return lugares
+
+
+func _ao_lado_do_palco(id: int) -> Vector2:
+	return Vector2(368 + id % 8 * 32, 368)
+
+
+## O que ocupa o lugar deste objeto, ou zero.
+func _no_lugar_de(id: int, lugar: Vector2) -> int:
+	if _predio.palco_unico:
+		for outro: int in _onde:
+			if outro != id and _onde[outro] == lugar:
+				return outro
+	return 0
 
 
 func _tudo_no_lugar(certos: Dictionary[int, Vector2]) -> bool:
@@ -330,6 +347,13 @@ func _dar_tarefa(pessoa: Pessoa, tempo: float, certos: Dictionary[int, Vector2],
 		var melhor: int = 0
 		var menor: float = INF
 		for id: int in lugares:
+			var velho: int = _no_lugar_de(id, lugares[id])
+			if velho != 0:
+				if not _ocupados.has(velho):
+					_mandar(pessoa, tempo, velho, _chegar(tempo, pessoa.lugar, _onde[velho], 1.0) - tempo,
+							{ velho: _ao_lado_do_palco(velho) } as Dictionary[int, Vector2])
+					return true
+				continue
 			if _moveis.has(id) and _onde.get(_moveis[id], Vector2.INF) != lugares[_moveis[id]]:
 				if _produzir(pessoa, tempo, id):
 					return true

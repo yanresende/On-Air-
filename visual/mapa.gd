@@ -121,7 +121,7 @@ func montar(predio: Dados) -> void:
 	queue_redraw()
 	for numero: int in _predio.estudios:
 		var estudio: EstudioDeTv = CENA_DO_ESTUDIO.instantiate()
-		estudio.numero = numero
+		estudio.numero = _predio.numero_na_placa(numero)
 		estudio.position = _predio.estudios[numero]
 		add_child(estudio)
 		estudios[numero] = estudio
@@ -257,7 +257,7 @@ func _desenhar_mesa() -> void:
 		elif estado == EstudioDeTv.Estado.A_SEGUIR:
 			_desenho_da_mesa.draw_rect(tela.grow(1.0), AMARELO)
 		_desenho_da_mesa.draw_texture(_texturas_da_mesa[nome], tela.position)
-		_desenho_da_mesa.draw_rect(Rect2(FAIXA_DA_MESA.position + passo, FAIXA_DA_MESA.size), Layout.cor_do_estudio(i + 1))
+		_desenho_da_mesa.draw_rect(Rect2(FAIXA_DA_MESA.position + passo, FAIXA_DA_MESA.size), Layout.cor_do_estudio(_predio.numero_na_placa(i + 1)))
 		if estado == EstudioDeTv.Estado.AO_VIVO or i + 1 == _a_cortar:
 			var botao: Rect2 = Rect2(BOTAO_DA_MESA.position + passo, BOTAO_DA_MESA.size)
 			_desenho_da_mesa.draw_rect(botao, RUIM)
@@ -371,9 +371,9 @@ func _desenhar_ladrilhos() -> void:
 ## As listras cercam onde a ação funciona, e a placa diz o que é.
 func _desenhar_zona(area: Rect2, nome: String) -> void:
 	draw_style_box(_borda, area)
-	var placa: Rect2 = Rect2(0, area.end.y - 9.0, _largura(nome) + 16.0, 15)
-	var meio: float = _predio.desafio.get("placas", {}).get(nome, area.get_center().x)
-	placa.position.x = roundf(meio - placa.size.x / 2.0)
+	var onde: Array = _predio.desafio.get("placas", {}).get(nome, [area.get_center().x, area.end.y - 9.0])
+	var placa: Rect2 = Rect2(0, onde[1], _largura(nome) + 16.0, 15)
+	placa.position.x = roundf(onde[0] - placa.size.x / 2.0)
 	_caixa(placa, CONTORNO)
 	_caixa(placa.grow(-1.0), AMARELO)
 	_letras(Vector2(_meio(placa, nome), placa.position.y + 5), nome, CONTORNO)

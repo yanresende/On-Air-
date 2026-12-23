@@ -187,7 +187,7 @@ func _desenhar_programas(fase: int) -> void:
 		largura += 47.0 + _largura(Programas.TODOS[id]["grade"])
 	var x: float = roundf(PLACA.get_center().x - largura / 2.0)
 	for id: int in programas:
-		_desenhar_numero(Vector2(x, 492), 13, Fases.estudio_de(fase, id))
+		_desenhar_numero(Vector2(x, 492), 13, Fases.numero_do_estudio(fase, id))
 		_letras(Vector2(x + 19.0, 495), Programas.TODOS[id]["grade"], CONTORNO)
 		x += 47.0 + _largura(Programas.TODOS[id]["grade"])
 
