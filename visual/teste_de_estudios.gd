@@ -43,7 +43,13 @@ func _mostrar() -> void:
 		if _diretor:
 			faltam.assign(FALTAM[numero])
 		_estudio(numero).mostrar_o_que_falta(faltam)
-	_estudio(3).progresso = 0.33 if _diretor else -1.0
+		var placas: Dictionary[int, int] = {}
+		for marca: int in [1, 2, 3]:
+			placas[marca] = EstudioDeTv.Placa.NUMERO if marca in FALTAM[numero] or not _diretor else EstudioDeTv.Placa.FEITA
+		var no_lugar: Dictionary[int, int] = {}
+		no_lugar.assign(ENCAIXADOS[numero])
+		_estudio(numero).mostrar_placas(placas, no_lugar)
+		_estudio(numero).prontos = ENCAIXADOS[numero].size()
 
 
 func _estudio(numero: int) -> EstudioDeTv:

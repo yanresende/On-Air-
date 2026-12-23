@@ -736,8 +736,9 @@ func _mostrar_estudios(tempo: float, delta: float) -> void:
 			var marca: Variant = _predio.marcas.find_key(objetos[id].posicao)
 			if marca != null:
 				no_lugar[marca] = id
+	var prontas: Array[int] = _marcas_prontas()
 	for numero: int in _mapa.estudios:
-		_mostrar_estudio(numero, no_lugar, tempo)
+		_mostrar_estudio(numero, no_lugar, prontas, tempo)
 	var centro: Vector2 = _camera.quadro(tempo).get_center()
 	var mais_perto: int = DadosDoEstudio.MARCA_INICIAL_DA_CAMERA
 	for marca: int in _predio.quadros:
@@ -745,11 +746,12 @@ func _mostrar_estudios(tempo: float, delta: float) -> void:
 				< _predio.quadros[mais_perto].distance_to(centro)):
 			mais_perto = marca
 	_apresentador.mostrar(Vector2(centro.x, _predio.marcas[mais_perto].y), _turno.figurino,
-			no_lugar.has(mais_perto) and objetos[no_lugar[mais_perto]].grande, delta)
+			no_lugar.has(mais_perto) and objetos[no_lugar[mais_perto]].grande, _turno.falta_para_o_ar(tempo) == 0.0,
+			_turno.roupa_pedida, delta)
 
 
-## Só o diretor recebe o roteiro, então só ele vê o que falta e quanto da montagem está pronto.
-func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], tempo: float) -> void:
+## Só o diretor recebe o roteiro, então só ele vê o que falta. Os outros veem os números das marcas.
+func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Array[int], tempo: float) -> void:
 	var estudio: EstudioDeTv = _mapa.estudios[numero]
 	var estado: EstudioDeTv.Estado = EstudioDeTv.Estado.LIVRE
 	var programa: int = Mundo.NENHUM
@@ -775,15 +777,32 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], tempo: float)
 		var encaixe: int = _partida.encaixe_ao_alcance(id)
 		if DadosDoEstudio.estudio_da_marca(encaixe) == numero:
 			estudio.destaque = DadosDoEstudio.numero_da_marca(encaixe)
-	var pedidos: int = 0
 	var faltam: Dictionary[int, int] = {}
-	for marca: int in _turno.roteiro:
-		if DadosDoEstudio.estudio_da_marca(marca) == numero:
-			pedidos += 1
-			if no_lugar.get(marca, Mundo.NENHUM) != _turno.roteiro[marca]:
-				faltam[DadosDoEstudio.numero_da_marca(marca)] = _turno.roteiro[marca]
+	var placas: Dictionary[int, int] = {}
+	var ocupadas: Dictionary[int, int] = {}
+	var prontos: int = 0
+	for marca: int in DadosDoEstudio.marcas_do_estudio(numero):
+		var qual: int = DadosDoEstudio.numero_da_marca(marca)
+		var pedido: int = _turno.roteiro.get(marca, Mundo.NENHUM)
+		if no_lugar.has(marca):
+			ocupadas[qual] = no_lugar[marca]
+		if marca in prontas:
+			prontos += 1
+			if estado != EstudioDeTv.Estado.AO_VIVO:
+				placas[qual] = EstudioDeTv.Placa.FEITA
+		elif pedido != Mundo.NENHUM and no_lugar.get(marca, Mundo.NENHUM) != pedido:
+			faltam[qual] = pedido
+			placas[qual] = EstudioDeTv.Placa.NUMERO
+		elif pedido == Mundo.NENHUM and (estado != EstudioDeTv.Estado.AO_VIVO or not no_lugar.has(marca)):
+			# Sem o roteiro, a pessoa não sabe se o que está ali é o certo.
+			placas[qual] = EstudioDeTv.Placa.NUMERO
+	if estado == EstudioDeTv.Estado.LIVRE:
+		placas.clear()
+	if _turno.roteiro.is_empty():
+		prontos = _turno.prontos_agora if programa == _turno.programa else _turno.prontos_no_proximo
 	estudio.mostrar_o_que_falta(faltam)
-	estudio.progresso = 1.0 - float(faltam.size()) / pedidos if pedidos > 0 else -1.0
+	estudio.mostrar_placas(placas, ocupadas)
+	estudio.prontos = prontos
 
 
 ## As marcas em que o objeto do roteiro está no lugar e vale. Vazio para quem não tem o roteiro.

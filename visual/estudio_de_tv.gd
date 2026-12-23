@@ -3,6 +3,8 @@ extends Node2D
 ## Só mostra o que recebe. Quem decide o estado é a simulação.
 
 enum Estado { LIVRE, MONTANDO, A_SEGUIR, AO_VIVO }
+## O que aparece em cima de uma marca do palco: o número dela ou o visto.
+enum Placa { NUMERO, FEITA }
 
 const Layout: GDScript = preload("res://dados/layout.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
@@ -15,12 +17,18 @@ const CAMERA_EM_ESPERA: Texture2D = preload("res://arte/sprites/bastidor/camera_
 const PAINEL_VAZIO: Texture2D = preload("res://arte/sprites/estudio/painel_vazio.png")
 const PISO_VAZIO: Texture2D = preload("res://arte/sprites/estudio/piso_vazio.png")
 
+const NUMEROS: Array[Texture2D] = [preload("res://arte/partida/interface/posicao_1.png"),
+		preload("res://arte/partida/interface/posicao_2.png"), preload("res://arte/partida/interface/posicao_3.png")]
+const FEITA: Texture2D = preload("res://arte/partida/interface/posicao_feita.png")
+
 const NENHUM: int = 0
 
 const CONTORNO: Color = Color("#2b1e34")
 const BRANCO: Color = Color("#fffaf0")
 const VERMELHO: Color = Color("#e8323c")
 const FITA: Color = Color("#ffd23f")
+const BLOCO_PRONTO: Color = Color("#5fae4e")
+const BLOCO_VAZIO: Color = Color("#6b6080")
 const METAL: Color = Color("#454b63")
 const LAMPADA: Color = Color("#ffe89a")
 const TRILHO: Color = Color("#8d96b0")
@@ -58,11 +66,11 @@ const MEIO_DO_FEIXE: float = 34.0
 		if cenario != valor:
 			cenario = valor
 			_redesenhar()
-## De 0 a 1, ou negativo para esconder a barra de quem não pode ver.
-@export_range(-1.0, 1.0) var progresso: float = -1.0:
+## Quantos objetos já estão certos. Só aparece antes de entrar no ar.
+@export var prontos: int = 0:
 	set(valor):
-		if progresso != valor:
-			progresso = valor
+		if prontos != valor:
+			prontos = valor
 			_redesenhar()
 ## Segundos até entrar no ar. Só aparece a seguir.
 @export var contagem: int = 0:
@@ -89,6 +97,9 @@ var _marcas: Dictionary[int, Vector2] = Layout.marcas()
 var _bases: Dictionary[int, Vector2] = Layout.bases_das_marcas()
 ## Marca -> objeto que falta nela.
 var _faltam: Dictionary[int, int] = {}
+## Marca -> Placa, e marca -> altura do que está nela.
+var _placas: Dictionary[int, int] = {}
+var _alturas: Dictionary[int, float] = {}
 ## Caminho -> textura. O desenho só guarda o número da textura: sem isto, ela some da memória.
 var _texturas: Dictionary[String, Texture2D] = {}
 
@@ -121,6 +132,22 @@ func mostrar_o_que_falta(faltam: Dictionary[int, int]) -> void:
 		_montar_silhuetas()
 
 
+## "placas" é marca -> Placa, e "no_lugar", marca -> objeto que está nela: a placa fica em cima dele.
+func mostrar_placas(placas: Dictionary[int, int], no_lugar: Dictionary[int, int]) -> void:
+	var alturas: Dictionary[int, float] = {}
+	for marca: int in no_lugar:
+		alturas[marca] = _altura(no_lugar[marca])
+	if placas == _placas and alturas == _alturas:
+		return
+	_placas = placas
+	_alturas = alturas
+	_redesenhar()
+
+
+func _altura(objeto: int) -> float:
+	return _textura(Objetos.TODOS[objeto]["sprite"]).get_height()
+
+
 func _montar_silhuetas() -> void:
 	for antiga: Node in _silhuetas.get_children():
 		antiga.queue_free()
@@ -129,7 +156,10 @@ func _montar_silhuetas() -> void:
 		var silhueta: Sprite2D = Sprite2D.new()
 		silhueta.texture = textura
 		silhueta.centered = false
-		silhueta.offset = Vector2(-textura.get_width() / 2, -textura.get_height())
+		# Uma folga de 1 pixel, para o contorno.
+		silhueta.region_enabled = true
+		silhueta.region_rect = Rect2(Vector2.ZERO, textura.get_size()).grow(1.0)
+		silhueta.offset = Vector2(-textura.get_width() / 2 - 1, -textura.get_height() - 1)
 		silhueta.position = base_da_marca(marca)
 		silhueta.material = ShaderMaterial.new()
 		silhueta.material.shader = SILHUETA
@@ -167,8 +197,12 @@ func _desenhar_fundo() -> void:
 		_trocar_parte(Layout.sprite_do_programa(arte, "painel"), Vector2.ZERO, pronto)
 		_trocar_parte(Layout.sprite_do_programa(arte, "piso"), _palco.position, pronto)
 	_fundo.draw_rect(Rect2(0, _palco.position.y - 1, _palco.size.x, 1), CONTORNO)
-	for marca: int in _marcas:
-		_desenhar_marca(marca)
+	# A penumbra fica embaixo dos objetos e das silhuetas, para eles se destacarem.
+	_fundo.draw_rect(Rect2(Vector2.ZERO, Vector2(_painel.x, fim)), Color(SOMBRA, APARENCIA[estado]["escuro"]))
+	if _marcas.has(destaque):
+		_fundo.draw_set_transform(_palco.position + _marcas[destaque], 0.0, Vector2(1.0, 0.7))
+		_fundo.draw_circle(Vector2.ZERO, 24.0, Color(FITA, 0.6))
+		_fundo.draw_set_transform(Vector2.ZERO)
 	_desenhar_borda(cor, fim)
 	_desenhar_trilho()
 
@@ -178,17 +212,6 @@ func _trocar_parte(caminho: String, lugar: Vector2, quanto: float) -> void:
 	var textura: Texture2D = _textura(caminho)
 	var parte: Vector2 = Vector2(roundf(textura.get_width() * quanto), textura.get_height())
 	_fundo.draw_texture_rect_region(textura, Rect2(lugar, parte), Rect2(Vector2.ZERO, parte))
-
-
-func _desenhar_marca(marca: int) -> void:
-	var centro: Vector2 = _palco.position + _marcas[marca]
-	var tinta: Color = Color(BRANCO, 0.85)
-	if marca == destaque:
-		_fundo.draw_set_transform(centro, 0.0, Vector2(1.0, 0.7))
-		_fundo.draw_circle(Vector2.ZERO, 24.0, Color(FITA, 0.6))
-		_fundo.draw_set_transform(Vector2.ZERO)
-	_elipse(_fundo, centro, Vector2(20, 14), tinta)
-	_texto(_fundo, centro + Vector2(26, 10), str(marca), tinta)
 
 
 func _desenhar_borda(cor: Color, y: float) -> void:
@@ -215,9 +238,7 @@ func _desenhar_trilho() -> void:
 
 
 func _desenhar_luz() -> void:
-	var tudo: Rect2 = Rect2(Vector2.ZERO, Vector2(_painel.x, _palco.end.y))
 	if estado != Estado.AO_VIVO:
-		_luz.draw_rect(tudo, Color(SOMBRA, APARENCIA[estado]["escuro"]))
 		return
 	for x: float in LUMINARIAS:
 		_luz.draw_colored_polygon(PackedVector2Array([Vector2(x - 8, 8), Vector2(x + 8, 8),
@@ -226,9 +247,8 @@ func _desenhar_luz() -> void:
 
 
 func _desenhar_frente() -> void:
-	for marca: int in _faltam:
-		var textura: Texture2D = _textura(Objetos.TODOS[_faltam[marca]]["sprite"])
-		_desenhar_fita(base_da_marca(marca), textura.get_width())
+	for marca: int in _placas:
+		_desenhar_placa_da_marca(marca)
 	for x: float in LUMINARIAS:
 		_desenhar_luminaria(x)
 	if estado == Estado.AO_VIVO:
@@ -236,10 +256,13 @@ func _desenhar_frente() -> void:
 	_desenhar_placa()
 
 
-## Cantos de fita amarela em volta da base do objeto que falta.
-func _desenhar_fita(base: Vector2, largura: int) -> void:
-	var area: Rect2 = Rect2(base + Vector2(-largura / 2 - 3, -18), Vector2(largura + 6, 20))
-	_cantos(area, 6.0, 2.0, FITA)
+## Em cima do objeto, da silhueta ou, com a marca vazia, no chão.
+func _desenhar_placa_da_marca(marca: int) -> void:
+	var textura: Texture2D = FEITA if _placas[marca] == Placa.FEITA else NUMEROS[marca - 1]
+	var topo: float = _alturas.get(marca, 0.0)
+	if _faltam.has(marca):
+		topo = maxf(topo, _altura(_faltam[marca]))
+	_frente.draw_texture(textura, base_da_marca(marca) - Vector2(textura.get_width() / 2, topo + 3.0 + textura.get_height()))
 
 
 func _desenhar_luminaria(x: float) -> void:
@@ -263,7 +286,9 @@ func _desenhar_moldura() -> void:
 func _desenhar_placa() -> void:
 	var aparencia: Dictionary = APARENCIA[estado]
 	var texto: float = _largura(aparencia["nome"])
-	var caixa: Rect2 = Rect2(0, -8, 18 + texto + 14 + 4, 21)
+	var tempo: String = "%d:%02d" % [contagem / 60, contagem % 60] if estado == Estado.A_SEGUIR else ""
+	var espaco_do_tempo: float = _largura(tempo) + 11.0 if tempo != "" else 0.0
+	var caixa: Rect2 = Rect2(0, -8, 18 + texto + 14 + 4 + espaco_do_tempo, 21)
 	caixa.position.x = roundf((_painel.x - caixa.size.x) / 2.0)
 	_frente.draw_rect(caixa, CONTORNO)
 	_frente.draw_rect(caixa.grow(-1.0), METAL.darkened(0.25))
@@ -271,21 +296,21 @@ func _desenhar_placa() -> void:
 	_frente.draw_rect(Rect2(caixa.position + Vector2(2, 2), Vector2(18, 17)), Layout.cor_do_estudio(numero))
 	_texto(_frente, caixa.position + Vector2(8, 7), str(numero), BRANCO)
 	_texto(_frente, caixa.position + Vector2(27, 7), aparencia["nome"], aparencia["letra"])
-	if estado == Estado.A_SEGUIR:
-		_desenhar_contagem()
-	elif estado == Estado.MONTANDO and progresso >= 0.0:
-		_frente.draw_rect(Rect2(103, 15, 82, 8), CONTORNO)
-		_frente.draw_rect(Rect2(104, 16, 80, 6), BRANCO)
-		_frente.draw_rect(Rect2(104, 16, roundf(80.0 * progresso), 6), Color("#8ac926"))
+	if tempo != "":
+		var lado: Rect2 = Rect2(caixa.end.x - 2 - espaco_do_tempo, caixa.position.y + 2, espaco_do_tempo, 17)
+		_frente.draw_rect(lado, CONTORNO)
+		_frente.draw_rect(lado.grow_individual(-1, 0, 0, 0), BRANCO)
+		_texto(_frente, lado.position + Vector2(6, 5), tempo, VERMELHO)
+	if estado == Estado.MONTANDO or estado == Estado.A_SEGUIR:
+		_desenhar_blocos()
 
 
-func _desenhar_contagem() -> void:
-	var texto: String = "%d:%02d" % [contagem / 60, contagem % 60]
-	var largura: float = _largura(texto) + 8.0
-	var caixa: Rect2 = Rect2(roundf((_painel.x - largura) / 2.0), 14, largura, 13)
+## Um bloco por marca, cheio para cada objeto pronto.
+func _desenhar_blocos() -> void:
+	var caixa: Rect2 = Rect2(roundf(_painel.x / 2.0) - 32, 13, 64, 8)
 	_frente.draw_rect(caixa, CONTORNO)
-	_frente.draw_rect(caixa.grow(-1.0), BRANCO)
-	_texto(_frente, caixa.position + Vector2(4, 3), texto, VERMELHO)
+	for i: int in _marcas.size():
+		_frente.draw_rect(Rect2(caixa.position + Vector2(1 + 21 * i, 1), Vector2(20, 5)), BLOCO_PRONTO if i < prontos else BLOCO_VAZIO)
 
 
 func _cantos(area: Rect2, comprimento: float, grossura: float, cor: Color) -> void:
@@ -297,15 +322,6 @@ func _cantos(area: Rect2, comprimento: float, grossura: float, cor: Color) -> vo
 					comprimento, grossura), cor)
 			_frente.draw_rect(Rect2(x - (grossura if direita else 0.0), y - (comprimento if baixo else 0.0),
 					grossura, comprimento), cor)
-
-
-## Pixel a pixel, para a linha não ficar borrada.
-func _elipse(onde: Node2D, centro: Vector2, raio: Vector2, cor: Color) -> void:
-	var pontos: Dictionary[Vector2, bool] = {}
-	for grau: int in 360:
-		pontos[(centro + Vector2.from_angle(deg_to_rad(grau)) * raio).round()] = true
-	for ponto: Vector2 in pontos:
-		onde.draw_rect(Rect2(ponto, Vector2.ONE), cor)
 
 
 ## "lugar" é o canto superior esquerdo da primeira letra.
