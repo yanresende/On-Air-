@@ -3,8 +3,9 @@ extends RefCounted
 ## Vale igual para o que este jogador faz e para o que os outros fazem.
 
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
+const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 
-## Objeto -> [dono, voando, quebrado].
+## Objeto -> [dono, voando, quebrado, guardado].
 var _antes: Dictionary[int, Array] = {}
 
 
@@ -12,10 +13,15 @@ func passo(objetos: Dictionary[int, Mundo.Objeto], encaixes: Array[Vector2]) -> 
 	var sons: Array[StringName] = []
 	for id: int in objetos:
 		var objeto: Mundo.Objeto = objetos[id]
-		var agora: Array = [objeto.dono, objeto.voo != null, objeto.quebrado]
+		var agora: Array = [objeto.dono, objeto.voo != null, objeto.quebrado, objeto.guardado]
 		var antes: Array = _antes.get(id, agora)
 		_antes[id] = agora
-		var som: StringName = _som(antes, agora, objeto.posicao in encaixes)
+		var som: StringName = &""
+		if antes[3] == agora[3]:
+			som = _som(antes, agora, objeto.posicao in encaixes)
+		elif antes[3] and DadosDosObjetos.TODOS[id].has("pecas"):
+			# Acabou de ser montado. As peças que voltam ao depósito não fazem som.
+			som = &"consertar"
 		if som != &"" and som not in sons:
 			sons.append(som)
 	return sons

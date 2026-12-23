@@ -17,7 +17,7 @@ func teste_dados_batem_com_o_gdd() -> void:
 	for id: int in Objetos.TODOS:
 		if Objetos.TODOS[id]["grande"]:
 			grandes.append(Objetos.TODOS[id]["nome"])
-	verificar_igual(Objetos.TODOS.size(), 15, "três objetos por programa")
+	verificar_igual(Objetos.TODOS.size() - Objetos.receitas().size() * 2, 15, "três objetos por programa")
 	verificar_igual(grandes, ["Fogão", "Bancada", "Gol", "Sofá", "Bateria"] as Array[String], "objetos grandes")
 	verificar_igual(_predio.marcas.size(), 6, "três marcas por estúdio")
 	for marca: int in _predio.marcas:
@@ -107,6 +107,8 @@ func teste_caminho_do_deposito_nao_e_longo() -> void:
 				var velocidade: float = Ajustes.VELOCIDADE_DO_JOGADOR
 				if Objetos.TODOS[id]["grande"]:
 					velocidade *= Ajustes.VELOCIDADE_COM_OBJETO_GRANDE
+				if not lugares.has(id):
+					continue
 				for marca: int in Estudio.marcas_do_estudio(Fases.estudio_de(fase, programa)):
 					var segundos: float = lugares[id].distance_to(Fases.mapa(fase).marcas[marca]) / velocidade
 					verificar(segundos < 7.0, "%s até a marca em %.1f s" % [Objetos.TODOS[id]["nome"], segundos])

@@ -1,4 +1,5 @@
-"""Desenha o que ainda falta na pasta arte/: a panela, o bolo, o fogão sem panela e a fonte.
+"""Desenha o que ainda falta na pasta arte/: a panela, o bolo, o fogão sem panela, as peças dos
+objetos que se montam e a fonte.
 
 python visual/provisorio/gerar.py   (precisa do Pillow)
 """
@@ -60,6 +61,116 @@ def fogao():
     for y in range(13, 29):
         for x in range(2, 20):
             im.putpixel((x, y), im.getpixel((35 - x if x < 16 else 33, y)))
+    return im
+
+
+def da_arte(nome):
+    return Image.open(os.path.join(PASTA, "../../arte/sprites/cenario/%s.png" % nome)).convert("RGBA")
+
+
+def contornar(im):
+    """Uma linha escura em volta de tudo que não é transparente, um pixel maior de cada lado."""
+    maior, _ = nova(im.width + 2, im.height + 2)
+    for x in range(im.width):
+        for y in range(im.height):
+            if im.getpixel((x, y))[3]:
+                for dx, dy in ((0, 1), (2, 1), (1, 0), (1, 2)):
+                    maior.paste(CONTORNO, (x + dx, y + dy, x + dx + 1, y + dy + 1))
+    maior.alpha_composite(im, (1, 1))
+    return maior
+
+
+def massa():
+    im, d = nova(28, 20)
+    d.ellipse((0, 11, 27, 19), fill=CONTORNO)
+    d.ellipse((1, 12, 26, 18), fill="#fff8ea")
+    d.rounded_rectangle((3, 2, 24, 16), 4, fill=CONTORNO)
+    d.rounded_rectangle((4, 3, 23, 15), 3, fill="#d98a4e")
+    d.ellipse((4, 2, 23, 8), fill="#eba868")
+    return im
+
+
+def cobertura():
+    im, d = nova(26, 24)
+    d.line((17, 8, 22, 0), fill=CONTORNO, width=4)
+    d.line((17, 8, 22, 1), fill="#c98b4a", width=2)
+    d.pieslice((0, -2, 25, 23), 0, 180, fill=CONTORNO)
+    d.pieslice((1, -2, 24, 22), 0, 180, fill="#8fc4f0")
+    d.ellipse((0, 6, 25, 14), fill=CONTORNO)
+    d.ellipse((1, 7, 24, 13), fill="#ff9ec4")
+    d.ellipse((6, 8, 16, 11), fill="#ffc4dc")
+    return im
+
+
+def painel():
+    """O mapa do tempo com a tela apagada e mais estreito."""
+    mapa = da_arte("mapa_tempo")
+    ImageDraw.Draw(mapa).rectangle((4, 4, 63, 43), fill="#8d95ad")
+    im, d = nova(44, 60)
+    im.paste(mapa.crop((0, 0, 22, 60)), (0, 0))
+    im.paste(mapa.crop((46, 0, 68, 60)), (22, 0))
+    d.line((8, 30, 26, 10), fill="#b4bbcf", width=3)
+    return im
+
+
+def desenhos():
+    """Uma folha com o sol e a nuvem do mapa do tempo."""
+    mapa = da_arte("mapa_tempo")
+    ceu = mapa.getpixel((5, 5))
+    mapa.putdata([(127, 208, 106, 255) if ponto == ceu else ponto for ponto in mapa.getdata()])
+    im, d = nova(36, 30)
+    d.rectangle((0, 0, 35, 29), fill=CONTORNO)
+    d.rectangle((1, 1, 34, 28), fill="#7fd06a")
+    im.paste(mapa.crop((17, 10, 28, 21)), (3, 4))
+    im.paste(mapa.crop((37, 10, 51, 26)), (18, 9))
+    return im
+
+
+def traves():
+    """O gol sem a rede e mais baixo."""
+    gol = da_arte("gol")
+    for x in range(5, 34):
+        for y in range(6, 74):
+            gol.putpixel((x, y), (0, 0, 0, 0))
+    im, _ = nova(42, 56)
+    im.paste(gol.crop((0, 0, 42, 28)), (0, 0))
+    im.paste(gol.crop((0, 52, 42, 80)), (0, 28))
+    return im
+
+
+def rede():
+    im, d = nova(32, 24)
+    d.ellipse((1, 1, 30, 27), fill="#5b6480")
+    for x in range(1, 31, 5):
+        d.line((x, 0, x + 4, 23), fill="#eef1fa")
+    for y in range(3, 24, 5):
+        d.line((0, y, 31, y), fill="#eef1fa")
+    fora, f = nova(32, 24)
+    f.ellipse((1, 1, 30, 27), fill="#ffffff")
+    return contornar(Image.composite(im, nova(32, 24)[0], fora.getchannel("A")))
+
+
+def pe():
+    return contornar(da_arte("abajur").crop((3, 19, 23, 58)))
+
+
+def cupula():
+    return contornar(da_arte("abajur").crop((0, 0, 26, 19)))
+
+
+def tambores():
+    return contornar(da_arte("bateria").crop((17, 19, 59, 54)))
+
+
+def pratos():
+    prato = da_arte("bateria").crop((0, 0, 17, 12))
+    ImageDraw.Draw(prato).rectangle((12, 9, 16, 11), fill=(0, 0, 0, 0))
+    im, d = nova(30, 36)
+    for x, y in ((0, 6), (12, 0)):
+        d.rectangle((x + 6, y + 8, x + 10, 34), fill=CONTORNO)
+        d.rectangle((x + 7, y + 8, x + 9, 33), fill="#a5aec4")
+        d.rectangle((x + 3, 33, x + 13, 35), fill=CONTORNO)
+        im.alpha_composite(prato, (x, y))
     return im
 
 
@@ -125,7 +236,7 @@ ACENTUADAS = {
 CEDILHA = "...##. ..##.."
 
 
-def desenhos():
+def desenho_das_letras():
     """Letra -> (linhas, quantas linhas ela sobe acima das outras)."""
     todas = {letra: (desenho.split(), 0) for letra, desenho in LETRAS.items()}
     for letra, (base, acento) in ACENTUADAS.items():
@@ -138,7 +249,7 @@ def fonte():
     """Folha de letras e a descrição no formato BMFont, que a Godot importa sozinha."""
     im, _ = nova(256, 64)
     linhas, x, y = [], 0, 0
-    for letra, (pontos, sobe) in desenhos().items():
+    for letra, (pontos, sobe) in desenho_das_letras().items():
         largura = len(pontos[0])
         if x + largura > 256:
             x, y = 0, y + 12
@@ -163,4 +274,6 @@ if __name__ == "__main__":
     panela().save(os.path.join(PASTA, "panela.png"))
     bolo().save(os.path.join(PASTA, "bolo.png"))
     fogao().save(os.path.join(PASTA, "fogao.png"))
+    for peca in (massa, cobertura, painel, desenhos, traves, rede, pe, cupula, tambores, pratos):
+        peca().save(os.path.join(PASTA, peca.__name__ + ".png"))
     fonte()

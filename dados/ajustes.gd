@@ -74,6 +74,8 @@ const CHANCE_DE_QUEBRAR: float = 0.5
 ## Quanto tempo o marcador da oficina leva para cruzar a barra, e a parte dela que conserta.
 const SEGUNDOS_DO_CONSERTO: float = 1.6
 const ZONA_DO_CONSERTO: Vector2 = Vector2(0.6, 0.8)
+## Quanto tempo uma pessoa segura o botão para montar um objeto. Duas juntas levam a metade.
+const SEGUNDOS_DA_MONTAGEM: float = 3.0
 
 ## A van da cidade: pixels por segundo, e por segundo ao quadrado ao arrancar e frear.
 const VELOCIDADE_DA_VAN: float = 200.0

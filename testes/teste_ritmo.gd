@@ -11,9 +11,9 @@ func teste_arrumacoes_do_deposito() -> void:
 		var predio: Estudio = Fases.mapa(fase)
 		var vistos: Dictionary[int, Dictionary] = {}
 		for semente: int in 200:
-			var lugares: Dictionary[int, Vector2] = predio.lugares_no_deposito(Fases.objetos(fase),
+			var lugares: Dictionary[int, Vector2] = predio.lugares_no_deposito(Fases.no_deposito(fase),
 					{} as Dictionary[int, Vector2], _sorteio_com(semente))
-			verificar_igual(lugares.size(), Fases.objetos(fase).size(), "fase %d: todos têm lugar" % fase)
+			verificar_igual(lugares.size(), Fases.no_deposito(fase).size(), "fase %d: todos têm lugar" % fase)
 			for id: int in lugares:
 				vistos.get_or_add(id, {})[lugares[id]] = true
 				verificar(predio.deposito.has_point(lugares[id]) and predio.chao.has_point(lugares[id]), "no depósito")
@@ -89,16 +89,25 @@ func teste_tempo_minimo_de_montagem() -> void:
 			var tempos: Array[float] = [0.0, 0.0]
 			for semente: int in SORTEIOS:
 				var sorteio: RandomNumberGenerator = _sorteio_com(semente)
-				var lugares: Dictionary[int, Vector2] = predio.lugares_no_deposito(Fases.objetos(fase),
+				var lugares: Dictionary[int, Vector2] = predio.lugares_no_deposito(Fases.no_deposito(fase),
 						{} as Dictionary[int, Vector2], sorteio)
 				var voltas: Array[Vector2] = []
 				for i: int in objetos.size():
-					var caminho: float = _caminho(grade, lugares[objetos[i]], predio.marcas[marcas[(i + semente) % 3]])
-					var ida: float = maxf(caminho - Ajustes.RAIO_DO_ENCAIXE, 0.0) / Ajustes.VELOCIDADE_DO_JOGADOR
-					if Objetos.TODOS[objetos[i]]["grande"]:
-						ida /= Ajustes.VELOCIDADE_COM_OBJETO_GRANDE
-					var volta: float = maxf(caminho - Ajustes.RAIO_DO_ENCAIXE - Ajustes.ALCANCE, 0.0)
-					voltas.append(Vector2(ida, volta / Ajustes.VELOCIDADE_DO_JOGADOR))
+					var marca: Vector2 = predio.marcas[marcas[(i + semente) % 3]]
+					var fator: float = Ajustes.VELOCIDADE_COM_OBJETO_GRANDE if Objetos.TODOS[objetos[i]]["grande"] else 1.0
+					if lugares.has(objetos[i]):
+						var caminho: float = _segundos(grade, lugares[objetos[i]], marca, Ajustes.RAIO_DO_ENCAIXE)
+						voltas.append(Vector2(caminho / fator, _segundos(grade, marca, lugares[objetos[i]], Ajustes.ALCANCE)))
+						continue
+					# Uma peça, a volta, a outra peça, a montagem e a ida até a marca.
+					var pecas: Array = Objetos.TODOS[objetos[i]]["pecas"]
+					var bancada: Vector2 = predio.oficina.get_center()
+					var total: float = Ajustes.SEGUNDOS_DA_MONTAGEM
+					for peca: int in pecas:
+						total += _segundos(grade, lugares[peca], bancada, 0.0)
+					total += _segundos(grade, bancada, lugares[pecas[1]], Ajustes.ALCANCE)
+					total += _segundos(grade, bancada, marca, Ajustes.RAIO_DO_ENCAIXE) / fator
+					voltas.append(Vector2(total, _segundos(grade, marca, lugares[pecas[0]], Ajustes.ALCANCE)))
 				tempos[0] += _de_uma_pessoa(voltas) / SORTEIOS
 				tempos[1] += _de_uma_dupla(voltas) / SORTEIOS
 			print("  fase %d, %s: %.0f s sozinho, %.0f s em dupla" % [fase, Programas.TODOS[programa]["nome"],
@@ -142,6 +151,10 @@ func _grade(predio: Estudio) -> AStarGrid2D:
 	return grade
 
 
+func _segundos(grade: AStarGrid2D, de: Vector2, para: Vector2, sobra: float) -> float:
+	return maxf(_caminho(grade, de, para) - sobra, 0.0) / Ajustes.VELOCIDADE_DO_JOGADOR
+
+
 func _caminho(grade: AStarGrid2D, de: Vector2, para: Vector2) -> float:
 	var pontos: PackedVector2Array = grade.get_point_path(Vector2i((de / CELULA).round()), Vector2i((para / CELULA).round()))
 	verificar(pontos.size() > 0, "há caminho de %s a %s" % [de, para])
@@ -162,7 +175,7 @@ func _no_ar() -> void:
 	for mundo: Mundo in _mundos.values():
 		mundo.encaixes = _predio.marcas
 		mundo.raio_do_encaixe = Ajustes.RAIO_DO_ENCAIXE
-		for id: int in Fases.lugar_dos_objetos(1):
+		for id: int in Fases.objetos(1):
 			mundo.adicionar_objeto(id, LONGE)
 	_andar_com_turno(30)
 

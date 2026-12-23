@@ -49,6 +49,7 @@ O alvo de ritmo é o do Overcooked: ninguém fica parado, e a montagem termina n
 - Cada programa tem um estúdio fixo: telejornal no 1 e culinária no 2. O que abre a partida é sorteado.
 - Nos últimos 15 segundos, o próximo estúdio mostra a contagem para todos. Quem ainda estiver no quadro quando ele entra no ar é pego.
 - Quando um estúdio sai do ar, os objetos do palco dele voltam ao depósito, em lugares sorteados. Cada montagem começa do zero. O que alguém carrega continua na mão.
+- Um objeto de cada programa não vem pronto: são duas peças no depósito, montadas na oficina. No fim do bloco, o que está no palco volta em peças, inteiras. Montado e deixado fora do palco, continua pronto.
 - O apresentador é um só e vai para o estúdio que está ao vivo. Trocar a roupa antes da hora prejudica o programa que está no ar.
 
 1. O diretor do bloco recebe o roteiro dele e o do bloco seguinte: quais objetos, em quais marcas, e com qual figurino. Os objetos são sorteados entre as marcas, menos a bancada, que só cabe na marca 2.
@@ -78,6 +79,7 @@ O controle usa movimento e três botões, para que qualquer pessoa jogue em meno
 | Depósito | Guarda os objetos de todos os programas, misturados | Pegar e devolver |
 | Camarim | Troca o figurino do apresentador | Segurar o botão; soltar antes perde o progresso. Um jogador por vez |
 | Oficina | Conserta objeto quebrado | Parar no ponto certo; errar deixa o objeto quebrado, e dá para tentar de novo. Ele continua quebrado nos blocos e turnos seguintes até ser consertado |
+| Oficina | Monta um objeto a partir de duas peças | As duas peças inteiras no chão dela; segurar por 3 s de mãos livres. Duas pessoas juntas levam a metade, e parar no meio não perde o que foi feito |
 | Palco | Recebe os objetos nas 3 marcas | Soltar o objeto sobre a marca |
 
 ### Mecânica central: a câmera

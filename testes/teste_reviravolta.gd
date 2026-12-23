@@ -98,7 +98,7 @@ func _comecar_a_novela(semente: int = 0) -> void:
 		_turnos[1].receber_pedido(id, [Turno.Pedido.PRONTO, FASE])
 		_turnos[id].reviravolta.connect(func(mudancas: Dictionary) -> void: _avisos[id].append(mudancas))
 		_mundos[id].encaixes = _predio.marcas
-		for objeto: int in Fases.lugar_dos_objetos(FASE):
+		for objeto: int in Fases.objetos(FASE):
 			_mundos[id].adicionar_objeto(objeto, Vector2(500, 500))
 	_andar_com_turno(1)
 	while _turnos[1].programa != NOVELA:

@@ -22,6 +22,7 @@ var _alturas: Dictionary[int, float] = {}
 var _soltos: Dictionary[int, Vector2] = {}
 ## Objeto -> [de onde saiu, há quantos segundos].
 var _saltos: Dictionary[int, Array] = {}
+var _receitas: Dictionary[int, Array] = Dados.receitas()
 var _nos: Dictionary[int, Node2D] = {}
 var _texturas: Dictionary[int, Texture2D] = {}
 
@@ -46,6 +47,10 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 		var objeto: Mundo.Objeto = _objetos[id]
 		var lugar: Vector2 = objeto.posicao
 		_alturas[id] = 0.0
+		if objeto.guardado:
+			_soltos.erase(id)
+			_saltos.erase(id)
+			continue
 		if objeto.voo != null:
 			_alturas[id] = roundf(sin(objeto.voo.parte() * PI) * ALTURA_DO_VOO + 15.0)
 		elif jogadores.has(objeto.dono):
@@ -60,7 +65,12 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 		_nos[id].position = lugar
 		_nos[id].queue_redraw()
 	for id: int in _nos:
-		_nos[id].visible = _objetos.has(id)
+		_nos[id].visible = _objetos.has(id) and not _objetos[id].guardado
+	for id: int in _receitas:
+		if _soltos.has(id):
+			# Se ele for desmontado, as peças saem de onde ele estava.
+			for peca: int in _receitas[id]:
+				_soltos[peca] = _soltos[id]
 	_nome.queue_redraw()
 
 

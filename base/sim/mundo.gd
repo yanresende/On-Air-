@@ -51,6 +51,8 @@ class Objeto:
 	## Deixa mais lento quem carrega.
 	var grande: bool = false
 	var quebrado: bool = false
+	## Fora do jogo: um objeto ainda não montado, ou as peças de um que já foi.
+	var guardado: bool = false
 	## null se não está no ar.
 	var voo: Voo = null
 
@@ -83,18 +85,27 @@ var areas_de_conserto: Array[int] = []
 ## Quanto tempo o marcador leva para cruzar a barra, e entre que partes dela conserta.
 var segundos_do_conserto: float = 1.0
 var zona_do_conserto: Vector2 = Vector2.ZERO
+## Objeto -> as peças que o formam. Ou o objeto está em jogo, ou as peças dele estão.
+var receitas: Dictionary[int, Array] = {}
+## Áreas de conserto que também montam: as peças no chão dela, e alguém de mãos livres usando.
+var areas_de_montagem: Array[int] = []
+## Com uma pessoa. Com mais, o tempo se divide.
+var segundos_da_montagem: float = 1.0
 var arremesso_maximo: float = 0.0
 var velocidade_do_arremesso: float = 1.0
 var raio_de_captura: float = 0.0
 var chance_de_quebrar: float = 0.0
 var sorteio: RandomNumberGenerator = RandomNumberGenerator.new()
-## Só o anfitrião decide quem agarra um objeto no ar e o que acontece quando ele cai.
+## Só o anfitrião decide quem agarra um objeto no ar, o que acontece quando ele cai e quando uma
+## montagem fica pronta.
 var decide_voos: bool = true
 ## Quanto da velocidade sobra ao carregar um objeto grande.
 var fator_com_objeto_grande: float = 1.0
 
 ## Há quanto tempo cada jogador conserta. PASSOU depois de passar do ponto.
 var _consertos: Dictionary[int, float] = {}
+## Objeto -> os segundos de trabalho já feitos. Quem para no meio não perde o que fez.
+var _montagens: Dictionary[int, float] = {}
 var _velocidade: float
 var _alcance: float
 var _area: Rect2
@@ -146,13 +157,15 @@ func levar_objetos(lugares: Dictionary[int, Vector2]) -> void:
 
 
 func esta_solto(id: int) -> bool:
-	return objetos.has(id) and objetos[id].dono == NENHUM and objetos[id].voo == null
+	return (objetos.has(id) and not objetos[id].guardado and objetos[id].dono == NENHUM
+			and objetos[id].voo == null)
 
 
 ## Para trocar todos por outros. Quem segurava algo fica de mãos vazias.
 func tirar_objetos() -> void:
 	objetos.clear()
 	_consertos.clear()
+	_montagens.clear()
 
 
 ## Para trocar de sala: todos voltam aos pontos de entrada, que podem ser outros.
@@ -193,17 +206,90 @@ func atender(jogador: int, pedido: Pedido) -> void:
 			arremessar(jogador, pedido.objeto, pedido.vetor)
 
 
+## Chamar a cada passo, depois de passo(). "usos" diz que área cada jogador está usando.
+func avancar_montagens(delta: float, usos: Dictionary[int, int]) -> void:
+	var prontas: Array[int] = []
+	for area: int in areas_de_montagem:
+		var id: int = montagem_pronta(area)
+		if id == NENHUM:
+			continue
+		prontas.append(id)
+		for jogador: int in usos:
+			if usos[jogador] == area and objeto_na_mao(jogador) == NENHUM:
+				_montagens[id] = _montagens.get(id, 0.0) + delta
+		if _montagens.get(id, 0.0) >= segundos_da_montagem - FOLGA and decide_voos:
+			_montar(id)
+	for id: int in _montagens.keys():
+		if id not in prontas:
+			_montagens.erase(id)
+
+
+## O objeto que já tem todas as peças inteiras no chão da área, ou NENHUM.
+func montagem_pronta(area: int) -> int:
+	for id: int in receitas:
+		if objetos.has(id) and objetos[id].guardado and pecas_que_faltam(area, id).is_empty():
+			return id
+	return NENHUM
+
+
+func pecas_que_faltam(area: int, id: int) -> Array[int]:
+	var faltam: Array[int] = []
+	for peca: int in receitas[id]:
+		if not esta_solto(peca) or objetos[peca].quebrado or not areas_de_uso[area].has_point(objetos[peca].posicao):
+			faltam.append(peca)
+	return faltam
+
+
+## De 0 a 1, ou negativo se não há o que montar ou ninguém começou.
+func progresso_da_montagem(area: int) -> float:
+	var id: int = montagem_pronta(area)
+	return minf(_montagens[id] / segundos_da_montagem, 1.0) if _montagens.has(id) else -1.0
+
+
+## O objeto volta a ser peças, inteiras e no mesmo lugar. Falso se ele não está solto ou não tem peças.
+func desmontar(id: int) -> bool:
+	if not esta_solto(id) or not receitas.has(id):
+		return false
+	for peca: int in receitas[id]:
+		if not objetos.has(peca):
+			return false
+	objetos[id].guardado = true
+	for peca: int in receitas[id]:
+		objetos[peca].guardado = false
+		objetos[peca].quebrado = false
+		objetos[peca].posicao = objetos[id].posicao
+	objeto_mudou.emit(id)
+	return true
+
+
+func _montar(id: int) -> void:
+	var meio: Vector2 = Vector2.ZERO
+	for peca: int in receitas[id]:
+		objetos[peca].guardado = true
+		meio += objetos[peca].posicao / receitas[id].size()
+	objetos[id].guardado = false
+	objetos[id].quebrado = false
+	objetos[id].posicao = meio
+	_montagens.erase(id)
+	objeto_mudou.emit(id)
+
+
 ## A área que o jogador está usando, ou NENHUM. Precisa estar com as mãos livres ou, nas
-## áreas de conserto, com um objeto quebrado. Enquanto usa, ele não anda nem mexe em objetos.
+## áreas de conserto, com um objeto quebrado ou diante de uma montagem pronta. Enquanto usa, ele não anda nem mexe em objetos.
 func uso_de(jogador: int) -> int:
 	if not segurando.get(jogador, false) or not posicoes.has(jogador):
 		return NENHUM
 	var na_mao: int = objeto_na_mao(jogador)
 	for id: int in areas_de_uso:
+		if not areas_de_uso[id].has_point(posicoes[jogador]):
+			continue
 		var pronto: bool = na_mao == NENHUM
 		if id in areas_de_conserto:
-			pronto = na_mao != NENHUM and objetos[na_mao].quebrado
-		if pronto and areas_de_uso[id].has_point(posicoes[jogador]):
+			if na_mao != NENHUM:
+				pronto = objetos[na_mao].quebrado
+			else:
+				pronto = id in areas_de_montagem and montagem_pronta(id) != NENHUM
+		if pronto:
 			return id
 	return NENHUM
 
@@ -260,7 +346,7 @@ func encaixe_perto(lugar: Vector2) -> int:
 
 func objeto_no_encaixe(encaixe: int) -> int:
 	for id: int in objetos:
-		if objetos[id].dono == NENHUM and objetos[id].voo == null and objetos[id].posicao == encaixes[encaixe]:
+		if esta_solto(id) and objetos[id].posicao == encaixes[encaixe]:
 			return id
 	return NENHUM
 
@@ -307,7 +393,7 @@ func pode_sinalizar(jogador: int, tipo: int, id: int) -> bool:
 		Alvo.LUGAR:
 			return id == NENHUM
 		Alvo.OBJETO:
-			return objetos.has(id) and (objetos[id].dono == jogador
+			return objetos.has(id) and not objetos[id].guardado and (objetos[id].dono == jogador
 					or _distancia(jogador, id) <= _alcance * TOLERANCIA_DO_SINAL)
 		Alvo.ENCAIXE:
 			return (encaixes.has(id)
@@ -355,7 +441,7 @@ func progresso_do_conserto(jogador: int) -> float:
 ## O tempo é contado nos passos do próprio jogador, não no relógio do anfitrião. Assim o
 ## ponto em que ele largou o botão é o mesmo nos dois lados, com qualquer atraso.
 func _avancar_conserto(jogador: int, delta: float) -> void:
-	if uso_de(jogador) in areas_de_conserto:
+	if objeto_na_mao(jogador) != NENHUM and uso_de(jogador) in areas_de_conserto:
 		if _consertos.get(jogador, 0.0) == PASSOU:
 			return
 		_consertos[jogador] = _consertos.get(jogador, 0.0) + delta
@@ -417,8 +503,7 @@ func _onde_fica(lugar: Vector2) -> Vector2:
 
 
 func _alcanca(jogador: int, id_objeto: int) -> bool:
-	return (objetos.has(id_objeto) and objetos[id_objeto].dono == NENHUM
-			and objetos[id_objeto].voo == null and _distancia(jogador, id_objeto) <= _alcance)
+	return esta_solto(id_objeto) and _distancia(jogador, id_objeto) <= _alcance
 
 
 func _distancia(jogador: int, id_objeto: int) -> float:

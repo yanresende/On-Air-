@@ -28,9 +28,13 @@ func teste_dez_minutos_terminam_iguais() -> void:
 		mundo.velocidade_do_arremesso = 600.0
 		mundo.raio_de_captura = 50.0
 		mundo.chance_de_quebrar = 0.5
-		for id: int in Fases.lugar_dos_objetos(1):
+		mundo.receitas = Objetos.receitas()
+		mundo.areas_de_montagem = [Estudio.USO_OFICINA]
+		mundo.segundos_da_montagem = 1.0
+		for id: int in Fases.todos_os_objetos(1):
 			# Metade do mapa, para os dois se encontrarem mais.
-			mundo.adicionar_objeto(id, Fases.lugar_dos_objetos(1)[id] * 0.9, Objetos.TODOS[id]["grande"])
+			mundo.adicionar_objeto(id, Fases.lugar_dos_objetos(1).get(id, Vector2.ZERO) * 0.9, Objetos.TODOS[id]["grande"])
+			mundo.objetos[id].guardado = Objetos.TODOS[id].has("pecas")
 	# Com esta semente, uma atualização antiga chega logo depois de um conserto do convidado.
 	_mundos[1].sorteio.seed = 6
 	var anfitriao: Mundo = _mundos[1]
@@ -97,6 +101,7 @@ func teste_dez_minutos_terminam_iguais() -> void:
 		verificar_igual(convidado.objetos[id].dono, certo.dono, "dono do objeto %d" % id)
 		verificar_igual(convidado.objetos[id].posicao, certo.posicao, "lugar do objeto %d" % id)
 		verificar_igual(convidado.objetos[id].quebrado, certo.quebrado, "objeto %d quebrado" % id)
+		verificar_igual(convidado.objetos[id].guardado, certo.guardado, "objeto %d guardado" % id)
 		verificar(certo.voo == null and convidado.objetos[id].voo == null, "objeto %d no chão" % id)
 		if certo.dono != Mundo.NENHUM:
 			verificar(not na_mao.has(certo.dono), "ninguém segura dois objetos")
@@ -108,9 +113,12 @@ func _escolher_acoes() -> void:
 	for id: int in _direcoes:
 		if _acoes.randf() < 0.05:
 			var mundo: Mundo = _mundos[id]
-			var destino: Vector2 = mundo.objetos[_acoes.randi_range(1, 6)].posicao
+			var escolhido: int = mundo.objetos.keys()[_acoes.randi_range(0, mundo.objetos.size() - 1)]
+			var destino: Vector2 = mundo.objetos[escolhido].posicao
 			if mundo.objeto_na_mao(id) != Mundo.NENHUM:
 				destino = _predio.marcas[Estudio.id_da_marca(1, _acoes.randi_range(1, 3))]
+				if mundo.objeto_na_mao(id) > 30:
+					destino = _predio.oficina.get_center()
 			_direcoes[id] = [
 				(destino - mundo.posicoes[id]).normalized(),
 				(destino - mundo.posicoes[id]).normalized(),

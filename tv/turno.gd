@@ -478,16 +478,19 @@ func _predio() -> Estudio:
 	return Fases.mapa(escolha)
 
 
-## Os objetos soltos nestas áreas voltam ao depósito, em lugares sorteados.
+## Os objetos soltos nestas áreas voltam ao depósito, em lugares sorteados. Os montados voltam em peças.
 func _guardar_objetos(mundo: Mundo, areas: Array[Rect2]) -> void:
 	var voltam: Array[int] = []
 	var ficam: Dictionary[int, Vector2] = {}
-	for id: int in Fases.objetos(escolha):
-		if not mundo.esta_solto(id):
+	for id: int in Fases.todos_os_objetos(escolha):
+		if not mundo.esta_solto(id) or id in voltam:
 			continue
 		var lugar: Vector2 = mundo.objetos[id].posicao
 		if areas.any(func(area: Rect2) -> bool: return area.grow(1.0).has_point(lugar)):
-			voltam.append(id)
+			if mundo.desmontar(id):
+				voltam.append_array(mundo.receitas[id])
+			else:
+				voltam.append(id)
 		else:
 			ficam[id] = lugar
 	mundo.levar_objetos(_predio().lugares_no_deposito(voltam, ficam, _sorteio))

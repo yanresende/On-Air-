@@ -7,6 +7,7 @@ extends RefCounted
 
 const Estudio: GDScript = preload("res://dados/estudio.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
+const Objetos: GDScript = preload("res://dados/objetos.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const PRIMEIRA: int = 1
 
@@ -79,7 +80,7 @@ static func figurinos(fase: int) -> Array[int]:
 	return lista
 
 
-## Os objetos de todos os programas da fase.
+## Os objetos que os programas da fase pedem nas marcas.
 static func objetos(fase: int) -> Array[int]:
 	var lista: Array[int] = []
 	for programa: Dictionary in programas(fase).values():
@@ -87,11 +88,28 @@ static func objetos(fase: int) -> Array[int]:
 	return lista
 
 
+## O que fica no depósito quando nada está montado: as peças no lugar dos objetos que se montam.
+static func no_deposito(fase: int) -> Array[int]:
+	var lista: Array[int] = []
+	for id: int in objetos(fase):
+		lista.append_array(Objetos.TODOS[id].get("pecas", [id]))
+	return lista
+
+
+## Tudo que pode aparecer na fase: os objetos prontos e as peças.
+static func todos_os_objetos(fase: int) -> Array[int]:
+	var lista: Array[int] = objetos(fase)
+	for id: int in no_deposito(fase):
+		if id not in lista:
+			lista.append(id)
+	return lista
+
+
 ## Objeto -> onde ele fica antes da primeira partida. É igual em todas as telas: a semente é a fase.
 static func lugar_dos_objetos(fase: int) -> Dictionary[int, Vector2]:
 	var sorteio: RandomNumberGenerator = RandomNumberGenerator.new()
 	sorteio.seed = fase
-	return mapa(fase).lugares_no_deposito(objetos(fase), {} as Dictionary[int, Vector2], sorteio)
+	return mapa(fase).lugares_no_deposito(no_deposito(fase), {} as Dictionary[int, Vector2], sorteio)
 
 
 ## Quantas estrelas a equipe precisa ter.

@@ -297,7 +297,7 @@ L1 a L3 vêm antes do equilíbrio, para a D6 já ajustar todos os modos.
 
 **Yan confere:** do primeiro ao último bloco, sempre há o que buscar.
 
-### [ ] R2. Objetos que se constroem
+### [x] R2. Objetos que se constroem
 - Um objeto por programa não vem pronto: são duas peças no depósito. A equipe leva as duas a uma das bancadas e segura o botão de usar para montar.
 - Fase 1: o bolo (massa e cobertura) e o mapa do tempo (painel e desenhos). Depois, um em cada programa das outras fases.
 - Duas pessoas podem dividir: uma traz as peças, a outra monta. No fim do bloco, o objeto se desmonta, e as peças voltam ao depósito.

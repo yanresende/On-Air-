@@ -139,7 +139,7 @@ func _desenhar(id: int) -> void:
 ## A estação em que o jogador está trabalhando, ou zero. Consertar exige um objeto nas mãos.
 func _estacao(id: int) -> int:
 	var uso: int = _usos.get(id, 0)
-	if uso == Estudio.USO_CAMARIM or (uso == Estudio.USO_OFICINA and id in _carregando):
+	if uso in [Estudio.USO_CAMARIM, Estudio.USO_OFICINA]:
 		return uso
 	return 0
 

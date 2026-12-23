@@ -48,6 +48,7 @@ func passo_de_todos(entradas: Dictionary[int, Entrada]) -> void:
 			if pedido != null:
 				acoes[id].append(pedido)
 	_mundo.passo(PASSO, acoes)
+	_mundo.avancar_montagens(PASSO, usos())
 
 
 func posicoes_na_tela(fracao: float) -> Dictionary[int, Vector2]:

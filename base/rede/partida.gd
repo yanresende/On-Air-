@@ -37,6 +37,9 @@ const DIFERENCA_MAXIMA_DO_RELOGIO: float = 18.0
 const AJUSTE_DO_RELOGIO: float = 0.1
 ## No lugar da hora em que um voo começou.
 const SEM_VOO: float = -1000.0
+## O estado de um objeto, somado em um byte.
+const QUEBRADO: int = 1
+const GUARDADO: int = 2
 
 
 ## Um pedido de pegar ou soltar que ainda não foi atendido ou respondido.
@@ -307,6 +310,7 @@ func _passo_do_anfitriao(direcao: Vector2, pegar_ou_soltar: bool, segurando_usar
 		if pedido != null:
 			acoes[_meu_id].append(pedido)
 	_mundo.passo(PASSO, acoes)
+	_mundo.avancar_montagens(PASSO, usos())
 
 	for id: int in _convidados:
 		if _convidados[id].falta_responder:
@@ -343,19 +347,19 @@ func _enviar_objetos(para: int) -> void:
 	var donos: PackedInt32Array = []
 	# No ar, a posição enviada é a de onde o objeto saiu.
 	var posicoes: PackedVector2Array = []
-	var quebrados: PackedByteArray = []
+	var estados: PackedByteArray = []
 	var destinos: PackedVector2Array = []
 	var inicios: PackedFloat64Array = []
 	for id: int in _mundo.objetos:
 		var objeto: Mundo.Objeto = _mundo.objetos[id]
 		ids.append(id)
 		donos.append(objeto.dono)
-		quebrados.append(1 if objeto.quebrado else 0)
+		estados.append((QUEBRADO if objeto.quebrado else 0) + (GUARDADO if objeto.guardado else 0))
 		posicoes.append(objeto.voo.origem if objeto.voo != null else objeto.posicao)
 		destinos.append(objeto.voo.destino if objeto.voo != null else Vector2.ZERO)
 		inicios.append(tempo() - objeto.voo.decorrido if objeto.voo != null else SEM_VOO)
 	_enviar.call(para, [Mensagem.OBJETOS, _convidados[para].pedido_respondido,
-			_convidados[para].numero_processado(), ids, donos, posicoes, quebrados,
+			_convidados[para].numero_processado(), ids, donos, posicoes, estados,
 			destinos, inicios], true)
 
 
@@ -440,6 +444,7 @@ func _passo_do_convidado(direcao: Vector2, pegar_ou_soltar: bool, segurando_usar
 		_pendentes.pop_front()
 		_velocidades_pendentes.pop_front()
 	_mundo.passo(PASSO, { _meu_id: [segurando_usar, direcao] } as Dictionary[int, Array])
+	_mundo.avancar_montagens(PASSO, usos())
 	var direcoes: PackedVector2Array = PackedVector2Array(_pendentes.slice(-DIRECOES_POR_ENVIO))
 	# Cada pedido sem resposta vai como um par: número e passo.
 	var pedidos: PackedInt32Array = []
@@ -476,9 +481,9 @@ func _ao_consertar(jogador: int, certo: bool, _passou: bool) -> void:
 ## Adota o que o anfitrião decidiu e refaz por cima só os pedidos que ele ainda não viu.
 ## Um pedido recusado some aqui.
 func _receber_objetos(pedido_respondido: int, meu_numero_processado: int, ids: PackedInt32Array, donos: PackedInt32Array,
-		posicoes: PackedVector2Array, quebrados: PackedByteArray, destinos: PackedVector2Array,
+		posicoes: PackedVector2Array, estados: PackedByteArray, destinos: PackedVector2Array,
 		inicios: PackedFloat64Array) -> void:
-	for tamanho: int in [donos.size(), posicoes.size(), quebrados.size(), destinos.size(), inicios.size()]:
+	for tamanho: int in [donos.size(), posicoes.size(), estados.size(), destinos.size(), inicios.size()]:
 		if tamanho != ids.size():
 			return
 	var voos_antes: Dictionary[int, Mundo.Voo] = {}
@@ -489,7 +494,8 @@ func _receber_objetos(pedido_respondido: int, meu_numero_processado: int, ids: P
 				voos_antes[ids[i]] = objeto.voo
 			objeto.posicao = posicoes[i]
 			objeto.dono = donos[i]
-			objeto.quebrado = quebrados[i] != 0
+			objeto.quebrado = estados[i] & QUEBRADO != 0
+			objeto.guardado = estados[i] & GUARDADO != 0
 			if _consertados.has(ids[i]):
 				if _consertados[ids[i]] > meu_numero_processado and objeto.dono == _meu_id:
 					# O anfitrião enviou isto antes de ver o conserto.

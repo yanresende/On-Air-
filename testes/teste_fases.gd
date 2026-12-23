@@ -20,7 +20,14 @@ func teste_dados_de_cada_fase() -> void:
 		pedidos.sort()
 		var no_deposito: Array[int] = lugares.keys()
 		no_deposito.sort()
-		verificar_igual(no_deposito, pedidos, "%s: só os objetos dos programas" % nome)
+		var prontos: Array[int] = []
+		var que_se_montam: int = 0
+		for id: int in pedidos:
+			prontos.append_array(Objetos.TODOS[id].get("pecas", [id]))
+			que_se_montam += int(Objetos.TODOS[id].has("pecas"))
+		prontos.sort()
+		verificar_igual(no_deposito, prontos, "%s: só os objetos dos programas, em peças" % nome)
+		verificar_igual(que_se_montam, estudios.size(), "%s: um objeto para montar por programa" % nome)
 		for id: int in lugares:
 			verificar(Fases.mapa(fase).deposito.has_point(lugares[id]), "%s: %s no depósito" % [nome, Objetos.TODOS[id]["nome"]])
 		for figurino: int in Fases.figurinos(fase):

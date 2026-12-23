@@ -1,5 +1,5 @@
 extends Node2D
-## A barra de conserto da oficina, a mira do arremesso e o resultado do conserto.
+## As barras de conserto e de montagem da oficina, a mira do arremesso e o resultado do conserto.
 
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
@@ -12,6 +12,8 @@ const SEGUNDOS_DO_RESULTADO: float = 1.4
 var predio: DadosDoEstudio
 ## Progresso de 0 a 1, ou negativo se ninguém está consertando.
 var _progresso: float = -1.0
+## Quanto da montagem está feito, de 0 a 1, ou negativo.
+var _montagem: float = -1.0
 var _dica: String = ""
 ## De onde -> para onde, a partir dali, cada jogador desta tela mira.
 var _miras: Dictionary[Vector2, Vector2] = {}
@@ -20,8 +22,9 @@ var _cor_do_resultado: Color = VERDE
 var _falta_do_resultado: float = 0.0
 
 
-func mostrar(progresso: float, dica: String, miras: Dictionary[Vector2, Vector2], delta: float) -> void:
+func mostrar(progresso: float, montagem: float, dica: String, miras: Dictionary[Vector2, Vector2], delta: float) -> void:
 	_progresso = progresso
+	_montagem = montagem
 	_dica = dica
 	_miras = miras
 	_falta_do_resultado = maxf(_falta_do_resultado - delta, 0.0)
@@ -45,6 +48,11 @@ func _draw() -> void:
 		draw_rect(barra, Color.WHITE, false, 1.5)
 		var x: float = barra.position.x + barra.size.x * _progresso
 		draw_line(Vector2(x, barra.position.y - 4.5), Vector2(x, barra.end.y + 4.5), Color.WHITE, 3.75)
+	elif _montagem >= 0.0:
+		var feito: Rect2 = Rect2(Vector2(area.position.x, area.end.y + 18.0), Vector2(area.size.x, 13))
+		draw_rect(feito, Color(0.08, 0.08, 0.12))
+		draw_rect(Rect2(feito.position, Vector2(feito.size.x * _montagem, feito.size.y)), AMARELO)
+		draw_rect(feito, Color.WHITE, false, 1.5)
 	if _falta_do_resultado > 0.0:
 		_texto(area.end.y + 13, _resultado, 13, _cor_do_resultado)
 	elif _dica != "":

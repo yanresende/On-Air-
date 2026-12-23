@@ -651,7 +651,7 @@ func _mostrar_estudios(tempo: float, delta: float) -> void:
 	var objetos: Dictionary[int, Mundo.Objeto] = _partida.objetos()
 	var no_lugar: Dictionary[int, int] = {}
 	for id: int in objetos:
-		if objetos[id].dono == Mundo.NENHUM and objetos[id].voo == null:
+		if _mundo.esta_solto(id):
 			var marca: Variant = _predio.marcas.find_key(objetos[id].posicao)
 			if marca != null:
 				no_lugar[marca] = id
@@ -822,7 +822,8 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 	for id: int in daqui:
 		progresso = maxf(progresso, _mundo.progresso_do_conserto(id))
 	for id: int in usos:
-		if id not in daqui and usos[id] == DadosDoEstudio.USO_OFICINA:
+		if (id not in daqui and usos[id] == DadosDoEstudio.USO_OFICINA
+				and _mundo.objeto_na_mao(id) != Mundo.NENHUM):
 			_consertos_dos_outros[id] = _consertos_dos_outros.get(id, 0.0) + delta
 	for id: int in _consertos_dos_outros.keys():
 		if usos.get(id, Mundo.NENHUM) != DadosDoEstudio.USO_OFICINA:
@@ -842,8 +843,27 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 			if na_mao != Mundo.NENHUM and _mundo.objetos[na_mao].quebrado:
 				dica = "Segure %s e solte no verde" % _tecla_de_usar(id)
 			elif dica == "":
-				dica = "Traga um objeto quebrado"
-	_oficina.mostrar(progresso, dica, miras, delta)
+				dica = _dica_da_montagem(id)
+	_oficina.mostrar(progresso, _mundo.progresso_da_montagem(DadosDoEstudio.USO_OFICINA), dica, miras, delta)
+
+
+## O que falta para montar algo na bancada, para quem está nela.
+func _dica_da_montagem(jogador: int) -> String:
+	var area: int = DadosDoEstudio.USO_OFICINA
+	var na_mao: int = _mundo.objeto_na_mao(jogador)
+	var pronta: int = _mundo.montagem_pronta(area)
+	if pronta != Mundo.NENHUM and na_mao == Mundo.NENHUM:
+		return "Segure %s: montar %s" % [_tecla_de_usar(jogador), DadosDosObjetos.TODOS[pronta]["nome"]]
+	for id: int in _mundo.receitas:
+		if na_mao in _mundo.receitas[id]:
+			return "Solte aqui: %s" % DadosDosObjetos.TODOS[na_mao]["nome"]
+	for id: int in _mundo.receitas:
+		if not _mundo.objetos.has(id) or not _mundo.objetos[id].guardado:
+			continue
+		var faltam: Array[int] = _mundo.pecas_que_faltam(area, id)
+		if not faltam.is_empty() and faltam.size() < _mundo.receitas[id].size():
+			return "Falta: %s" % DadosDosObjetos.TODOS[faltam[0]]["nome"]
+	return "Traga peças ou algo quebrado"
 
 
 func _montar_mundo() -> Mundo:
@@ -856,6 +876,9 @@ func _montar_mundo() -> Mundo:
 	mundo.areas_de_conserto = [DadosDoEstudio.USO_OFICINA]
 	mundo.segundos_do_conserto = Ajustes.SEGUNDOS_DO_CONSERTO
 	mundo.zona_do_conserto = Ajustes.ZONA_DO_CONSERTO
+	mundo.receitas = DadosDosObjetos.receitas()
+	mundo.areas_de_montagem = [DadosDoEstudio.USO_OFICINA]
+	mundo.segundos_da_montagem = Ajustes.SEGUNDOS_DA_MONTAGEM
 	mundo.arremesso_maximo = Ajustes.ARREMESSO_MAXIMO
 	mundo.velocidade_do_arremesso = Ajustes.VELOCIDADE_DO_ARREMESSO
 	mundo.raio_de_captura = Ajustes.RAIO_DE_CAPTURA
@@ -902,8 +925,9 @@ func _arrumar_interface() -> void:
 func _por_objetos(mundo: Mundo, fase: int) -> void:
 	var lugares: Dictionary[int, Vector2] = Fases.lugar_dos_objetos(fase)
 	var sprites: Array[String] = []
-	for id: int in lugares:
-		mundo.adicionar_objeto(id, lugares[id], DadosDosObjetos.TODOS[id]["grande"])
+	for id: int in Fases.todos_os_objetos(fase):
+		mundo.adicionar_objeto(id, lugares.get(id, _predio.deposito.position), DadosDosObjetos.TODOS[id]["grande"])
+		mundo.objetos[id].guardado = not lugares.has(id)
 		sprites.append(DadosDosObjetos.TODOS[id]["sprite"])
 	_mapa.esconder_iguais(sprites)
 	_objetos.esquecer()
