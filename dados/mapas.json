@@ -63,42 +63,48 @@
    ]
   },
   "estrada": {
+   "_acrescentado": "passagens e cobre: a rampa da esquerda e a da direita, que abrem e recolhem juntas. trechos: o que muda no desenho. agua: a estrada, medida no fundo. placas: o meio da placa de uma estacao, quando algo a cobriria.",
+   "planta_nova": true,
    "painel": "topo_centro",
-   "deposito": [542, 96, 260, 152],
-   "fileiras": [48, 96, 142],
-   "entradas": [[440, 220], [400, 350], [510, 220], [440, 420]],
-   "chao": [4, 96, 800, 424],
-   "_acrescentado": "cobre: as duas rampas. agua: a estrada entre os caminhoes. desliza: tudo abaixo de 'ate' anda junto com o caminhao de baixo, e entre 'de' e 'ate' so uma parte. caminhao: o canto dos desenhos dele com as rampas abertas. borda: onde ninguem anda no caminhao de baixo, porque sairia da tela quando ele se afasta.",
-   "travessia": "vertical",
-   "cobre": [[356, 253, 178, 46]],
-   "agua": [[0, 253, 356, 46], [420, 253, 50, 46], [534, 253, 426, 46]],
-   "desliza": {"x": -34, "de": 253, "ate": 296},
-   "caminhao": [
-    {"sprite": "estrada/carroceria_b", "x": 18, "y": 296},
-    {"sprite": "estrada/cabine_azul", "x": 808, "y": 322}
+   "interface": {"Situacao": [400, null]},
+   "fileiras": [56, 98, 142],
+   "entradas": [[440, 360], [540, 360], [200, 280], [800, 325]],
+   "ciclo_s": {"aberto": 18, "aviso": 3, "fechado": 8},
+   "travessia": "horizontal",
+   "passagens": [[306, 262, 68, 54], [588, 330, 66, 54]],
+   "cobre": [[312, 262, 56, 54], [594, 330, 56, 54]],
+   "trechos": [
+    {"fechada": "res://visual/provisorio/rampa_esquerda_recolhida.png", "x": 313, "y": 259},
+    {"fechada": "res://visual/provisorio/rampa_direita_recolhida.png", "x": 593, "y": 327}
    ],
-   "rampa": {"aberta": "estrada/rampa_aberta", "recolhida": "estrada/rampa_recolhida", "x": -1, "y": -1, "recolhida_y": [4, 36]},
+   "agua": [
+    [0, 96, 12, 444],
+    [312, 96, 56, 166],
+    [312, 316, 56, 224],
+    [368, 96, 226, 120],
+    [368, 446, 226, 94],
+    [594, 96, 56, 234],
+    [594, 384, 56, 156],
+    [650, 442, 310, 98],
+    [950, 96, 10, 346],
+    [12, 508, 300, 32]
+   ],
    "avisos": {
-    "aberta": "PONTE LIBERADA!",
+    "aberta": "RAMPAS LIBERADAS",
     "avisando": "AS RAMPAS VÃO RECOLHER!",
-    "fechada": "CAMINHÕES SE AFASTANDO!",
+    "fechada": "RAMPAS RECOLHIDAS",
     "caiu": "caiu na estrada!",
     "movel": "O móvel não fica na rampa!"
    },
    "sons": {"aberta": "rampa", "avisando": "caminhao", "fechada": "rampa", "caiu": "quebrar"},
    "bastidor": [
-    {"sprite": "bastidor/prateleira_a", "x": 356, "y": 151},
-    {"sprite": "bastidor/prateleira_b", "x": 436, "y": 151},
-    {"sprite": "bastidor/caixa", "x": 500, "y": 147},
-    {"sprite": "bastidor/arara", "x": 87, "y": 374},
-    {"sprite": "bastidor/camarim", "x": 167, "y": 374},
-    {"sprite": "bastidor/mesa_diretor_2", "x": 290, "y": 400},
-    {"sprite": "bastidor/bancada_conserto", "x": 85, "y": 470},
-    {"sprite": "bastidor/extintor", "x": 135, "y": 468},
-    {"sprite": "bastidor/case_roxo", "x": 220, "y": 500},
-    {"sprite": "bastidor/caixa", "x": 270, "y": 500}
+    {"sprite": "bastidor/mesa_diretor_2", "x": 480, "y": 320},
+    {"sprite": "bastidor/arara", "x": 700, "y": 390},
+    {"sprite": "bastidor/camarim", "x": 790, "y": 390},
+    {"sprite": "bastidor/bancada_conserto", "x": 890, "y": 384},
+    {"sprite": "bastidor/extintor", "x": 936, "y": 425}
    ],
-   "borda": [[0, 296, 50, 244]]
+   "placas": {"CAMARIM": 697}
   },
   "giratorio": {
    "painel": "topo_centro",

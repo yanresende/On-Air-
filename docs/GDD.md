@@ -381,9 +381,9 @@ O caranguejo pega um objeto pequeno largado na areia há mais de 3 segundos e pa
 
 Quem fica no vagão vai embora com o trem e volta na próxima parada, na mesma porta e com o que carregava. Até lá, não faz nada, e uma etiqueta mostra a todos quem está no trem e quanto falta. O que ficou no chão do vagão cai nos trilhos. Objetos pequenos podem ser arremessados de uma plataforma à outra, mesmo sem trem.
 
-**Fase 7, Estrada:** jornal no caminhão de cima e cozinha no de baixo, com 12 estrelas para abrir. Duas rampas ligam os caminhões: ficam abertas por 18 segundos, avisam por 3 e recolhem por 8. Não há outro caminho. O depósito fica em cima, e o camarim e a oficina, embaixo. Metade da equipe começa em cada caminhão. Quem está na rampa quando ela recolhe vai para o caminhão mais próximo, sem o objeto.
+**Fase 7, Estrada:** três caminhões lado a lado, com 12 estrelas para abrir. O da esquerda leva o depósito e o jornal; o do meio, a mesa do diretor, o forno e a mesa de preparo; o da direita, a cozinha, o camarim e a oficina. Uma rampa liga cada par, e as duas ficam abertas por 18 segundos, avisam por 3 e recolhem por 8. Não há outro caminho. A equipe começa espalhada: dois no meio e um em cada ponta. Quem está na rampa quando ela recolhe vai para o caminhão mais próximo, sem o objeto. A cozinha é sempre a pizza.
 
-Enquanto as rampas estão recolhidas, o caminhão de baixo se afasta com tudo o que está nele. Isso é só do desenho: nas regras, nada sai do lugar, e ninguém perde a marca nem o conserto. Objetos pequenos podem ser arremessados de um caminhão ao outro.
+Objetos pequenos podem ser arremessados de um caminhão ao outro. O que cai na estrada volta ao depósito. Jogando sozinho, os três móveis da cozinha já começam montados; em dupla, a bancada e a geladeira.
 
 **Fase 8, Castelo:** cozinha e novela, separadas por um fosso, com 14 estrelas para abrir. Só se cruza pela ponte levadiça: ela fica abaixada por 20 segundos, avisa por 3 e fica erguida por 15. O depósito fica à esquerda, e o camarim e a oficina, à direita. Metade da equipe começa em cada lado. Quem está na ponte quando ela sobe vai para a margem mais próxima, sem o objeto.
 

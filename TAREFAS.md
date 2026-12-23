@@ -415,7 +415,7 @@ O pedido do Yan está em `arte/PEDIDO.md`, com os guias em `arte/producao/`, `ar
 - [ ] Etapa 4: os mapas nas plantas novas, um de cada vez
   - [x] Metrô: os dois estúdios em cima, o bastidor embaixo e o trem no meio, com três portas. As portas seguem o desenho do fundo, 20 pixels à direita de `plantas.json`
   - [x] Praia: três ilhas, dois atalhos que se alternam e a jangada, em que só cabe uma pessoa
-  - [ ] Estrada
+  - [x] Estrada: três caminhões lado a lado e duas rampas, que recolhem juntas. Os caminhões não se afastam mais
   - [ ] Neve
   - [ ] Castelo
   - [ ] Emissora

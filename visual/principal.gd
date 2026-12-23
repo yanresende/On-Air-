@@ -317,7 +317,6 @@ func _process(delta: float) -> void:
 			no_quadro = []
 		_mapa.mostrar_passagens(_turno.passagens, tempo)
 		_mostrar_estudios(tempo, delta)
-		_deslocar_o_que_e_fixo()
 		var atuando: Array[int] = []
 		var folegos: Dictionary[int, float] = {}
 		var usos: Dictionary[int, int] = _partida.usos()
@@ -370,15 +369,6 @@ func _process(delta: float) -> void:
 		_cartaz.mostrar(_turno, _rede.meu_id(), _rede.sou_anfitriao(), _quem_saiu, _convidar.visible)
 		_sinais.mostrar(_partida.objetos(), posicoes, delta)
 		_tocar_sons(tempo)
-
-
-## As estações, o apresentador e os avisos vão junto com o chão em que estão.
-func _deslocar_o_que_e_fixo() -> void:
-	_desenho_do_camarim.position = _mapa.deslocamento(_predio.camarim.get_center())
-	_oficina.position = _mapa.deslocamento(_predio.oficina.get_center())
-	var ao_vivo: Rect2 = _predio.palcos.get(_turno.estudio_ao_vivo(), Rect2())
-	_audiencia.position = _mapa.deslocamento(ao_vivo.get_center())
-	_apresentador.position = _audiencia.position
 
 
 ## Só até este PC terminar a primeira partida com elas.
@@ -1111,9 +1101,9 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 		if not posicoes.has(id):
 			continue
 		if _arremessos[id].mira() != Vector2.ZERO:
-			var de: Vector2 = _mapa.na_tela(posicoes[id])
+			var de: Vector2 = posicoes[id]
 			var para: Vector2 = _predio.alvo if _mundo.pode_lancar(id) else posicoes[id] + _arremessos[id].mira()
-			miras[de - _oficina.position] = _mapa.na_tela(para) - de
+			miras[de] = para - de
 		if _predio.oficina.has_point(_mundo.posicoes[id]):
 			var na_mao: int = _mundo.objeto_na_mao(id)
 			if na_mao != Mundo.NENHUM and _mundo.objetos[na_mao].precisa_de_conserto():
@@ -1162,7 +1152,6 @@ func _mostrar_maquinas(tempo: float, delta: float) -> void:
 	var seta: Vector2 = Vector2.INF
 	if _turno.corte != Turno.Corte.FEITO:
 		var mesa: Vector2 = Vector2(_predio.mesa.get_center().x, _predio.mesa.position.y) + ACIMA_DA_MESA
-		mesa += _mapa.deslocamento(_predio.mesa.get_center())
 		textos[mesa] = "Corte! %d" % ceili(_turno.falta_para_o_ar(tempo)) if _turno.corte == Turno.Corte.INTERVALO else "Corte já!"
 		for id: int in _jogadores_daqui():
 			if _mundo.posicoes.has(id) and _predio.mesa.has_point(_mundo.posicoes[id]):
@@ -1259,8 +1248,6 @@ func _por_paredes(mundo: Mundo) -> void:
 func _mudar_predio(fase: int) -> void:
 	_predio = Fases.mapa(fase)
 	_mapa.montar(_predio)
-	for desenho: Node2D in [_jogadores, _objetos, _sinais]:
-		desenho.na_tela = _mapa.na_tela
 	_jogadores.predio = _predio
 	_oficina.predio = _predio
 	_sinais.predio = _predio

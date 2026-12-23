@@ -33,8 +33,6 @@ const COR_DO_GASTO: Color = Color(0.5, 0.5, 0.58)
 const AMARELO: Color = Color("#ffd84d")
 const SEGUNDOS_DO_AVISO: float = 2.2
 
-## O mapa pode desenhar um lugar um pouco fora dele: é o caminhão que anda.
-var na_tela: Callable
 var _objetos: Dictionary[int, Mundo.Objeto] = {}
 ## O que cada jogador desta tela pegaria agora.
 var _destaques: Array[int] = []
@@ -116,7 +114,7 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 		if objeto.voo != null or objeto.dono != Mundo.NENHUM:
 			_soltos.erase(id)
 			_saltos.erase(id)
-		_nos[id].position = na_tela.call(lugar)
+		_nos[id].position = lugar
 		_nos[id].queue_redraw()
 	for id: int in _nos:
 		_nos[id].visible = (_objetos.has(id) and not _objetos[id].guardado
@@ -251,7 +249,7 @@ func _desenhar_por_cima() -> void:
 	for aviso: Array in _avisos:
 		# Sobe devagar e some no fim.
 		var cor: Color = Color(AMARELO, minf(aviso[2] * 2.0, 1.0))
-		var onde: Vector2 = na_tela.call(aviso[1]) + Vector2(0, -50 - (SEGUNDOS_DO_AVISO - aviso[2]) * 8.0)
+		var onde: Vector2 = aviso[1] + Vector2(0, -50 - (SEGUNDOS_DO_AVISO - aviso[2]) * 8.0)
 		Desenho.escrever(_por_cima, onde, aviso[0], cor)
 	for id: int in _destaques:
 		if not _objetos.has(id):

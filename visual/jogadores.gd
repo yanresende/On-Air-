@@ -27,8 +27,6 @@ const FOLGA_DA_DIAGONAL: float = 1.3
 
 ## Onde ficam as estações.
 var predio: Estudio
-## O mapa pode desenhar um lugar um pouco fora dele: é o caminhão que anda.
-var na_tela: Callable
 var _vagas: Dictionary[int, int] = {}
 var _meu_id: int = 0
 var _todos_daqui: bool = false
@@ -81,7 +79,7 @@ func mostrar(posicoes: Dictionary[int, Vector2], vagas: Dictionary[int, int], me
 		_faltas_para_parar[id] = (SEGUNDOS_ATE_PARAR if andou.length() >= PASSO_MINIMO
 				else maxf(_faltas_para_parar.get(id, 0.0) - delta, 0.0))
 		_anteriores[id] = posicoes[id]
-		_bonecos[id].position = na_tela.call(posicoes[id].round())
+		_bonecos[id].position = posicoes[id].round()
 		_bonecos[id].queue_redraw()
 
 

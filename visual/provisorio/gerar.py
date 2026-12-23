@@ -448,6 +448,23 @@ def atalho_direito_aberto():
     return atalho((592, 215, 645, 299), {(124, 201, 236): (207, 174, 114), (159, 220, 243): (220, 188, 128), (200, 243, 251): (207, 174, 114)}, None)
 
 
+def rampa_recolhida(x, y, chao_de_y):
+    """O vão entre dois caminhões sem a rampa: a estrada de outra altura do fundo e uma ponta dela em cada lado."""
+    fundo = Image.open(os.path.join(PASTA, "../../arte/plantas/fundos/estrada.png")).convert("RGBA")
+    im = fundo.crop((x, chao_de_y, x + 60, chao_de_y + 60))
+    im.paste(fundo.crop((x, y, x + 9, y + 60)), (0, 0))
+    im.paste(fundo.crop((x + 45, y, x + 60, y + 60)), (45, 0))
+    return im
+
+
+def rampa_esquerda_recolhida():
+    return rampa_recolhida(313, 259, 329)
+
+
+def rampa_direita_recolhida():
+    return rampa_recolhida(593, 327, 257)
+
+
 if __name__ == "__main__":
     panela().save(os.path.join(PASTA, "panela.png"))
     bolo().save(os.path.join(PASTA, "bolo.png"))
@@ -455,7 +472,8 @@ if __name__ == "__main__":
     for peca in (massa, cobertura, painel, desenhos, traves, rede, pe, cupula, tambores, pratos,
                  panela_vazia, molho, pedestal, cabeca, tampo, pes, caixa_vazia, alto_falantes,
                  icone_mesinha, icone_tecladista, tela_reino,
-                 atalho_esquerdo_fechado, atalho_direito_aberto):
+                 atalho_esquerdo_fechado, atalho_direito_aberto,
+                 rampa_esquerda_recolhida, rampa_direita_recolhida):
         peca().save(os.path.join(PASTA, peca.__name__ + ".png"))
     fonte("fonte", desenho_das_letras(), 5)
     fonte("fonte_pequena", desenho_das_letras_pequenas(), 4)
