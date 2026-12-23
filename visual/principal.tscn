@@ -239,6 +239,10 @@ text = "TELA CHEIA"
 layout_mode = 2
 text = "LIBERAR TODAS AS FASES"
 
+[node name="Dicas" type="Button" parent="Interface/Opcoes/Cartao/Coluna"]
+layout_mode = 2
+text = "DICAS NA FASE 1"
+
 [node name="SairDaSala" type="Button" parent="Interface/Opcoes/Cartao/Coluna"]
 layout_mode = 2
 text = "SAIR DA SALA"

@@ -14,6 +14,7 @@ var _preferencias: Preferencias = Preferencias.new()
 @onready var _musica: HSlider = $Cartao/Coluna/Musica
 @onready var _tela_cheia: Button = $Cartao/Coluna/TelaCheia
 @onready var _todas_as_fases: Button = $Cartao/Coluna/TodasAsFases
+@onready var _dicas: Button = $Cartao/Coluna/Dicas
 @onready var _sair_da_sala: Button = $Cartao/Coluna/SairDaSala
 @onready var _voltar: Button = $Cartao/Coluna/Voltar
 
@@ -27,6 +28,7 @@ func _ready() -> void:
 	_musica.value_changed.connect(_mudar_musica)
 	_tela_cheia.pressed.connect(alternar_tela_cheia)
 	_todas_as_fases.pressed.connect(_alternar_fases)
+	_dicas.pressed.connect(func() -> void: ligar_dicas(not _preferencias.dicas))
 	_sair_da_sala.pressed.connect(func() -> void: quer_sair_da_sala.emit())
 	_voltar.pressed.connect(fechar)
 
@@ -37,6 +39,7 @@ func abrir(na_sala: bool, sem_rede: bool = false) -> void:
 	_voltar.text = "VOLTAR AO JOGO" if na_sala else "VOLTAR"
 	_mostrar_tela_cheia()
 	_mostrar_fases()
+	_mostrar_dicas()
 	show()
 	_voltar.grab_focus()
 
@@ -52,6 +55,16 @@ func quer_tela_cheia() -> bool:
 
 func todas_as_fases() -> bool:
 	return _preferencias.todas_as_fases
+
+
+func quer_dicas() -> bool:
+	return _preferencias.dicas
+
+
+func ligar_dicas(ligadas: bool) -> void:
+	_preferencias.dicas = ligadas
+	_preferencias.salvar()
+	_mostrar_dicas()
 
 
 func alternar_tela_cheia() -> void:
@@ -70,6 +83,10 @@ func _alternar_fases() -> void:
 
 func _mostrar_fases() -> void:
 	_todas_as_fases.text = "LIBERAR TODAS AS FASES: %s" % ("SIM" if _preferencias.todas_as_fases else "NÃO")
+
+
+func _mostrar_dicas() -> void:
+	_dicas.text = "DICAS NA FASE 1: %s" % ("SIM" if _preferencias.dicas else "NÃO")
 
 
 func _mudar_volume(valor: float) -> void:

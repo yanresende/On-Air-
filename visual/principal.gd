@@ -15,10 +15,12 @@ const Camera: GDScript = preload("res://tv/camera.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Cidade: GDScript = preload("res://tv/cidade.gd")
 const Progresso: GDScript = preload("res://tv/progresso.gd")
+const Dicas: GDScript = preload("res://tv/dicas.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
+const DadosDasDicas: GDScript = preload("res://dados/dicas.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Cartaz: GDScript = preload("res://visual/cartaz.gd")
 const Apresentador: GDScript = preload("res://visual/apresentador.gd")
@@ -30,6 +32,7 @@ const DesenhoDaOficina: GDScript = preload("res://visual/oficina.gd")
 const Jogadores: GDScript = preload("res://visual/jogadores.gd")
 const Objetos: GDScript = preload("res://visual/objetos.gd")
 const Painel: GDScript = preload("res://visual/painel.gd")
+const DesenhoDasDicas: GDScript = preload("res://visual/dicas.gd")
 const Sinais: GDScript = preload("res://visual/sinais.gd")
 const DesenhoDaCidade: GDScript = preload("res://visual/cidade.gd")
 const Escuta: GDScript = preload("res://visual/escuta.gd")
@@ -79,6 +82,8 @@ var _camera: Camera
 var _turno: Turno
 ## A van. No convidado, só copia o que o anfitrião envia.
 var _cidade: Cidade
+## Existe só durante uma partida na fase das dicas.
+var _dicas: Dicas
 var _texto_da_rede_ruim: String = ""
 var _convite: int = 0
 var _quem_saiu: String = ""
@@ -101,6 +106,7 @@ var _lugares_da_interface: Dictionary[Control, Vector2] = {}
 @onready var _objetos: Objetos = $Sala/Objetos
 @onready var _apresentador: Apresentador = $Sala/Apresentador
 @onready var _painel: Painel = $Sala/Painel
+@onready var _desenho_das_dicas: DesenhoDasDicas = $Sala/Dicas
 @onready var _audiencia: DesenhoDaAudiencia = $Sala/Audiencia
 @onready var _desenho_do_camarim: DesenhoDoCamarim = $Sala/Camarim
 @onready var _oficina: DesenhoDaOficina = $Sala/Oficina
@@ -306,10 +312,48 @@ func _process(delta: float) -> void:
 		_desenho_do_camarim.mostrar(_turno, _tecla_de_usar(_quem_pode_usar(_predio.camarim)))
 		_mostrar_oficina(posicoes, usos, delta)
 		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _montagem_do_proximo(), delta)
+		_mostrar_dicas(posicoes, 0.0 if _pausada() else delta)
 		_audiencia.mostrar(_turno, _camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando), delta)
 		_cartaz.mostrar(_turno, _rede.meu_id(), _rede.sou_anfitriao(), _quem_saiu, _convidar.visible)
 		_sinais.mostrar(_partida.objetos(), posicoes, delta)
 		_tocar_sons(tempo)
+
+
+## Só até este PC terminar a primeira partida com elas.
+func _mostrar_dicas(posicoes: Dictionary[int, Vector2], delta: float) -> void:
+	if _turno.fase != Turno.Fase.NO_AR:
+		if _dicas != null and _turno.fase == Turno.Fase.RESULTADO and _opcoes.quer_dicas():
+			_opcoes.ligar_dicas(false)
+		_dicas = null
+	elif _dicas == null and _turno.escolha == DadosDasDicas.FASE:
+		_dicas = Dicas.new(Ajustes.SEGUNDOS_A_SEGUIR)
+	var dica: int = Dicas.NENHUMA
+	# O convidado sabe que a partida começou um pouco antes de saber qual é o bloco.
+	if _dicas != null and _turno.bloco > 0 and _opcoes.quer_dicas() and not _turno.fora_do_ar():
+		dica = _dicas.passo(delta, _situacao_das_dicas(posicoes))
+	_desenho_das_dicas.mostrar(dica, _mesmo_pc != null, delta)
+
+
+func _situacao_das_dicas(posicoes: Dictionary[int, Vector2]) -> Dicas.Situacao:
+	var agora: Dicas.Situacao = Dicas.Situacao.new()
+	agora.sou_diretor = _turno.diretor == _rede.meu_id()
+	agora.roteiro_de_todos = _rede.sem_rede()
+	agora.figurino = _turno.figurino
+	agora.falta_do_bloco = _turno.fim - _partida.tempo()
+	agora.tem_proximo = _turno.proximo_programa != Turno.NENHUM
+	var daqui: Array[int] = _jogadores_daqui()
+	for id: int in daqui:
+		if posicoes.has(id) and _predio.palcos[_turno.estudio_ao_vivo()].has_point(posicoes[id]):
+			agora.no_palco = true
+	var objetos: Dictionary[int, Mundo.Objeto] = _partida.objetos()
+	for id: int in objetos:
+		if objetos[id].dono in daqui:
+			agora.carregando = true
+		elif _mundo.receitas.has(id) and objetos[id].guardado:
+			agora.em_pecas += 1
+		elif objetos[id].dono == Mundo.NENHUM and _predio.marcas.values().has(objetos[id].posicao):
+			agora.nas_marcas += 1
+	return agora
 
 
 ## Voltar, abrir as opções e convidar, sem precisar do mouse.
@@ -490,6 +534,8 @@ func _ao_buzinar(jogador: int) -> void:
 
 func _ao_gastar(objeto: int, lugar: Vector2) -> void:
 	_objetos.avisar_que_gastou(objeto, lugar)
+	if _dicas != null:
+		_dicas.gastou(DadosDosObjetos.TODOS[objeto]["gasta"].get("some", false))
 	_sons.tocar(&"gastou")
 
 
@@ -570,6 +616,7 @@ func _mostrar_menu(mensagem: String) -> void:
 	if _partida != null:
 		_mostrar_pagina(false)
 	_partida = null
+	_dicas = null
 	_mesmo_pc = null
 	_cartaz.mesmo_pc = null
 	_desenho_da_cidade.mesmo_pc = null

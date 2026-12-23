@@ -13,13 +13,16 @@ func teste_guarda_e_le_de_novo() -> void:
 	preferencias.volume = 0.3
 	preferencias.musica = 0.0
 	preferencias.tela_cheia = true
+	verificar_igual(preferencias.dicas, true, "as dicas começam ligadas")
 	preferencias.todas_as_fases = true
+	preferencias.dicas = false
 	preferencias.salvar()
 	var de_novo: Preferencias = Preferencias.new(ARQUIVO)
 	verificar_igual(de_novo.volume, 0.3, "volume guardado")
 	verificar_igual(de_novo.musica, 0.0, "música desligada")
 	verificar_igual(de_novo.tela_cheia, true, "tela cheia guardada")
 	verificar_igual(de_novo.todas_as_fases, true, "fases liberadas guardadas")
+	verificar_igual(de_novo.dicas, false, "dicas desligadas guardadas")
 	_apagar()
 
 

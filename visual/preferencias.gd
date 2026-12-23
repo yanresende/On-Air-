@@ -13,6 +13,8 @@ var musica: float = MUSICA_INICIAL
 var tela_cheia: bool = false
 ## Abre todas as fases, mesmo sem as estrelas.
 var todas_as_fases: bool = false
+## As dicas da fase 1. Desligam sozinhas depois da primeira partida completa neste PC.
+var dicas: bool = true
 var _arquivo: String
 
 
@@ -25,6 +27,7 @@ func _init(arquivo: String = ARQUIVO) -> void:
 	musica = _de_zero_a_um(dados.get_value(SECAO, "musica", MUSICA_INICIAL), MUSICA_INICIAL)
 	tela_cheia = dados.get_value(SECAO, "tela_cheia", false) is bool and dados.get_value(SECAO, "tela_cheia", false)
 	todas_as_fases = dados.get_value(SECAO, "todas_as_fases", false) is bool and dados.get_value(SECAO, "todas_as_fases", false)
+	dicas = not dados.get_value(SECAO, "dicas", true) is bool or dados.get_value(SECAO, "dicas", true)
 
 
 func salvar() -> void:
@@ -33,6 +36,7 @@ func salvar() -> void:
 	dados.set_value(SECAO, "musica", musica)
 	dados.set_value(SECAO, "tela_cheia", tela_cheia)
 	dados.set_value(SECAO, "todas_as_fases", todas_as_fases)
+	dados.set_value(SECAO, "dicas", dicas)
 	dados.save(_arquivo)
 
 

@@ -68,6 +68,12 @@ O ritmo é decidido quando a partida começa e vale até ela acabar. Os números
 - O último dura 40% menos, porque não há próximo programa, e nele mais objetos se gastam.
 - A fase 1 apresenta uma novidade por bloco, em uma faixa que todos veem: levar os objetos e trocar a roupa, montar peças, o bolo que é comido e, no último, mais objetos que se gastam.
 
+### Dicas da primeira partida
+
+- Só na fase 1, um cartão mostra dicas curtas, uma por vez: o papel de cada um, pegar e levar, fugir da câmera, montar o próximo programa, trocar a roupa, montar peças e repor o que se gastou.
+- Cada dica aparece quando faz sentido, uma vez por partida. As de pegar, levar, trocar a roupa e montar peças somem antes se a pessoa já fez o que elas pedem.
+- Elas desligam sozinhas quando a primeira partida com dicas termina naquele PC, e podem ser ligadas ou desligadas nas opções.
+
 ### Passo a passo do bloco
 
 1. O diretor do bloco recebe o roteiro dele e o do bloco seguinte: quais objetos, em quais marcas, e com qual figurino. Os objetos são sorteados entre as marcas, menos a bancada, que só cabe na marca 2.

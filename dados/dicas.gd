@@ -1,0 +1,33 @@
+extends RefCounted
+## As dicas de quem joga pela primeira vez, na fase 1. {acao} vira a tecla ou o botão da pessoa.
+## "segundos" é o máximo que cada uma fica na tela: várias somem antes, quando a pessoa faz o que pedem.
+
+enum Dica { FUJA, REFACA, RECARREGUE, DIRETOR, EQUIPE, ROTEIRO, PEGUE, LEVE, ROUPA, MONTE, PROXIMO }
+
+## A única fase que mostra dicas.
+const FASE: int = 1
+
+const TODAS: Dictionary[int, Dictionary] = {
+	Dica.FUJA: { "titulo": "FUJA DO QUADRO VERMELHO!", "segundos": 7.0,
+			"texto": "Aparecer derruba a audiência. Se ficar, segure {usar}." },
+	Dica.REFACA: { "titulo": "O BOLO SOME DEPOIS DE APARECER", "segundos": 8.0,
+			"texto": "Monte outro antes de a câmera voltar àquela marca." },
+	Dica.RECARREGUE: { "titulo": "O OBJETO COM \"!\" PAROU DE VALER", "segundos": 8.0,
+			"texto": "Leve à oficina, segure {usar} e solte no verde." },
+	Dica.DIRETOR: { "titulo": "VOCÊ É O DIRETOR DESTE BLOCO", "segundos": 7.0,
+			"texto": "Só você vê o roteiro. Diga o que vai em cada marca!" },
+	Dica.EQUIPE: { "titulo": "SÓ O DIRETOR SABE O QUE MONTAR", "segundos": 7.0,
+			"texto": "Pergunte o que vai em cada marca. Para apontar: {sinalizar}." },
+	Dica.ROTEIRO: { "titulo": "SIGA O ROTEIRO AMARELO", "segundos": 7.0,
+			"texto": "O número é a marca do palco. No fim da linha, a roupa." },
+	Dica.PEGUE: { "titulo": "PEGUE UM OBJETO NO DEPÓSITO", "segundos": 10.0,
+			"texto": "Em cima, à direita. Chegue perto e aperte {pegar_ou_soltar}." },
+	Dica.LEVE: { "titulo": "LEVE AO PALCO", "segundos": 12.0,
+			"texto": "Aperte {pegar_ou_soltar} em cima da marca certa para soltar." },
+	Dica.ROUPA: { "titulo": "O PRÓXIMO PROGRAMA PEDE OUTRA ROUPA", "segundos": 9.0,
+			"texto": "Quando este acabar, segure {usar} no camarim." },
+	Dica.MONTE: { "titulo": "DUAS PEÇAS VIRAM UM OBJETO", "segundos": 12.0,
+			"texto": "Solte as duas na oficina e segure {usar}." },
+	Dica.PROXIMO: { "titulo": "JÁ MONTE O PRÓXIMO PROGRAMA", "segundos": 7.0,
+			"texto": "Ele entra no ar no outro estúdio quando o bloco acabar." },
+}

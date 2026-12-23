@@ -355,7 +355,7 @@ M1 a M3 vêm depois da D6, porque ela muda quantas estrelas as pessoas ganham.
 
 **Yan confere:** o mapa parece do mesmo jogo que os estúdios e dá vontade de passear.
 
-### [ ] D7. Primeira partida
+### [x] D7. Primeira partida
 - Dicas curtas durante a fase 1, para quem nunca jogou: o que é o diretor, como montar e por que fugir da câmera.
 - Aparecem só na primeira partida de cada PC e podem ser desligadas nas opções.
 

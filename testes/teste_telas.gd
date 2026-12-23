@@ -6,6 +6,8 @@ const PRINCIPAL: PackedScene = preload("res://visual/principal.tscn")
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Progresso: GDScript = preload("res://tv/progresso.gd")
 const PORTA: int = 25377
+const Preferencias: GDScript = preload("res://visual/preferencias.gd")
+const PREFERENCIAS: String = "user://teste_de_telas_preferencias.cfg"
 const ARQUIVO: String = "user://teste_de_telas.cfg"
 
 var _tela: Node
@@ -44,6 +46,19 @@ func teste_sala_comum() -> void:
 	_conferir_a_partida()
 
 
+## O convidado sabe que a partida começou antes de receber o primeiro bloco.
+func teste_dicas_esperam_o_primeiro_bloco() -> void:
+	_abrir()
+	_tela._rede.jogar_sozinho()
+	_entrar_na_fase()
+	_tela._turno.fase = Turno.Fase.NO_AR
+	verificar_igual(_tela._turno.bloco, 0, "ainda sem bloco")
+	_tela._mostrar_dicas(_tela._mundo.posicoes, 0.1)
+	verificar_igual(_tela._desenho_das_dicas._dica, -1, "sem dica e sem erro")
+	_tela._sair_da_sala()
+	_tela.free()
+
+
 func teste_resultado_guarda_as_estrelas_e_abre_a_fase() -> void:
 	_apagar()
 	Progresso.new(ARQUIVO).registrar(2, 1)
@@ -54,7 +69,11 @@ func teste_resultado_guarda_as_estrelas_e_abre_a_fase() -> void:
 	_tela._turno._segundos_por_bloco = 1.0
 	_entrar_na_fase()
 	_tela._turno.confirmar()
+	_andar(10)
+	verificar(_tela._desenho_das_dicas._dica != -1, "a primeira partida tem dicas")
+	verificar(_tela._opcoes.quer_dicas(), "ligadas até terminar")
 	_andar(300)
+	verificar(not _tela._opcoes.quer_dicas(), "desligam sozinhas depois da primeira")
 	verificar_igual(_tela._turno.fase, Turno.Fase.RESULTADO, "a partida terminou")
 	verificar(_tela._progresso.recorde, "é recorde")
 	verificar_igual(_tela._progresso.abriram, [2] as Array[int], "a fase 2 abriu")
@@ -79,6 +98,10 @@ func _abrir() -> void:
 	_tela = PRINCIPAL.instantiate()
 	_tela.com_steam = false
 	_tela._progresso = Progresso.new(ARQUIVO)
+	# Terminar uma partida desliga as dicas: nunca no arquivo de quem roda os testes.
+	if FileAccess.file_exists(PREFERENCIAS):
+		DirAccess.remove_absolute(PREFERENCIAS)
+	_tela.get_node("Interface/Opcoes")._preferencias = Preferencias.new(PREFERENCIAS)
 	(Engine.get_main_loop() as SceneTree).root.add_child(_tela)
 
 
