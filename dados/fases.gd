@@ -100,6 +100,18 @@ static var todas: Dictionary[int, Dictionary] = {
 		"gastam": [[202], [202, 14], [201, 202, 14, 15], [201, 202, 14, 15]],
 		"gastam_no_fim": [[202, 14], [201, 202, 14, 15], [201, 202, 14, 15], [201, 202, 14, 15]],
 	},
+	6: {
+		"nome": "Metrô",
+		"estrelas": 10,
+		"mapa": "metro",
+		"programas": { 4: 1, 2: 2 },
+		"novidades": ["SÓ DÁ PARA CRUZAR COM O TREM PARADO"],
+		"preparo": [40.0, 28.0, 24.0, 22.0],
+		"segundos": [56.0, 38.0, 34.0, 32.0],
+		"pecas": [[], [11], [11, 6], [11, 12, 6]],
+		"gastam": [[5], [5, 11], [5, 6, 11, 12], [5, 6, 11, 12]],
+		"gastam_no_fim": [[5, 11], [5, 6, 11, 12], [5, 6, 11, 12], [5, 6, 11, 12]],
+	},
 }
 
 

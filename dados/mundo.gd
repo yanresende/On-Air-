@@ -10,6 +10,7 @@ const ULTIMA_FASE: int = 4
 ## desenho, "placa" é o pé dela, e os enfeites da arte dentro de "limpa" somem.
 const PROVISORIAS: Dictionary[int, Dictionary] = {
 	5: { "rua": Vector2(710, 432), "limpa": Rect2(690, 440, 130, 70), "placa": Vector2(790, 512) },
+	6: { "rua": Vector2(667, 211), "limpa": Rect2(690, 214, 245, 76), "placa": Vector2(885, 208) },
 }
 const RUA_PROVISORIA: String = "res://visual/provisorio/rua_da_fase_%d.png"
 const PLACA_PROVISORIA: String = "res://visual/provisorio/placa_fase_%d.png"

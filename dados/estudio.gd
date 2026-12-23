@@ -42,6 +42,11 @@ const MAPAS: Dictionary[String, Dictionary] = {
 		"fileiras": [62, 116, 166],
 		"entradas": [Vector2(645, 345), Vector2(645, 445), Vector2(645, 395), Vector2(645, 495)],
 	},
+	"metro": {
+		"deposito": Rect2(620, 98, 248, 128),
+		"fileiras": [66, 118],
+		"entradas": [Vector2(500, 222), Vector2(470, 390), Vector2(560, 222), Vector2(530, 410)],
+	},
 	"praia": {
 		"deposito": Rect2(640, 98, 260, 140),
 		"fileiras": [66, 130],
@@ -118,6 +123,10 @@ func novas_passagens() -> Array[Passagem]:
 		lista.append(Passagem.new(_retangulo(desafio["passagens"][i]), _retangulo(desafio["cobre"][i]),
 				desafio["travessia"] == "horizontal", { Passagem.Estado.ABERTA: ciclo["aberto"],
 				Passagem.Estado.AVISANDO: ciclo["aviso"], Passagem.Estado.FECHADA: ciclo["fechado"] } as Dictionary[int, float]))
+		lista[i].leva_junto = desafio.get("leva_junto", false)
+		if lista[i].leva_junto:
+			# As portas são só parte dele: nada grande fica em lugar nenhum do vagão.
+			lista[i].zona = lista[i].cobre
 	return lista
 
 

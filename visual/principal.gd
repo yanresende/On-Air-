@@ -7,6 +7,7 @@ const Partida: GDScript = preload("res://base/rede/partida.gd")
 const PartidaLocal: GDScript = preload("res://base/rede/partida_local.gd")
 const Desenho: GDScript = preload("res://visual/desenho.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
+const Passageiros: GDScript = preload("res://visual/passageiros.gd")
 const Caranguejo: GDScript = preload("res://tv/caranguejo.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Arremesso: GDScript = preload("res://base/comandos/arremesso.gd")
@@ -118,6 +119,7 @@ var _lugares_da_interface: Dictionary[Control, Vector2] = {}
 @onready var _jogadores: Jogadores = $Sala/Jogadores
 @onready var _objetos: Objetos = $Sala/Objetos
 @onready var _caranguejo: Node2D = $Sala/Caranguejo
+@onready var _passageiros: Passageiros = $Sala/Passageiros
 @onready var _apresentador: Apresentador = $Sala/Apresentador
 @onready var _painel: Painel = $Sala/Painel
 @onready var _desenho_das_dicas: DesenhoDasDicas = $Sala/Dicas
@@ -317,7 +319,14 @@ func _process(delta: float) -> void:
 		var vagas: Dictionary[int, int] = {}
 		for id: int in posicoes:
 			vagas[id] = _turno.vaga_de(id)
-		_jogadores.mostrar(posicoes, vagas, _rede.meu_id(), no_quadro, atuando, carregando, usos, folegos, delta,
+		var a_vista: Dictionary[int, Vector2] = posicoes.duplicate()
+		var viajando: Array[Array] = []
+		for id: int in posicoes:
+			if _mundo.viajando(id):
+				a_vista.erase(id)
+				viajando.append([posicoes[id], vagas[id]])
+		_passageiros.mostrar(viajando, _turno.passagens[0].muda_em - tempo if not viajando.is_empty() else 0.0)
+		_jogadores.mostrar(a_vista, vagas, _rede.meu_id(), no_quadro, atuando, carregando, usos, folegos, delta,
 				_mesmo_pc != null)
 		var ao_alcance: Array[int] = []
 		for id: int in _jogadores_daqui():
@@ -329,7 +338,7 @@ func _process(delta: float) -> void:
 			if objeto != Mundo.NENHUM and movel != Mundo.NENHUM:
 				em_cima[objeto] = movel
 		_mapa.mostrar_passagens(_turno.passagens, tempo)
-		var quem_carrega: Dictionary[int, Vector2] = posicoes.duplicate()
+		var quem_carrega: Dictionary[int, Vector2] = a_vista.duplicate()
 		_caranguejo.visible = _turno.caranguejo != null
 		if _caranguejo.visible:
 			_caranguejo.position = _turno.caranguejo.posicao(tempo).round()
@@ -480,23 +489,22 @@ func _avisar_recusa(jogador: int, tentou: bool) -> void:
 	if recusa == Mundo.Recusa.ERRADO:
 		_dizer_que_nao_encaixa(jogador)
 		return
-	_objetos.avisar("O móvel não fica no atalho!" if recusa == Mundo.Recusa.NA_PASSAGEM else "O móvel vem antes!", _mundo.posicoes[jogador])
+	_objetos.avisar(_predio.desafio["avisos"]["movel"] if recusa == Mundo.Recusa.NA_PASSAGEM else "O móvel vem antes!", _mundo.posicoes[jogador])
 	_sons.tocar(&"conserto_errado")
 
 
 func _ao_mudar_passagem(passagem: Passagem) -> void:
-	if _turno.bloco == 0:
-		return
-	if passagem.estado == Passagem.Estado.AVISANDO:
-		_sons.tocar(&"mare")
-	elif passagem.estado == Passagem.Estado.FECHADA:
-		_sons.tocar(&"na_agua")
+	var sons: Dictionary = _predio.desafio["sons"]
+	var estado: String = { Passagem.Estado.ABERTA: "aberta", Passagem.Estado.AVISANDO: "avisando",
+			Passagem.Estado.FECHADA: "fechada" }[passagem.estado]
+	if _turno.bloco > 0 and sons.has(estado):
+		_sons.tocar(sons[estado])
 
 
 func _ao_cair_na_agua(objeto: int, lugar: Vector2) -> void:
 	if DadosDosObjetos.TODOS.has(objeto):
-		_objetos.avisar("%s caiu na água!" % DadosDosObjetos.TODOS[objeto]["nome"], lugar)
-		_sons.tocar(&"na_agua")
+		_objetos.avisar("%s %s" % [DadosDosObjetos.TODOS[objeto]["nome"], _predio.desafio["avisos"]["caiu"]], lugar)
+		_sons.tocar(_predio.desafio["sons"]["caiu"])
 
 
 func _dizer_que_nao_encaixa(jogador: int = _rede.meu_id()) -> void:

@@ -131,7 +131,9 @@
    "avisos": {
     "aberta": "MARÉ BAIXA: ATALHO ABERTO",
     "avisando": "A MARÉ ESTÁ SUBINDO!",
-    "fechada": "MARÉ ALTA! USE A PASSARELA"
+    "fechada": "MARÉ ALTA! USE A PASSARELA",
+    "caiu": "caiu na água!",
+    "movel": "O móvel não fica no atalho!"
    },
    "bastidor": [
     {
@@ -212,12 +214,14 @@
      "y": 150
     }
    ],
-   "sinal": {
-    "aberta": "praia/regua_baixa",
-    "fechada": "praia/regua_alta",
-    "x": 384,
-    "y": 213
-   },
+   "sinal": [
+    {
+     "aberta": "praia/regua_baixa",
+     "fechada": "praia/regua_alta",
+     "x": 384,
+     "y": 213
+    }
+   ],
    "caranguejo": {
     "casa": [
      596,
@@ -271,6 +275,11 @@
     "alcance": 28,
     "espera_s": 3,
     "descanso_s": 6
+   },
+   "sons": {
+    "avisando": "mare",
+    "fechada": "na_agua",
+    "caiu": "na_agua"
    }
   },
   "metro": {
@@ -317,6 +326,159 @@
     98,
     248,
     128
+   ],
+   "_acrescentado": "cobre: o vagao em que se anda; as portas de cada lado sao as de passagens. agua: a vala e as paredes do vagao. leva_junto: quem fica dentro volta na proxima parada, em vez de ir para a margem. trem: a faixa do fundo que desliza.",
+   "travessia": "vertical",
+   "leva_junto": true,
+   "cobre": [
+    [
+     286,
+     244,
+     386,
+     74
+    ]
+   ],
+   "trem": [
+    0,
+    244,
+    960,
+    74
+   ],
+   "agua": [
+    [
+     0,
+     244,
+     286,
+     74
+    ],
+    [
+     672,
+     244,
+     288,
+     74
+    ],
+    [
+     286,
+     244,
+     74,
+     12
+    ],
+    [
+     404,
+     244,
+     152,
+     12
+    ],
+    [
+     600,
+     244,
+     72,
+     12
+    ],
+    [
+     286,
+     306,
+     74,
+     12
+    ],
+    [
+     404,
+     306,
+     152,
+     12
+    ],
+    [
+     600,
+     306,
+     72,
+     12
+    ]
+   ],
+   "avisos": {
+    "aberta": "TREM PARADO: ATRAVESSE!",
+    "avisando": "O TREM VAI PARTIR!",
+    "fechada": "TREM CHEGANDO, AGUARDE",
+    "caiu": "caiu nos trilhos!",
+    "movel": "O móvel não fica no trem!"
+   },
+   "sons": {
+    "aberta": "portas",
+    "avisando": "mare",
+    "fechada": "trem",
+    "caiu": "quebrar"
+   },
+   "bastidor": [
+    {
+     "sprite": "bastidor/mesa_diretor_2",
+     "x": 430,
+     "y": 172
+    },
+    {
+     "sprite": "bastidor/prateleira_a",
+     "x": 914,
+     "y": 160
+    },
+    {
+     "sprite": "bastidor/arara",
+     "x": 60,
+     "y": 394
+    },
+    {
+     "sprite": "bastidor/camarim",
+     "x": 140,
+     "y": 394
+    },
+    {
+     "sprite": "bastidor/lixeira",
+     "x": 250,
+     "y": 392
+    },
+    {
+     "sprite": "bastidor/case_roxo",
+     "x": 220,
+     "y": 506
+    },
+    {
+     "sprite": "bastidor/bancada_conserto",
+     "x": 70,
+     "y": 486
+    },
+    {
+     "sprite": "bastidor/extintor",
+     "x": 118,
+     "y": 484
+    },
+    {
+     "sprite": "cenario/planta",
+     "x": 610,
+     "y": 514
+    }
+   ],
+   "enfeites": [
+    {
+     "sprite": "metro/banco",
+     "x": 560,
+     "y": 372
+    },
+    {
+     "sprite": "metro/banco",
+     "x": 300,
+     "y": 506
+    }
+   ],
+   "sinal": [
+    {
+     "aberta": "metro/semaforo_verde",
+     "fechada": "metro/semaforo_vermelho",
+     "x": 330,
+     "y": 238
+    },
+    {
+     "aberta": "metro/semaforo_verde",
+     "fechada": "metro/semaforo_vermelho",
+     "x": 620,
+     "y": 374
+    }
    ]
   },
   "giratorio": {

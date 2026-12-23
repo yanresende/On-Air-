@@ -378,7 +378,7 @@ O guia do Yan está em `arte/cozinha/COZINHA.md`. Muda só a cozinha. O Yan test
 O guia do Yan está em `arte/mapas/MAPAS.md`. Um mapa por vez: o próximo só começa depois de o Yan jogar e aprovar.
 
 - [x] Praia: a maré fecha o atalho, a passarela nunca fecha, e o caranguejo leva o que fica na areia. Traz a passagem reutilizável
-- [ ] Metrô
+- [x] Metrô: só se cruza com o trem parado, e quem fica no vagão volta na próxima parada
 - [ ] Estrada
 - [ ] Castelo
 - [ ] Palco giratório

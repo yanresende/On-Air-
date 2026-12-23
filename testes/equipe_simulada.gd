@@ -15,6 +15,8 @@ const CELULA: float = 16.0
 ## Ninguém anda em linha perfeita nem decide na hora.
 const DESVIO: float = 1.25
 const SEGUNDOS_PENSANDO: float = 1.5
+## Com menos que isto de porta aberta, ninguém entra no trem.
+const SEGUNDOS_PARA_CRUZAR: float = 1.0
 
 
 class Pessoa:
@@ -38,6 +40,7 @@ var _fechar_passagens: bool = false
 var _fase: int
 var _equipe: int
 var _predio: Estudio
+var _passagens: Array[Passagem] = []
 var _grade: AStarGrid2D
 var _caminhos: Dictionary[Vector4i, float] = {}
 var _sorteio: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -57,6 +60,7 @@ func _init(fase: int, equipe: int, fechar_passagens: bool = false) -> void:
 	_fase = fase
 	_equipe = equipe
 	_predio = Fases.mapa(fase)
+	_passagens = _predio.novas_passagens()
 	_encaixes = Fases.encaixes(fase)
 	_grade = AStarGrid2D.new()
 	_grade.region = Rect2i(0, 0, ceili(_predio.chao.end.x / CELULA) + 1, ceili(_predio.chao.end.y / CELULA) + 1)
@@ -241,8 +245,8 @@ func _dar_tarefa(pessoa: Pessoa, tempo: float, certos: Dictionary[int, Vector2],
 		seguintes: Dictionary[int, Vector2], roupa: int) -> bool:
 	if _roupa != roupa and not _trocando:
 		_trocando = true
-		var ate: float = _andar(pessoa.lugar, _predio.camarim.get_center(), 1.0) + Ajustes.SEGUNDOS_PARA_TROCAR_FIGURINO
-		_ocupar(pessoa, tempo + ate, _predio.camarim.get_center(), func() -> void:
+		var ate: float = _chegar(tempo, pessoa.lugar, _predio.camarim.get_center(), 1.0) + Ajustes.SEGUNDOS_PARA_TROCAR_FIGURINO
+		_ocupar(pessoa, ate, _predio.camarim.get_center(), func() -> void:
 			_roupa = roupa
 			_trocando = false)
 		return true
@@ -260,7 +264,7 @@ func _dar_tarefa(pessoa: Pessoa, tempo: float, certos: Dictionary[int, Vector2],
 					# A última peça leva à montagem; a primeira só espera.
 					if not precisa.all(func(peca: int) -> bool: return _na_bancada(peca) and not _ocupados.has(peca)):
 						continue
-				var distancia: float = _andar(pessoa.lugar, _onde[parte], 1.0)
+				var distancia: float = _chegar(tempo, pessoa.lugar, _onde[parte], 1.0) - tempo
 				if distancia < menor:
 					menor = distancia
 					melhor = parte
@@ -280,9 +284,10 @@ func _mandar(pessoa: Pessoa, tempo: float, id: int, ida: float, lugares: Diction
 	if lugares.has(id):
 		var fator: float = Ajustes.VELOCIDADE_COM_OBJETO_GRANDE if Objetos.TODOS[id]["grande"] else 1.0
 		if _gastos.has(id):
-			ate += _andar(_onde[id], bancada, fator) + Ajustes.SEGUNDOS_DO_CONSERTO + _andar(bancada, lugares[id], fator)
+			ate = _chegar(ate, _onde[id], bancada, fator) + Ajustes.SEGUNDOS_DO_CONSERTO
+			ate = _chegar(ate, bancada, lugares[id], fator)
 		else:
-			ate += _andar(_onde[id], lugares[id], fator)
+			ate = _chegar(ate, _onde[id], lugares[id], fator)
 		_ocupados[id] = true
 		_ocupar(pessoa, ate, lugares[id], func() -> void:
 			_ocupados.erase(id)
@@ -302,7 +307,7 @@ func _mandar(pessoa: Pessoa, tempo: float, id: int, ida: float, lugares: Diction
 			_onde[inteiro] = bancada)
 		return
 	_ocupados[id] = true
-	_ocupar(pessoa, ate + _andar(_onde[id], bancada, 1.0), bancada, func() -> void:
+	_ocupar(pessoa, _chegar(ate, _onde[id], bancada, 1.0), bancada, func() -> void:
 		_ocupados.erase(id)
 		_onde[id] = bancada)
 
@@ -311,6 +316,22 @@ func _ocupar(pessoa: Pessoa, ate: float, lugar: Vector2, ao_acabar: Callable) ->
 	pessoa.livre_em = ate
 	pessoa.lugar = lugar
 	pessoa.ao_acabar = ao_acabar
+
+
+## A hora em que chega quem sai agora. Se há um trem no caminho, espera por ele na plataforma.
+func _chegar(agora: float, de: Vector2, para: Vector2, fator: float) -> float:
+	var leva: float = _andar(de, para, fator)
+	for passagem: Passagem in _passagens:
+		var meio: float = passagem.cobre.get_center().y
+		if not passagem.leva_junto or (de.y < meio) == (para.y < meio):
+			continue
+		var ate_a_porta: float = agora + leva * absf(meio - de.y) / absf(para.y - de.y)
+		var aberta: float = passagem.segundos[Passagem.Estado.ABERTA] + passagem.segundos[Passagem.Estado.AVISANDO]
+		var ciclo: float = aberta + passagem.segundos[Passagem.Estado.FECHADA]
+		var na_volta: float = fmod(ate_a_porta, ciclo)
+		if na_volta > aberta - SEGUNDOS_PARA_CRUZAR:
+			leva += ciclo - na_volta
+	return agora + leva
 
 
 func _andar(de: Vector2, para: Vector2, fator: float) -> float:

@@ -11,6 +11,8 @@ const Programas: GDScript = preload("res://dados/programas.gd")
 const EstudioDeTv: GDScript = preload("res://visual/estudio_de_tv.gd")
 const CENA_DO_ESTUDIO: PackedScene = preload("res://visual/estudio_de_tv.tscn")
 const TELA: Vector2 = Vector2(960, 540)
+## Quanto ele leva para sair da estação, e para chegar.
+const SEGUNDOS_DO_TREM: float = 1.2
 const LADRILHO: int = 32
 const CHAO: Array[Color] = [Color("#5d6a8c"), Color("#586488")]
 const REJUNTE: Color = Color("#4f5a7c")
@@ -58,8 +60,10 @@ var _borda: StyleBoxTexture = StyleBoxTexture.new()
 var _passagens: Array[Passagem] = []
 ## O chão com a passagem aberta e com ela fechada. Vazio nos mapas de ladrilho.
 var _fundos: Array[Texture2D] = []
-## A placa do cenário que mostra o estado da passagem.
-var _sinal: Sprite2D
+## As placas do cenário que mostram o estado da passagem.
+var _sinais: Array[Sprite2D] = []
+## Quanto o trem está fora do lugar dele. Zero se está parado ou se o mapa não tem trem.
+var _trem: float = 0.0
 var _piscou: bool = false
 var _fechada: bool = false
 
@@ -87,7 +91,8 @@ func montar(predio: Dados) -> void:
 	_fundos.clear()
 	for arquivo: String in Layout.fundos(_predio.mapa):
 		_fundos.append(load(arquivo))
-	_sinal = null
+	_sinais.clear()
+	_trem = 0.0
 	queue_redraw()
 	for numero: int in _predio.estudios:
 		var estudio: EstudioDeTv = CENA_DO_ESTUDIO.instantiate()
@@ -106,10 +111,11 @@ func montar(predio: Dados) -> void:
 			_desenho_da_mesa.position = sprite.offset
 			_desenho_da_mesa.draw.connect(_desenhar_mesa)
 			sprite.add_child(_desenho_da_mesa)
-	if _predio.desafio.has("sinal"):
-		_sinal = Sprite2D.new()
-		_sinal.texture = _textura_do_sinal(false)
-		_por_no_chao(_sinal, Vector2(_predio.desafio["sinal"]["x"], _predio.desafio["sinal"]["y"]))
+	for sinal: Dictionary in _predio.desafio.get("sinal", []):
+		var sprite: Sprite2D = Sprite2D.new()
+		sprite.texture = load(Layout.SPRITES_DOS_MAPAS % sinal["aberta"])
+		_por_no_chao(sprite, Vector2(sinal["x"], sinal["y"]))
+		_sinais.append(sprite)
 
 
 func _por_no_chao(sprite: Sprite2D, base: Vector2) -> void:
@@ -119,10 +125,6 @@ func _por_no_chao(sprite: Sprite2D, base: Vector2) -> void:
 	add_child(sprite)
 
 
-func _textura_do_sinal(fechada: bool) -> Texture2D:
-	return load(Layout.SPRITES_DOS_MAPAS % _predio.desafio["sinal"]["fechada" if fechada else "aberta"])
-
-
 ## No aviso, o sinal alterna entre os dois desenhos e o contorno do que vai fechar pisca.
 func mostrar_passagens(passagens: Array[Passagem], tempo: float) -> void:
 	_passagens = passagens
@@ -130,13 +132,26 @@ func mostrar_passagens(passagens: Array[Passagem], tempo: float) -> void:
 		return
 	var fechada: bool = passagens[0].estado == Passagem.Estado.FECHADA
 	var pisca: bool = passagens[0].estado == Passagem.Estado.AVISANDO and fmod(tempo, 0.5) < 0.25
-	if fechada == _fechada and pisca == _piscou:
+	var trem: float = _posicao_do_trem(passagens[0], tempo)
+	if fechada == _fechada and pisca == _piscou and trem == _trem:
 		return
 	_fechada = fechada
 	_piscou = pisca
-	if _sinal != null:
-		_sinal.texture = _textura_do_sinal(fechada or pisca)
+	_trem = trem
+	for i: int in _sinais.size():
+		_sinais[i].texture = load(Layout.SPRITES_DOS_MAPAS % _predio.desafio["sinal"][i]["fechada" if fechada or pisca else "aberta"])
 	queue_redraw()
+
+
+## Fechada a passagem, ele sai pela direita. Um pouco antes de abrir, chega pela esquerda.
+func _posicao_do_trem(passagem: Passagem, tempo: float) -> float:
+	if passagem.estado != Passagem.Estado.FECHADA or not _predio.desafio.has("trem"):
+		return 0.0
+	var falta: float = maxf(passagem.muda_em - tempo, 0.0)
+	var passou: float = maxf(passagem.segundos[Passagem.Estado.FECHADA] - falta, 0.0)
+	if falta < SEGUNDOS_DO_TREM:
+		return -TELA.x * pow(falta / SEGUNDOS_DO_TREM, 2.0)
+	return TELA.x * minf(pow(passou / SEGUNDOS_DO_TREM, 2.0), 1.0)
 
 
 ## Cada tela da mesa do diretor mostra o que o estúdio dela mostra. Chamar depois de mudar os estúdios.
@@ -204,6 +219,10 @@ func _draw() -> void:
 	else:
 		var fechada: bool = not _passagens.is_empty() and _passagens[0].estado == Passagem.Estado.FECHADA
 		draw_texture(_fundos[1 if fechada else 0], Vector2.ZERO)
+		if fechada and _predio.desafio.has("trem") and absf(_trem) < TELA.x:
+			var faixa: Array = _predio.desafio["trem"]
+			var trem: Rect2 = Rect2(faixa[0], faixa[1], faixa[2], faixa[3])
+			draw_texture_rect_region(_fundos[0], Rect2(trem.position + Vector2(roundf(_trem), 0), trem.size), trem)
 		for passagem: Passagem in _passagens:
 			if passagem.estado == Passagem.Estado.AVISANDO and _piscou:
 				draw_rect(passagem.cobre.grow(-2.0), RUIM, false, 4.0)

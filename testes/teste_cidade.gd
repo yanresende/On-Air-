@@ -6,7 +6,7 @@ const Cenario: GDScript = preload("res://dados/mundo.gd")
 const Van: GDScript = preload("res://visual/van.gd")
 const PASSO: float = 1.0 / 60.0
 ## Só um lugar por fase, e só as fases de verdade.
-const TODAS: Array[int] = [1, 2, 3, 4, 5]
+const TODAS: Array[int] = [1, 2, 3, 4, 5, 6]
 
 
 func teste_cada_fase_tem_um_lugar_ligado_as_ruas() -> void:
@@ -35,7 +35,7 @@ func teste_as_ruas_sao_as_do_desenho() -> void:
 func teste_da_para_dirigir_ate_cada_fase_e_voltar() -> void:
 	var cidade: Cidade = Cidade.new(1)
 	cidade.abrir(TODAS)
-	for caminho: Array in [[Vector2(422, 413), Vector2(422, 236), Vector2(228, 236)], [Vector2(422, 236), Vector2(667, 236)],
+	for caminho: Array in [[Vector2(422, 413), Vector2(422, 236), Vector2(228, 236)], [Vector2(422, 236), Vector2(667, 236)], [Vector2(885, 236)],
 			[Vector2(422, 236), Vector2(422, 413), Vector2(810, 413)], [Vector2(735, 413), Vector2(735, 495)],
 			[Vector2(735, 413), Vector2(422, 413), Vector2(198, 413)]]:
 		for ponto: Vector2 in caminho:

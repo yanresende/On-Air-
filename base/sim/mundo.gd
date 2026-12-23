@@ -240,11 +240,11 @@ func passo(delta: float, acoes: Dictionary[int, Array]) -> void:
 		_perder_na_agua()
 
 
-## Some o que está solto na água e o que leva quem ficou em uma passagem fechada.
+## Some o que está solto na água e o que leva quem ficou em uma passagem fechada. Quem viaja no trem não perde nada.
 func _perder_na_agua() -> void:
 	for id: int in objetos:
 		var objeto: Objeto = objetos[id]
-		if objeto.guardado or objeto.voo != null or (objeto.dono != NENHUM and not posicoes.has(objeto.dono)):
+		if objeto.guardado or objeto.voo != null or (objeto.dono != NENHUM and (not posicoes.has(objeto.dono) or viajando(objeto.dono))):
 			continue
 		var lugar: Vector2 = objeto.posicao if objeto.dono == NENHUM else posicoes[objeto.dono]
 		if _na_agua(lugar):
@@ -272,6 +272,12 @@ func _fechada_em(lugar: Vector2) -> Passagem:
 		if passagem.fecha(lugar):
 			return passagem
 	return null
+
+
+## Se o jogador foi embora dentro de uma passagem. Até ela abrir, ele não faz nada.
+func viajando(jogador: int) -> bool:
+	var fechada: Passagem = _fechada_em(posicoes[jogador]) if posicoes.has(jogador) else null
+	return fechada != null and fechada.leva_junto
 
 
 ## Um objeto solto vai para quem não é jogador.
@@ -414,7 +420,7 @@ func pegar(jogador: int, id_objeto: int) -> void:
 ## Cai aos pés do jogador ou, se houver um encaixe livre por perto, no centro dele. Perto de um encaixe
 ## que só aceita outros, continua na mão.
 func soltar(jogador: int, id_objeto: int) -> void:
-	if (id_objeto == NENHUM or objeto_na_mao(jogador) != id_objeto
+	if (id_objeto == NENHUM or objeto_na_mao(jogador) != id_objeto or viajando(jogador)
 			or recusa(jogador) in [Recusa.ERRADO, Recusa.NA_PASSAGEM]):
 		return
 	_largar(id_objeto, posicoes[jogador])
@@ -454,7 +460,7 @@ func recusa(jogador: int) -> Recusa:
 ## Só objetos pequenos. "vetor" é para onde, a partir do jogador.
 func arremessar(jogador: int, id_objeto: int, vetor: Vector2) -> void:
 	if (id_objeto == NENHUM or objeto_na_mao(jogador) != id_objeto or objetos[id_objeto].grande
-			or uso_de(jogador) != NENHUM or not vetor.is_finite()):
+			or uso_de(jogador) != NENHUM or viajando(jogador) or not vetor.is_finite()):
 		return
 	var de: Vector2 = posicoes[jogador]
 	var para: Vector2 = _na_frente_da_parede(
@@ -531,7 +537,8 @@ func objeto_na_mao(jogador: int) -> int:
 
 ## O objeto livre mais próximo que o jogador consegue pegar agora, ou NENHUM.
 func objeto_ao_alcance(jogador: int) -> int:
-	if not posicoes.has(jogador) or objeto_na_mao(jogador) != NENHUM or uso_de(jogador) != NENHUM:
+	if (not posicoes.has(jogador) or objeto_na_mao(jogador) != NENHUM or uso_de(jogador) != NENHUM
+			or viajando(jogador)):
 		return NENHUM
 	var melhor: int = NENHUM
 	for id: int in objetos:
@@ -593,6 +600,8 @@ func mover_a(velocidade: float, id: int, direcao: Vector2, delta: float) -> void
 		return
 	var fechada: Passagem = _fechada_em(posicoes[id])
 	if fechada != null:
+		if fechada.leva_junto:
+			return
 		posicoes[id] = posicoes[id].move_toward(fechada.margem(posicoes[id]), velocidade_da_corrente * delta)
 		return
 	var destino: Vector2 = posicoes[id] + direcao.limit_length(1.0) * velocidade * delta
@@ -649,7 +658,7 @@ func _avancar_voo(id: int, delta: float) -> void:
 		return
 	for jogador: int in posicoes:
 		if (jogador != objeto.voo.quem and objeto_na_mao(jogador) == NENHUM and uso_de(jogador) == NENHUM
-				and posicoes[jogador].distance_to(objeto.posicao) <= raio_de_captura):
+				and not viajando(jogador) and posicoes[jogador].distance_to(objeto.posicao) <= raio_de_captura):
 			objeto.voo = null
 			objeto.dono = jogador
 			objeto_mudou.emit(id)

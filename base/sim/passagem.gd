@@ -13,6 +13,8 @@ var zona: Rect2
 var cobre: Rect2
 ## Se o caminho atravessa de um lado para o outro. Senão, atravessa de cima para baixo.
 var horizontal: bool = true
+## Quem fica dentro some com ela e volta quando abrir, no mesmo lugar, em vez de ir para fora. É um trem.
+var leva_junto: bool = false
 ## Estado -> quantos segundos dura.
 var segundos: Dictionary[int, float] = {}
 var estado: int = Estado.ABERTA

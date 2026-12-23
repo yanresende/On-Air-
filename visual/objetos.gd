@@ -74,7 +74,7 @@ func _ready() -> void:
 
 
 ## "destaques" são os objetos que os jogadores desta tela pegariam agora: ganham o contorno e a mão.
-## "jogadores" inclui o caranguejo, se ele leva algo. "em_cima" diz em que móvel está cada objeto encaixado em um.
+## "jogadores" inclui o caranguejo, se ele leva algo, e não quem viaja no trem. "em_cima" diz em que móvel está cada objeto encaixado em um.
 func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, Vector2], destaques: Array[int],
 		em_cima: Dictionary[int, int], delta: float) -> void:
 	_objetos = objetos
@@ -105,7 +105,8 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 		_nos[id].position = lugar
 		_nos[id].queue_redraw()
 	for id: int in _nos:
-		_nos[id].visible = _objetos.has(id) and not _objetos[id].guardado
+		_nos[id].visible = (_objetos.has(id) and not _objetos[id].guardado
+				and (_objetos[id].dono == Mundo.NENHUM or jogadores.has(_objetos[id].dono)))
 		_contornos[id].visible = id in _destaques
 		if _contornos[id].visible:
 			_contornos[id].queue_redraw()

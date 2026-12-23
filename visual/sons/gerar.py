@@ -132,6 +132,11 @@ def efeitos():
         # Algo caiu na água.
         "na_agua": (juntar(0.5, (0, cai(seno((700, 120), 0.16), 14)), (0.12, 0.6 * cai(seno((300, 900), 0.1), 18)),
                            (0.24, 0.4 * cai(seno((400, 1100), 0.1), 20))), 0.55),
+        # As portas do trem abrem: duas notas de estação.
+        "portas": (juntar(0.9, (0, sino(nota(10), 0.4)), (0.26, sino(nota(6), 0.6))), 0.5),
+        # O trem parte: batidas nos trilhos cada vez mais juntas.
+        "trem": (juntar(1.6, (0, 0.35 * cai(triangular((55, 130), 1.5), 1.2, 0.2)),
+                        *[(t + d, cai(triangular((190, 80), 0.07), 35)) for t in (0.1, 0.5, 0.82, 1.08, 1.28) for d in (0, 0.09)]), 0.5),
     }
 
 
