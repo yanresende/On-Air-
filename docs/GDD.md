@@ -72,6 +72,7 @@ O ritmo é decidido quando a partida começa e vale até ela acabar. Os números
 
 - Só na fase 1, um cartão mostra dicas curtas, uma por vez: o papel de cada um, pegar e levar, fugir da câmera, montar o próximo programa, trocar a roupa, montar peças e repor o que se gastou.
 - Cada dica aparece quando faz sentido, uma vez por partida. As de pegar, levar, trocar a roupa e montar peças somem antes se a pessoa já fez o que elas pedem.
+- A de montar peças fica até alguém conseguir, com uma seta em cima da oficina, e dá a vez às outras.
 - Elas desligam sozinhas quando a primeira partida com dicas termina naquele PC, e podem ser ligadas ou desligadas nas opções.
 
 ### Passo a passo do bloco
@@ -101,7 +102,7 @@ O controle usa movimento e três botões, para que qualquer pessoa jogue em meno
 | Estação | O que faz | Tipo de interação |
 | --- | --- | --- |
 | Depósito | Guarda os objetos de todos os programas, misturados | Pegar e devolver |
-| Camarim | Troca o figurino do apresentador | Segurar o botão; soltar antes perde o progresso. Um jogador por vez |
+| Camarim | Troca o figurino do apresentador | Segurar o botão; soltar antes perde o progresso. Enquanto segura, esquerda e direita escolhem a roupa, e mudar recomeça a barra. Um jogador por vez |
 | Oficina | Conserta objeto quebrado ou recarrega um gasto | Parar no ponto certo; errar deixa o objeto quebrado, e dá para tentar de novo. Ele continua quebrado nos blocos e turnos seguintes até ser consertado |
 | Oficina | Monta um objeto a partir de duas peças | As duas peças inteiras no chão dela; segurar por 3 s de mãos livres. Duas pessoas juntas levam a metade, e parar no meio não perde o que foi feito |
 | Palco | Recebe os objetos nas 3 marcas | Soltar o objeto sobre a marca |
@@ -327,7 +328,7 @@ O anfitrião escolhe a fase na sala de espera. Elas abrem com estrelas, como des
 
 **Outra roupa:** na metade do bloco do show, ele pede o outro figurino, e só o diretor é avisado. O antigo ainda vale por 12 segundos. Em um bloco curto, o pedido vem antes da metade, para sobrarem pelo menos 3 segundos em que só o novo vale. Na segunda vez que o show entra, a ordem se inverte.
 
-O camarim só oferece os figurinos dos programas da fase.
+O camarim só oferece os figurinos dos programas da fase. Quem está nele vê todos em um quadro, com o escolhido em amarelo. Sem escolher, vale o próximo da lista.
 
 **Mapa de 3 estúdios:** a partida tem 6 blocos, e cada programa entra duas vezes, sempre na mesma ordem. A grade mostra os três, mas o diretor só recebe o roteiro do que está no ar e do próximo. O terceiro estúdio fica livre até a vez dele. Quando a fase muda de mapa, todos voltam às entradas.
 

@@ -8,8 +8,10 @@ const NENHUMA: int = -1
 ## Estas passam na frente da que estiver na tela, que volta depois.
 const URGENTES: Array[int] = [Dica.FUJA, Dica.REFACA, Dica.RECARREGUE]
 ## As outras, na ordem em que aparecem se mais de uma servir.
-const EM_ORDEM: Array[int] = [Dica.DIRETOR, Dica.EQUIPE, Dica.ROTEIRO, Dica.PEGUE, Dica.LEVE, Dica.ROUPA, Dica.MONTE,
-		Dica.PROXIMO]
+const EM_ORDEM: Array[int] = [Dica.DIRETOR, Dica.EQUIPE, Dica.ROTEIRO, Dica.PEGUE, Dica.LEVE, Dica.ROUPA, Dica.PROXIMO,
+		Dica.MONTE]
+## Fica até a pessoa conseguir, mas dá a vez a qualquer outra.
+const DE_FUNDO: int = Dica.MONTE
 
 
 ## O que se vê nesta tela agora.
@@ -19,6 +21,8 @@ class Situacao:
 	var roteiro_de_todos: bool = false
 	## Alguém desta tela carrega um objeto, ou está no palco ao vivo.
 	var carregando: bool = false
+	## O que se carrega é uma peça, que vai para a oficina, e não para o palco.
+	var leva_peca: bool = false
 	var no_palco: bool = false
 	## Quantos objetos estão nas marcas.
 	var nas_marcas: int = 0
@@ -67,7 +71,7 @@ func passo(delta: float, situacao: Situacao) -> int:
 			if _serve(dica, situacao):
 				_agora = dica
 				break
-	if _agora == NENHUMA:
+	if _agora == NENHUMA or _agora == DE_FUNDO:
 		for dica: int in EM_ORDEM:
 			if _serve(dica, situacao):
 				_agora = dica
@@ -107,7 +111,7 @@ func _serve(dica: int, situacao: Situacao) -> bool:
 		Dica.PEGUE:
 			return true
 		Dica.LEVE:
-			return situacao.carregando
+			return situacao.carregando and not situacao.leva_peca
 		Dica.ROUPA:
 			return situacao.tem_proximo and situacao.falta_do_bloco <= _aviso_da_roupa
 		Dica.MONTE:

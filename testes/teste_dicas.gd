@@ -29,6 +29,7 @@ func teste_a_ordem_de_quem_segue_as_dicas() -> void:
 	verificar_igual(_ver(0.1), Dicas.NENHUMA, "trocou a roupa: nada mais a dizer")
 	_agora.em_pecas = 1
 	verificar_igual(_ver(0.1), Dica.MONTE, "apareceram peças")
+	verificar_igual(_ver(60.0), Dica.MONTE, "fica até conseguir")
 	_agora.em_pecas = 0
 	verificar_igual(_ver(0.1), Dicas.NENHUMA, "montou")
 	_dicas.gastou(true)
@@ -57,6 +58,19 @@ func teste_a_urgente_nao_apaga_a_que_estava() -> void:
 	verificar_igual(_ver(8.2), Dica.EQUIPE, "e a outra volta")
 
 
+## Montar demora, então essa dica não pode esconder as outras.
+func teste_a_de_montar_da_a_vez() -> void:
+	_comecar()
+	_ver(7.2)
+	_agora.em_pecas = 1
+	_agora.carregando = true
+	_agora.leva_peca = true
+	verificar_igual(_ver(1.0), Dica.MONTE, "com uma peça na mão, nada de palco")
+	_agora.falta_do_bloco = 10.0
+	verificar_igual(_ver(1.0), Dica.ROUPA, "dá a vez")
+	verificar_igual(_ver(9.2), Dica.MONTE, "e volta")
+
+
 ## Com qualquer aparelho, a frase cabe no cartão e não sobra {acao} sem trocar.
 func teste_os_textos_cabem() -> void:
 	var desenho: Desenho = Desenho.new()
@@ -73,8 +87,9 @@ func teste_os_textos_cabem() -> void:
 			desenho.mostrar(dica, modo == 2, 1.0)
 			var texto: String = desenho.texto()
 			verificar(not texto.contains("{"), "falta trocar: " + texto)
-			var largura: float = ThemeDB.fallback_font.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-			verificar(largura <= cabe, "%d px: %s" % [largura, texto])
+			for linha: String in texto.split("\n"):
+				var largura: float = ThemeDB.fallback_font.get_string_size(linha, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+				verificar(largura <= cabe, "%d px: %s" % [largura, linha])
 			verificar(desenho._largura(Dados.TODAS[dica]["titulo"]) <= cabe, "título de %d" % dica)
 	Comandos.voltar_ao_teclado()
 	desenho.free()

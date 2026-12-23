@@ -44,6 +44,59 @@ func teste_dois_no_camarim_nao_trocam_duas_vezes() -> void:
 	verificar(camarim.progresso < 0.5, "e começa do zero")
 
 
+func teste_escolher_a_roupa() -> void:
+	var camarim: Camarim = Camarim.new([5, 6, 4, 1] as Array[int], 6, 2.5)
+	verificar_igual(camarim.escolha(), 4, "sem escolher, a próxima")
+	_segurar(camarim, 100, [1])
+	camarim.escolher(camarim.ao_lado(1))
+	verificar_igual(camarim.escolha(), 1, "a da direita")
+	verificar_igual(camarim.progresso, 0.0, "mudar recomeça a troca")
+	verificar_igual(camarim.ao_lado(1), 5, "dá a volta")
+	camarim.escolher(5)
+	verificar_igual(camarim.ao_lado(1), 4, "pula a que já está vestida")
+	verificar_igual(camarim.ao_lado(-1), 1, "para os dois lados")
+	camarim.escolher(6)
+	camarim.escolher(3)
+	verificar_igual(camarim.escolha(), 5, "nem a vestida nem a de outra fase")
+	_segurar(camarim, 150, [1])
+	verificar_igual(camarim.figurino, 5, "uma troca só, direto para a escolhida")
+	verificar_igual(camarim.escolha(), 6, "depois, volta à próxima da lista")
+
+
+## Escolhe na hora na própria tela, e o anfitrião só aceita de quem está no camarim.
+func teste_o_convidado_escolhe_pela_rede() -> void:
+	_ligar_turnos(9, 2, 0.02)
+	_turnos[1].atualizar_jogadores([1] as Array[int])
+	_andar_com_turno(5)
+	_turnos[1].escolher_fase(4)
+	_turnos[1].atualizar_jogadores([1, CONVIDADO] as Array[int])
+	_andar_com_turno(30)
+	for id: int in _turnos:
+		_mundos[id].areas_de_uso = Fases.mapa(4).areas_de_uso
+		_mundos[id].posicoes[1] = LONGE
+	_turnos[1]._camarim.figurino = 5
+	_turnos[1]._enviar_figurino(5)
+	_mundos[1].posicoes[CONVIDADO] = Fases.mapa(4).camarim.get_center()
+	_andar_com_turno(60)
+	_turnos[CONVIDADO].escolher_roupa(1)
+	verificar_igual(_turnos[CONVIDADO].roupa_escolhida(), 6, "sem segurar o botão, não escolhe")
+	_turnos[1].receber_pedido(1, [Turno.Pedido.ROUPA, 1])
+	_andar_com_turno(5)
+	verificar_igual(_turnos[1].roupa_escolhida(), 6, "de longe, não vale")
+	_usando = [CONVIDADO]
+	_andar_com_turno(20)
+	_turnos[CONVIDADO].escolher_roupa(1)
+	_andar_com_turno(3)
+	_turnos[CONVIDADO].escolher_roupa(1)
+	verificar_igual(_turnos[CONVIDADO].roupa_escolhida(), 1, "na hora na tela de quem escolhe")
+	_andar_com_turno(40)
+	for id: int in _turnos:
+		verificar_igual(_turnos[id].roupa_escolhida(), 1, "a mesma na tela de %d" % id)
+	_andar_com_turno(140)
+	for id: int in _turnos:
+		verificar_igual(_turnos[id].figurino, 1, "vestiu direto na tela de %d" % id)
+
+
 ## O jogo inteiro, com o convidado trocando a roupa por uma rede ruim.
 func teste_figurino_vale_na_audiencia_e_aparece_nas_duas_telas() -> void:
 	_ligar_turnos(4, 2, 0.02)

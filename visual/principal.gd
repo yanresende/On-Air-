@@ -86,6 +86,8 @@ var _turno: Turno
 var _cidade: Cidade
 ## Quanto falta para a van poder entrar em uma fase.
 var _falta_para_entrar: float = 0.0
+## Jogador -> para que lado o direcional dele estava: -1, 0 ou 1.
+var _lados: Dictionary[int, int] = {}
 ## Existe só durante uma partida na fase das dicas.
 var _dicas: Dicas
 var _texto_da_rede_ruim: String = ""
@@ -335,7 +337,8 @@ func _mostrar_dicas(posicoes: Dictionary[int, Vector2], delta: float) -> void:
 	# O convidado sabe que a partida começou um pouco antes de saber qual é o bloco.
 	if _dicas != null and _turno.bloco > 0 and _opcoes.quer_dicas() and not _turno.fora_do_ar():
 		dica = _dicas.passo(delta, _situacao_das_dicas(posicoes))
-	_desenho_das_dicas.mostrar(dica, _mesmo_pc != null, delta)
+	_desenho_das_dicas.mostrar(dica, _mesmo_pc != null, delta,
+			_predio.oficina if dica == DadosDasDicas.Dica.MONTE else Rect2())
 
 
 func _situacao_das_dicas(posicoes: Dictionary[int, Vector2]) -> Dicas.Situacao:
@@ -353,6 +356,7 @@ func _situacao_das_dicas(posicoes: Dictionary[int, Vector2]) -> Dicas.Situacao:
 	for id: int in objetos:
 		if objetos[id].dono in daqui:
 			agora.carregando = true
+			agora.leva_peca = _mundo.receitas.values().any(func(pecas: Array) -> bool: return id in pecas)
 		elif _mundo.receitas.has(id) and objetos[id].guardado:
 			agora.em_pecas += 1
 		elif objetos[id].dono == Mundo.NENHUM and _predio.marcas.values().has(objetos[id].posicao):
@@ -431,6 +435,7 @@ func _physics_process(delta: float) -> void:
 		arremesso.passo(delta, direcao, jogando and _comandos.apertou_pegar_ou_soltar(),
 				jogando and _comandos.segurando_pegar(), _leva_pequeno(_rede.meu_id()))
 		_partida.passo(direcao, arremesso.pegar_ou_soltar, jogando and _comandos.segurando_usar(), arremesso.arremesso)
+		_escolher_roupa(_rede.meu_id(), direcao)
 		if jogando and _comandos.apertou_sinalizar() and _mundo.posicoes.has(_rede.meu_id()):
 			_turno.sinalizar(_mundo.alvo_do_sinal(_rede.meu_id()))
 		if jogando and _comandos.apertou_confirmar():
@@ -438,6 +443,15 @@ func _physics_process(delta: float) -> void:
 		if jogando and _comandos.apertou_cidade() and _rede.sou_anfitriao():
 			_ir_a_cidade()
 		_turno.passo(_partida.tempo(), _mundo, _partida.usos())
+
+
+## Quem segura o botão no camarim está parado, então esquerda e direita escolhem a roupa. Vale cada
+## vez que aperta: chegar correndo, com a direção já apertada, não escolhe nada.
+func _escolher_roupa(jogador: int, direcao: Vector2) -> void:
+	var lado: int = int(signf(direcao.x)) if absf(direcao.x) > 0.5 else 0
+	if lado != 0 and _lados.get(jogador, 0) != lado and _partida.usos().get(jogador, Mundo.NENHUM) == DadosDoEstudio.USO_CAMARIM:
+		_turno.escolher_roupa(lado, jogador)
+	_lados[jogador] = lado
 
 
 ## Fora do ar, o botão de pegar diz que a pessoa está pronta.
@@ -453,6 +467,7 @@ func _passo_no_mesmo_pc(delta: float) -> void:
 				no_ar and aparelho.segurando(&"pegar"), _leva_pequeno(id))
 		entradas[id] = PartidaLocal.Entrada.new(aparelho.direcao(), arremesso.pegar_ou_soltar,
 				aparelho.segurando(&"usar"), arremesso.arremesso)
+		_escolher_roupa(id, aparelho.direcao())
 		if aparelho.apertou(&"sinalizar"):
 			_turno.sinalizar(_mundo.alvo_do_sinal(id), id)
 		if not no_ar and (aparelho.apertou(&"pegar") or aparelho.apertou(&"confirmar")):

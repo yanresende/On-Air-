@@ -31,11 +31,12 @@ signal gastou(objeto: int, lugar: Vector2)
 
 ## ROTEIRO, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
 enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO, FASE, RESULTADO,
-		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA, CIDADE, BUZINA, GASTOU }
+		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA, CIDADE, BUZINA, GASTOU,
+		ROUPA_ESCOLHIDA }
 ## INTERROMPIDA: alguém saiu com o programa no ar. Quem ficou pode começar outro.
 enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
 ## O que um jogador pede. PRONTO vale para começar, na fase que ele viu, e para sair do resultado.
-enum Pedido { PRONTO, SINAL, BUZINA }
+enum Pedido { PRONTO, SINAL, BUZINA, ROUPA }
 
 const Camarim: GDScript = preload("res://tv/camarim.gd")
 const Camera: GDScript = preload("res://tv/camera.gd")
@@ -220,10 +221,19 @@ func sinalizar(alvo: Array[int], jogador: int = _meu_id) -> void:
 	_pedir([Pedido.SINAL, alvo[0], alvo[1]], jogador)
 
 
+## Quem está trocando a roupa passa para a do lado: -1 é a esquerda e 1, a direita.
+func escolher_roupa(lado: int, jogador: int = _meu_id) -> void:
+	if _camarim.ocupante != jogador:
+		return
+	var nova: int = _camarim.ao_lado(lado)
+	_camarim.escolher(nova)
+	_pedir([Pedido.ROUPA, nova], jogador)
+
+
 ## Só no anfitrião. "de" vem da conexão. Os pedidos inválidos são ignorados.
 func receber_pedido(de: int, pedido: Array) -> void:
 	if _formato(pedido, Pedido.PRONTO, [TYPE_INT]) or (_formato(pedido, Pedido.SINAL, [TYPE_INT, TYPE_INT])
-			or _formato(pedido, Pedido.BUZINA, [])):
+			or _formato(pedido, Pedido.BUZINA, []) or _formato(pedido, Pedido.ROUPA, [TYPE_INT])):
 		_pedidos[Vector2i(de, pedido[0])] = pedido
 
 
@@ -327,6 +337,11 @@ func receber(evento: Array) -> void:
 		_folegos[evento[1]] = evento[2]
 	elif _formato(evento, Evento.FIGURINO, [TYPE_INT]):
 		figurino = evento[1]
+		_camarim.vestir(figurino)
+	elif _formato(evento, Evento.ROUPA_ESCOLHIDA, [TYPE_INT]):
+		# Quem escolheu já viu na hora, e pode até ter mudado de novo.
+		if _camarim.ocupante != _meu_id:
+			_camarim.escolher(evento[1])
 	elif _formato(evento, Evento.FASE, [TYPE_INT, TYPE_PACKED_INT32_ARRAY]):
 		fase = evento[1]
 		prontos = evento[2]
@@ -355,6 +370,8 @@ func receber(evento: Array) -> void:
 			escolha = evento[1]
 			if Fases.mapa(escolha) != antes:
 				_camera.mudar_marcas(Fases.mapa(escolha).quadros)
+			if _sorteio == null:
+				_camarim.mudar_figurinos(Fases.figurinos(escolha))
 			escolha_mudou.emit()
 
 
@@ -390,6 +407,11 @@ func folego(jogador: int) -> float:
 ## De 0 a 1.
 func progresso_do_camarim() -> float:
 	return _camarim.progresso
+
+
+## A roupa que está sendo vestida, ou que será se alguém segurar o botão.
+func roupa_escolhida() -> int:
+	return _camarim.escolha()
 
 
 func fora_do_ar() -> bool:
@@ -455,6 +477,7 @@ func _acertar_vagas() -> void:
 func _apresentar(id: int) -> void:
 	_enviar(id, [Evento.ESCOLHA, escolha])
 	_enviar(id, [Evento.FIGURINO, _camarim.figurino])
+	_enviar(id, [Evento.ROUPA_ESCOLHIDA, _camarim.escolha()])
 	if not _camera.trajeto_atual().is_empty():
 		_enviar(id, [Evento.TRAJETO] + _camera.trajeto_atual())
 	_enviar(id, [Evento.BLOCO, bloco, total, diretor, fim, programa, proximo_programa, segundos_do_bloco, segundos_depois,
@@ -488,6 +511,13 @@ func _atender_pedidos(tempo: float, mundo: Mundo) -> void:
 			continue
 		if chave.y == Pedido.SINAL:
 			_atender_sinal(jogador, _pedidos[chave], tempo, mundo)
+		elif chave.y == Pedido.ROUPA:
+			# O pedido pode chegar um pouco antes de o anfitrião saber que a pessoa segura o botão.
+			if (_camarim.ocupante in [NENHUM, jogador]
+					and mundo.pode_sinalizar(jogador, Mundo.Alvo.AREA, Estudio.USO_CAMARIM)
+					and _pedidos[chave][1] in Fases.figurinos(escolha)):
+				_camarim.escolher(_pedidos[chave][1])
+				_enviar(TODOS, [Evento.ROUPA_ESCOLHIDA, _camarim.escolha()])
 		elif chave.y == Pedido.BUZINA:
 			if na_cidade and tempo >= _proximo_sinal.get(jogador, 0.0):
 				_proximo_sinal[jogador] = tempo + Ajustes.SEGUNDOS_ENTRE_SINAIS

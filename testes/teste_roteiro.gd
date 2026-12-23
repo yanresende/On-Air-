@@ -64,6 +64,8 @@ func teste_segredos_nunca_chegam_a_quem_nao_e_diretor() -> void:
 					Turno.Evento.ESCOLHA:
 				publicos += 1
 				verificar(evento.size() <= 3, "a audiência não leva mais nada")
+			Turno.Evento.ROUPA_ESCOLHIDA:
+				verificar_igual(evento.size(), 2, "a escolha do camarim só leva a roupa")
 			Turno.Evento.CIDADE:
 				publicos += 1
 				verificar_igual(evento.size(), 5, "a cidade só leva fases e estrelas")

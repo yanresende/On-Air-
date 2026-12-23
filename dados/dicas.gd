@@ -1,5 +1,6 @@
 extends RefCounted
 ## As dicas de quem joga pela primeira vez, na fase 1. {acao} vira a tecla ou o botão da pessoa.
+## Cada linha do texto é uma linha do cartão.
 ## "segundos" é o máximo que cada uma fica na tela: várias somem antes, quando a pessoa faz o que pedem.
 
 enum Dica { FUJA, REFACA, RECARREGUE, DIRETOR, EQUIPE, ROTEIRO, PEGUE, LEVE, ROUPA, MONTE, PROXIMO }
@@ -26,8 +27,8 @@ const TODAS: Dictionary[int, Dictionary] = {
 			"texto": "Aperte {pegar_ou_soltar} em cima da marca certa para soltar." },
 	Dica.ROUPA: { "titulo": "O PRÓXIMO PROGRAMA PEDE OUTRA ROUPA", "segundos": 9.0,
 			"texto": "Quando este acabar, segure {usar} no camarim." },
-	Dica.MONTE: { "titulo": "DUAS PEÇAS VIRAM UM OBJETO", "segundos": 12.0,
-			"texto": "Solte as duas na oficina e segure {usar}." },
+	Dica.MONTE: { "titulo": "JUNTE AS DUAS PEÇAS NA OFICINA", "segundos": INF,
+			"texto": "Solte as duas lá, na área da seta amarela.\nDepois, de mãos vazias, segure {usar} ali." },
 	Dica.PROXIMO: { "titulo": "JÁ MONTE O PRÓXIMO PROGRAMA", "segundos": 7.0,
 			"texto": "Ele entra no ar no outro estúdio quando o bloco acabar." },
 }
