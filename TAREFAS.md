@@ -287,6 +287,37 @@ L1 a L3 vêm antes do equilíbrio, para a D6 já ajustar todos os modos.
 
 **Yan confere:** uma partida com 2 pessoas e outra com 3 ou 4 no mesmo PC. Ninguém confunde o próprio personagem.
 
+**Ritmo: R1 a R4 vêm antes da D6.** O Yan achou a fase 1 fácil: dá para montar tudo e ficar esperando o bloco acabar. O alvo é a equipe terminar a montagem nos últimos segundos, sempre com algo a fazer.
+
+### [ ] R1. Cada bloco começa do zero
+- Quando um estúdio sai do ar, os objetos dele voltam ao depósito, em lugares sorteados. Hoje eles ficam no palco, e na segunda vez de cada programa quase não há trabalho.
+- O começo da partida também sorteia os lugares. Ninguém decora onde está cada coisa.
+- O que alguém estiver carregando continua na mão. O que está quebrado continua quebrado.
+- Um teste mede quanto tempo uma pessoa e uma dupla levam, no mínimo, para montar cada programa. As próximas tarefas usam essa medida.
+
+**Yan confere:** do primeiro ao último bloco, sempre há o que buscar.
+
+### [ ] R2. Objetos que se constroem
+- Um objeto por programa não vem pronto: são duas peças no depósito. A equipe leva as duas a uma das bancadas e segura o botão de usar para montar.
+- Fase 1: o bolo (massa e cobertura) e o mapa do tempo (painel e desenhos). Depois, um em cada programa das outras fases.
+- Duas pessoas podem dividir: uma traz as peças, a outra monta. No fim do bloco, o objeto se desmonta, e as peças voltam ao depósito.
+- Desenhos provisórios até o Yan aprovar a mecânica.
+
+**Yan confere:** a equipe divide o trabalho falando, e montar é divertido, não uma obrigação.
+
+### [ ] R3. Objetos que se gastam
+- Depois que a câmera mostra um desses objetos, ele se gasta: o bolo é comido, a pilha do microfone acaba. Se a câmera voltar àquela marca, conta como objeto errado.
+- A equipe faz outro ou recarrega enquanto a câmera está longe. Assim, o programa no ar também dá trabalho, e não só o próximo.
+- Fase 1: só o bolo. As outras fases têm mais.
+
+**Yan confere:** a equipe precisa escolher entre cuidar do programa no ar e montar o próximo.
+
+### [ ] R4. Ritmo de cada fase
+- Quantas peças, objetos que se gastam e segundos por bloco cada fase tem, conforme o número de jogadores. Sozinho tem menos trabalho; 4 pessoas têm mais.
+- A fase 1 apresenta uma novidade por bloco, para quem nunca jogou também acompanhar.
+
+**Yan confere:** nas 4 fases, ninguém fica parado por mais de 10 segundos, e a montagem termina no sufoco.
+
 ### [ ] D6. Equilíbrio
 - Velocidade, tempos e metas de estrelas por fase, a partir das anotações dos testes.
 - Ajuste para 2, 3 e 4 jogadores, se os testes mostrarem diferença.

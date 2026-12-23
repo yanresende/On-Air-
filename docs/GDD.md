@@ -44,8 +44,11 @@ Cada turno é uma transmissão ao vivo de cerca de 4 minutos, dividida em 4 bloc
 
 A partir da fatia vertical, o mapa tem 2 estúdios, e só um está ao vivo por vez. Enquanto um programa vai ao ar, a equipe monta o próximo no outro estúdio. Quando o bloco acaba, o próximo entra no ar mesmo sem estar pronto, e a audiência cai pelo que falta.
 
+O alvo de ritmo é o do Overcooked: ninguém fica parado, e a montagem termina nos últimos segundos do bloco. Quem monta deve torcer para o programa que está no ar não acabar.
+
 - Cada programa tem um estúdio fixo: telejornal no 1 e culinária no 2. O que abre a partida é sorteado.
 - Nos últimos 15 segundos, o próximo estúdio mostra a contagem para todos. Quem ainda estiver no quadro quando ele entra no ar é pego.
+- Quando um estúdio sai do ar, os objetos do palco dele voltam ao depósito, em lugares sorteados. Cada montagem começa do zero. O que alguém carrega continua na mão.
 - O apresentador é um só e vai para o estúdio que está ao vivo. Trocar a roupa antes da hora prejudica o programa que está no ar.
 
 1. O diretor do bloco recebe o roteiro dele e o do bloco seguinte: quais objetos, em quais marcas, e com qual figurino. Os objetos são sorteados entre as marcas, menos a bancada, que só cabe na marca 2.
@@ -127,7 +130,7 @@ Entre as partidas, a equipe dirige a van da emissora por uma cidade vista de cim
 - A audiência é a pontuação e fica sempre visível.
 - Se ela chega a zero, o programa sai do ar por 5 segundos e volta com a audiência baixa.
 - O turno termina com 1 a 3 estrelas, conforme a audiência média: 1 é garantida, 2 a partir de 40 e 3 a partir de 65. Não há game over no meio do programa.
-- A partida só começa, ou recomeça, quando todos confirmam que estão prontos. Os objetos e o figurino ficam como estavam na partida anterior.
+- A partida só começa, ou recomeça, quando todos confirmam que estão prontos. No começo, os objetos vão para lugares sorteados do depósito; os quebrados continuam quebrados, e o figurino fica como estava.
 - Se alguém sai no meio, a partida acaba para todos, e quem ficou pode começar outra. Quem chega no meio entra jogando.
 
 ## Protótipo de validação
