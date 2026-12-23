@@ -20,14 +20,21 @@ const USO_CAMARIM: int = 2
 const USO_OFICINA: int = 3
 const USO_PALCO_2: int = 4
 const USO_PALCO_3: int = 5
+const USO_ALAVANCA_1: int = 6
+const USO_ALAVANCA_2: int = 7
+const USOS_DA_ALAVANCA: Array[int] = [USO_ALAVANCA_1, USO_ALAVANCA_2]
 ## Número do estúdio -> área de atuar no palco dele.
 const USOS_DO_PALCO: Dictionary[int, int] = { 1: USO_PALCO_1, 2: USO_PALCO_2, 3: USO_PALCO_3 }
 const NOMES_DAS_AREAS: Dictionary[int, String] = { USO_PALCO_1: "Estúdio 1", USO_PALCO_2: "Estúdio 2",
-		USO_PALCO_3: "Estúdio 3", USO_CAMARIM: "Camarim", USO_OFICINA: "Oficina" }
+		USO_PALCO_3: "Estúdio 3", USO_CAMARIM: "Camarim", USO_OFICINA: "Oficina",
+		USO_ALAVANCA_1: "Alavanca", USO_ALAVANCA_2: "Alavanca" }
 
 ## Quanto uma estação alcança atrás e na frente da base dos móveis dela.
 const ATRAS_DO_MOVEL: float = 16.0
 const NA_FRENTE_DO_MOVEL: float = 34.0
+## O chão em que cada máquina funciona, em volta do lugar dela.
+const AREA_DA_ALAVANCA: Rect2 = Rect2(-26, -20, 44, 44)
+const AREA_DA_CATAPULTA: Rect2 = Rect2(-46, -30, 92, 56)
 ## O que muda de um mapa para outro e não está no desenho. O do mapa de 2 é o de
 ## arte/partida/partida.json. Os objetos ficam nas "fileiras" do depósito, de ponta a ponta: aqui está
 ## a altura de cada uma. Quem entra aparece em "entradas".
@@ -41,6 +48,11 @@ const MAPAS: Dictionary[String, Dictionary] = {
 		"deposito": Rect2(8, 320, 284, 176),
 		"fileiras": [62, 116, 166],
 		"entradas": [Vector2(645, 345), Vector2(645, 445), Vector2(645, 395), Vector2(645, 495)],
+	},
+	"castelo": {
+		"deposito": Rect2(20, 330, 248, 152),
+		"fileiras": [48, 96, 142],
+		"entradas": [Vector2(380, 260), Vector2(600, 300), Vector2(300, 350), Vector2(620, 400)],
 	},
 	"estrada": {
 		"chao": Rect2(4, 96, 800, 424),
@@ -94,6 +106,11 @@ var areas_de_uso: Dictionary[int, Rect2] = {}
 var marcas: Dictionary[int, Vector2]
 ## Id da marca -> o meio do quadro da câmera parada nela.
 var quadros: Dictionary[int, Vector2]
+## Uso -> onde fica a alavanca. Qualquer uma abre a passagem antes da hora.
+var alavancas: Dictionary[int, Vector2] = {}
+## Onde ela lança, e para onde. Sem tamanho, o mapa não tem uma.
+var catapulta: Rect2 = Rect2()
+var alvo: Vector2 = Vector2.ZERO
 var pontos_de_entrada: Array[Vector2] = []
 ## Onde ninguém anda, e o que cai some.
 var aguas: Array[Rect2] = []
@@ -120,6 +137,13 @@ func _init(qual: String) -> void:
 	if not Layout.fundos(mapa).is_empty():
 		desafio = Layout.da_fase(mapa)
 	aguas.assign(desafio.get("agua", []).map(_retangulo))
+	for i: int in desafio.get("alavancas", []).size():
+		var uso: int = USOS_DA_ALAVANCA[i]
+		alavancas[uso] = _ponto(desafio["alavancas"][i])
+		areas_de_uso[uso] = Rect2(alavancas[uso] + AREA_DA_ALAVANCA.position, AREA_DA_ALAVANCA.size)
+	if desafio.has("catapulta"):
+		catapulta = Rect2(_ponto(desafio["catapulta"]) + AREA_DA_CATAPULTA.position, AREA_DA_CATAPULTA.size)
+		alvo = _ponto(desafio["alvo"])
 	for borda: Array in desafio.get("borda", []):
 		paredes.append(_retangulo(borda))
 

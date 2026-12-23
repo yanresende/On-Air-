@@ -83,6 +83,10 @@ func nome() -> String:
 
 
 ## A tecla ou o botão de usar, para as dicas.
+func nome_de_pegar() -> String:
+	return { TECLADO_ESQUERDO: "Espaço", TECLADO_DIREITO: "Enter" }.get(numero, "A")
+
+
 func nome_de_usar() -> String:
 	return { TECLADO_ESQUERDO: "F", TECLADO_DIREITO: "ponto" }.get(numero, "X")
 

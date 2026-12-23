@@ -737,6 +737,113 @@
     330,
     248,
     152
+   ],
+   "_acrescentado": "cobre: a ponte. agua: o fosso. ponte: o pedaco do fundo que dobra para a direita ao subir. alavanca_espera_s: conta de quando a ponte sobe de novo, e so se alguem a baixou. O programa reino ainda nao tem arte: a novela ocupa o estudio 2.",
+   "travessia": "horizontal",
+   "cobre": [
+    [
+     424,
+     236,
+     112,
+     58
+    ]
+   ],
+   "agua": [
+    [
+     428,
+     66,
+     104,
+     170
+    ],
+    [
+     428,
+     294,
+     104,
+     246
+    ]
+   ],
+   "ponte": [
+    423,
+    235,
+    122,
+    70
+   ],
+   "alavanca_espera_s": 10,
+   "avisos": {
+    "aberta": "PONTE ABAIXADA!",
+    "avisando": "A PONTE VAI SUBIR!",
+    "fechada": "PONTE ERGUIDA: USE A CATAPULTA!",
+    "caiu": "caiu no fosso!",
+    "movel": "O móvel não fica na ponte!"
+   },
+   "sons": {
+    "aberta": "ponte",
+    "avisando": "trombeta",
+    "fechada": "ponte",
+    "caiu": "na_agua"
+   },
+   "bastidor": [
+    {
+     "sprite": "bastidor/mesa_diretor_2",
+     "x": 330,
+     "y": 310
+    },
+    {
+     "sprite": "bastidor/arara",
+     "x": 724,
+     "y": 161
+    },
+    {
+     "sprite": "bastidor/camarim",
+     "x": 804,
+     "y": 163
+    },
+    {
+     "sprite": "bastidor/bancada_conserto",
+     "x": 896,
+     "y": 161
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 590,
+     "y": 440
+    },
+    {
+     "sprite": "bastidor/case_roxo",
+     "x": 600,
+     "y": 499
+    },
+    {
+     "sprite": "cenario/planta",
+     "x": 640,
+     "y": 181
+    }
+   ],
+   "enfeites": [
+    {
+     "sprite": "castelo/torre",
+     "x": 398,
+     "y": 151
+    },
+    {
+     "sprite": "castelo/torre",
+     "x": 562,
+     "y": 151
+    }
+   ],
+   "sinal": [
+    {
+     "aberta": "castelo/alavanca_ligada",
+     "fechada": "castelo/alavanca_desligada",
+     "x": 413,
+     "y": 332
+    },
+    {
+     "aberta": "castelo/alavanca_ligada",
+     "fechada": "castelo/alavanca_desligada",
+     "x": 557,
+     "y": 332
+    }
    ]
   }
  },

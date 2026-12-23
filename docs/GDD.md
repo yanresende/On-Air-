@@ -158,7 +158,7 @@ O online é o modo principal. Os outros dois usam as mesmas fases e regras, e ne
 Entre as partidas, a equipe dirige a van da emissora por uma cidade vista de cima. Cada fase é um lugar com uma placa em forma de TV: a emissora, o estádio, o casarão da novela e o palco do show.
 
 - **Estrelas:** o melhor resultado de cada fase fica guardado no PC, separado por modo.
-- **Fases:** a primeira começa aberta. As outras abrem com a soma das melhores estrelas de cada fase, em qualquer modo: 2, 4, 6, 8, 10 e 12. Uma opção libera todas. Até abrir, a placa tem um cadeado e uma barreira fecha a rua; ao abrir, a barreira some na frente de todos.
+- **Fases:** a primeira começa aberta. As outras abrem com a soma das melhores estrelas de cada fase, em qualquer modo: 2, 4, 6, 8, 10, 12 e 14. Uma opção libera todas. Até abrir, a placa tem um cadeado e uma barreira fecha a rua; ao abrir, a barreira some na frente de todos.
 - **Botões:** os de andar dirigem, o de pegar entra na fase e o de sinalizar buzina. T ou RB volta à cidade, na espera ou no resultado.
 - **Depois do resultado:** quando todos confirmam, a equipe volta à cidade para escolher a próxima fase. A van fica parada na fase que acabou, então repetir é só entrar de novo.
 - **Online:** valem as fases e as estrelas do anfitrião, que dirige. O convidado guarda as dele para quando criar a sala. Os outros vão na van e podem buzinar.
@@ -367,7 +367,15 @@ Quem fica no vagão vai embora com o trem e volta na próxima parada, na mesma p
 
 Enquanto as rampas estão recolhidas, o caminhão de baixo se afasta com tudo o que está nele. Isso é só do desenho: nas regras, nada sai do lugar, e ninguém perde a marca nem o conserto. Objetos pequenos podem ser arremessados de um caminhão ao outro.
 
-Na cidade, as ruas e as placas das fases 5, 6 e 7 são provisórias, porque a arte tem lugar para 4 fases.
+**Fase 8, Castelo:** cozinha e novela, separadas por um fosso, com 14 estrelas para abrir. Só se cruza pela ponte levadiça: ela fica abaixada por 20 segundos, avisa por 3 e fica erguida por 15. O depósito fica à esquerda, e o camarim e a oficina, à direita. Metade da equipe começa em cada lado. Quem está na ponte quando ela sobe vai para a margem mais próxima, sem o objeto.
+
+Há uma alavanca em cada margem. Apertar o botão de usar em qualquer uma, mesmo carregando algo, baixa a ponte antes da hora por um ciclo inteiro. Quando essa ponte sobe de novo, as alavancas esperam 10 segundos. Segurar o botão não puxa de novo.
+
+Na catapulta, o botão de pegar ou soltar lança o objeto pequeno que está na mão até o alvo, na outra margem. Ele sempre cai no alvo, nunca quebra, e só quem está perto do alvo o agarra no ar. Se o alvo está ocupado, cai ao lado. Móveis só passam pela ponte. O arremesso comum por cima do fosso continua valendo, com o risco de quebrar.
+
+No guia, o estúdio da direita é o programa Reino, que ainda não tem arte. A novela ocupa o lugar dele por enquanto.
+
+Na cidade, as ruas e as placas das fases 5, 6, 7 e 8 são provisórias, porque a arte tem lugar para 4 fases.
 
 ### Teste de rede em detalhe
 

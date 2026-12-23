@@ -427,6 +427,8 @@ func _receber_direcoes(convidado: Convidado, ultimo_numero: int, direcoes: Packe
 ## O que o botão de pegar ou soltar significa agora, ou null se não há o que fazer.
 func _novo_pedido(arremesso: Vector2, jogador: int = _meu_id) -> Mundo.Pedido:
 	var na_mao: int = _mundo.objeto_na_mao(jogador)
+	if _mundo.pode_lancar(jogador):
+		return Mundo.Pedido.new(Mundo.Tipo.ARREMESSAR, na_mao, _mundo.alvo - _mundo.posicoes[jogador])
 	if arremesso != Vector2.ZERO:
 		return Mundo.Pedido.new(Mundo.Tipo.ARREMESSAR, na_mao, arremesso) if na_mao != Mundo.NENHUM else null
 	if na_mao != Mundo.NENHUM:

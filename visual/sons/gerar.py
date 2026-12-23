@@ -139,7 +139,12 @@ def efeitos():
                         *[(t + d, cai(triangular((190, 80), 0.07), 35)) for t in (0.1, 0.5, 0.82, 1.08, 1.28) for d in (0, 0.09)]), 0.5),        # A buzina grave do caminhão, duas vezes.
         "caminhao": (juntar(1.1, *[(d, cai(quadrada(147, s) + quadrada(185, s), 3, 0.02)) for d, s in ((0, 0.3), (0.4, 0.6))]), 0.45),
         # A rampa bate no metal.
-        "rampa": (juntar(0.7, (0, 0.5 * cai(triangular((90, 160), 0.25), 4, 0.02)), (0.25, sino(330, 0.4)), (0.25, cai(triangular((210, 60), 0.2), 14))), 0.5),
+        "rampa": (juntar(0.7, (0, 0.5 * cai(triangular((90, 160), 0.25), 4, 0.02)), (0.25, sino(330, 0.4)), (0.25, cai(triangular((210, 60), 0.2), 14))), 0.5),        # A trombeta do castelo avisa.
+        "trombeta": (juntar(1.0, *[(t, cai(quadrada(f, s, 0.3), 2.5 / s, 0.02)) for t, f, s in ((0, 294, 0.16), (0.18, 294, 0.14), (0.36, 392, 0.55))]), 0.4),
+        # As correntes da ponte correm, e ela bate.
+        "ponte": (juntar(0.9, *[(i * 0.055, 0.5 * cai(triangular((900 - i * 40, 500), 0.04), 50)) for i in range(9)],
+                         (0.5, cai(triangular((140, 45), 0.35), 9))), 0.5),
+
 
     }
 

@@ -125,6 +125,19 @@ static var todas: Dictionary[int, Dictionary] = {
 		"gastam": [[202], [202, 5], [201, 202, 5, 6], [201, 202, 5, 6]],
 		"gastam_no_fim": [[202, 5], [201, 202, 5, 6], [201, 202, 5, 6], [201, 202, 5, 6]],
 	},
+	8: {
+		"nome": "Castelo",
+		"estrelas": 14,
+		"mapa": "castelo",
+		"programas": { 1: 1, 4: 2 },
+		"temas": true,
+		"novidades": ["A CATAPULTA LANÇA. A ALAVANCA BAIXA A PONTE"],
+		"preparo": [40.0, 28.0, 24.0, 22.0],
+		"segundos": [66.0, 44.0, 32.0, 28.0],
+		"pecas": [[], [11], [11], [11, 12]],
+		"gastam": [[202], [202, 11], [201, 202, 11, 12], [201, 202, 11, 12]],
+		"gastam_no_fim": [[202, 11], [201, 202, 11, 12], [201, 202, 11, 12], [201, 202, 11, 12]],
+	},
 }
 
 

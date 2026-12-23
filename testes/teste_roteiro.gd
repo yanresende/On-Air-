@@ -71,6 +71,9 @@ func teste_segredos_nunca_chegam_a_quem_nao_e_diretor() -> void:
 				verificar_igual(evento.size(), 3, "só quantos objetos estão prontos, e não quais")
 			Turno.Evento.PASSAGEM, Turno.Evento.CAIU, Turno.Evento.CARANGUEJO:
 				publicos += 1
+			Turno.Evento.ALAVANCA:
+				publicos += 1
+				verificar_igual(evento.size(), 2, "só a hora em que as alavancas voltam a funcionar")
 			Turno.Evento.CIDADE:
 				publicos += 1
 				verificar_igual(evento.size(), 5, "a cidade só leva fases e estrelas")

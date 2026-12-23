@@ -7,6 +7,7 @@ const Partida: GDScript = preload("res://base/rede/partida.gd")
 const PartidaLocal: GDScript = preload("res://base/rede/partida_local.gd")
 const Desenho: GDScript = preload("res://visual/desenho.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
+const Maquinas: GDScript = preload("res://visual/maquinas.gd")
 const Passageiros: GDScript = preload("res://visual/passageiros.gd")
 const Caranguejo: GDScript = preload("res://tv/caranguejo.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
@@ -70,6 +71,8 @@ const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Si
 		Audiencia.Situacao.OBJETO_QUEBRADO, Audiencia.Situacao.OBJETO_GASTO, Audiencia.Situacao.FIGURINO_ERRADO]
 
 ## Os testes automáticos desligam, para não abrir a Steam.
+## O texto da alavanca, a partir do lugar dela.
+const ACIMA_DA_ALAVANCA: Vector2 = Vector2(0, -38)
 var com_steam: bool = true
 ## Os testes automáticos trocam por outro, para não mexer no de quem joga.
 var _progresso: Progresso = Progresso.new()
@@ -119,6 +122,7 @@ var _lugares_da_interface: Dictionary[Control, Vector2] = {}
 @onready var _jogadores: Jogadores = $Sala/Jogadores
 @onready var _objetos: Objetos = $Sala/Objetos
 @onready var _caranguejo: Node2D = $Sala/Caranguejo
+@onready var _maquinas: Maquinas = $Sala/Maquinas
 @onready var _passageiros: Passageiros = $Sala/Passageiros
 @onready var _apresentador: Apresentador = $Sala/Apresentador
 @onready var _painel: Painel = $Sala/Painel
@@ -348,6 +352,7 @@ func _process(delta: float) -> void:
 		_mapa.mostrar_vagas(_partida.objetos())
 		_desenho_do_camarim.mostrar(_turno, _tecla_de_usar(_quem_pode_usar(_predio.camarim)))
 		_mostrar_oficina(posicoes, usos, delta)
+		_mostrar_maquinas(tempo)
 		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _marcas_prontas(),
 				_marcas_com_movel(), delta)
 		_mostrar_dicas(posicoes, 0.0 if _pausada() else delta)
@@ -1065,7 +1070,8 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 			continue
 		if _arremessos[id].mira() != Vector2.ZERO:
 			var de: Vector2 = _mapa.na_tela(posicoes[id])
-			miras[de - _oficina.position] = _mapa.na_tela(posicoes[id] + _arremessos[id].mira()) - de
+			var para: Vector2 = _predio.alvo if _mundo.pode_lancar(id) else posicoes[id] + _arremessos[id].mira()
+			miras[de - _oficina.position] = _mapa.na_tela(para) - de
 		if _predio.oficina.has_point(_mundo.posicoes[id]):
 			var na_mao: int = _mundo.objeto_na_mao(id)
 			if na_mao != Mundo.NENHUM and _mundo.objetos[na_mao].precisa_de_conserto():
@@ -1073,6 +1079,30 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 			elif dica == "":
 				dica = _dica_da_montagem(id)
 	_oficina.mostrar(progresso, _mundo.progresso_da_montagem(DadosDoEstudio.USO_OFICINA), dica, miras, delta)
+
+
+## As alavancas dizem a todos quanto falta; o resto, só a quem está perto.
+func _mostrar_maquinas(tempo: float) -> void:
+	var textos: Dictionary[Vector2, String] = {}
+	var fechada: bool = not _turno.passagens.is_empty() and _turno.passagens[0].estado == Passagem.Estado.FECHADA
+	for uso: int in _predio.alavancas:
+		var lugar: Vector2 = _predio.alavancas[uso] + ACIMA_DA_ALAVANCA
+		if fechada and _turno.alavanca_livre_em > tempo:
+			textos[lugar] = "Espere %d" % ceili(_turno.alavanca_livre_em - tempo)
+		elif fechada:
+			for id: int in _jogadores_daqui():
+				if _mundo.posicoes.has(id) and _predio.areas_de_uso[uso].has_point(_mundo.posicoes[id]):
+					textos[lugar] = "%s: baixar a ponte" % _tecla_de_usar(id)
+	for id: int in _jogadores_daqui():
+		if (not _mundo.posicoes.has(id) or not _predio.catapulta.has_point(_mundo.posicoes[id])
+				or _mundo.objeto_na_mao(id) == Mundo.NENHUM):
+			continue
+		var tecla: String = _mesmo_pc.aparelhos[id].nome_de_pegar() if _mesmo_pc != null else Comandos.nome(&"pegar_ou_soltar")
+		textos[Vector2(_predio.catapulta.get_center().x, _predio.catapulta.end.y + 18.0)] = ("%s: lançar" % tecla
+				if _mundo.pode_lancar(id) else "Só objetos pequenos")
+	_maquinas.mostrar(textos)
+	_mapa.mostrar_catapulta(_partida.objetos().values().any(func(objeto: Mundo.Objeto) -> bool:
+			return objeto.voo != null and objeto.voo.destino == _predio.alvo))
 
 
 ## O que falta para montar algo na bancada, para quem está nela.
@@ -1125,6 +1155,9 @@ func _por_paredes(mundo: Mundo) -> void:
 	mundo.paredes = _predio.paredes
 	mundo.areas_de_uso = _predio.areas_de_uso
 	mundo.aguas = _predio.aguas
+	mundo.areas_de_mao_cheia = DadosDoEstudio.USOS_DA_ALAVANCA
+	mundo.catapulta = _predio.catapulta
+	mundo.alvo = _predio.alvo
 	mundo.velocidade_da_corrente = _predio.velocidade_da_corrente()
 
 

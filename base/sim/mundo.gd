@@ -19,6 +19,7 @@ enum Alvo { LUGAR, OBJETO, ENCAIXE, AREA }
 const NENHUM: int = 0
 ## Evita que a soma de muitos passos pequenos atrase um limite em um passo.
 const FOLGA: float = 0.0001
+const ENTRE_LANCADOS: float = 26.0
 const PASSOU: float = -1.0
 ## Quantas vezes mais longe o anfitrião aceita um sinal: o jogador já andou desde então.
 const TOLERANCIA_DO_SINAL: float = 2.0
@@ -32,6 +33,8 @@ class Voo:
 	var decorrido: float = 0.0
 	## Quem arremessou não agarra o próprio objeto.
 	var quem: int = NENHUM
+	## Da catapulta: só quem está no fim do caminho agarra, e nada quebra.
+	var certeiro: bool = false
 
 	func _init(de: Vector2, para: Vector2, velocidade: float) -> void:
 		origem = de
@@ -105,6 +108,11 @@ var areas_de_uso: Dictionary[int, Rect2] = {}
 var segurando: Dictionary[int, bool] = {}
 ## Áreas de uso que pedem um objeto quebrado na mão, em vez de mãos livres.
 var areas_de_conserto: Array[int] = []
+## As que servem também a quem carrega algo.
+var areas_de_mao_cheia: Array[int] = []
+## Um objeto pequeno largado aqui voa até "alvo". Sem tamanho, não há catapulta.
+var catapulta: Rect2 = Rect2()
+var alvo: Vector2 = Vector2.ZERO
 ## Quanto tempo o marcador leva para cruzar a barra, e entre que partes dela conserta.
 var segundos_do_conserto: float = 1.0
 var zona_do_conserto: Vector2 = Vector2.ZERO
@@ -402,7 +410,7 @@ func uso_de(jogador: int) -> int:
 	for id: int in areas_de_uso:
 		if not areas_de_uso[id].has_point(posicoes[jogador]):
 			continue
-		var pronto: bool = na_mao == NENHUM
+		var pronto: bool = na_mao == NENHUM or id in areas_de_mao_cheia
 		if id in areas_de_conserto:
 			if na_mao != NENHUM:
 				pronto = objetos[na_mao].precisa_de_conserto()
@@ -462,7 +470,13 @@ func recusa(jogador: int) -> Recusa:
 	return Recusa.NENHUMA
 
 
-## Só objetos pequenos. "vetor" é para onde, a partir do jogador.
+## Se o jogador está na catapulta com algo que ela lança.
+func pode_lancar(jogador: int) -> bool:
+	var na_mao: int = objeto_na_mao(jogador)
+	return na_mao != NENHUM and not objetos[na_mao].grande and catapulta.has_point(posicoes[jogador])
+
+
+## Só objetos pequenos. "vetor" é para onde, a partir do jogador. Na catapulta, não importa: é sempre o alvo.
 func arremessar(jogador: int, id_objeto: int, vetor: Vector2) -> void:
 	if (id_objeto == NENHUM or objeto_na_mao(jogador) != id_objeto or objetos[id_objeto].grande
 			or uso_de(jogador) != NENHUM or viajando(jogador) or not vetor.is_finite()):
@@ -470,11 +484,16 @@ func arremessar(jogador: int, id_objeto: int, vetor: Vector2) -> void:
 	var de: Vector2 = posicoes[jogador]
 	var para: Vector2 = _na_frente_da_parede(
 			(de + vetor.limit_length(arremesso_maximo)).clamp(_area.position, _area.end))
+	var certeiro: bool = pode_lancar(jogador)
+	if certeiro:
+		de = catapulta.get_center()
+		para = alvo
 	var objeto: Objeto = objetos[id_objeto]
 	objeto.dono = NENHUM
 	objeto.posicao = de
 	objeto.voo = Voo.new(de, para, velocidade_do_arremesso)
 	objeto.voo.quem = jogador
+	objeto.voo.certeiro = certeiro
 	objeto_mudou.emit(id_objeto)
 
 
@@ -661,8 +680,9 @@ func _avancar_voo(id: int, delta: float) -> void:
 	objeto.posicao = objeto.voo.posicao()
 	if not decide_voos:
 		return
+	var chegando: bool = not objeto.voo.certeiro or objeto.posicao.distance_to(objeto.voo.destino) <= raio_de_captura
 	for jogador: int in posicoes:
-		if (jogador != objeto.voo.quem and objeto_na_mao(jogador) == NENHUM and uso_de(jogador) == NENHUM
+		if (chegando and jogador != objeto.voo.quem and objeto_na_mao(jogador) == NENHUM and uso_de(jogador) == NENHUM
 				and not viajando(jogador) and posicoes[jogador].distance_to(objeto.posicao) <= raio_de_captura):
 			objeto.voo = null
 			objeto.dono = jogador
@@ -672,6 +692,12 @@ func _avancar_voo(id: int, delta: float) -> void:
 		var encaixe: int = encaixe_perto(objeto.voo.destino, id)
 		var acertou: bool = encaixe != NENHUM and _serve(id, encaixe)
 		objeto.posicao = _onde_fica(objeto.voo.destino, id)
+		if objeto.voo.certeiro:
+			acertou = true
+			# O que já está no alvo empurra este para o lado.
+			while objetos.keys().any(func(outro: int) -> bool:
+					return outro != id and esta_solto(outro) and objetos[outro].posicao.distance_to(objeto.posicao) < ENTRE_LANCADOS):
+				objeto.posicao.x += ENTRE_LANCADOS
 		objeto.voo = null
 		# Acertar um encaixe livre é o prêmio da boa mira: ali nada quebra.
 		if not acertou and sorteio.randf() < chance_de_quebrar:

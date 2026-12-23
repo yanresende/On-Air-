@@ -15,6 +15,9 @@ const TELA: Vector2 = Vector2(960, 540)
 const SEGUNDOS_DO_TREM: float = 1.2
 ## Quanto o caminhão leva para se afastar, e para voltar.
 const SEGUNDOS_DO_CAMINHAO: float = 1.0
+## Quanto a ponte leva para subir, e para descer.
+const SEGUNDOS_DA_PONTE: float = 0.5
+const CATAPULTA: String = "castelo/catapulta_%s"
 const ESTRADA: Color = Color("#5b5570")
 const LADRILHO: int = 32
 const CHAO: Array[Color] = [Color("#5d6a8c"), Color("#586488")]
@@ -69,6 +72,10 @@ var _sinais: Array[Sprite2D] = []
 var _trem: float = 0.0
 ## Quanto o caminhão de baixo está fora do lugar dele. Só no desenho: nas regras, ele fica parado.
 var _deslize: float = 0.0
+## Quanto da ponte está abaixado, de 0 a 1.
+var _ponte: float = 1.0
+## null se o mapa não tem uma.
+var _catapulta: Sprite2D
 ## Os desenhos do caminhão e das rampas. Sem guardar, sumiriam depois de desenhados.
 var _pecas: Dictionary[String, Texture2D] = {}
 ## O que está no chão -> o lugar dele com o caminhão parado.
@@ -103,6 +110,8 @@ func montar(predio: Dados) -> void:
 	_sinais.clear()
 	_trem = 0.0
 	_deslize = 0.0
+	_ponte = 1.0
+	_catapulta = null
 	_lugares.clear()
 	_pecas.clear()
 	if _predio.desafio.has("desliza"):
@@ -128,11 +137,23 @@ func montar(predio: Dados) -> void:
 			_desenho_da_mesa.position = sprite.offset
 			_desenho_da_mesa.draw.connect(_desenhar_mesa)
 			sprite.add_child(_desenho_da_mesa)
+	if _predio.catapulta.has_area():
+		for estado: String in ["armada", "disparada"]:
+			_pecas[CATAPULTA % estado] = load(Layout.SPRITES_DOS_MAPAS % (CATAPULTA % estado))
+		_catapulta = Sprite2D.new()
+		_catapulta.texture = _pecas[CATAPULTA % "armada"]
+		_por_no_chao(_catapulta, Vector2(_predio.desafio["catapulta"][0], _predio.desafio["catapulta"][1]))
 	for sinal: Dictionary in _predio.desafio.get("sinal", []):
 		var sprite: Sprite2D = Sprite2D.new()
 		sprite.texture = load(Layout.SPRITES_DOS_MAPAS % sinal["aberta"])
 		_por_no_chao(sprite, Vector2(sinal["x"], sinal["y"]))
 		_sinais.append(sprite)
+
+
+## Chamar a cada quadro. "disparou" é se algo lançado por ela ainda está no ar.
+func mostrar_catapulta(disparou: bool) -> void:
+	if _catapulta != null:
+		_catapulta.texture = _pecas[CATAPULTA % ("disparada" if disparou else "armada")]
 
 
 func _por_no_chao(sprite: Sprite2D, base: Vector2) -> void:
@@ -152,11 +173,13 @@ func mostrar_passagens(passagens: Array[Passagem], tempo: float) -> void:
 	var pisca: bool = passagens[0].estado == Passagem.Estado.AVISANDO and fmod(tempo, 0.5) < 0.25
 	var trem: float = _posicao_do_trem(passagens[0], tempo)
 	var deslize: float = _posicao_do_caminhao(passagens[0], tempo)
-	if fechada == _fechada and pisca == _piscou and trem == _trem and deslize == _deslize:
+	var ponte: float = _parte_da_ponte(passagens[0], tempo)
+	if fechada == _fechada and pisca == _piscou and trem == _trem and deslize == _deslize and ponte == _ponte:
 		return
 	_fechada = fechada
 	_piscou = pisca
 	_trem = trem
+	_ponte = ponte
 	if deslize != _deslize:
 		_deslize = deslize
 		for no: Node2D in _lugares:
@@ -185,6 +208,14 @@ func _posicao_do_caminhao(passagem: Passagem, tempo: float) -> float:
 	var falta: float = passagem.muda_em - tempo
 	var passou: float = passagem.segundos[Passagem.Estado.FECHADA] - falta
 	return roundf(_predio.desafio["desliza"]["x"] * smoothstep(0.0, SEGUNDOS_DO_CAMINHAO, minf(passou, falta)))
+
+
+func _parte_da_ponte(passagem: Passagem, tempo: float) -> float:
+	if passagem.estado != Passagem.Estado.FECHADA or not _predio.desafio.has("ponte"):
+		return 1.0
+	var falta: float = passagem.muda_em - tempo
+	var passou: float = passagem.segundos[Passagem.Estado.FECHADA] - falta
+	return 1.0 - smoothstep(0.0, SEGUNDOS_DA_PONTE, minf(passou, falta))
 
 
 ## Fechada a passagem, ele sai pela direita. Um pouco antes de abrir, chega pela esquerda.
@@ -270,6 +301,11 @@ func _draw() -> void:
 			var faixa: Array = _predio.desafio["trem"]
 			var trem: Rect2 = Rect2(faixa[0], faixa[1], faixa[2], faixa[3])
 			draw_texture_rect_region(_fundos[0], Rect2(trem.position + Vector2(roundf(_trem), 0), trem.size), trem)
+		if fechada and _predio.desafio.has("ponte") and _ponte > 0.0:
+			# Dobra para a margem direita, onde fica presa.
+			var ponte: Rect2 = Rect2(_predio.desafio["ponte"][0], _predio.desafio["ponte"][1], _predio.desafio["ponte"][2], _predio.desafio["ponte"][3])
+			var largura: float = roundf(ponte.size.x * _ponte)
+			draw_texture_rect_region(_fundos[0], Rect2(ponte.end.x - largura, ponte.position.y, largura, ponte.size.y), ponte)
 		for passagem: Passagem in _passagens:
 			if passagem.estado == Passagem.Estado.AVISANDO and _piscou:
 				for area: Rect2 in _rampas() if _predio.desafio.has("rampa") else [passagem.cobre] as Array[Rect2]:
@@ -280,6 +316,10 @@ func _draw() -> void:
 	_desenhar_zona(_predio.deposito, "DEPÓSITO")
 	_desenhar_zona(_predio.camarim, "CAMARIM")
 	_desenhar_zona(_predio.oficina, "OFICINA")
+	for uso: int in _predio.alavancas:
+		_desenhar_zona(_predio.areas_de_uso[uso], "PONTE")
+	if _predio.catapulta.has_area():
+		_desenhar_zona(_predio.catapulta, "CATAPULTA")
 	for vaga: Rect2 in _vagas.values():
 		_desenhar_vaga(vaga)
 

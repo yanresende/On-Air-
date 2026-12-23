@@ -15,6 +15,8 @@ const CELULA: float = 16.0
 ## Ninguém anda em linha perfeita nem decide na hora.
 const DESVIO: float = 1.25
 const SEGUNDOS_PENSANDO: float = 1.5
+## Nestes mapas, a passagem é só um atalho.
+const COM_OUTRO_CAMINHO: Array[String] = ["praia"]
 ## Com menos que isto de passagem aberta, ninguém começa a cruzar.
 const SEGUNDOS_PARA_CRUZAR: float = 1.0
 
@@ -322,15 +324,20 @@ func _ocupar(pessoa: Pessoa, ate: float, lugar: Vector2, ao_acabar: Callable) ->
 func _chegar(agora: float, de: Vector2, para: Vector2, fator: float) -> float:
 	var leva: float = _andar(de, para, fator)
 	for passagem: Passagem in _passagens:
-		var meio: float = passagem.cobre.get_center().y
-		if passagem.horizontal or (de.y < meio) == (para.y < meio):
+		var eixo: int = Vector2.AXIS_X if passagem.horizontal else Vector2.AXIS_Y
+		var meio: float = passagem.cobre.get_center()[eixo]
+		if _predio.mapa in COM_OUTRO_CAMINHO or (de[eixo] < meio) == (para[eixo] < meio):
 			continue
-		var ate_a_porta: float = agora + leva * absf(meio - de.y) / absf(para.y - de.y)
+		var ate_a_porta: float = agora + leva * absf(meio - de[eixo]) / absf(para[eixo] - de[eixo])
 		var aberta: float = passagem.segundos[Passagem.Estado.ABERTA] + passagem.segundos[Passagem.Estado.AVISANDO]
 		var ciclo: float = aberta + passagem.segundos[Passagem.Estado.FECHADA]
 		var na_volta: float = fmod(ate_a_porta, ciclo)
 		if na_volta > aberta - SEGUNDOS_PARA_CRUZAR:
-			leva += ciclo - na_volta
+			var espera: float = ciclo - na_volta
+			if not _predio.alavancas.is_empty() and na_volta > aberta:
+				# Quem chega puxa a alavanca, assim que ela volta a funcionar.
+				espera = minf(espera, maxf(_predio.desafio["alavanca_espera_s"] - (na_volta - aberta), 0.0) + SEGUNDOS_PENSANDO)
+			leva += espera
 	return agora + leva
 
 

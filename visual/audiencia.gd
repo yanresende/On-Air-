@@ -15,6 +15,7 @@ const TAMANHO_DO_MOTIVO: Vector2 = Vector2(116, 15)
 const AVISOS: Dictionary[String, Dictionary] = {
 	"mapa_2_estudios": { 1: Vector2(152, 256), 2: Vector2(440, 400) },
 	"mapa_3_estudios": { 1: Vector2(480, 282), 2: Vector2(808, 256), 3: Vector2(480, 282) },
+	"castelo": { 1: Vector2(158, 262), 2: Vector2(760, 262) },
 	"estrada": { 1: Vector2(425, 205), 2: Vector2(385, 440) },
 	"metro": { 1: Vector2(420, 205), 2: Vector2(480, 440) },
 	"praia": { 1: Vector2(158, 256), 2: Vector2(790, 270) },
