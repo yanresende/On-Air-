@@ -29,7 +29,7 @@ script = ExtResource("2")
 y_sort_enabled = true
 script = ExtResource("3")
 
-[node name="Nome" type="Node2D" parent="Objetos"]
+[node name="PorCima" type="Node2D" parent="Objetos"]
 z_index = 5
 
 [node name="Apresentador" type="Node2D" parent="."]

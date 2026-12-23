@@ -1,9 +1,10 @@
-extends Node2D
+extends "res://visual/desenho.gd"
 ## O prédio: chão, parede, estúdios e móveis, nos lugares de arte/layout.json.
 ## Os estúdios e os móveis entram na mesma ordem de profundidade dos jogadores.
 
 const Dados: GDScript = preload("res://dados/estudio.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
+const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Layout: GDScript = preload("res://dados/layout.gd")
 const EstudioDeTv: GDScript = preload("res://visual/estudio_de_tv.gd")
 const CENA_DO_ESTUDIO: PackedScene = preload("res://visual/estudio_de_tv.tscn")
@@ -14,12 +15,12 @@ const REJUNTE: Color = Color("#4f5a7c")
 const PAREDE: Color = Color("#3b3160")
 const PAREDE_ESCURA: Color = Color("#322952")
 const PAREDE_CLARA: Color = Color("#453a6e")
-const CONTORNO: Color = Color("#2b1e34")
 const FIM_DA_PAREDE: float = 85.0
-## As listras em volta de onde se conserta, monta e troca a roupa.
-const LISTRA_CLARA: Color = Color("#ffd23f")
-const LARGURA_DA_FAIXA: int = 5
-const LARGURA_DA_LISTRA: int = 6
+const FAIXA_DA_ZONA: Texture2D = preload("res://arte/partida/interface/faixa_zona.png")
+const MARGEM_DA_FAIXA: float = 4.0
+const COR_DA_VAGA: Color = Color("#c3cade")
+const CANTO_DA_VAGA: Vector2 = Vector2(9, 2)
+const LADO_DA_VAGA: Vector2 = Vector2(2, 5)
 ## Mapa -> estúdio -> o caminho pintado no chão até ele.
 const SETAS: Dictionary[String, Dictionary] = {
 	"mapa_2_estudios": {
@@ -38,9 +39,16 @@ var estudios: Dictionary[int, EstudioDeTv] = {}
 ## Os móveis desenhados.
 var _moveis: Array[Sprite2D] = []
 var _predio: Dados
+## Objeto -> a vaga dele no depósito. Continua marcada quando alguém o leva.
+var _vagas: Dictionary[int, Rect2] = {}
+var _borda: StyleBoxTexture = StyleBoxTexture.new()
 
 
 func _ready() -> void:
+	_borda.texture = FAIXA_DA_ZONA
+	_borda.set_texture_margin_all(MARGEM_DA_FAIXA)
+	_borda.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	_borda.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	montar(Fases.mapa(Fases.PRIMEIRA))
 
 
@@ -53,6 +61,7 @@ func montar(predio: Dados) -> void:
 		antigo.free()
 	estudios.clear()
 	_moveis.clear()
+	_vagas.clear()
 	queue_redraw()
 	for numero: int in _predio.estudios:
 		var estudio: EstudioDeTv = CENA_DO_ESTUDIO.instantiate()
@@ -68,6 +77,27 @@ func montar(predio: Dados) -> void:
 		sprite.position = movel["base"]
 		add_child(sprite)
 		_moveis.append(sprite)
+
+
+## Marca no chão onde o depósito pôs cada objeto.
+func mostrar_vagas(objetos: Dictionary[int, Mundo.Objeto]) -> void:
+	for id: int in _vagas.keys():
+		if not objetos.has(id):
+			_vagas.erase(id)
+			queue_redraw()
+	for id: int in objetos:
+		var objeto: Mundo.Objeto = objetos[id]
+		if objeto.guardado or objeto.voo != null or objeto.dono != Mundo.NENHUM or not _predio.esta_na_fileira(objeto.posicao):
+			continue
+		var vaga: Rect2 = Dados.vaga(id, objeto.posicao)
+		if _vagas.get(id, Rect2()) == vaga:
+			continue
+		# A vaga vazia de outro sai de baixo desta.
+		for outro: int in _vagas.keys():
+			if _vagas[outro].intersects(vaga):
+				_vagas.erase(outro)
+		_vagas[id] = vaga
+		queue_redraw()
 
 
 ## Some com os enfeites iguais a um objeto da fase, para ninguém tentar pegar o errado.
@@ -94,34 +124,30 @@ func _draw() -> void:
 	var setas: Dictionary = SETAS[_predio.mapa]
 	for numero: int in setas:
 		_desenhar_seta(setas[numero], Layout.cor_do_estudio(numero))
+	_desenhar_zona(_predio.deposito, "DEPÓSITO")
+	_desenhar_zona(_predio.camarim, "CAMARIM")
+	_desenhar_zona(_predio.oficina, "OFICINA")
+	for vaga: Rect2 in _vagas.values():
+		_desenhar_vaga(vaga)
 
 
-	for area: Rect2 in [_predio.oficina, _predio.camarim]:
-		_desenhar_faixa(area)
+## As listras cercam onde a ação funciona, e a placa diz o que é.
+func _desenhar_zona(area: Rect2, nome: String) -> void:
+	draw_style_box(_borda, area)
+	var placa: Rect2 = Rect2(0, area.end.y - 9.0, _largura(nome) + 16.0, 15)
+	placa.position.x = roundf(area.get_center().x - placa.size.x / 2.0)
+	_caixa(placa, CONTORNO)
+	_caixa(placa.grow(-1.0), AMARELO)
+	_letras(Vector2(_meio(placa, nome), placa.position.y + 5), nome, CONTORNO)
 
 
-## Listras inclinadas na borda, por dentro: com os pés ali, o botão de usar funciona.
-func _desenhar_faixa(area: Rect2) -> void:
-	draw_rect(area, Color(LISTRA_CLARA, 0.1))
-	var largura: int = int(area.size.x)
-	var altura: int = int(area.size.y)
-	for y: int in altura:
-		if y < LARGURA_DA_FAIXA or y >= altura - LARGURA_DA_FAIXA:
-			_desenhar_listras(area.position, 0, largura, y)
-		else:
-			_desenhar_listras(area.position, 0, LARGURA_DA_FAIXA, y)
-			_desenhar_listras(area.position, largura - LARGURA_DA_FAIXA, largura, y)
-
-
-## Uma linha de pixels, de "de" até antes de "ate", trocando de cor a cada listra.
-func _desenhar_listras(canto: Vector2, de: int, ate: int, y: int) -> void:
-	var x: int = de
-	while x < ate:
-		var fim: int = mini(x + LARGURA_DA_LISTRA - (x + y) % LARGURA_DA_LISTRA, ate)
-		@warning_ignore("integer_division")
-		var clara: bool = (x + y) / LARGURA_DA_LISTRA % 2 == 0
-		draw_rect(Rect2(canto + Vector2(x, y), Vector2(fim - x, 1)), LISTRA_CLARA if clara else CONTORNO)
-		x = fim
+## Os quatro cantos de uma vaga do depósito.
+func _desenhar_vaga(vaga: Rect2) -> void:
+	for x: float in [0.0, 1.0]:
+		for y: float in [0.0, 1.0]:
+			var canto: Vector2 = vaga.position + vaga.size * Vector2(x, y)
+			draw_rect(Rect2(canto - CANTO_DA_VAGA * Vector2(x, y), CANTO_DA_VAGA), COR_DA_VAGA)
+			draw_rect(Rect2(canto - LADO_DA_VAGA * Vector2(x, y), LADO_DA_VAGA), COR_DA_VAGA)
 
 
 func _desenhar_seta(caminho: Array, cor: Color) -> void:

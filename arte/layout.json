@@ -285,36 +285,6 @@
      "y": 120
     },
     {
-     "sprite": "bastidor/caixa",
-     "x": 930,
-     "y": 152
-    },
-    {
-     "sprite": "bastidor/case_cinza",
-     "x": 700,
-     "y": 196
-    },
-    {
-     "sprite": "bastidor/case_roxo",
-     "x": 748,
-     "y": 196
-    },
-    {
-     "sprite": "cenario/bola",
-     "x": 790,
-     "y": 190
-    },
-    {
-     "sprite": "cenario/bola",
-     "x": 806,
-     "y": 198
-    },
-    {
-     "sprite": "bastidor/cone",
-     "x": 834,
-     "y": 196
-    },
-    {
      "sprite": "bastidor/mesa_diretor_2",
      "x": 480,
      "y": 290
@@ -446,47 +416,22 @@
     {
      "sprite": "bastidor/prateleira_a",
      "x": 52,
-     "y": 350
+     "y": 312
     },
     {
      "sprite": "bastidor/prateleira_b",
      "x": 134,
-     "y": 350
-    },
-    {
-     "sprite": "bastidor/prateleira_b",
-     "x": 52,
-     "y": 446
+     "y": 312
     },
     {
      "sprite": "bastidor/prateleira_a",
-     "x": 134,
-     "y": 446
+     "x": 216,
+     "y": 312
     },
     {
      "sprite": "bastidor/caixa",
-     "x": 210,
-     "y": 330
-    },
-    {
-     "sprite": "bastidor/caixa",
-     "x": 246,
-     "y": 330
-    },
-    {
-     "sprite": "bastidor/caixa",
-     "x": 40,
-     "y": 508
-    },
-    {
-     "sprite": "bastidor/case_cinza",
-     "x": 84,
-     "y": 512
-    },
-    {
-     "sprite": "bastidor/caixa",
-     "x": 240,
-     "y": 500
+     "x": 272,
+     "y": 312
     },
     {
      "sprite": "bastidor/arara",

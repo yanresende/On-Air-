@@ -317,6 +317,7 @@ func _process(delta: float) -> void:
 		for id: int in _jogadores_daqui():
 			ao_alcance.append(_partida.objeto_ao_alcance(id))
 		_objetos.mostrar(_partida.objetos(), posicoes, ao_alcance, delta)
+		_mapa.mostrar_vagas(_partida.objetos())
 		_desenho_do_camarim.mostrar(_turno, _tecla_de_usar(_quem_pode_usar(_predio.camarim)))
 		_mostrar_oficina(posicoes, usos, delta)
 		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _marcas_prontas(), delta)

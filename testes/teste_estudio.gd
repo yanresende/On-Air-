@@ -26,6 +26,31 @@ func teste_dados_batem_com_o_gdd() -> void:
 		verificar(_predio.chao.encloses(area), "área dentro da sala")
 
 
+## As listras do sprite só fecham em certos tamanhos, e o depósito é o do desenho do Yan.
+func teste_zonas_tem_o_tamanho_do_sprite() -> void:
+	verificar_igual(_predio.deposito, Rect2(668, 144, 284, 152), "o de arte/partida/partida.json")
+	for mapa: String in Estudio.MAPAS:
+		var predio: Estudio = Estudio.new(mapa)
+		for zona: Rect2 in [predio.deposito, predio.camarim, predio.oficina]:
+			verificar(int(zona.size.x) % 12 == 8 and int(zona.size.y) % 12 == 8, "%s: %s em 12n + 8" % [mapa, zona])
+			verificar_igual(zona, Rect2(zona.position.round(), zona.size.round()), "%s: em pixels inteiros" % mapa)
+			for parede: Rect2 in predio.paredes + (predio.palcos.values() as Array[Rect2]):
+				verificar(not parede.intersects(zona), "%s: fora dos estúdios" % mapa)
+
+
+func teste_vagas_do_deposito_ficam_dentro_e_separadas() -> void:
+	for fase: int in Fases.todas:
+		var predio: Estudio = Fases.mapa(fase)
+		var lugares: Dictionary[int, Vector2] = Fases.lugar_dos_objetos(fase)
+		for id: int in lugares:
+			var vaga: Rect2 = Estudio.vaga(id, lugares[id])
+			verificar(predio.esta_na_fileira(lugares[id]), "%s em uma vaga" % Objetos.TODOS[id]["nome"])
+			verificar(predio.deposito.grow(-4.0).encloses(vaga), "a vaga não encosta nas listras")
+			for outro: int in lugares:
+				verificar(id == outro or not vaga.intersects(Estudio.vaga(outro, lugares[outro])), "uma vaga para cada")
+	verificar(not _predio.esta_na_fileira(_predio.deposito.position + Vector2(50, 40)), "o que alguém larga não ganha vaga")
+
+
 func teste_objeto_grande_deixa_mais_lento() -> void:
 	var mundo: Mundo = _preparar(_novo_mundo())
 	mundo.posicoes = { 1: MEIO } as Dictionary[int, Vector2]

@@ -36,7 +36,7 @@ static var todas: Dictionary[int, Dictionary] = {
 		"pecas_desde": 2,
 		"gastam_desde": 3,
 		"preparo": [30.0, 20.0, 15.0, 12.0],
-		"segundos": [57.0, 38.0, 33.0, 28.0],
+		"segundos": [57.0, 38.0, 32.0, 28.0],
 		"pecas": [[3, 6], [3, 6], [3, 6, 5], [3, 6, 5]],
 		"gastam": [[3], [3], [3, 5], [2, 3, 5, 6]],
 		"gastam_no_fim": [[3, 5], [3, 2, 5, 6], [3, 2, 5, 6], [3, 2, 5, 6]],

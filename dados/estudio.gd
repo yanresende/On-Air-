@@ -25,18 +25,18 @@ const NOMES_DAS_AREAS: Dictionary[int, String] = { USO_PALCO_1: "Estúdio 1", US
 ## Quanto uma estação alcança atrás e na frente da base dos móveis dela.
 const ATRAS_DO_MOVEL: float = 16.0
 const NA_FRENTE_DO_MOVEL: float = 34.0
-## O que muda de um mapa para outro e não está no desenho. O depósito começa no canto das
-## prateleiras e cobre o chão livre em volta delas. Os objetos ficam nas "fileiras" dele: a altura,
-## e de onde até onde vai. Quem entra aparece em "entradas".
+## O que muda de um mapa para outro e não está no desenho. O do mapa de 2 é o de
+## arte/partida/partida.json. Os objetos ficam nas "fileiras" do depósito, de ponta a ponta: aqui está
+## a altura de cada uma. Quem entra aparece em "entradas".
 const MAPAS: Dictionary[String, Dictionary] = {
 	"mapa_2_estudios": {
-		"deposito": Vector2(238, 184),
-		"fileiras": [[120, 0, 238], [180, 0, 238]],
+		"deposito": Rect2(668, 144, 284, 152),
+		"fileiras": [76, 142],
 		"entradas": [Vector2(430, 340), Vector2(530, 340), Vector2(330, 340), Vector2(630, 340)],
 	},
 	"mapa_3_estudios": {
-		"deposito": Vector2(310, 184),
-		"fileiras": [[54, 160, 310], [114, 160, 310], [138, 0, 150], [171, 90, 205], [171, 245, 310]],
+		"deposito": Rect2(8, 320, 284, 176),
+		"fileiras": [62, 116, 166],
 		"entradas": [Vector2(645, 345), Vector2(645, 445), Vector2(645, 395), Vector2(645, 495)],
 	},
 }
@@ -45,6 +45,11 @@ const MAPAS: Dictionary[String, Dictionary] = {
 const ALTURA_DA_FILEIRA: float = 30.0
 const LARGURA_MINIMA: float = 24.0
 const ESPACO_ENTRE_OBJETOS: float = 6.0
+## Entre os objetos e a borda do depósito.
+const MARGEM_DO_DEPOSITO: int = 9
+## O sprite da borda das zonas só fecha as listras em tamanhos de 12n + 8 pixels.
+const PASSO_DA_ZONA: float = 12.0
+const CANTOS_DA_ZONA: float = 8.0
 ## Quantas arrumações são sorteadas até uma em que tudo cabe.
 const TENTATIVAS: int = 100
 
@@ -76,10 +81,9 @@ func _init(qual: String) -> void:
 	estudios = Layout.estudios(mapa)
 	paredes = _paineis()
 	palcos = _palcos()
-	deposito = Rect2(_na_frente_de(["bastidor/prateleira_a", "bastidor/prateleira_b"]).position,
-			MAPAS[mapa]["deposito"])
-	camarim = _na_frente_de(["bastidor/arara", "bastidor/camarim"])
-	oficina = _na_frente_de(["bastidor/bancada_conserto"])
+	deposito = MAPAS[mapa]["deposito"]
+	camarim = _zona(_na_frente_de(["bastidor/arara", "bastidor/camarim"]))
+	oficina = _zona(_na_frente_de(["bastidor/bancada_conserto"]))
 	for estudio: int in palcos:
 		areas_de_uso[USOS_DO_PALCO[estudio]] = palcos[estudio]
 	areas_de_uso[USO_CAMARIM] = camarim
@@ -141,15 +145,15 @@ func lugares_no_deposito(quais: Array[int], ja_la: Dictionary[int, Vector2], sor
 func _vagas_para(id: int, ocupados: Dictionary[int, Vector2]) -> Array[Vector2]:
 	var livres: Array[Vector2] = []
 	var metade: int = ceili(_largura(id) / 2.0)
-	for fileira: Array in MAPAS[mapa]["fileiras"]:
-		var y: float = deposito.position.y + fileira[0]
+	for fileira: int in MAPAS[mapa]["fileiras"]:
+		var y: float = deposito.position.y + fileira
 		# De onde até onde o meio do objeto não pode ficar.
 		var proibidos: Array[Vector2] = []
 		for outro: int in ocupados:
 			if absf(ocupados[outro].y - y) < ALTURA_DA_FILEIRA:
 				var perto: float = (_largura(id) + _largura(outro)) / 2.0 + ESPACO_ENTRE_OBJETOS
 				proibidos.append(Vector2(ocupados[outro].x - perto, ocupados[outro].x + perto))
-		for no_deposito: int in range(fileira[1] + metade, fileira[2] - metade + 1, 2):
+		for no_deposito: int in range(MARGEM_DO_DEPOSITO + metade, int(deposito.size.x) - MARGEM_DO_DEPOSITO - metade + 1, 2):
 			var x: float = deposito.position.x + no_deposito
 			var cabe: bool = true
 			for trecho: Vector2 in proibidos:
@@ -159,6 +163,17 @@ func _vagas_para(id: int, ocupados: Dictionary[int, Vector2]) -> Array[Vector2]:
 			if cabe:
 				livres.append(Vector2(x, y))
 	return livres
+
+
+## Se um objeto neste lugar foi posto ali pelo depósito.
+func esta_na_fileira(lugar: Vector2) -> bool:
+	return deposito.has_point(lugar) and lugar == lugar.round() and int(lugar.y - deposito.position.y) in MAPAS[mapa]["fileiras"]
+
+
+## O chão marcado no depósito para um objeto neste lugar.
+static func vaga(objeto: int, lugar: Vector2) -> Rect2:
+	var largura: float = _largura(objeto) + 4.0
+	return Rect2(roundf(lugar.x - largura / 2.0), lugar.y - 15.0, largura, 18.0)
 
 
 static func _largura(objeto: int) -> float:
@@ -188,6 +203,13 @@ func _nos_estudios(no_modulo: Dictionary[int, Vector2]) -> Dictionary[int, Vecto
 		for marca: int in no_modulo:
 			lugares[id_da_marca(estudio, marca)] = estudios[estudio] + no_modulo[marca]
 	return lugares
+
+
+## A área com o tamanho que o sprite da borda pede. Só cresce, para os lados e para a frente.
+func _zona(area: Rect2) -> Rect2:
+	var tamanho: Vector2 = ((area.size - Vector2.ONE * CANTOS_DA_ZONA) / PASSO_DA_ZONA).ceil() * PASSO_DA_ZONA \
+			+ Vector2.ONE * CANTOS_DA_ZONA
+	return Rect2(roundf(area.get_center().x - tamanho.x / 2.0), area.position.y, tamanho.x, tamanho.y)
 
 
 ## O chão em volta da base de todos os móveis com estes sprites.

@@ -4,6 +4,13 @@ extends Node2D
 
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Dados: GDScript = preload("res://dados/objetos.gd")
+const CONTORNO_DO_ALCANCE: Shader = preload("res://visual/contorno.gdshader")
+const BALAO_DA_MAO: Texture2D = preload("res://arte/partida/interface/balao_mao.png")
+const COR_DO_ALCANCE: Color = Color("#ffd84a")
+## Espaço em volta do objeto para o contorno.
+const FOLGA_DO_CONTORNO: float = 3.0
+## O balão de quem se gastou, que a mão não pode cobrir.
+const ALTURA_DO_BALAO_DE_GASTO: float = 18.0
 ## Onde fica a base do objeto na mão, a partir dos pés de quem carrega.
 const NA_MAO: Vector2 = Vector2(0, -40)
 const ALTURA_DO_VOO: float = 52.0
@@ -29,25 +36,33 @@ var _soltos: Dictionary[int, Vector2] = {}
 var _saltos: Dictionary[int, Array] = {}
 var _receitas: Dictionary[int, Array] = Dados.receitas()
 var _nos: Dictionary[int, Node2D] = {}
+var _contornos: Dictionary[int, Node2D] = {}
 var _texturas: Dictionary[int, Texture2D] = {}
 
 ## O que acabou de se gastar: [texto, lugar, quantos segundos faltam].
 var _avisos: Array[Array] = []
 
-## Por cima de tudo, para o nome não ficar atrás de nada.
-@onready var _nome: Node2D = $Nome
+## Por cima de tudo, para a mão e os avisos não ficarem atrás de nada.
+@onready var _por_cima: Node2D = $PorCima
 
 
 func _ready() -> void:
+	var material_do_contorno: ShaderMaterial = ShaderMaterial.new()
+	material_do_contorno.shader = CONTORNO_DO_ALCANCE
+	material_do_contorno.set_shader_parameter("cor", COR_DO_ALCANCE)
 	for id: int in Dados.TODOS:
 		_texturas[id] = load(Dados.TODOS[id]["sprite"])
 		_nos[id] = Node2D.new()
 		_nos[id].draw.connect(_desenhar.bind(id))
 		add_child(_nos[id])
-	_nome.draw.connect(_desenhar_nome)
+		_contornos[id] = Node2D.new()
+		_contornos[id].material = material_do_contorno
+		_contornos[id].draw.connect(_desenhar_contorno.bind(id))
+		_nos[id].add_child(_contornos[id])
+	_por_cima.draw.connect(_desenhar_por_cima)
 
 
-## "destaques" são os objetos que os jogadores desta tela pegariam agora: ganham uma moldura e o nome.
+## "destaques" são os objetos que os jogadores desta tela pegariam agora: ganham o contorno e a mão.
 func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, Vector2], destaques: Array[int], delta: float) -> void:
 	_objetos = objetos
 	_destaques = destaques
@@ -74,6 +89,9 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 		_nos[id].queue_redraw()
 	for id: int in _nos:
 		_nos[id].visible = _objetos.has(id) and not _objetos[id].guardado
+		_contornos[id].visible = id in _destaques
+		if _contornos[id].visible:
+			_contornos[id].queue_redraw()
 	for id: int in _receitas:
 		if _soltos.has(id):
 			# Se ele for desmontado, as peças saem de onde ele estava.
@@ -82,7 +100,7 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 	for aviso: Array in _avisos:
 		aviso[2] -= delta
 	_avisos = _avisos.filter(func(aviso: Array) -> bool: return aviso[2] > 0.0)
-	_nome.queue_redraw()
+	_por_cima.queue_redraw()
 
 
 func avisar_que_gastou(id: int, lugar: Vector2) -> void:
@@ -118,8 +136,8 @@ func _desenhar(id: int) -> void:
 		return
 	var no: Node2D = _nos[id]
 	var objeto: Mundo.Objeto = _objetos[id]
-	var tamanho: Vector2 = _texturas[id].get_size()
-	var area: Rect2 = Rect2(Vector2(-floorf(tamanho.x / 2.0), -tamanho.y - _alturas[id]), tamanho)
+	var area: Rect2 = _area(id)
+	var tamanho: Vector2 = area.size
 	if objeto.dono == Mundo.NENHUM:
 		no.draw_set_transform(Vector2(0, -2), 0.0, Vector2(1.0, 6.0 / tamanho.x))
 		no.draw_circle(Vector2.ZERO, tamanho.x / 2.0 + 2.0, SOMBRA)
@@ -138,8 +156,18 @@ func _desenhar(id: int) -> void:
 		no.draw_rect(Rect2(balao.position + Vector2(5, 10), Vector2(2, 2)), CONTORNO)
 	if objeto.quebrado:
 		_desenhar_rachadura(no, area)
-	if id in _destaques:
-		no.draw_rect(area.grow(3.0), Color.WHITE, false, 2.0)
+
+
+## O desenho do objeto, a partir do lugar dele.
+func _area(id: int) -> Rect2:
+	var tamanho: Vector2 = _texturas[id].get_size()
+	return Rect2(Vector2(-floorf(tamanho.x / 2.0), -tamanho.y - _alturas[id]), tamanho)
+
+
+func _desenhar_contorno(id: int) -> void:
+	if _objetos.has(id):
+		var folga: Rect2 = Rect2(Vector2.ZERO, _texturas[id].get_size()).grow(FOLGA_DO_CONTORNO)
+		_contornos[id].draw_texture_rect_region(_texturas[id], _area(id).grow(FOLGA_DO_CONTORNO), folga, Color.WHITE, false, false)
 
 
 func _desenhar_rachadura(no: Node2D, area: Rect2) -> void:
@@ -151,7 +179,7 @@ func _desenhar_rachadura(no: Node2D, area: Rect2) -> void:
 	no.draw_polyline(risco, Color("#c8102e"), 2.5)
 
 
-func _desenhar_nome() -> void:
+func _desenhar_por_cima() -> void:
 	for aviso: Array in _avisos:
 		# Sobe devagar e some no fim.
 		var cor: Color = Color(AMARELO, minf(aviso[2] * 2.0, 1.0))
@@ -159,16 +187,12 @@ func _desenhar_nome() -> void:
 		# Na marca da ponta, o texto não pode sair da tela.
 		meio.x = clampf(meio.x, MARGEM_DO_AVISO, get_viewport_rect().size.x - MARGEM_DO_AVISO)
 		var onde: Vector2 = meio + Vector2(-100, -50 - (SEGUNDOS_DO_AVISO - aviso[2]) * 8.0)
-		_nome.draw_string_outline(ThemeDB.fallback_font, onde, aviso[0], HORIZONTAL_ALIGNMENT_CENTER, 200, 14, 5, Color(CONTORNO, cor.a))
-		_nome.draw_string(ThemeDB.fallback_font, onde, aviso[0], HORIZONTAL_ALIGNMENT_CENTER, 200, 14, cor)
+		_por_cima.draw_string_outline(ThemeDB.fallback_font, onde, aviso[0], HORIZONTAL_ALIGNMENT_CENTER, 200, 14, 5, Color(CONTORNO, cor.a))
+		_por_cima.draw_string(ThemeDB.fallback_font, onde, aviso[0], HORIZONTAL_ALIGNMENT_CENTER, 200, 14, cor)
 	for id: int in _destaques:
 		if not _objetos.has(id):
 			continue
-		var nome: String = Dados.TODOS[id]["nome"]
-		if _objetos[id].quebrado:
-			nome += " (quebrou)"
-		elif _objetos[id].gasto:
-			nome += " (%s)" % Dados.TODOS[id]["gasta"]["estado"]
-		var lugar: Vector2 = _nos[id].position + Vector2(-75, -_texturas[id].get_height() - 8)
-		_nome.draw_string_outline(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 150, 13, 4, CONTORNO)
-		_nome.draw_string(ThemeDB.fallback_font, lugar, nome, HORIZONTAL_ALIGNMENT_CENTER, 150, 13, Color.WHITE)
+		var topo: float = _area(id).position.y - FOLGA_DO_CONTORNO
+		if _objetos[id].gasto:
+			topo -= ALTURA_DO_BALAO_DE_GASTO
+		_por_cima.draw_texture(BALAO_DA_MAO, _nos[id].position + Vector2(-BALAO_DA_MAO.get_width() / 2, topo - BALAO_DA_MAO.get_height()))

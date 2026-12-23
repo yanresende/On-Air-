@@ -361,7 +361,7 @@ Os ajustes do Yan estão em `arte/partida/AJUSTES.md`. Muda só a interface, sem
 
 - [x] Etapa 1: painel do topo
 - [x] Etapa 2: quem vê o roteiro
-- [ ] Etapa 3: o que dá para pegar
+- [x] Etapa 3: o que dá para pegar
 - [ ] Etapa 4: palco e apresentador
 - [ ] Etapa 5: acabamento
 

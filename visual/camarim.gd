@@ -28,17 +28,19 @@ func _draw() -> void:
 		return
 	var area: Rect2 = Fases.mapa(_turno.escolha).camarim
 	var progresso: float = _turno.progresso_do_camarim()
-	_legenda(area.end.y + 8.0, "Vestindo: %s" % Figurinos.TODOS[_turno.figurino]["nome"], 13, Color.WHITE)
 	if progresso > 0.0 or _tecla != "":
 		_desenhar_roupas(area)
+	# Embaixo da placa da zona só cabe uma coisa por vez.
 	if progresso > 0.0:
-		var barra: Rect2 = Rect2(area.get_center().x - 58.0, area.end.y + 14.0, 116, 12)
+		var barra: Rect2 = Rect2(area.get_center().x - 58.0, area.end.y + 10.0, 116, 12)
 		draw_rect(barra, CONTORNO)
 		draw_rect(Rect2(barra.position, Vector2(barra.size.x * progresso, barra.size.y)), COR)
 		draw_rect(barra, Color.WHITE, false, 1.5)
 	elif _tecla != "":
 		var escolher: bool = Fases.figurinos(_turno.escolha).size() > 2
-		_legenda(area.end.y + 23.0, ("Segure %s e escolha com os lados" if escolher else "Segure %s para trocar") % _tecla, 12, COR)
+		_legenda(area.end.y + 20.0, ("Segure %s e escolha com os lados" if escolher else "Segure %s para trocar") % _tecla, 12, COR)
+	else:
+		_legenda(area.end.y + 20.0, "Vestindo: %s" % Figurinos.TODOS[_turno.figurino]["nome"], 13, Color.WHITE)
 
 
 func _desenhar_roupas(area: Rect2) -> void:

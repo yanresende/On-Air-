@@ -72,7 +72,7 @@ O ritmo é decidido quando a partida começa e vale até ela acabar. Os números
 
 ### Onde cada ação funciona
 
-Listras amarelas no chão cercam a oficina e o camarim. Com os pés dentro delas, o botão de usar funciona. As peças também precisam ser soltas dentro das listras da oficina.
+Listras amarelas no chão cercam o depósito, a oficina e o camarim, cada um com o nome. Na oficina e no camarim, com os pés dentro delas, o botão de usar funciona. No depósito, cada objeto tem uma vaga marcada no chão, que continua lá quando ele sai. O objeto que seria pego agora ganha contorno amarelo e uma mão em cima. Enfeites nunca ganham. As peças também precisam ser soltas dentro das listras da oficina.
 
 ### Dicas da primeira partida
 
