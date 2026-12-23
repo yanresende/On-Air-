@@ -47,8 +47,13 @@ const INTERFACE_NO_MAPA_DE_3: Dictionary[String, Vector2] = {
 	"Amigos": Vector2(756, 238),
 	"Situacao": Vector2(10, 517),
 }
-## Na cidade, a ajuda fica embaixo, no meio.
-const SITUACAO_NA_CIDADE: Vector2 = Vector2(10, 517)
+## Na cidade, o botão de opções é transparente: quem o desenha é cidade.gd.
+const INTERFACE_NA_CIDADE: Dictionary[String, Vector2] = {
+	"AbrirOpcoes": Vector2(844, 8),
+	"Convidar": Vector2(664, 8),
+	"Amigos": Vector2(664, 38),
+	"Situacao": Vector2(10, 517),
+}
 ## O que a câmera encontra de errado ao chegar a uma marca.
 const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Situacao.OBJETO_ERRADO,
 		Audiencia.Situacao.OBJETO_QUEBRADO, Audiencia.Situacao.FIGURINO_ERRADO]
@@ -632,7 +637,7 @@ func _comecar_partida() -> void:
 	_opcoes.hide()
 	# O convidado só mostra a cidade ou a fase quando o anfitrião conta onde a equipe está.
 	_sala.visible = _rede.sou_anfitriao() and not _turno.na_cidade
-	_situacao.show()
+	_situacao.visible = not _turno.na_cidade
 	_abrir_opcoes.show()
 	_aceitar.hide()
 	_convidar.visible = _rede.pode_convidar()
@@ -884,10 +889,14 @@ func _arrumar_interface() -> void:
 			_lugares_da_interface[controle] = controle.position
 		controle.position = _lugares_da_interface[controle]
 		if na_cidade:
-			if controle == _situacao:
-				controle.position = SITUACAO_NA_CIDADE
+			controle.position = INTERFACE_NA_CIDADE[controle.name]
 		elif _predio.estudios.size() == 3:
 			controle.position = INTERFACE_NO_MAPA_DE_3[controle.name]
+	_abrir_opcoes.self_modulate.a = 0.0 if na_cidade else 1.0
+	if na_cidade:
+		_situacao.hide()
+	elif _turno != null:
+		_situacao.show()
 
 
 func _por_objetos(mundo: Mundo, fase: int) -> void:

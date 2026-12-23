@@ -12,15 +12,42 @@ const Cidade: GDScript = preload("res://tv/cidade.gd")
 const Dados: GDScript = preload("res://dados/cidade.gd")
 const Mundo: GDScript = preload("res://visual/mundo.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
-const TELA: Rect2 = Rect2(0, 0, 960, 540)
-const PLACA: Vector2 = Vector2(348, 76)
-const AJUDA: Rect2 = Rect2(370, 516, 400, 20)
+const ARTE: String = "res://arte/mundo/interface/%s.png"
+const ESTRELA_GANHA: Texture2D = preload("res://arte/mundo/interface/estrela_ganha.png")
+const ESTRELA_VAZIA: Texture2D = preload("res://arte/mundo/interface/estrela_vazia.png")
+const ROSTO: String = "res://arte/sprites/personagens/%s_frente.png"
+const RECORTE_DO_ROSTO: Rect2 = Rect2(2, 8, 28, 21)
+## Quem cria a sala tem sempre este número.
+const ANFITRIAO: int = 1
+const TOTAL: Rect2 = Rect2(8, 8, 84, 32)
+const EQUIPE: Rect2 = Rect2(8, 44, 118, 107)
+const ALTURA_DA_VAGA: float = 24.0
+## Embaixo, no meio: não cobre ruas nem fases.
+const PLACA: Rect2 = Rect2(307, 461, 346, 73)
+const FAIXA: Rect2 = Rect2(308, 507, 344, 19)
+const AVISO: Rect2 = Rect2(320, 10, 320, 20)
+const Y_DA_AJUDA: float = 509.0
+## A ajuda fica dos dois lados da placa: uma termina aqui, a outra começa aqui.
+const FIM_DA_ESQUERDA: float = 298.0
+const COMECO_DA_DIREITA: float = 662.0
+const ALTURA_DA_AJUDA: float = 23.0
+const FIM_DAS_OPCOES: float = 952.0
+const CORES_DAS_FASES: Dictionary[int, Color] = { 1: Color("#2fa79c"), 2: Color("#4d86c9"), 3: Color("#5fae4e"),
+		4: Color("#a35fd0") }
+const FAIXA_ABERTA: Color = Color("#2f8a45")
+const FAIXA_FECHADA: Color = Color("#c92f3a")
+const VAGA: Color = Color("#e6dccb")
 const SEGUNDOS_PARA_ABRIR: float = 2.5
 const SEGUNDOS_DA_BUZINA: float = 0.9
 
 ## Existe só quando várias pessoas jogam neste PC.
 var mesmo_pc: MesmoPc
 var _mundo: Mundo = Mundo.new()
+var _creme: StyleBoxTexture = _esticar("painel_creme", Vector2(50, 37), 6.0)
+var _amarelo: StyleBoxTexture = _esticar("painel_amarelo", Vector2(50, 37), 6.0)
+var _tecla: StyleBoxTexture = _esticar("tecla_vazia", Vector2(13, 14), 4.0)
+## Vaga -> o desenho com o rosto. Guardado aqui porque a tela só mostra desenhos que alguém segura.
+var _rostos: Array[Texture2D] = []
 var _turno: Turno
 var _cidade: Cidade
 var _van: Vector2
@@ -38,6 +65,8 @@ var _buzinas: Dictionary[int, float] = {}
 func _ready() -> void:
 	_mundo.show_behind_parent = true
 	add_child(_mundo)
+	for pessoa: Dictionary in Cores.TODOS:
+		_rostos.append(load(ROSTO % pessoa["sprite"]))
 
 
 func comecar() -> void:
@@ -89,6 +118,8 @@ func _draw() -> void:
 	if not _turno.sozinho:
 		_desenhar_equipe()
 	_desenhar_ajuda()
+	if _quem_saiu != "":
+		_desenhar_saida()
 
 
 func _desenhar_abertura(fase: int) -> void:
@@ -113,73 +144,140 @@ func _desenhar_buzinas() -> void:
 		y -= 24.0
 
 
+## Um desenho que estica só no meio, sem borrar os cantos.
+static func _esticar(nome: String, tamanho: Vector2, margem: float) -> StyleBoxTexture:
+	var caixa: StyleBoxTexture = StyleBoxTexture.new()
+	caixa.texture = load(ARTE % nome)
+	caixa.region_rect = Rect2(Vector2.ZERO, tamanho)
+	caixa.set_texture_margin_all(margem)
+	return caixa
+
+
 func _desenhar_placa(fase: int) -> void:
+	draw_style_box(_creme, PLACA)
+	var selo: Rect2 = Rect2(315, 469, 58, 20)
+	_caixa(selo, CORES_DAS_FASES[fase])
+	draw_rect(Rect2(selo.position + Vector2(1, 0), Vector2(selo.size.x - 2.0, 2)), CORES_DAS_FASES[fase].lightened(0.3))
+	_letras(Vector2(_meio(selo, "FASE %d" % fase), 476), "FASE %d" % fase, FUNDO)
+	var titulo: String = (Fases.todas[fase]["nome"] as String).to_upper()
+	_letras(Vector2(_meio(Rect2(374, 469, 222, 20), titulo, 2), 473), titulo, CONTORNO, 2)
+	for i: int in Audiencia.MAXIMO_DE_ESTRELAS:
+		draw_texture(ESTRELA_GANHA if i < _turno.melhores.get(fase, 0) else ESTRELA_VAZIA, Vector2(599 + i * 16, 474))
+	_desenhar_programas(fase)
 	var aberta: bool = fase in _turno.fases_abertas
-	var lugar: Vector2 = Dados.LUGARES[fase]["parada"] if aberta else Cidade.obra(fase)
-	var area: Rect2 = Rect2(Vector2(roundf(lugar.x - PLACA.x / 2.0), lugar.y + 28.0), PLACA)
-	area.position.x = clampf(area.position.x, 8.0, TELA.size.x - PLACA.x - 8.0)
-	_caixa(area.grow(2.0), CONTORNO)
-	_caixa(area, FUNDO)
-	var recado: String = "O ANFITRIÃO ESCOLHE A FASE"
-	var cor: Color = FRACO
-	if not aberta:
-		var faltam: int = Fases.estrelas_para_abrir(fase) - _turno.total_de_estrelas
-		recado = "RUA EM OBRAS: %s" % ("FALTA 1 ESTRELA" if faltam == 1 else "FALTAM %d ESTRELAS" % faltam)
-		cor = RUIM
-	elif mesmo_pc != null:
-		recado = "BOTÃO DE PEGAR: ENTRAR"
-	elif _sou_anfitriao:
-		recado = "%s: ENTRAR" % Comandos.nome(&"pegar_ou_soltar").to_upper()
-	if aberta and _sou_anfitriao:
-		cor = BOM.darkened(0.25)
-	_desenhar_ficha(area, fase, _turno.melhores.get(fase, 0), recado, cor)
+	draw_rect(FAIXA, FAIXA_ABERTA if aberta else FAIXA_FECHADA)
+	if aberta:
+		_desenhar_convite()
+		return
+	var faltam: int = Fases.estrelas_para_abrir(fase) - _turno.total_de_estrelas
+	var recado: String = "RUA EM OBRAS! " + ("FALTA 1 ESTRELA" if faltam == 1 else "FALTAM %d ESTRELAS" % faltam)
+	var x: float = _meio(FAIXA, recado) + 7.0
+	_letras(Vector2(x, 513), recado, FUNDO)
+	draw_rect(Rect2(x - 14.0, 514, 8, 7), AMARELO)
+	draw_rect(Rect2(x - 12.5, 510.5, 5, 4), AMARELO, false, 1.0)
+
+
+func _desenhar_programas(fase: int) -> void:
+	var programas: Array[int] = Fases.programas(fase).keys()
+	programas.sort_custom(func(a: int, b: int) -> bool: return Fases.estudio_de(fase, a) < Fases.estudio_de(fase, b))
+	var largura: float = -28.0
+	for id: int in programas:
+		largura += 47.0 + _largura(Programas.TODOS[id]["grade"])
+	var x: float = roundf(PLACA.get_center().x - largura / 2.0)
+	for id: int in programas:
+		_desenhar_numero(Vector2(x, 492), 13, Fases.estudio_de(fase, id))
+		_letras(Vector2(x + 19.0, 495), Programas.TODOS[id]["grade"], CONTORNO)
+		x += 47.0 + _largura(Programas.TODOS[id]["grade"])
+
+
+## O que fazer diante de uma fase aberta.
+func _desenhar_convite() -> void:
+	if not _sou_anfitriao:
+		_letras(Vector2(_meio(FAIXA, "O ANFITRIÃO ESCOLHE A FASE"), 513), "O ANFITRIÃO ESCOLHE A FASE", FUNDO)
+		return
+	if mesmo_pc != null:
+		_letras(Vector2(_meio(FAIXA, "BOTÃO DE PEGAR: ENTRAR NA FASE"), 513), "BOTÃO DE PEGAR: ENTRAR NA FASE", FUNDO)
+		return
+	var tecla: String = Comandos.nome(&"pegar_ou_soltar").to_upper()
+	var largura: float = _largura_da_tecla(tecla) + 7.0 + _largura("ENTRAR NA FASE")
+	var x: float = roundf(FAIXA.get_center().x - largura / 2.0)
+	_desenhar_tecla(Vector2(x, 509), tecla)
+	_letras(Vector2(x + _largura_da_tecla(tecla) + 7.0, 513), "ENTRAR NA FASE", FUNDO)
+
+
+func _largura_da_tecla(nome: String) -> float:
+	return maxf(13.0, _largura(nome) + 8.0)
+
+
+func _desenhar_tecla(lugar: Vector2, nome: String) -> void:
+	var area: Rect2 = Rect2(lugar, Vector2(_largura_da_tecla(nome), 14))
+	draw_style_box(_tecla, area)
+	_letras(Vector2(_meio(area, nome), lugar.y + 3.0), nome, CONTORNO)
 
 
 func _desenhar_total() -> void:
-	var texto: String = str(_turno.total_de_estrelas)
-	var area: Rect2 = Rect2(8, 5, 40.0 + _largura(texto, 2), 26)
-	_caixa(area.grow(2.0), CONTORNO)
-	_caixa(area, FUNDO)
-	_estrela(Vector2(22, 19), 11.0, CONTORNO)
-	_estrela(Vector2(22, 19), 8.0, AMARELO)
-	_letras(Vector2(38, 11), texto, CONTORNO, 2)
+	draw_style_box(_creme, TOTAL)
+	draw_texture_rect(ESTRELA_GANHA, Rect2(14, 12, 22, 22), false)
+	_letras(Vector2(40, 16), str(_turno.total_de_estrelas), CONTORNO, 2)
+	_letras(Vector2(68, 23), "/%d" % (Dados.LUGARES.size() * Audiencia.MAXIMO_DE_ESTRELAS), FRACO)
 
 
-## Quem está na van, em uma lista embaixo do total de estrelas.
+## Quem está na van e quantos ainda cabem.
 func _desenhar_equipe() -> void:
-	var y: float = 38.0
-	for vaga: int in _turno.vagas.size():
-		var id: int = _turno.vagas[vaga]
+	draw_style_box(_creme, EQUIPE)
+	for vaga: int in Cores.TODOS.size():
+		var y: float = EQUIPE.position.y + 5.0 + vaga * ALTURA_DA_VAGA
+		var id: int = _turno.vagas[vaga] if vaga < _turno.vagas.size() else Turno.NENHUM
 		if id == Turno.NENHUM:
+			_caixa(Rect2(13, y, 24, 21), VAGA)
+			draw_rect(Rect2(23, y + 10.0, 5, 1), FRACO)
+			draw_rect(Rect2(25, y + 8.0, 1, 5), FRACO)
+			_letras(Vector2(44, y + 7.0), "VAGA LIVRE", FRACO)
 			continue
-		var texto: String = (Cores.da_vaga(vaga)["nome"] as String).to_upper()
-		if mesmo_pc != null and mesmo_pc.aparelhos.has(id):
-			texto += ": %s" % mesmo_pc.aparelhos[id].nome().to_upper()
-		elif mesmo_pc == null and id == _meu_id:
-			texto += ": VOCÊ"
-		var area: Rect2 = Rect2(8, y, 26.0 + _largura(texto), 16)
-		_caixa(area.grow(1.0), CONTORNO)
-		_caixa(area, FUNDO)
-		draw_rect(Rect2(12, y + 4.0, 8, 8), Cores.da_vaga(vaga)["cor"])
-		_letras(Vector2(26, y + 5.0), texto, CONTORNO)
-		y += 20.0
+		var pessoa: Dictionary = Cores.da_vaga(vaga)
+		draw_texture_rect_region(_rostos[vaga], Rect2(Vector2(11, y), RECORTE_DO_ROSTO.size), RECORTE_DO_ROSTO)
+		_letras(Vector2(44, y + 1.0), (pessoa["nome"] as String).to_upper(), CONTORNO)
+		_letras(Vector2(44, y + 13.0), _quem_e(id), (pessoa["cor"] as Color).darkened(0.4))
+
+
+func _quem_e(id: int) -> String:
+	if mesmo_pc != null:
+		return mesmo_pc.aparelhos[id].nome().to_upper() if mesmo_pc.aparelhos.has(id) else ""
+	if id == _meu_id:
+		return "VOCÊ"
+	return "ANFITRIÃO" if id == ANFITRIAO else "CONVIDADO"
 
 
 func _desenhar_ajuda() -> void:
-	var texto: String = "%s: DIRIGIR    %s: ENTRAR NA FASE    %s: BUZINAR" % ["Direcional" if Comandos.no_controle else "Setas", Comandos.nome(&"pegar_ou_soltar"),
-			Comandos.nome(&"sinalizar")]
 	if mesmo_pc != null:
-		texto = "TODOS DIRIGEM JUNTOS. O BOTÃO DE SINALIZAR BUZINA"
+		var dica: String = "TODOS DIRIGEM JUNTOS"
 		if mesmo_pc.aparelhos.size() < Turno.JOGADORES_PARA_COMECAR:
-			texto = "CADA UM APERTA O PRÓPRIO BOTÃO DE PEGAR PARA ENTRAR"
-	elif not _sou_anfitriao:
-		texto = "O ANFITRIÃO DIRIGE    %s: BUZINAR" % Comandos.nome(&"sinalizar")
-	_caixa(AJUDA.grow(2.0), CONTORNO)
-	_caixa(AJUDA, AMARELO)
-	texto = texto.to_upper()
-	_letras(Vector2(_meio(AJUDA, texto), AJUDA.position.y + 7), texto, CONTORNO)
-	if _quem_saiu != "":
-		var saiu: String = "%s SAIU OU A CONEXÃO CAIU" % _quem_saiu.to_upper()
-		var area: Rect2 = Rect2(AJUDA.position + Vector2(0, -24), Vector2(AJUDA.size.x, 18))
-		_caixa(area, RUIM)
-		_letras(Vector2(_meio(area, saiu), area.position.y + 6), saiu, FUNDO)
+			dica = "ENTRE COM O SEU BOTÃO DE PEGAR"
+		_pilula(FIM_DA_ESQUERDA, Y_DA_AJUDA, "", dica, _amarelo, true)
+		_pilula(COMECO_DA_DIREITA, Y_DA_AJUDA, "", "BOTÃO DE SINALIZAR: BUZINA", _creme)
+	else:
+		if _sou_anfitriao:
+			_pilula(FIM_DA_ESQUERDA, Y_DA_AJUDA, "DIRECIONAL" if Comandos.no_controle else "SETAS", "DIRIGIR", _creme, true)
+		else:
+			_pilula(FIM_DA_ESQUERDA, Y_DA_AJUDA, "", "O ANFITRIÃO DIRIGE", _amarelo, true)
+		_pilula(COMECO_DA_DIREITA, Y_DA_AJUDA, Comandos.nome(&"sinalizar").to_upper(), "BUZINAR", _creme)
+	# O botão de verdade fica por cima, transparente, para o mouse.
+	_pilula(FIM_DAS_OPCOES, TOTAL.position.y, Comandos.nome(&"opcoes").to_upper(), "OPÇÕES", _creme, true)
+
+
+## Uma caixa com a tecla, se houver, e o que ela faz. "x" é onde começa, ou onde termina.
+func _pilula(x: float, y: float, tecla: String, texto: String, caixa: StyleBoxTexture, termina: bool = false) -> void:
+	var antes: float = 10.0 if tecla == "" else 5.0 + _largura_da_tecla(tecla) + 7.0
+	var largura: float = antes + _largura(texto) + 10.0
+	var canto: Vector2 = Vector2(x - largura if termina else x, y)
+	draw_style_box(caixa, Rect2(canto, Vector2(largura, ALTURA_DA_AJUDA)))
+	if tecla != "":
+		_desenhar_tecla(canto + Vector2(5, 3), tecla)
+	_letras(canto + Vector2(antes, 6), texto, CONTORNO)
+
+
+func _desenhar_saida() -> void:
+	var texto: String = "%s SAIU OU A CONEXÃO CAIU" % _quem_saiu.to_upper()
+	_caixa(AVISO.grow(1.0), CONTORNO)
+	_caixa(AVISO, FAIXA_FECHADA)
+	_letras(Vector2(_meio(AVISO, texto), AVISO.position.y + 6.0), texto, FUNDO)
