@@ -1,6 +1,7 @@
 extends Node2D
 ## As barras de conserto e de montagem da oficina, a mira do arremesso e o resultado do conserto.
 
+const Desenho: GDScript = preload("res://visual/desenho.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
@@ -54,16 +55,13 @@ func _draw() -> void:
 		draw_rect(Rect2(feito.position, Vector2(feito.size.x * _montagem, feito.size.y)), AMARELO)
 		draw_rect(feito, Color.WHITE, false, 1.5)
 	if _falta_do_resultado > 0.0:
-		_texto(area.end.y + 13, _resultado, 13, _cor_do_resultado)
+		_texto(_resultado, _cor_do_resultado, Desenho.FONTE)
 	elif _dica != "":
-		_texto(area.end.y + 13, _dica, 11, AMARELO)
+		_texto(_dica, AMARELO, Desenho.FONTE_PEQUENA)
 	for de: Vector2 in _miras:
 		draw_dashed_line(de, de + _miras[de], AMARELO, 3.0, 9.0)
 		draw_arc(de + _miras[de], 15, 0.0, TAU, 32, AMARELO, 3.0)
 
 
-func _texto(y: float, texto: String, tamanho: int, cor: Color) -> void:
-	draw_string_outline(ThemeDB.fallback_font, Vector2(predio.oficina.position.x - 25, y), texto,
-			HORIZONTAL_ALIGNMENT_CENTER, predio.oficina.size.x + 50, tamanho, 4, Color("#2b1e34"))
-	draw_string(ThemeDB.fallback_font, Vector2(predio.oficina.position.x - 25, y), texto,
-			HORIZONTAL_ALIGNMENT_CENTER, predio.oficina.size.x + 50, tamanho, cor)
+func _texto(texto: String, cor: Color, fonte: Font) -> void:
+	Desenho.escrever(self, Vector2(predio.oficina.get_center().x, predio.oficina.end.y + 17.0), texto, cor, 1, fonte)

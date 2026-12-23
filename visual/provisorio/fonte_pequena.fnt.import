@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://b2sic7egmjte6"
+path="res://.godot/imported/fonte_pequena.fnt-74d3dd291439344f8bf34ec49136dac9.fontdata"
+
+[deps]
+
+source_file="res://visual/provisorio/fonte_pequena.fnt"
+dest_files=["res://.godot/imported/fonte_pequena.fnt-74d3dd291439344f8bf34ec49136dac9.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

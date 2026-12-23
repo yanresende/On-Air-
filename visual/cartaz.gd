@@ -116,17 +116,17 @@ func _desenhar_titulo(titulo: String) -> void:
 func _desenhar_espera() -> void:
 	var y: float = 126.0
 	if _quem_saiu != "":
-		_texto_no_meio(AREA, y, "%s saiu ou a conexão caiu. A sala continua aberta." % _quem_saiu, 13, RUIM)
+		_texto_no_meio(AREA, y, "%s saiu ou a conexão caiu. A sala continua aberta." % _quem_saiu, RUIM)
 		y += 20.0
 	if _turno.quantos_jogadores() >= _turno.jogadores_para_comecar():
-		_texto_no_meio(AREA, y + 16.0, "Vocês já podem começar outra partida.", 15, CONTORNO)
+		_texto_no_meio(AREA, y + 16.0, "Vocês já podem começar outra partida.", CONTORNO)
 		return
 	var passos: Array[String] = PASSOS_DO_CONVITE if _convida_pela_steam else PASSOS_POR_ENDERECO
 	for i: int in passos.size():
 		var numero: Rect2 = Rect2(215, y - 6.0, 15, 15)
 		_caixa(numero, CONTORNO)
 		_letras(numero.position + Vector2(5, 4), str(i + 1), AMARELO)
-		_texto(Vector2(238, y + 6.0), _com_nomes(passos[i]), 13, CONTORNO)
+		_texto(Vector2(238, y + 6.0), _com_nomes(passos[i]), CONTORNO)
 		y += 21.0
 
 
@@ -134,7 +134,7 @@ func _desenhar_espera() -> void:
 func _desenhar_dica_de_quem_joga_sozinho() -> void:
 	_caixa(ESPACO_DAS_VAGAS, CARTAO_EM_ESPERA)
 	for i: int in DICA_SOZINHO.size():
-		_texto_no_meio(ESPACO_DAS_VAGAS, ESPACO_DAS_VAGAS.position.y + 23.0 + i * 18.0, _com_nomes(DICA_SOZINHO[i]), 12, CONTORNO)
+		_texto_no_meio(ESPACO_DAS_VAGAS, ESPACO_DAS_VAGAS.position.y + 23.0 + i * 18.0, _com_nomes(DICA_SOZINHO[i]), CONTORNO)
 
 
 func _desenhar_controles() -> void:
@@ -145,7 +145,7 @@ func _desenhar_controles() -> void:
 	for linha: Array in CONTROLES.slice(0, 3) if _turno.sozinho else CONTROLES:
 		_desenhar_tecla(320.0 - _largura(linha[0]) - 10.0, y, linha[0])
 		_desenhar_tecla(roundf(375.0 - _largura(linha[1]) / 2.0 - 5.0), y, linha[1])
-		_texto(Vector2(426, y + 12.0), linha[2], 12, CONTORNO)
+		_texto(Vector2(426, y + 12.0), linha[2], CONTORNO)
 		y += 20.0
 
 
@@ -158,7 +158,7 @@ func _desenhar_controles_no_mesmo_pc() -> void:
 	for linha: Array in CONTROLES_NO_MESMO_PC:
 		for i: int in 3:
 			_desenhar_tecla(roundf(COLUNAS[i] - _largura(linha[i]) / 2.0 - 5.0), y, linha[i])
-		_texto(Vector2(452, y + 12.0), linha[3], 12, CONTORNO)
+		_texto(Vector2(452, y + 12.0), linha[3], CONTORNO)
 		y += 20.0
 
 
@@ -169,9 +169,9 @@ func _desenhar_controle_desligado() -> void:
 	var nomes: PackedStringArray = []
 	for id: int in mesmo_pc.desligados:
 		nomes.append(Cores.da_vaga(_turno.vaga_de(id))["nome"])
-	_texto_no_meio(AREA, 150, "Desligou: %s. A partida está parada." % ", ".join(nomes), 15, CONTORNO)
-	_texto_no_meio(AREA, 182, "Ligue de novo para continuar.", 13, CONTORNO)
-	_texto_no_meio(AREA, 204, "Ou aperte o botão de pegar em outro controle ou em uma metade livre do teclado.", 13, CONTORNO)
+	_texto_no_meio(AREA, 150, "Desligou: %s. A partida está parada." % ", ".join(nomes), CONTORNO)
+	_texto_no_meio(AREA, 182, "Ligue de novo para continuar.", CONTORNO)
+	_texto_no_meio(AREA, 204, "Ou aperte o botão de pegar em outro controle ou em uma metade livre do teclado.", CONTORNO)
 
 
 func _desenhar_tecla(x: float, y: float, nome: String) -> void:
@@ -190,9 +190,9 @@ func _desenhar_resultado() -> void:
 	_letras(Vector2(_meio(AREA, texto, 2), 167), texto, CONTORNO, 2)
 	if _turno.estrelas < Audiencia.MAXIMO_DE_ESTRELAS:
 		var meta: float = Audiencia.media_para(_turno.estrelas + 1, _turno.sozinho)
-		_texto_no_meio(AREA, 197, "Mais uma estrela com média %d." % roundi(meta), 12, FRACO)
+		_texto_no_meio(AREA, 197, "Mais uma estrela com média %d." % roundi(meta), FRACO)
 	else:
-		_texto_no_meio(AREA, 197, "Programa perfeito!", 12, FRACO)
+		_texto_no_meio(AREA, 197, "Programa perfeito!", FRACO)
 	if progresso.recorde:
 		var antes: String = "Primeira vez nesta fase"
 		if progresso.antes > 0:
@@ -211,7 +211,7 @@ func _desenhar_novidade(area: Rect2, titulo: String, detalhe: String) -> void:
 	_caixa(area, CONTORNO)
 	_caixa(area.grow(-2.0), AMARELO)
 	_letras(Vector2(_meio(area, titulo, 2), area.position.y + 8), titulo, CONTORNO, 2)
-	_texto_no_meio(area, area.position.y + 37, detalhe, 11, CONTORNO)
+	_texto_no_meio(area, area.position.y + 37, detalhe, CONTORNO)
 
 
 func _desenhar_vaga(vaga: int) -> void:

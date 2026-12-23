@@ -355,7 +355,7 @@ M1 a M3 vêm depois da D6, porque ela muda quantas estrelas as pessoas ganham.
 
 **Yan confere:** o mapa parece do mesmo jogo que os estúdios e dá vontade de passear.
 
-### [ ] M4. Tela da partida
+### [x] M4. Tela da partida
 
 Os ajustes do Yan estão em `arte/partida/AJUSTES.md`. Muda só a interface, sem mexer nas regras. O Yan testa cada etapa.
 
@@ -363,7 +363,7 @@ Os ajustes do Yan estão em `arte/partida/AJUSTES.md`. Muda só a interface, sem
 - [x] Etapa 2: quem vê o roteiro
 - [x] Etapa 3: o que dá para pegar
 - [x] Etapa 4: palco e apresentador
-- [ ] Etapa 5: acabamento
+- [x] Etapa 5: acabamento
 
 ### [x] D7. Primeira partida
 - Dicas curtas durante a fase 1, para quem nunca jogou: o que é o diretor, como montar e por que fugir da câmera.

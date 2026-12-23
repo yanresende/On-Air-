@@ -6,7 +6,7 @@ const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
-const ESCURO: Color = Color(0.05, 0.05, 0.08)
+const Desenho: GDScript = preload("res://visual/desenho.gd")
 
 ## Onde ficam as estações.
 var predio: DadosDoEstudio
@@ -64,7 +64,5 @@ func _anel(centro: Vector2, pulso: float, texto: String, cor: Color) -> void:
 	_texto(centro + Vector2(0, -51), texto, cor)
 
 
-func _texto(centro: Vector2, texto: String, cor: Color) -> void:
-	var lugar: Vector2 = centro - Vector2(112.5, 0)
-	draw_string_outline(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_CENTER, 225, 18, 6, ESCURO)
-	draw_string(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_CENTER, 225, 18, cor)
+func _texto(base: Vector2, texto: String, cor: Color) -> void:
+	Desenho.escrever(self, base, texto, cor, 2, Desenho.FONTE_PEQUENA)

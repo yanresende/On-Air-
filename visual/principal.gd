@@ -38,6 +38,7 @@ const DesenhoDaCidade: GDScript = preload("res://visual/cidade.gd")
 const Escuta: GDScript = preload("res://visual/escuta.gd")
 const Sons: GDScript = preload("res://visual/sons.gd")
 const TelaDeOpcoes: GDScript = preload("res://visual/opcoes.gd")
+const BotaoDeOpcoes: GDScript = preload("res://visual/botao_de_opcoes.gd")
 ## Quem ainda aperta para sair do resultado não entra sem querer na mesma fase.
 const ESPERA_NA_CIDADE: float = 0.6
 ## O jogo só é ampliado por números inteiros. A janela começa com a maior escala que cabe, até esta.
@@ -45,9 +46,8 @@ const MAIOR_ESCALA_DA_JANELA: int = 2
 ## Espaço para a barra de título.
 const FOLGA_DA_JANELA: Vector2i = Vector2i(0, 60)
 const TAMANHO_DA_LETRA_DOS_AMIGOS: int = 12
-## No mapa de 3 há um estúdio no canto de cima e outro embaixo, onde a interface ficaria.
+## No mapa de 3 há um estúdio no canto de cima e outro embaixo, onde parte da interface ficaria.
 const INTERFACE_NO_MAPA_DE_3: Dictionary[String, Vector2] = {
-	"AbrirOpcoes": Vector2(640, 514),
 	"Convidar": Vector2(756, 514),
 	"Amigos": Vector2(756, 238),
 	"Situacao": Vector2(10, 517),
@@ -139,7 +139,7 @@ var _lugares_da_interface: Dictionary[Control, Vector2] = {}
 @onready var _voltar: Button = $Interface/Menu/Cartao/Coluna/PorEndereco/Voltar
 @onready var _mensagem: Label = $Interface/Menu/Cartao/Coluna/Mensagem
 @onready var _opcoes: TelaDeOpcoes = $Interface/Opcoes
-@onready var _abrir_opcoes: Button = $Interface/AbrirOpcoes
+@onready var _abrir_opcoes: BotaoDeOpcoes = $Interface/AbrirOpcoes
 @onready var _situacao: Label = $Interface/Situacao
 @onready var _convidar: Button = $Interface/Convidar
 @onready var _painel_de_amigos: Control = $Interface/Amigos
@@ -228,7 +228,7 @@ func _ao_mudar_controles(controle: int, ligado: bool) -> void:
 
 
 func _nomear_botoes() -> void:
-	_abrir_opcoes.text = "%s: OPÇÕES" % Comandos.nome(&"opcoes").to_upper()
+	_abrir_opcoes.tecla = Comandos.nome(&"opcoes")
 	_convidar.text = "%s: CONVIDAR AMIGO" % Comandos.nome(&"convidar").to_upper()
 
 
@@ -739,6 +739,7 @@ func _mostrar_estudios(tempo: float, delta: float) -> void:
 	var prontas: Array[int] = _marcas_prontas()
 	for numero: int in _mapa.estudios:
 		_mostrar_estudio(numero, no_lugar, prontas, tempo)
+	_mapa.atualizar_mesa()
 	var centro: Vector2 = _camera.quadro(tempo).get_center()
 	var mais_perto: int = DadosDoEstudio.MARCA_INICIAL_DA_CAMERA
 	for marca: int in _predio.quadros:
@@ -1030,7 +1031,7 @@ func _arrumar_interface() -> void:
 		controle.position = _lugares_da_interface[controle]
 		if na_cidade:
 			controle.position = INTERFACE_NA_CIDADE[controle.name]
-		elif _predio.estudios.size() == 3:
+		elif _predio.estudios.size() == 3 and INTERFACE_NO_MAPA_DE_3.has(controle.name):
 			controle.position = INTERFACE_NO_MAPA_DE_3[controle.name]
 	_abrir_opcoes.self_modulate.a = 0.0 if na_cidade else 1.0
 	if na_cidade:

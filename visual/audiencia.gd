@@ -5,6 +5,7 @@ const Turno: GDScript = preload("res://tv/turno.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
+const Desenho: GDScript = preload("res://visual/desenho.gd")
 const BOM: Color = Color(0.25, 0.75, 0.35)
 const MEDIO: Color = Color(0.9, 0.6, 0.1)
 const NEUTRO: Color = Color(0.35, 0.45, 0.85)
@@ -13,7 +14,7 @@ const TAMANHO_DO_MOTIVO: Vector2 = Vector2(116, 15)
 ## Mapa -> estúdio -> onde ficam os avisos, em um lugar livre do chão. O flagrante vem logo abaixo.
 const AVISOS: Dictionary[String, Dictionary] = {
 	"mapa_2_estudios": { 1: Vector2(152, 256), 2: Vector2(440, 400) },
-	"mapa_3_estudios": { 1: Vector2(152, 256), 2: Vector2(808, 256), 3: Vector2(480, 282) },
+	"mapa_3_estudios": { 1: Vector2(480, 282), 2: Vector2(808, 256), 3: Vector2(480, 282) },
 }
 const ABAIXO_DO_AVISO: Vector2 = Vector2(0, 22)
 const SEGUNDOS_DO_FLAGRANTE: float = 1.8
@@ -58,8 +59,8 @@ func _draw() -> void:
 	var palco: Rect2 = Fases.mapa(_turno.escolha).palcos[estudio]
 	if _turno.fora_do_ar():
 		draw_rect(palco, Color(0.03, 0.03, 0.05, 0.85))
-		_texto("FORA DO AR", palco.get_center() + Vector2(0, 5), 34, RUIM)
-		_texto("A audiência chegou a zero. Voltamos já!", palco.get_center() + Vector2(0, 28), 13, Color.WHITE)
+		Desenho.escrever(self, palco.get_center() + Vector2(0, 5), "FORA DO AR", RUIM, 3)
+		Desenho.escrever(self, palco.get_center() + Vector2(0, 28), "A audiência chegou a zero. Voltamos já!", Color.WHITE, 1, Desenho.FONTE_PEQUENA)
 	elif MOTIVOS.has(_turno.situacao):
 		var faixa: Rect2 = Rect2(Vector2(_quadro.get_center().x - TAMANHO_DO_MOTIVO.x / 2.0,
 				_quadro.position.y - TAMANHO_DO_MOTIVO.y - 1.0), TAMANHO_DO_MOTIVO)
@@ -71,15 +72,9 @@ func _draw() -> void:
 		elif _turno.situacao == Audiencia.Situacao.JOGADOR_NO_QUADRO:
 			cor = RUIM
 		draw_rect(faixa, cor)
-		_texto(MOTIVOS[_turno.situacao], faixa.get_center() + Vector2(0, 4), 11, Color.WHITE)
+		Desenho.escrever(self, faixa.get_center() + Vector2(0, 4), MOTIVOS[_turno.situacao], Color.WHITE, 1, Desenho.FONTE_PEQUENA)
 	if _aviso != "":
-		_texto(_aviso, avisos, 16, Color.WHITE)
+		Desenho.escrever(self, avisos, _aviso, Color.WHITE, 2, Desenho.FONTE_PEQUENA)
 	if _falta_do_flagrante > 0.0:
-		_texto(_texto_do_flagrante, avisos + ABAIXO_DO_AVISO, 16,
-				Color(1.0, 0.45, 0.4, minf(_falta_do_flagrante * 2.0, 1.0)))
-
-
-func _texto(texto: String, centro: Vector2, tamanho: int, cor: Color) -> void:
-	var lugar: Vector2 = centro - Vector2(300, 0)
-	draw_string_outline(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_CENTER, 600, tamanho, 4, Color(0.05, 0.05, 0.08, cor.a))
-	draw_string(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_CENTER, 600, tamanho, cor)
+		Desenho.escrever(self, avisos + ABAIXO_DO_AVISO, _texto_do_flagrante,
+				Color(1.0, 0.45, 0.4, minf(_falta_do_flagrante * 2.0, 1.0)), 2, Desenho.FONTE_PEQUENA)

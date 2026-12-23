@@ -88,8 +88,10 @@ func teste_os_textos_cabem() -> void:
 			var texto: String = desenho.texto()
 			verificar(not texto.contains("{"), "falta trocar: " + texto)
 			for linha: String in texto.split("\n"):
-				var largura: float = ThemeDB.fallback_font.get_string_size(linha, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+				var largura: float = Desenho.largura_pequena(linha)
 				verificar(largura <= cabe, "%d px: %s" % [largura, linha])
+				for letra: String in linha.to_upper().replace(" ", ""):
+					verificar(Desenho.FONTE_PEQUENA.has_char(letra.unicode_at(0)), "a fonte tem %s" % letra)
 			verificar(desenho._largura(Dados.TODAS[dica]["titulo"]) <= cabe, "título de %d" % dica)
 	Comandos.voltar_ao_teclado()
 	desenho.free()

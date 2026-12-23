@@ -6,6 +6,7 @@ const Dados: GDScript = preload("res://dados/estudio.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Layout: GDScript = preload("res://dados/layout.gd")
+const Programas: GDScript = preload("res://dados/programas.gd")
 const EstudioDeTv: GDScript = preload("res://visual/estudio_de_tv.gd")
 const CENA_DO_ESTUDIO: PackedScene = preload("res://visual/estudio_de_tv.tscn")
 const TELA: Vector2 = Vector2(960, 540)
@@ -21,16 +22,22 @@ const MARGEM_DA_FAIXA: float = 4.0
 const COR_DA_VAGA: Color = Color("#c3cade")
 const CANTO_DA_VAGA: Vector2 = Vector2(9, 2)
 const LADO_DA_VAGA: Vector2 = Vector2(2, 5)
-## Mapa -> estúdio -> o caminho pintado no chão até ele.
+const MESA: String = "res://arte/partida/mesa_diretor/%s.png"
+## Na mesa do diretor, a partir do canto dela: a primeira tela, a faixa do estúdio e o botão.
+const TELA_DA_MESA: Rect2 = Rect2(9, 4, 25, 16)
+const FAIXA_DA_MESA: Rect2 = Rect2(9, 22, 25, 3)
+const BOTAO_DA_MESA: Rect2 = Rect2(11, 32, 20, 6)
+const ENTRE_TELAS: float = 34.0
+## Mapa -> estúdio -> o caminho pintado no chão, da mesa do diretor até ele.
 const SETAS: Dictionary[String, Dictionary] = {
 	"mapa_2_estudios": {
-		1: [Vector2(400, 271), Vector2(400, 222), Vector2(318, 222)],
-		2: [Vector2(561, 299), Vector2(561, 440), Vector2(643, 440)],
+		1: [Vector2(439, 267), Vector2(400, 267), Vector2(400, 222), Vector2(318, 222)],
+		2: [Vector2(521, 267), Vector2(566, 267), Vector2(566, 440), Vector2(643, 440)],
 	},
 	"mapa_3_estudios": {
-		1: [Vector2(420, 271), Vector2(420, 222), Vector2(318, 222)],
-		2: [Vector2(540, 271), Vector2(540, 222), Vector2(643, 222)],
-		3: [Vector2(301, 300), Vector2(301, 440), Vector2(317, 440)],
+		1: [Vector2(422, 239), Vector2(380, 239), Vector2(380, 222), Vector2(318, 222)],
+		2: [Vector2(538, 239), Vector2(580, 239), Vector2(580, 222), Vector2(643, 222)],
+		3: [Vector2(440, 264), Vector2(440, 288), Vector2(308, 288), Vector2(308, 440), Vector2(317, 440)],
 	},
 }
 
@@ -41,6 +48,10 @@ var _moveis: Array[Sprite2D] = []
 var _predio: Dados
 ## Objeto -> a vaga dele no depósito. Continua marcada quando alguém o leva.
 var _vagas: Dictionary[int, Rect2] = {}
+## O que a mesa mostra agora: [programa, estado] de cada estúdio.
+var _telas: Array[Array] = []
+var _desenho_da_mesa: Node2D
+var _texturas_da_mesa: Dictionary[String, Texture2D] = {}
 var _borda: StyleBoxTexture = StyleBoxTexture.new()
 
 
@@ -62,6 +73,7 @@ func montar(predio: Dados) -> void:
 	estudios.clear()
 	_moveis.clear()
 	_vagas.clear()
+	_telas.clear()
 	queue_redraw()
 	for numero: int in _predio.estudios:
 		var estudio: EstudioDeTv = CENA_DO_ESTUDIO.instantiate()
@@ -77,6 +89,44 @@ func montar(predio: Dados) -> void:
 		sprite.position = movel["base"]
 		add_child(sprite)
 		_moveis.append(sprite)
+		if (movel["sprite"] as String).begins_with("bastidor/mesa_diretor"):
+			sprite.texture = load(MESA % ("mesa_%d_telas" % estudios.size()))
+			_desenho_da_mesa = Node2D.new()
+			_desenho_da_mesa.position = sprite.offset
+			_desenho_da_mesa.draw.connect(_desenhar_mesa)
+			sprite.add_child(_desenho_da_mesa)
+
+
+## Cada tela da mesa do diretor mostra o que o estúdio dela mostra. Chamar depois de mudar os estúdios.
+func atualizar_mesa() -> void:
+	var telas: Array[Array] = []
+	for numero: int in estudios:
+		telas.append([estudios[numero].programa, estudios[numero].estado])
+	if telas != _telas:
+		_telas = telas
+		_desenho_da_mesa.queue_redraw()
+
+
+func _desenhar_mesa() -> void:
+	for i: int in _telas.size():
+		var passo: Vector2 = Vector2(ENTRE_TELAS * i, 0)
+		var tela: Rect2 = Rect2(TELA_DA_MESA.position + passo, TELA_DA_MESA.size)
+		var estado: EstudioDeTv.Estado = _telas[i][1]
+		var nome: String = "tela_sem_sinal"
+		if estado != EstudioDeTv.Estado.LIVRE and Programas.TODOS.has(_telas[i][0]):
+			nome = "tela_%s" % Programas.TODOS[_telas[i][0]]["arte"]
+		if not _texturas_da_mesa.has(nome):
+			_texturas_da_mesa[nome] = load(MESA % nome)
+		if estado == EstudioDeTv.Estado.AO_VIVO:
+			_desenho_da_mesa.draw_rect(tela.grow(1.0), RUIM)
+		elif estado == EstudioDeTv.Estado.A_SEGUIR:
+			_desenho_da_mesa.draw_rect(tela.grow(1.0), AMARELO)
+		_desenho_da_mesa.draw_texture(_texturas_da_mesa[nome], tela.position)
+		_desenho_da_mesa.draw_rect(Rect2(FAIXA_DA_MESA.position + passo, FAIXA_DA_MESA.size), Layout.cor_do_estudio(i + 1))
+		if estado == EstudioDeTv.Estado.AO_VIVO:
+			var botao: Rect2 = Rect2(BOTAO_DA_MESA.position + passo, BOTAO_DA_MESA.size)
+			_desenho_da_mesa.draw_rect(botao, RUIM)
+			_desenho_da_mesa.draw_rect(Rect2(botao.position + Vector2(2, 1), Vector2(botao.size.x - 4, 1)), RUIM.lightened(0.5))
 
 
 ## Marca no chão onde o depósito pôs cada objeto.

@@ -319,6 +319,72 @@ ACENTUADAS = {
 CEDILHA = "...##. ..##.."
 
 
+# Para frases: letras de 4 x 7, com linhas de 1 pixel.
+LETRAS_PEQUENAS = {
+    "A": ".##. #..# #..# #### #..# #..# #..#",
+    "B": "###. #..# #..# ###. #..# #..# ###.",
+    "C": ".##. #..# #... #... #... #..# .##.",
+    "D": "###. #..# #..# #..# #..# #..# ###.",
+    "E": "#### #... #... ###. #... #... ####",
+    "F": "#### #... #... ###. #... #... #...",
+    "G": ".##. #..# #... #.## #..# #..# .###",
+    "H": "#..# #..# #..# #### #..# #..# #..#",
+    "I": "### .#. .#. .#. .#. .#. ###",
+    "J": "..## ...# ...# ...# ...# #..# .##.",
+    "K": "#..# #.#. ##.. #... ##.. #.#. #..#",
+    "L": "#... #... #... #... #... #... ####",
+    "M": "#...# ##.## #.#.# #.#.# #...# #...# #...#",
+    "N": "#..# ##.# ##.# #.## #.## #..# #..#",
+    "O": ".##. #..# #..# #..# #..# #..# .##.",
+    "P": "###. #..# #..# ###. #... #... #...",
+    "Q": ".##. #..# #..# #..# #..# #.#. .#.#",
+    "R": "###. #..# #..# ###. ##.. #.#. #..#",
+    "S": ".### #... #... .##. ...# ...# ###.",
+    "T": "##### ..#.. ..#.. ..#.. ..#.. ..#.. ..#..",
+    "U": "#..# #..# #..# #..# #..# #..# .##.",
+    "V": "#...# #...# #...# #...# .#.#. .#.#. ..#..",
+    "W": "#...# #...# #...# #.#.# #.#.# ##.## #...#",
+    "X": "#..# #..# .##. .##. .##. #..# #..#",
+    "Y": "#...# #...# .#.#. ..#.. ..#.. ..#.. ..#..",
+    "Z": "#### ...# ..#. .#.. .#.. #... ####",
+    "0": ".##. #..# #.## ##.# #..# #..# .##.",
+    "1": ".#. ##. .#. .#. .#. .#. ###",
+    "2": ".##. #..# ...# ..#. .#.. #... ####",
+    "3": "###. ...# ...# .##. ...# ...# ###.",
+    "4": "..## .#.# #..# #### ...# ...# ...#",
+    "5": "#### #... ###. ...# ...# #..# .##.",
+    "6": ".##. #... #... ###. #..# #..# .##.",
+    "7": "#### ...# ..#. ..#. .#.. .#.. .#..",
+    "8": ".##. #..# #..# .##. #..# #..# .##.",
+    "9": ".##. #..# #..# .### ...# ...# .##.",
+    ":": ". # . . . # .",
+    ";": ".. .# .. .. .. .# #.",
+    "!": "# # # # # . #",
+    "?": ".##. #..# ...# ..#. .#.. .... .#..",
+    ".": ". . . . . . #",
+    ",": ".. .. .. .. .. .# #.",
+    "-": "... ... ... ### ... ... ...",
+    "–": ".... .... .... #### .... .... ....",
+    "+": "..... ..#.. ..#.. ##### ..#.. ..#.. .....",
+    "=": ".... .... #### .... #### .... ....",
+    "/": "...# ...# ..#. ..#. .#.. #... #...",
+    "|": "# # # # # # #",
+    "(": ".# #. #. #. #. #. .#",
+    ")": "#. .# .# .# .# .# #.",
+    "%": "#..# ...# ..#. ..#. .#.. #... #..#",
+    '"': "#.# #.# ... ... ... ... ...",
+}
+ACENTOS_PEQUENOS = {"agudo": "..#. .#..", "grave": ".#.. ..#.", "chapeu": ".##. #..#", "til": ".#.# #.#."}
+
+
+def desenho_das_letras_pequenas():
+    todas = {letra: (desenho.split(), 0) for letra, desenho in LETRAS_PEQUENAS.items()}
+    for letra, (base, acento) in ACENTUADAS.items():
+        todas[letra] = (ACENTOS_PEQUENOS[acento].split() + ["...."] + LETRAS_PEQUENAS[base].split(), 3)
+    todas["Ç"] = (LETRAS_PEQUENAS["C"].split() + "..#. .#..".split(), 0)
+    return todas
+
+
 def desenho_das_letras():
     """Letra -> (linhas, quantas linhas ela sobe acima das outras)."""
     todas = {letra: (desenho.split(), 0) for letra, desenho in LETRAS.items()}
@@ -328,12 +394,12 @@ def desenho_das_letras():
     return todas
 
 
-def fonte():
+def fonte(nome, letras, espaco):
     """Folha de letras e a descrição no formato BMFont, que a Godot importa sozinha."""
     im, _ = nova(256, 64)
     linhas, x, y = [], 0, 0
-    for letra, (pontos, sobe) in desenho_das_letras().items():
-        largura = len(pontos[0])
+    for letra, (pontos, sobe) in letras.items():
+        largura = max(len(linha) for linha in pontos)
         if x + largura > 256:
             x, y = 0, y + 12
         for j, linha in enumerate(pontos):
@@ -343,14 +409,14 @@ def fonte():
         linhas.append("char id=%d x=%d y=%d width=%d height=%d xoffset=0 yoffset=%d xadvance=%d page=0 chnl=15"
                       % (ord(letra), x, y, largura, len(pontos), -sobe, largura + 1))
         x += largura + 1
-    linhas.append("char id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance=5 page=0 chnl=15")
-    im.save(os.path.join(PASTA, "fonte.png"))
-    with open(os.path.join(PASTA, "fonte.fnt"), "w", newline="\n") as f:
+    linhas.append("char id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance=%d page=0 chnl=15" % espaco)
+    im.save(os.path.join(PASTA, nome + ".png"))
+    with open(os.path.join(PASTA, nome + ".fnt"), "w", newline="\n") as f:
         f.write('info face="On Air" size=7 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=0 aa=1 '
                 "padding=0,0,0,0 spacing=1,1\n"
                 "common lineHeight=9 base=7 scaleW=256 scaleH=64 pages=1 packed=0\n"
-                'page id=0 file="fonte.png"\n'
-                "chars count=%d\n%s\n" % (len(linhas), "\n".join(linhas)))
+                'page id=0 file="%s.png"\n'
+                "chars count=%d\n%s\n" % (nome, len(linhas), "\n".join(linhas)))
 
 
 if __name__ == "__main__":
@@ -361,4 +427,5 @@ if __name__ == "__main__":
                  panela_vazia, molho, pedestal, cabeca, tampo, pes, caixa_vazia, alto_falantes,
                  icone_mesinha, icone_tecladista):
         peca().save(os.path.join(PASTA, peca.__name__ + ".png"))
-    fonte()
+    fonte("fonte", desenho_das_letras(), 5)
+    fonte("fonte_pequena", desenho_das_letras_pequenas(), 4)

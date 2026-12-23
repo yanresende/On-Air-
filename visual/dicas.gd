@@ -55,7 +55,7 @@ func _draw() -> void:
 	_letras(Vector2(_meio(placa, "DICA"), roundf(area.get_center().y) - 4), "DICA", FUNDO)
 	_letras(area.position + Vector2(LARGURA_DA_PLACA + MARGEM, 6), Dados.TODAS[_dica]["titulo"], CONTORNO)
 	for i: int in linhas.size():
-		_texto(area.position + Vector2(LARGURA_DA_PLACA + MARGEM, 28 + i * ENTRE_LINHAS), linhas[i], 11, CONTORNO)
+		_texto(area.position + Vector2(LARGURA_DA_PLACA + MARGEM, 28 + i * ENTRE_LINHAS), linhas[i], CONTORNO)
 	if _alvo.has_area():
 		_desenhar_seta()
 

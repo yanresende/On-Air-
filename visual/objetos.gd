@@ -4,6 +4,7 @@ extends Node2D
 
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Dados: GDScript = preload("res://dados/objetos.gd")
+const Desenho: GDScript = preload("res://visual/desenho.gd")
 const CONTORNO_DO_ALCANCE: Shader = preload("res://visual/contorno.gdshader")
 const BALAO_DA_MAO: Texture2D = preload("res://arte/partida/interface/balao_mao.png")
 const COR_DO_ALCANCE: Color = Color("#ffd84a")
@@ -23,7 +24,6 @@ const COR_DO_QUEBRADO: Color = Color(0.72, 0.66, 0.72)
 const COR_DO_GASTO: Color = Color(0.5, 0.5, 0.58)
 const AMARELO: Color = Color("#ffd84d")
 const SEGUNDOS_DO_AVISO: float = 2.2
-const MARGEM_DO_AVISO: float = 80.0
 
 var _objetos: Dictionary[int, Mundo.Objeto] = {}
 ## O que cada jogador desta tela pegaria agora.
@@ -183,12 +183,8 @@ func _desenhar_por_cima() -> void:
 	for aviso: Array in _avisos:
 		# Sobe devagar e some no fim.
 		var cor: Color = Color(AMARELO, minf(aviso[2] * 2.0, 1.0))
-		var meio: Vector2 = aviso[1]
-		# Na marca da ponta, o texto não pode sair da tela.
-		meio.x = clampf(meio.x, MARGEM_DO_AVISO, get_viewport_rect().size.x - MARGEM_DO_AVISO)
-		var onde: Vector2 = meio + Vector2(-100, -50 - (SEGUNDOS_DO_AVISO - aviso[2]) * 8.0)
-		_por_cima.draw_string_outline(ThemeDB.fallback_font, onde, aviso[0], HORIZONTAL_ALIGNMENT_CENTER, 200, 14, 5, Color(CONTORNO, cor.a))
-		_por_cima.draw_string(ThemeDB.fallback_font, onde, aviso[0], HORIZONTAL_ALIGNMENT_CENTER, 200, 14, cor)
+		var onde: Vector2 = aviso[1] + Vector2(0, -50 - (SEGUNDOS_DO_AVISO - aviso[2]) * 8.0)
+		Desenho.escrever(_por_cima, onde, aviso[0], cor)
 	for id: int in _destaques:
 		if not _objetos.has(id):
 			continue

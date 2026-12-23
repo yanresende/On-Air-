@@ -361,6 +361,4 @@ func _desenhar_proxima_marca() -> void:
 	var embaixo: Vector2 = Vector2(quadro.position.x, quadro.end.y)
 	for lado: Array in [[quadro.position, direita], [direita, quadro.end], [quadro.end, embaixo], [embaixo, quadro.position]]:
 		draw_dashed_line(lado[0], lado[1], AMARELO, 2.0, 8.0)
-	var lugar: Vector2 = embaixo + Vector2(-10, 26)
-	draw_string_outline(ThemeDB.fallback_font, lugar, "A câmera vem aqui", HORIZONTAL_ALIGNMENT_CENTER, quadro.size.x + 20.0, 11, 4, CONTORNO)
-	draw_string(ThemeDB.fallback_font, lugar, "A câmera vem aqui", HORIZONTAL_ALIGNMENT_CENTER, quadro.size.x + 20.0, 11, AMARELO)
+	escrever(self, Vector2(quadro.get_center().x, quadro.end.y + 24.0), "A câmera vem aqui", AMARELO, 1, FONTE_PEQUENA)

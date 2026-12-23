@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://visual/botao_de_opcoes.gd" id="botao_de_opcoes"]
+[ext_resource type="FontFile" path="res://visual/provisorio/fonte_pequena.fnt" id="fonte_pequena"]
 [ext_resource type="Script" path="res://visual/principal.gd" id="1"]
 [ext_resource type="PackedScene" path="res://visual/sala.tscn" id="2"]
 [ext_resource type="Theme" path="res://visual/tema.tres" id="3"]
@@ -140,27 +142,30 @@ offset_left = 215.0
 offset_top = 517.0
 offset_right = 690.0
 offset_bottom = 537.0
-theme_override_font_sizes/font_size = 12
+texture_filter = 1
+theme_override_fonts/font = ExtResource("fonte_pequena")
+theme_override_font_sizes/font_size = 7
+uppercase = true
 
 [node name="AbrirOpcoes" type="Button" parent="Interface"]
 visible = false
 texture_filter = 1
 theme = ExtResource("3")
-offset_left = 660.0
+offset_left = 874.0
 offset_top = 3.0
-offset_right = 768.0
-offset_bottom = 27.0
+offset_right = 956.0
+offset_bottom = 26.0
 focus_mode = 0
 theme_override_font_sizes/font_size = 7
-text = "ESC: OPÇÕES"
+script = ExtResource("botao_de_opcoes")
 
 [node name="Convidar" type="Button" parent="Interface"]
 visible = false
 texture_filter = 1
 theme = ExtResource("3")
-offset_left = 776.0
+offset_left = 690.0
 offset_top = 3.0
-offset_right = 952.0
+offset_right = 866.0
 offset_bottom = 27.0
 focus_mode = 0
 theme_override_font_sizes/font_size = 7

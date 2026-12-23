@@ -38,9 +38,9 @@ func _draw() -> void:
 		draw_rect(barra, Color.WHITE, false, 1.5)
 	elif _tecla != "":
 		var escolher: bool = Fases.figurinos(_turno.escolha).size() > 2
-		_legenda(area.end.y + 20.0, ("Segure %s e escolha com os lados" if escolher else "Segure %s para trocar") % _tecla, 12, COR)
+		_legenda(("Segure %s e escolha com os lados" if escolher else "Segure %s para trocar") % _tecla, COR, FONTE_PEQUENA)
 	else:
-		_legenda(area.end.y + 20.0, "Vestindo: %s" % Figurinos.TODOS[_turno.figurino]["nome"], 13, Color.WHITE)
+		_legenda("Vestindo: %s" % Figurinos.TODOS[_turno.figurino]["nome"], Color.WHITE, FONTE)
 
 
 func _desenhar_roupas(area: Rect2) -> void:
@@ -70,8 +70,6 @@ func _desenhar_roupas(area: Rect2) -> void:
 			draw_colored_polygon(PackedVector2Array([ponta, ponta + Vector2(-lado * 7.0, -6), ponta + Vector2(-lado * 7.0, 6)]), RUIM)
 
 
-func _legenda(y: float, texto: String, tamanho: int, cor: Color) -> void:
-	var lugar: Vector2 = Vector2(Fases.mapa(_turno.escolha).camarim.position.x - 20.0, y)
-	var largura: float = Fases.mapa(_turno.escolha).camarim.size.x + 40.0
-	draw_string_outline(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho, 4, CONTORNO)
-	draw_string(ThemeDB.fallback_font, lugar, texto, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho, cor)
+func _legenda(texto: String, cor: Color, fonte: Font) -> void:
+	var area: Rect2 = Fases.mapa(_turno.escolha).camarim
+	escrever(self, Vector2(area.get_center().x, area.end.y + 18.0), texto, cor, 1, fonte)
