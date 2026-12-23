@@ -108,7 +108,7 @@ func teste_camera_vai_para_onde_o_diretor_viu() -> void:
 	verificar(conferidos >= 4, "a câmera saiu %d vezes" % conferidos)
 
 
-func teste_turno_acaba_e_so_recomeca_com_os_dois() -> void:
+func teste_turno_acaba_e_so_sai_do_resultado_com_os_dois() -> void:
 	_ligar_turnos(4, 2, 0.02)
 	_andar_com_turno(PASSOS_DO_BLOCO * 4 + 60)
 	for id: int in _turnos:
@@ -116,13 +116,19 @@ func teste_turno_acaba_e_so_recomeca_com_os_dois() -> void:
 		verificar_igual(_turnos[id].fase, Turno.Fase.RESULTADO, "resultado na tela de %d" % id)
 		verificar_igual(_turnos[id].diretor, Turno.NENHUM, "ninguém dirige no resultado")
 		verificar(_turnos[id].roteiro.is_empty(), "sem roteiro no resultado")
+	var vistos: Array[bool] = []
+	_turnos[1].resultado_visto.connect(func() -> void:
+		vistos.append(true)
+		_turnos[1].ir_a_cidade([1] as Array[int], 0, {} as Dictionary[int, int]))
 	_turnos[CONVIDADO].confirmar()
 	_andar_com_turno(20 * 60)
-	verificar_igual(_turnos[1].fase, Turno.Fase.RESULTADO, "um só não recomeça")
+	verificar_igual(_turnos[1].fase, Turno.Fase.RESULTADO, "um só não tira a equipe do resultado")
 	verificar_igual(_turnos[CONVIDADO].prontos, PackedInt32Array([CONVIDADO]), "mas aparece como pronto")
 	_turnos[1].confirmar()
 	_andar_com_turno(20)
-	verificar_igual(_turnos[CONVIDADO].bloco, 1, "outro turno começou")
+	verificar_igual(vistos.size(), 1, "pede a cidade uma vez")
+	verificar(_turnos[CONVIDADO].na_cidade, "a equipe volta à cidade")
+	verificar_igual(_turnos[CONVIDADO].bloco, 0, "e a mesma fase não recomeça sozinha")
 
 
 func teste_queda_para_o_turno_e_volta_recomeca() -> void:

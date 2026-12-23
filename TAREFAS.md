@@ -341,7 +341,7 @@ M1 a M3 vêm depois da D6, porque ela muda quantas estrelas as pessoas ganham.
 - Perto de uma antena, uma placa mostra o número e o nome da fase, os programas e as melhores estrelas do modo. O total de estrelas fica no canto da tela.
 - Fase trancada: antena apagada, rua em obras e quantas estrelas faltam. Ao abrir, a antena acende e a rua é liberada na frente de todos.
 - O anfitrião dirige e entra com o botão de pegar. Os outros vão na van, veem tudo e podem buzinar com o botão de sinalizar. No mesmo PC, qualquer um dirige.
-- Depois do resultado, dá para jogar de novo ou voltar à cidade.
+- Depois do resultado, a equipe volta à cidade. Para repetir a fase, é só entrar de novo.
 - Primeiro com formas simples, para aprovar o jeito de andar.
 
 **Yan confere:** nos três modos, dirigir até uma fase, jogar e voltar. Ninguém pergunta aonde ir.

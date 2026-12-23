@@ -148,6 +148,7 @@ Entre as partidas, a equipe dirige a van da emissora por uma cidade vista de cim
 - **Estrelas:** o melhor resultado de cada fase fica guardado no PC, separado por modo.
 - **Fases:** a primeira começa aberta. As outras abrem com a soma das melhores estrelas de cada fase, em qualquer modo: 2, 4 e 6. Uma opção libera todas. Até abrir, a placa tem um cadeado e uma barreira fecha a rua; ao abrir, a barreira some na frente de todos.
 - **Botões:** os de andar dirigem, o de pegar entra na fase e o de sinalizar buzina. T ou RB volta à cidade, na espera ou no resultado.
+- **Depois do resultado:** quando todos confirmam, a equipe volta à cidade para escolher a próxima fase. A van fica parada na fase que acabou, então repetir é só entrar de novo.
 - **Online:** valem as fases e as estrelas do anfitrião, que dirige. O convidado guarda as dele para quando criar a sala. Os outros vão na van e podem buzinar.
 - **No mesmo PC:** todos dirigem juntos; a van segue a soma dos comandos.
 

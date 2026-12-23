@@ -204,7 +204,7 @@ func _desenhar_resultado() -> void:
 			nomes.append(str(fase))
 		var titulo: String = "NOVA FASE: %s" if nomes.size() == 1 else "NOVAS: %s"
 		_desenhar_novidade(NOVIDADE_DA_DIREITA, titulo % " E ".join(nomes),
-				_com_nomes("Aperte {cidade} e vá até lá") if _escolhe_a_fase else "Para quando você criar a sala")
+				"Vá até lá na cidade" if _escolhe_a_fase else "Para quando você criar a sala")
 
 
 func _desenhar_novidade(area: Rect2, titulo: String, detalhe: String) -> void:
@@ -251,7 +251,7 @@ func _desenhar_faixa() -> void:
 		else:
 			texto = {
 				Turno.Fase.INICIO: "APERTE {confirmar} PARA COMEÇAR" if _turno.sozinho else "APERTE {confirmar} QUANDO ESTIVER PRONTO",
-				Turno.Fase.RESULTADO: "APERTE {confirmar} PARA JOGAR DE NOVO",
+				Turno.Fase.RESULTADO: "APERTE {confirmar} PARA VOLTAR À CIDADE",
 			}.get(_turno.fase, "APERTE {confirmar} PARA COMEÇAR OUTRA PARTIDA")
 			texto = texto.format({ "confirmar": Comandos.nome(&"confirmar").to_upper() })
 			cor = AMARELO
@@ -260,6 +260,8 @@ func _desenhar_faixa() -> void:
 			texto = "CADA UM APERTA O PRÓPRIO BOTÃO DE PEGAR PARA ENTRAR"
 		else:
 			texto = "TODOS PRONTOS? CADA UM APERTA O BOTÃO DE PEGAR"
+			if _turno.fase == Turno.Fase.RESULTADO:
+				texto = "PARA VOLTAR À CIDADE, CADA UM APERTA O BOTÃO DE PEGAR"
 		cor = AMARELO
 	_caixa(FAIXA, cor)
 	_letras(Vector2(_meio(FAIXA, texto), FAIXA.position.y + 7), texto, CONTORNO)

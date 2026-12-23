@@ -16,6 +16,8 @@ signal pedido_a_enviar(pedido: Array)
 signal escolha_mudou
 ## A equipe foi à cidade, voltou dela ou soube de fases abertas.
 signal cidade_mudou
+## Só no anfitrião: todos já viram o resultado. Quem ouve leva a equipe à cidade.
+signal resultado_visto
 ## Um jogador buzinou na cidade.
 signal buzinou(jogador: int)
 ## Só em quem conduz: alguém chegou e recebeu tudo de novo, até a escolha da fase.
@@ -32,7 +34,7 @@ enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLE
 		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA, CIDADE, BUZINA, GASTOU }
 ## INTERROMPIDA: alguém saiu com o programa no ar. Quem ficou pode começar outro.
 enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
-## O que um jogador pede. PRONTO vale para começar e para jogar de novo, na fase que ele viu.
+## O que um jogador pede. PRONTO vale para começar, na fase que ele viu, e para sair do resultado.
 enum Pedido { PRONTO, SINAL, BUZINA }
 
 const Camarim: GDScript = preload("res://tv/camarim.gd")
@@ -496,6 +498,9 @@ func _atender_pedidos(tempo: float, mundo: Mundo) -> void:
 			_enviar(TODOS, [Evento.FASE, fase, agora])
 	_pedidos.clear()
 	if _da_para_confirmar() and prontos.size() == _jogadores.size():
+		if fase == Fase.RESULTADO:
+			resultado_visto.emit()
+			return
 		_comecar_turno(tempo)
 		for id: int in Fases.objetos(escolha):
 			if id not in Fases.em_pecas(escolha, _equipe, bloco):

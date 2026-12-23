@@ -38,6 +38,8 @@ const DesenhoDaCidade: GDScript = preload("res://visual/cidade.gd")
 const Escuta: GDScript = preload("res://visual/escuta.gd")
 const Sons: GDScript = preload("res://visual/sons.gd")
 const TelaDeOpcoes: GDScript = preload("res://visual/opcoes.gd")
+## Quem ainda aperta para sair do resultado não entra sem querer na mesma fase.
+const ESPERA_NA_CIDADE: float = 0.6
 ## O jogo só é ampliado por números inteiros. A janela começa com a maior escala que cabe, até esta.
 const MAIOR_ESCALA_DA_JANELA: int = 2
 ## Espaço para a barra de título.
@@ -82,6 +84,8 @@ var _camera: Camera
 var _turno: Turno
 ## A van. No convidado, só copia o que o anfitrião envia.
 var _cidade: Cidade
+## Quanto falta para a van poder entrar em uma fase.
+var _falta_para_entrar: float = 0.0
 ## Existe só durante uma partida na fase das dicas.
 var _dicas: Dicas
 var _texto_da_rede_ruim: String = ""
@@ -495,6 +499,8 @@ func _passo_na_cidade(delta: float) -> void:
 				_turno.buzinar()
 	if _rede.sou_anfitriao():
 		_cidade.passo(delta, direcao)
+		_falta_para_entrar = maxf(_falta_para_entrar - delta, 0.0)
+		entrar = entrar and _falta_para_entrar == 0.0
 		_partida.enviar_veiculo(_cidade.posicao, _cidade.direcao)
 		var fase: int = _cidade.fase_por_perto()
 		if entrar and fase in _turno.fases_abertas:
@@ -521,6 +527,7 @@ func _ao_mudar_cidade() -> void:
 	_cidade.abrir(_turno.fases_abertas)
 	if _sala.visible == _turno.na_cidade:
 		_cidade.parar()
+		_falta_para_entrar = ESPERA_NA_CIDADE
 		_sinais.limpar()
 	_sala.visible = not _turno.na_cidade
 	_desenho_da_cidade.visible = _turno.na_cidade
@@ -664,6 +671,7 @@ func _comecar_partida() -> void:
 	_turno.pediu_outra_roupa.connect(_mostrar_outra_roupa)
 	_turno.escolha_mudou.connect(_trocar_objetos)
 	_turno.cidade_mudou.connect(_ao_mudar_cidade)
+	_turno.resultado_visto.connect(_ir_a_cidade)
 	_turno.buzinou.connect(_ao_buzinar)
 	_turno.gastou.connect(_ao_gastar)
 	_turno.apresentado.connect(_partida.reenviar_objetos)

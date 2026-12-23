@@ -77,7 +77,8 @@ func teste_resultado_guarda_as_estrelas_e_abre_a_fase() -> void:
 	verificar_igual(_tela._turno.fase, Turno.Fase.RESULTADO, "a partida terminou")
 	verificar(_tela._progresso.recorde, "é recorde")
 	verificar_igual(_tela._progresso.abriram, [2] as Array[int], "a fase 2 abriu")
-	_tela._ir_a_cidade()
+	# O mesmo botão que começa a partida sai do resultado.
+	_tela._turno.confirmar()
 	_andar(5)
 	verificar(_tela._desenho_da_cidade.visible and not _tela._sala.visible, "voltou à cidade")
 	verificar(_tela._desenho_da_cidade._abrindo.has(2), "a rua abre na frente de todos")

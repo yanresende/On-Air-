@@ -16,6 +16,7 @@ func teste_tres_partidas_seguidas_terminam_iguais() -> void:
 	_turnos[1]._segundos_por_bloco = 15.0
 	for partida: int in 3:
 		if partida > 0:
+			_voltar_a_fase()
 			for id: int in _turnos:
 				_turnos[id].confirmar()
 		for bloco: int in range(1, 5):

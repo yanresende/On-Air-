@@ -44,7 +44,16 @@ func _ligar_convidado(id: int) -> void:
 
 
 ## Todos confirmam na mesma hora, sem esperar a rede.
+## Do resultado de volta à mesma fase, passando pela cidade.
+func _voltar_a_fase() -> void:
+	_turnos[1].ir_a_cidade([_turnos[1].escolha] as Array[int], 0, {} as Dictionary[int, int])
+	_turnos[1].entrar_na_fase(_turnos[1].escolha)
+	_andar_com_turno(30)
+
+
 func _confirmar_todos() -> void:
+	if _turnos[1].fase == Turno.Fase.RESULTADO:
+		_voltar_a_fase()
 	for id: int in _turnos:
 		_turnos[1].receber_pedido(id, [Turno.Pedido.PRONTO, 1])
 
