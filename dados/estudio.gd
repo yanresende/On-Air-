@@ -40,6 +40,9 @@ const NA_FRENTE_DO_MOVEL: float = 34.0
 ## O chão em que cada máquina funciona, em volta do lugar dela.
 const AREA_DA_ALAVANCA: Rect2 = Rect2(-26, -20, 44, 44)
 const AREA_DA_CATAPULTA: Rect2 = Rect2(-46, -30, 92, 56)
+## Como os arquivos chamam os estados de uma passagem.
+const ESTADOS: Dictionary[String, int] = { "aberta": Passagem.Estado.ABERTA, "avisando": Passagem.Estado.AVISANDO,
+		"fechada": Passagem.Estado.FECHADA }
 ## Dois objetos do depósito em alturas mais próximas que esta não podem ficar um na frente do outro.
 const ALTURA_DA_FILEIRA: float = 30.0
 const LARGURA_MINIMA: float = 24.0
@@ -86,6 +89,8 @@ var alvo: Vector2 = Vector2.ZERO
 var pontos_de_entrada: Array[Vector2] = []
 ## Onde ninguém anda, e o que cai some.
 var aguas: Array[Rect2] = []
+## Por cima da água, onde só cabe uma pessoa de cada vez.
+var jangadas: Array[Rect2] = []
 ## O chão que escorrega, ou null.
 var gelo: Gelo = null
 ## O que arte/mapas/mapas.json diz do desafio deste mapa. Vazio nos outros.
@@ -117,6 +122,7 @@ func _init(qual: String) -> void:
 	if not Layout.fundos(mapa).is_empty():
 		desafio = dados
 	aguas.assign(desafio.get("agua", []).map(_retangulo))
+	jangadas.assign(desafio.get("jangadas", []).map(_retangulo))
 	for i: int in desafio.get("alavancas", []).size():
 		var uso: int = USOS_DA_ALAVANCA[i]
 		alavancas[uso] = _ponto(desafio["alavancas"][i])
@@ -152,6 +158,8 @@ func novas_passagens() -> Array[Passagem]:
 				desafio["travessia"] == "horizontal", { Passagem.Estado.ABERTA: ciclo["aberto"],
 				Passagem.Estado.AVISANDO: ciclo["aviso"], Passagem.Estado.FECHADA: ciclo["fechado"] } as Dictionary[int, float]))
 		lista[i].leva_junto = desafio.get("leva_junto", false)
+		if desafio.has("comeca"):
+			lista[i].comeca = ESTADOS[desafio["comeca"][i]]
 		if desafio["cobre"].size() < desafio["passagens"].size():
 			# As portas ou rampas são só parte dela: nada grande fica em lugar nenhum.
 			lista[i].zona = lista[i].cobre
@@ -188,7 +196,7 @@ static func segundos_ate_a_margem() -> float:
 
 ## Se este lugar é chão livre: fora dos palcos, das estações, da água e das passagens.
 func na_areia(lugar: Vector2) -> bool:
-	for area: Rect2 in palcos.values() + paredes + aguas + [deposito, camarim, oficina, mesa]:
+	for area: Rect2 in palcos.values() + paredes + aguas + jangadas + [deposito, camarim, oficina, mesa]:
 		if area.has_point(lugar):
 			return false
 	for zona: Array in desafio.get("passagens", []):

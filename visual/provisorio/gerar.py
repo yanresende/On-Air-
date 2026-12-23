@@ -426,13 +426,36 @@ def tela_reino():
     return cenario.crop((82, 0, 206, 80)).resize((25, 16), Image.Resampling.BOX)
 
 
+def atalho(area, de_para, borda):
+    """Um pedaço do fundo da praia com as cores trocadas: o fundo só mostra um atalho aberto e o outro fechado."""
+    fundo = Image.open(os.path.join(PASTA, "../../arte/plantas/fundos/praia.png")).convert("RGBA").crop(area)
+    im, _ = nova(*fundo.size)
+    for y in range(fundo.height):
+        for x in range(fundo.width):
+            cor = fundo.getpixel((x, y))[:3]
+            if cor in de_para:
+                im.putpixel((x, y), de_para[cor] + (255,))
+            elif cor == (255, 255, 255) and borda and (y < 9 or y > fundo.height - 9) and 2 < x < fundo.width - 4:
+                im.putpixel((x, y), borda + (255,))
+    return im
+
+
+def atalho_esquerdo_fechado():
+    return atalho((318, 215, 368, 299), {(207, 174, 114): (124, 201, 236), (220, 188, 128): (159, 220, 243)}, (142, 220, 242))
+
+
+def atalho_direito_aberto():
+    return atalho((592, 215, 645, 299), {(124, 201, 236): (207, 174, 114), (159, 220, 243): (220, 188, 128), (200, 243, 251): (207, 174, 114)}, None)
+
+
 if __name__ == "__main__":
     panela().save(os.path.join(PASTA, "panela.png"))
     bolo().save(os.path.join(PASTA, "bolo.png"))
     fogao().save(os.path.join(PASTA, "fogao.png"))
     for peca in (massa, cobertura, painel, desenhos, traves, rede, pe, cupula, tambores, pratos,
                  panela_vazia, molho, pedestal, cabeca, tampo, pes, caixa_vazia, alto_falantes,
-                 icone_mesinha, icone_tecladista, tela_reino):
+                 icone_mesinha, icone_tecladista, tela_reino,
+                 atalho_esquerdo_fechado, atalho_direito_aberto):
         peca().save(os.path.join(PASTA, peca.__name__ + ".png"))
     fonte("fonte", desenho_das_letras(), 5)
     fonte("fonte_pequena", desenho_das_letras_pequenas(), 4)

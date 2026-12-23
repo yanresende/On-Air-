@@ -18,8 +18,8 @@ const CELULA: float = 16.0
 ## Ninguém anda em linha perfeita nem decide na hora.
 const DESVIO: float = 1.25
 const SEGUNDOS_PENSANDO: float = 1.5
-## Nestes mapas, a passagem é só um atalho.
-const COM_OUTRO_CAMINHO: Array[String] = ["praia"]
+## Dar a volta até uma jangada, com alguém às vezes nela.
+const SEGUNDOS_ATE_A_JANGADA: float = 3.0
 ## Pegar embalo e frear, para quem cruza um chão que escorrega.
 const SEGUNDOS_NO_GELO: float = 0.8
 ## Mais que isto só para chegar é sinal de que a pessoa esperaria o disco.
@@ -96,7 +96,8 @@ func _init(fase: int, equipe: int, fechar_passagens: bool = false) -> void:
 		for y: int in _grade.region.size.y:
 			var lugar: Vector2 = Vector2(x, y) * CELULA
 			_grade.set_point_solid(Vector2i(x, y), not _predio.chao.has_point(lugar)
-					or (not _passagens.any(func(passagem: Passagem) -> bool: return passagem.segura(lugar))
+					or (not _predio.jangadas.any(func(jangada: Rect2) -> bool: return jangada.has_point(lugar))
+					and not _passagens.any(func(passagem: Passagem) -> bool: return passagem.segura(lugar))
 					and (_predio.paredes + _predio.aguas + _fechadas()).any(func(parede: Rect2) -> bool: return parede.has_point(lugar))))
 
 
@@ -478,17 +479,22 @@ func _chegar(agora: float, de: Vector2, para: Vector2, fator: float) -> float:
 			continue
 		var eixo: int = Vector2.AXIS_X if passagem.horizontal else Vector2.AXIS_Y
 		var meio: float = passagem.cobre.get_center()[eixo]
-		if _predio.mapa in COM_OUTRO_CAMINHO or (de[eixo] < meio) == (para[eixo] < meio):
+		if (de[eixo] < meio) == (para[eixo] < meio):
 			continue
 		var ate_a_porta: float = agora + leva * absf(meio - de[eixo]) / absf(para[eixo] - de[eixo])
 		var aberta: float = passagem.segundos[Passagem.Estado.ABERTA] + passagem.segundos[Passagem.Estado.AVISANDO]
 		var ciclo: float = aberta + passagem.segundos[Passagem.Estado.FECHADA]
+		if passagem.comeca == Passagem.Estado.FECHADA:
+			ate_a_porta += aberta
 		var na_volta: float = fmod(ate_a_porta, ciclo)
 		if na_volta > aberta - SEGUNDOS_PARA_CRUZAR:
 			var espera: float = ciclo - na_volta
 			if not _predio.alavancas.is_empty() and na_volta > aberta:
 				# Quem chega puxa a alavanca, assim que ela volta a funcionar.
 				espera = minf(espera, maxf(_predio.desafio["alavanca_espera_s"] - (na_volta - aberta), 0.0) + SEGUNDOS_PENSANDO)
+			for jangada: Rect2 in _predio.jangadas:
+				if passagem.zona.position[eixo] < jangada.end[eixo] and jangada.position[eixo] < passagem.zona.end[eixo]:
+					espera = minf(espera, SEGUNDOS_ATE_A_JANGADA)
 			leva += espera
 	return agora + leva
 

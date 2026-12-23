@@ -104,8 +104,15 @@ func _mais_perto(aqui: Vector2, tempo: float) -> int:
 	return melhor
 
 
-## Outro ponto da margem em que ele está.
+## Outro ponto da ilha em que ele está.
 func _passear(aqui: Vector2, sorteio: RandomNumberGenerator) -> Vector2:
 	var pontos: Array = _regras["passeio"].filter(func(ponto: Vector2) -> bool:
-			return ponto != aqui and (ponto.x < _regras["meio"]) == (aqui.x < _regras["meio"]))
+			return ponto != aqui and _ilha(ponto) == _ilha(aqui))
+	if pontos.is_empty():
+		return _regras["casa"]
 	return pontos[sorteio.randi_range(0, pontos.size() - 1)]
+
+
+## Quantos rios há à esquerda deste lugar.
+func _ilha(lugar: Vector2) -> int:
+	return _regras["meios"].filter(func(meio: float) -> bool: return lugar.x > meio).size()

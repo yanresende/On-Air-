@@ -541,7 +541,11 @@ func _ao_mudar_passagem(passagem: Passagem) -> void:
 	var sons: Dictionary = _predio.desafio["sons"]
 	var estado: String = { Passagem.Estado.ABERTA: "aberta", Passagem.Estado.AVISANDO: "avisando",
 			Passagem.Estado.FECHADA: "fechada" }[passagem.estado]
-	if _turno.bloco > 0 and sons.has(estado):
+	# Duas que mudam juntas tocam uma vez só.
+	var qual: int = _turno.passagens.find(passagem)
+	var repetida: bool = _turno.passagens.slice(0, qual).any(func(outra: Passagem) -> bool:
+			return outra.estado == passagem.estado and outra.muda_em == passagem.muda_em)
+	if _turno.bloco > 0 and sons.has(estado) and not repetida:
 		_sons.tocar(sons[estado])
 
 
@@ -1243,6 +1247,7 @@ func _por_paredes(mundo: Mundo) -> void:
 	mundo.paredes = _predio.paredes
 	mundo.areas_de_uso = _predio.areas_de_uso
 	mundo.aguas = _predio.aguas
+	mundo.jangadas = _predio.jangadas
 	mundo.gelo = _predio.gelo
 	mundo.areas_de_mao_cheia = DadosDoEstudio.USOS_DE_MAO_CHEIA
 	mundo.catapulta = _predio.catapulta

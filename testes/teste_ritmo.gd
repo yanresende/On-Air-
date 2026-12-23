@@ -2,6 +2,7 @@ extends "res://testes/caso_com_turno.gd"
 ## A volta dos objetos ao depósito e o ritmo de cada fase.
 
 const Equipe: GDScript = preload("res://testes/equipe_simulada.gd")
+const Moveis: GDScript = preload("res://dados/moveis.gd")
 const LONGE: Vector2 = Vector2(420, 300)
 const SORTEIOS: int = 16
 
@@ -138,7 +139,9 @@ func teste_ritmo_muda_com_a_equipe() -> void:
 			for id: int in Fases.todas[fase]["pecas"][jogadores - 1]:
 				verificar(id in Fases.objetos(fase) and Objetos.TODOS[id].has("pecas"), "%d se monta" % id)
 			for id: int in Fases.todas[fase]["gastam"][jogadores - 1] + Fases.todas[fase]["gastam_no_fim"][jogadores - 1]:
-				verificar(id in Fases.objetos(fase) and Objetos.TODOS[id].has("gasta"), "%d se gasta" % id)
+				# A lista cita o primeiro tema; na fase, vale o objeto da mesma marca.
+				verificar((Fases.objetos(fase) + Fases.dos_temas(fase)).any(func(outro: int) -> bool:
+						return Moveis.no_primeiro_tema(outro) == id and Objetos.TODOS[outro].has("gasta")), "fase %d: %d se gasta" % [fase, id])
 			if jogadores > 1:
 				verificar(Fases.segundos(fase, jogadores, 2) < Fases.segundos(fase, jogadores - 1, 2), "mais gente, menos tempo")
 

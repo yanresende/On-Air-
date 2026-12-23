@@ -33,6 +33,7 @@ const PAREDE_ESCURA: Color = Color("#322952")
 const PAREDE_CLARA: Color = Color("#453a6e")
 const FIM_DA_PAREDE: float = 85.0
 const FAIXA_DA_ZONA: Texture2D = preload("res://arte/partida/interface/faixa_zona.png")
+const JANGADA: Texture2D = preload("res://arte/plantas/sprites/jangada.png")
 const MARGEM_DA_FAIXA: float = 4.0
 const COR_DA_VAGA: Color = Color("#c3cade")
 const CANTO_DA_VAGA: Vector2 = Vector2(9, 2)
@@ -82,6 +83,8 @@ var _pecas: Dictionary[String, Texture2D] = {}
 ## O que está no chão -> o lugar dele com o caminhão parado.
 var _lugares: Dictionary[Node2D, Vector2] = {}
 var _piscou: bool = false
+## Como cada passagem estava no último desenho.
+var _estados: Array = []
 var _fechada: bool = false
 
 
@@ -117,6 +120,10 @@ func montar(predio: Dados) -> void:
 	_parede = null
 	_lugares.clear()
 	_pecas.clear()
+	for trecho: Dictionary in _predio.desafio.get("trechos", []):
+		for momento: String in ["aberta", "fechada"]:
+			if trecho.has(momento):
+				_pecas[trecho[momento]] = load(trecho[momento])
 	if _predio.desafio.has("fechado_por_cima"):
 		var arquivo: String = _predio.desafio["fechado_por_cima"]["arquivo"]
 		_pecas[arquivo] = load(arquivo)
@@ -187,13 +194,15 @@ func mostrar_passagens(passagens: Array[Passagem], tempo: float) -> void:
 		_mostrar_parede((passagens[0].voltas % 2 == 0) or giro > 0.0)
 		_parede.rotation = giro + (PI / 2.0 if giro > 0.0 and passagens[0].voltas % 2 == 1 else 0.0)
 	var fechada: bool = passagens[0].estado == Passagem.Estado.FECHADA
-	var pisca: bool = passagens[0].estado == Passagem.Estado.AVISANDO and fmod(tempo, 0.5) < 0.25
+	var estados: Array = passagens.map(func(passagem: Passagem) -> int: return passagem.estado)
+	var pisca: bool = Passagem.Estado.AVISANDO in estados and fmod(tempo, 0.5) < 0.25
 	var trem: float = _posicao_do_trem(passagens[0], tempo)
 	var deslize: float = _posicao_do_caminhao(passagens[0], tempo)
 	var ponte: float = _parte_da_ponte(passagens[0], tempo)
-	if fechada == _fechada and pisca == _piscou and trem == _trem and deslize == _deslize and ponte == _ponte and giro == _giro:
+	if estados == _estados and fechada == _fechada and pisca == _piscou and trem == _trem and deslize == _deslize and ponte == _ponte and giro == _giro:
 		return
 	_fechada = fechada
+	_estados = estados
 	_piscou = pisca
 	_trem = trem
 	_ponte = ponte
@@ -336,6 +345,13 @@ func _draw() -> void:
 				var pedaco: Dictionary = _predio.desafio["fechado_por_cima"]
 				var de: Rect2 = Rect2(pedaco["de"][0], pedaco["de"][1], pedaco["de"][2], pedaco["de"][3])
 				draw_texture_rect_region(_pecas[pedaco["arquivo"]], Rect2(Vector2(pedaco["em"][0], pedaco["em"][1]), de.size), de)
+		for i: int in _predio.desafio.get("trechos", []).size():
+			var trecho: Dictionary = _predio.desafio["trechos"][i]
+			var momento: String = "fechada" if i < _passagens.size() and _passagens[i].estado == Passagem.Estado.FECHADA else "aberta"
+			if trecho.has(momento):
+				draw_texture(_pecas[trecho[momento]], Vector2(trecho["x"], trecho["y"]))
+		for jangada: Rect2 in _predio.jangadas:
+			draw_texture(JANGADA, (jangada.get_center() - JANGADA.get_size() / 2.0).round())
 		if fechada and _predio.desafio.has("trem") and absf(_trem) < TELA.x:
 			var faixa: Array = _predio.desafio["trem"]
 			var trem: Rect2 = Rect2(faixa[0], faixa[1], faixa[2], faixa[3])

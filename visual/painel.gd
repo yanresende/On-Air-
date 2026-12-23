@@ -206,7 +206,7 @@ func _draw() -> void:
 	if not _avisos.is_empty():
 		_desenhar_aviso()
 	if not _turno.passagens.is_empty():
-		_desenhar_passagem(_turno.passagens[0])
+		_desenhar_passagem(_a_mostrar())
 
 
 func _desenhar_audiencia() -> void:
@@ -418,18 +418,33 @@ func _desenhar_aviso() -> void:
 	_letras(area.position + Vector2(20, 6), _avisos[0], FUNDO)
 
 
+## Com mais de uma no mapa, primeiro a que vai fechar, depois a que acabou de abrir.
+func _a_mostrar() -> int:
+	for estado: int in [Passagem.Estado.AVISANDO, Passagem.Estado.ABERTA]:
+		for i: int in _turno.passagens.size():
+			var passagem: Passagem = _turno.passagens[i]
+			if passagem.estado == estado and (estado != Passagem.Estado.ABERTA
+					or passagem.muda_em - _tempo >= passagem.segundos[Passagem.Estado.ABERTA] - SEGUNDOS_DA_ABERTURA):
+				return i
+	return 0
+
+
 ## O estado da passagem do mapa. Se já há um aviso, fica embaixo dele.
-func _desenhar_passagem(passagem: Passagem) -> void:
+func _desenhar_passagem(qual: int) -> void:
+	var passagem: Passagem = _turno.passagens[qual]
 	var textos: Dictionary = Fases.mapa(_turno.escolha).desafio["avisos"]
 	var falta: float = maxf(passagem.muda_em - _tempo, 0.0)
-	var texto: String = textos.get("aberta_virada", textos["aberta"]) if passagem.voltas % 2 == 1 else textos["aberta"]
+	var texto: String = _deste(textos["aberta_virada" if textos.has("aberta_virada") and passagem.voltas % 2 == 1 else "aberta"], qual)
 	var cor: Color = COR_DA_ABERTA
 	if passagem.estado == Passagem.Estado.ABERTA:
 		if falta < passagem.segundos[Passagem.Estado.ABERTA] - SEGUNDOS_DA_ABERTURA:
 			return
 	else:
 		var fechada: bool = passagem.estado == Passagem.Estado.FECHADA
-		texto = "%s  %d" % [textos["fechada" if fechada else "avisando"], ceili(falta)]
+		texto = _deste(textos["fechada" if fechada else "avisando"], qual)
+		if texto == "":
+			return
+		texto = "%s  %d" % [texto, ceili(falta)]
 		cor = COR_DA_FECHADA if fechada else COR_DO_ALERTA
 	var largura: float = _largura(texto) + 30.0
 	var area: Rect2 = _area_do_aviso(largura, ALTURA_DO_AVISO - 2.0)
@@ -440,6 +455,11 @@ func _desenhar_passagem(passagem: Passagem) -> void:
 	draw_rect(Rect2(area.position + Vector2(8, 4), Vector2(3, 6)), AMARELO)
 	draw_rect(Rect2(area.position + Vector2(8, 11), Vector2(3, 2)), AMARELO)
 	_letras(area.position + Vector2(20, 5), texto, FUNDO)
+
+
+## Um texto para todas, ou uma lista com o de cada passagem.
+func _deste(textos: Variant, qual: int) -> String:
+	return textos[qual] if textos is Array else textos
 
 
 func _desenhar_proxima_marca() -> void:

@@ -191,6 +191,7 @@ func teste_da_para_chegar_a_tudo() -> void:
 		mundo.limitar(predio.chao)
 		mundo.paredes = predio.paredes
 		mundo.aguas = predio.aguas
+		mundo.jangadas = predio.jangadas
 		mundo.passagens = predio.novas_passagens()
 		for partida: Vector2 in predio.pontos_de_entrada:
 			var vistos: Dictionary[Vector2i, bool] = { Vector2i(partida / PASSO_DA_BUSCA): true }

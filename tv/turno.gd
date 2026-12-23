@@ -769,7 +769,7 @@ func _comecar_turno(tempo: float) -> void:
 	_enviar(TODOS, [Evento.FASE, Fase.NO_AR, PackedInt32Array()])
 	_equipe = _jogadores.size()
 	for i: int in passagens.size():
-		_mudar_passagem(i, Passagem.Estado.ABERTA, tempo)
+		_mudar_passagem(i, passagens[i].comeca, tempo)
 	_blocos = Roteiro.criar(_programas, _marcas, _quantos_blocos, _sorteio, Fases.ordem(escolha))
 	_regra_da_audiencia = Audiencia.new()
 	_regra_da_audiencia.flagrante.connect(_enviar_flagrante)

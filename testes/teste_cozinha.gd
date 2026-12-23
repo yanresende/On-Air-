@@ -136,7 +136,9 @@ func teste_moveis_que_ja_comecam_montados() -> void:
 
 func teste_o_tema_e_sorteado_e_nunca_repete_seguido() -> void:
 	verificar(Fases.dos_temas(1).is_empty() and Fases.dos_temas(3).is_empty(), "onde se faz o bolo, é sempre o aniversário")
-	for fase: int in [4, 5]:
+	for fase: int in Fases.todas:
+		if Fases.dos_temas(fase).is_empty():
+			continue
 		var vistos: Dictionary[int, bool] = {}
 		for semente: int in 40:
 			var anterior: int = -1

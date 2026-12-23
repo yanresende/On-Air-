@@ -18,6 +18,8 @@ var leva_junto: bool = false
 ## Estado -> quantos segundos dura.
 var segundos: Dictionary[int, float] = {}
 var estado: int = Estado.ABERTA
+## Em que estado ela começa cada partida. Duas podem se alternar.
+var comeca: int = Estado.ABERTA
 ## Quantas vezes já fechou e abriu de novo.
 var voltas: int = 0
 ## A hora da próxima mudança, em segundos da partida. Zero se não vai mudar.

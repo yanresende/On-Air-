@@ -105,6 +105,8 @@ var raio_do_encaixe: float = 0.0
 var paredes: Array[Rect2] = []
 ## Onde ninguém pisa, mas dá para arremessar por cima. O que cai ali some.
 var aguas: Array[Rect2] = []
+## Por cima da água, onde só cabe uma pessoa de cada vez.
+var jangadas: Array[Rect2] = []
 ## Os caminhos que abrem e fecham. Fechado, um deles é igual à água.
 var passagens: Array[Passagem] = []
 ## null se nenhum chão escorrega.
@@ -306,6 +308,7 @@ func _na_agua(lugar: Vector2) -> bool:
 	var fechada: Passagem = _fechada_em(lugar)
 	return ((fechada != null and fechada.derruba())
 			or (aguas.any(func(agua: Rect2) -> bool: return agua.has_point(lugar))
+			and not jangadas.any(func(jangada: Rect2) -> bool: return jangada.has_point(lugar))
 			and not passagens.any(func(passagem: Passagem) -> bool: return passagem.segura(lugar))))
 
 
@@ -684,7 +687,8 @@ func _largar(id_objeto: int, lugar: Vector2) -> void:
 func recusa(jogador: int) -> Recusa:
 	var na_mao: int = objeto_na_mao(jogador)
 	if (na_mao != NENHUM and objetos[na_mao].grande
-			and passagens.any(func(passagem: Passagem) -> bool: return passagem.na_zona(posicoes[jogador]))):
+			and (passagens.any(func(passagem: Passagem) -> bool: return passagem.na_zona(posicoes[jogador]))
+			or jangadas.any(func(jangada: Rect2) -> bool: return jangada.has_point(posicoes[jogador])))):
 		return Recusa.NA_PASSAGEM
 	var encaixe: int = encaixe_ao_alcance(jogador)
 	if encaixe != NENHUM and not _serve(na_mao, encaixe):
@@ -868,20 +872,30 @@ func mover_a(velocidade: float, id: int, direcao: Vector2, delta: float) -> void
 	var destino: Vector2 = posicoes[id] + embalo * delta
 	destino = destino.clamp(_area.position, _area.end)
 	# Um eixo de cada vez, para deslizar ao longo da parede.
-	if _livre(Vector2(destino.x, posicoes[id].y)):
+	if _livre(Vector2(destino.x, posicoes[id].y), id):
 		posicoes[id].x = destino.x
 	else:
 		embalo.x = 0.0
-	if _livre(Vector2(posicoes[id].x, destino.y)):
+	if _livre(Vector2(posicoes[id].x, destino.y), id):
 		posicoes[id].y = destino.y
 	else:
 		embalo.y = 0.0
 	embalos[id] = embalo
 
 
-func _livre(lugar: Vector2) -> bool:
-	return (_parede_em(lugar) == -1 and not _na_agua(lugar) and _fechada_em(lugar) == null
+func _livre(lugar: Vector2, quem: int = NENHUM) -> bool:
+	return (_parede_em(lugar) == -1 and not _na_agua(lugar) and _fechada_em(lugar) == null and not _jangada_cheia(lugar, quem)
 			and not passagens.any(func(passagem: Passagem) -> bool: return passagem.barra(lugar)))
+
+
+## Se outra pessoa já está nesta jangada. Quem está nela pode sempre andar e sair.
+func _jangada_cheia(lugar: Vector2, quem: int) -> bool:
+	for jangada: Rect2 in jangadas:
+		if jangada.has_point(lugar) and not (posicoes.has(quem) and jangada.has_point(posicoes[quem])):
+			for outro: int in posicoes:
+				if outro != quem and jangada.has_point(posicoes[outro]):
+					return true
+	return false
 
 
 ## De 0 a 1 na barra, ou negativo se o jogador não está consertando.

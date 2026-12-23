@@ -414,7 +414,7 @@ O pedido do Yan está em `arte/PEDIDO.md`, com os guias em `arte/producao/`, `ar
 - [x] Etapa 3: tudo do mapa lido dos dados
 - [ ] Etapa 4: os mapas nas plantas novas, um de cada vez
   - [x] Metrô: os dois estúdios em cima, o bastidor embaixo e o trem no meio, com três portas. As portas seguem o desenho do fundo, 20 pixels à direita de `plantas.json`
-  - [ ] Praia
+  - [x] Praia: três ilhas, dois atalhos que se alternam e a jangada, em que só cabe uma pessoa
   - [ ] Estrada
   - [ ] Neve
   - [ ] Castelo

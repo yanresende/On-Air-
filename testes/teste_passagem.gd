@@ -4,8 +4,9 @@ extends "res://testes/caso_com_turno.gd"
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Bicho: GDScript = preload("res://tv/caranguejo.gd")
 const FASE: int = 5
-const NO_ATALHO: Vector2 = Vector2(450, 250)
-const PEQUENO: int = 14
+const NO_ATALHO: Vector2 = Vector2(342, 255)
+const NA_JANGADA: Vector2 = Vector2(618, 352)
+const PEQUENO: int = 15
 const GRANDE: int = 13
 
 var _praia: Estudio = Estudio.new("praia")
@@ -54,20 +55,58 @@ func teste_quem_esta_no_atalho_vai_a_margem_sem_o_objeto() -> void:
 		verificar(mundo.posicoes[1] != antes, "e anda livre")
 
 
-func teste_fechada_ninguem_entra_e_a_passarela_continua() -> void:
+func teste_fechada_ninguem_entra_e_a_jangada_continua() -> void:
 	var mundo: Mundo = _mundo_da_praia()
 	mundo.passagens[0].mudar(Passagem.Estado.FECHADA, 12.0)
-	verificar(_atravessar(mundo, 250.0) < 400.0, "a água segura")
-	verificar(_atravessar(mundo, 455.0) > 580.0, "a passarela nunca fecha")
-	verificar(_atravessar(mundo, 350.0) < 410.0, "no resto do rio ninguém entra")
+	mundo.passagens[1].mudar(Passagem.Estado.FECHADA, 12.0)
+	verificar(_atravessar(mundo, 255.0) < 324.0, "a água segura")
+	verificar(_atravessar(mundo, 255.0, 570.0) < 602.0, "à direita também")
+	verificar(_atravessar(mundo, 352.0, 570.0) > 650.0, "a jangada nunca fecha")
+	verificar(_atravessar(mundo, 340.0) < 326.0, "no resto do rio ninguém entra")
 	mundo.passagens[0].mudar(Passagem.Estado.ABERTA, 20.0)
-	verificar(_atravessar(mundo, 250.0) > 580.0, "aberta, passa")
+	verificar(_atravessar(mundo, 255.0) > 370.0, "aberta, passa")
+
+
+func teste_na_jangada_so_cabe_um() -> void:
+	var mundo: Mundo = _mundo_da_praia()
+	mundo.adicionar(2)
+	mundo.posicoes[2] = NA_JANGADA
+	verificar(_atravessar(mundo, 352.0, 570.0) < 583.0, "espera a vez")
+	for i: int in 60:
+		mundo.mover_a(150.0, 2, Vector2.RIGHT, 1.0 / 60.0)
+	verificar(mundo.posicoes[2].x > 654.0, "quem está nela sai")
+	verificar(_atravessar(mundo, 352.0, 570.0) > 650.0, "e o outro passa")
+	mundo.posicoes[1] = NA_JANGADA
+	mundo.adicionar_objeto(PEQUENO, NA_JANGADA)
+	mundo.passo(1.0 / 60.0, {} as Dictionary[int, Array])
+	verificar(not mundo.objetos[PEQUENO].guardado, "o que está nela não cai")
+	mundo.adicionar_objeto(GRANDE, NA_JANGADA, true)
+	mundo.objetos[GRANDE].dono = 1
+	verificar_igual(mundo.recusa(1), Mundo.Recusa.NA_PASSAGEM, "móvel não fica nela")
+
+
+## Nunca os dois abertos nem os dois fechados por mais de 3 segundos.
+func teste_os_atalhos_se_alternam() -> void:
+	_na_praia(2)
+	var iguais: int = 0
+	var maior: int = 0
+	var trocas: int = 0
+	var antes: bool = true
+	for i: int in 60 * 70:
+		_andar_com_turno(1)
+		var fechados: Array = _turnos[1].passagens.map(func(passagem: Passagem) -> bool: return passagem.estado == Passagem.Estado.FECHADA)
+		iguais = iguais + 1 if fechados[0] == fechados[1] else 0
+		maior = maxi(maior, iguais)
+		trocas += int(fechados[0] != antes)
+		antes = fechados[0]
+	verificar(maior <= 60 * 3, "%d passos com os dois iguais" % maior)
+	verificar(trocas >= 4, "os dois lados tiveram a vez")
 
 
 func teste_o_que_cai_na_agua_volta_ao_deposito() -> void:
 	_na_praia(3)
 	var mundo: Mundo = _mundos[1]
-	mundo.objetos[PEQUENO].posicao = Vector2(480, 350)
+	mundo.objetos[PEQUENO].posicao = Vector2(342, 330)
 	mundo.objetos[PEQUENO].guardado = false
 	_andar_com_turno(5)
 	verificar(mundo.objetos[PEQUENO].guardado, "sumiu na água")
@@ -92,13 +131,13 @@ func teste_movel_grande_nao_fica_no_atalho() -> void:
 func teste_o_caranguejo_leva_e_devolve() -> void:
 	_na_praia(3)
 	var mundo: Mundo = _mundos[1]
-	var largado: Vector2 = Vector2(600, 340)
+	var largado: Vector2 = Vector2(570, 340)
 	for id: int in _ids:
 		mundo.posicoes[id] = Vector2(100, 300)
 	mundo.objetos[PEQUENO].guardado = false
 	mundo.objetos[PEQUENO].posicao = largado
 	verificar(_praia.na_areia(largado), "na areia")
-	_andar_com_turno(60 * 6)
+	_andar_com_turno(60 * 8)
 	verificar_igual(mundo.objetos[PEQUENO].dono, Bicho.BICHO, "o caranguejo pegou")
 	verificar_igual(_mundos[CONVIDADO].objetos[PEQUENO].dono, Bicho.BICHO, "o convidado também vê")
 	var tempo: float = _partidas[1].tempo()
@@ -117,15 +156,15 @@ func teste_no_deposito_o_caranguejo_nao_mexe() -> void:
 
 
 func teste_o_caminho_dos_dois_lados_e_livre() -> void:
-	verificar_igual(_praia.desafio["ciclo_s"], { "aberto": 20.0, "aviso": 4.0, "fechado": 12.0 }, "os tempos do arquivo")
+	verificar_igual(_praia.desafio["ciclo_s"], { "aberto": 12.0, "aviso": 4.0, "fechado": 16.0 }, "os tempos do arquivo")
 	for lugar: Vector2 in _praia.pontos_de_entrada + _praia.caranguejo()["passeio"]:
 		for agua: Rect2 in _praia.aguas:
 			verificar(not agua.has_point(lugar), "%s fora da água" % lugar)
 
 
-func _atravessar(mundo: Mundo, y: float) -> float:
-	mundo.posicoes[1] = Vector2(385, y)
-	for i: int in 180:
+func _atravessar(mundo: Mundo, y: float, x: float = 300.0) -> float:
+	mundo.posicoes[1] = Vector2(x, y)
+	for i: int in 60:
 		mundo.mover_a(150.0, 1, Vector2.RIGHT, 1.0 / 60.0)
 	return mundo.posicoes[1].x
 
@@ -134,6 +173,7 @@ func _mundo_da_praia() -> Mundo:
 	var mundo: Mundo = _novo_mundo()
 	mundo.adicionar(1)
 	mundo.aguas = _praia.aguas
+	mundo.jangadas = _praia.jangadas
 	mundo.passagens = _praia.novas_passagens()
 	mundo.velocidade_da_corrente = _praia.velocidade_da_corrente()
 	return mundo
