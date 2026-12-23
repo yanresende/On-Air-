@@ -72,7 +72,7 @@ func mostrar(turno: Turno, cidade: Cidade, van: Vector2, meu_id: int, sou_anfitr
 	for fase: int in _abrindo:
 		partes[fase] = _abrindo[fase] / SEGUNDOS_PARA_ABRIR
 	_mundo.mostrar(turno.fases_abertas, turno.melhores, partes, delta)
-	_mundo.van.mostrar(_van, cidade.direcao, turno.vagas)
+	_mundo.van.mostrar(_van, cidade.direcao)
 	queue_redraw()
 
 
@@ -104,7 +104,7 @@ func _desenhar_abertura(fase: int) -> void:
 
 
 func _desenhar_buzinas() -> void:
-	var y: float = _van.y - 44.0
+	var y: float = _van.y - 57.0
 	for jogador: int in _buzinas:
 		var balao: Rect2 = Rect2(_van.x - 25.0, y, 50, 18)
 		_caixa(balao.grow(2.0), CONTORNO)

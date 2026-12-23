@@ -3,6 +3,7 @@ extends "res://testes/caso_com_turno.gd"
 const Cidade: GDScript = preload("res://tv/cidade.gd")
 const Dados: GDScript = preload("res://dados/cidade.gd")
 const Cenario: GDScript = preload("res://dados/mundo.gd")
+const Van: GDScript = preload("res://visual/van.gd")
 const PASSO: float = 1.0 / 60.0
 ## Só um lugar por fase, e só as fases de verdade.
 const TODAS: Array[int] = [1, 2, 3, 4]
@@ -69,6 +70,16 @@ func teste_a_van_nunca_sai_da_rua() -> void:
 			if cidade._na_rua(cidade.posicao).distance_to(cidade.posicao) > 0.01:
 				fora += 1
 	verificar_igual(fora, 0, "sempre na rua")
+
+
+func teste_a_van_vira_para_quatro_lados() -> void:
+	for lado: Vector2 in Van.DESENHOS:
+		verificar_igual(Van.lado_de(Vector2.ZERO, lado), lado, "lado %s" % lado)
+		verificar_igual(Van.lado_de(lado, Vector2.ZERO), lado, "parada, continua igual")
+		verificar_igual(Van.lado_de(lado, lado.rotated(0.2)), lado, "o analógico não precisa ser exato")
+		verificar_igual(Van.lado_de(lado, lado.rotated(PI / 4.0)), lado, "na diagonal, mantém")
+		verificar_igual(Van.lado_de(lado, lado.rotated(-PI / 4.0)), lado, "nas duas diagonais")
+		verificar(Van.lado_de(lado, -lado.rotated(PI / 4.0)) != lado, "não anda de ré")
 
 
 func teste_so_o_anfitriao_leva_a_equipe() -> void:

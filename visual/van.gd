@@ -1,32 +1,39 @@
-extends "res://visual/desenho.gd"
-## A van na cidade, em formas simples até a etapa 2 do visual novo. No teto, a cor de quem está dentro.
+extends Sprite2D
+## A van na cidade. Tem um desenho por direção e nunca gira, para não borrar os pixels.
 ## A posição do nó é a base dela, para entrar na ordem de profundidade dos objetos.
 
-const Turno: GDScript = preload("res://tv/turno.gd")
-const Cores: GDScript = preload("res://dados/jogadores.gd")
 const BASE: Vector2 = Vector2(0, 13)
+const DESENHOS: Dictionary[Vector2, Texture2D] = {
+	Vector2.RIGHT: preload("res://arte/mundo/sprites/van_direita.png"),
+	Vector2.LEFT: preload("res://arte/mundo/sprites/van_esquerda.png"),
+	Vector2.DOWN: preload("res://arte/mundo/sprites/van_frente.png"),
+	Vector2.UP: preload("res://arte/mundo/sprites/van_costas.png"),
+}
+## Quanto um lado precisa ser maior que o outro para não contar como diagonal.
+const LADO_CLARO: float = 1.5
 
-var _vagas: Array[int] = []
-var _angulo: float = 0.0
+var _lado: Vector2 = Vector2.ZERO
 
 
-func mostrar(lugar: Vector2, direcao: Vector2, vagas: Array[int]) -> void:
+func _ready() -> void:
+	centered = false
+	texture = DESENHOS[Vector2.RIGHT]
+	set_meta("sombra", true)
+
+
+func mostrar(lugar: Vector2, direcao: Vector2) -> void:
 	position = lugar + BASE
-	_angulo = snappedf(direcao.angle(), PI / 4.0)
-	_vagas = vagas
-	queue_redraw()
+	_lado = lado_de(_lado, direcao)
+	texture = DESENHOS[_lado]
+	offset = Vector2(-floorf(texture.get_width() / 2.0), -texture.get_height())
 
 
-func _draw() -> void:
-	draw_set_transform(-BASE, _angulo)
-	draw_rect(Rect2(-22, -13, 44, 26), CONTORNO)
-	draw_rect(Rect2(-20, -11, 40, 22), FUNDO)
-	draw_rect(Rect2(-20, -2, 30, 4), RUIM)
-	draw_rect(Rect2(11, -9, 6, 18), Color("#5a7fb8"))
-	draw_circle(Vector2(-13, 0), 6.0, CONTORNO)
-	draw_circle(Vector2(-13, 0), 4.0, BARRA_VAZIA)
-	for vaga: int in _vagas.size():
-		if _vagas[vaga] != Turno.NENHUM:
-			var lugar: Vector2 = Vector2(-3 + floorf(vaga / 2.0) * 8.0, -6.5 if vaga % 2 == 0 else 6.5)
-			draw_circle(lugar, 3.5, CONTORNO)
-			draw_circle(lugar, 2.5, Cores.da_vaga(vaga)["cor"])
+## Para que lado a van fica virada. Na diagonal, mantém o lado de antes, a não ser que ande de ré.
+static func lado_de(antes: Vector2, direcao: Vector2) -> Vector2:
+	var tamanho: Vector2 = direcao.abs()
+	var diagonal: bool = maxf(tamanho.x, tamanho.y) < LADO_CLARO * minf(tamanho.x, tamanho.y)
+	if antes != Vector2.ZERO and (direcao == Vector2.ZERO or (diagonal and antes.dot(direcao) > 0.0)):
+		return antes
+	if tamanho.x >= tamanho.y:
+		return Vector2.LEFT if direcao.x < 0.0 else Vector2.RIGHT
+	return Vector2.UP if direcao.y < 0.0 else Vector2.DOWN

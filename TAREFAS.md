@@ -319,7 +319,7 @@ M1 a M3 vêm depois da D6, porque ela muda quantas estrelas as pessoas ganham.
 - A arte do Yan está em `arte/mundo/`, com o guia `MAPA_DO_MUNDO.md`. Muda só o visual: dirigir, buzinar, estrelas, bloqueio e rede continuam iguais.
 - Em 3 etapas, e o Yan testa cada uma:
   - [x] 1. Fundo, prédios, árvores e placas, com Y-sort.
-  - [ ] 2. Van com 4 direções, sem girar o sprite.
+  - [x] 2. Van com 4 direções, sem girar o sprite.
   - [ ] 3. Interface: estrelas, jogadores, painel da fase e teclas.
 
 **Yan confere:** o mapa parece do mesmo jogo que os estúdios e dá vontade de passear.
