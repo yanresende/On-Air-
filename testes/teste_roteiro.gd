@@ -54,7 +54,7 @@ func teste_segredos_nunca_chegam_a_quem_nao_e_diretor() -> void:
 				verificar_igual(envio["para"], envio["diretor"], "segredo enviado só ao diretor")
 			Turno.Evento.BLOCO:
 				publicos += 1
-				verificar_igual(evento.size(), 9, "o anúncio do bloco não leva mais nada")
+				verificar_igual(evento.size(), 10, "o anúncio do bloco não leva mais nada")
 			Turno.Evento.TRAJETO:
 				publicos += 1
 				verificar(evento[3] - envio["tempo"] <= Ajustes.ANTECEDENCIA_DO_TRAJETO + 0.001,

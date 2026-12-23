@@ -160,9 +160,29 @@ func teste_pecas_e_duracao_na_partida() -> void:
 			_andar_com_turno(30)
 
 
+## Na fase 4, a grade diz quando entra o terceiro programa, mesmo com o primeiro bloco mais longo.
+func teste_a_hora_do_terceiro_programa() -> void:
+	_ligar_turnos(9, 2, 0.0)
+	_turnos[1]._segundos_por_bloco = 0.0
+	_turnos[1]._pedidos.clear()
+	_andar_com_turno(30)
+	_turnos[1].escolher_fase(4)
+	for id: int in _turnos:
+		_turnos[1].receber_pedido(id, [Turno.Pedido.PRONTO, 4])
+	_andar_com_turno(30)
+	verificar(_turnos[1].segundos_do_bloco > _turnos[1].segundos_do_proximo, "o primeiro é mais longo")
+	var terceiro: int = _turnos[CONVIDADO].programa_depois_do_proximo()
+	var previsto: float = _turnos[CONVIDADO].fim + _turnos[CONVIDADO].segundos_do_proximo
+	while _turnos[1].programa != terceiro:
+		_andar_com_turno(1)
+	verificar(absf(_partidas[1].tempo() - previsto) < 0.1, "entrou %.1f s depois do previsto" % (_partidas[1].tempo() - previsto))
+	_ate_o_bloco(Fases.blocos(4))
+	verificar_igual(_turnos[CONVIDADO].segundos_do_proximo, 0.0, "não há próximo no fim")
+
+
 func _ate_o_bloco(numero: int) -> void:
-	_turnos[1].fim = _partidas[1].tempo() + 0.2
 	while _turnos[1].bloco < numero:
+		_turnos[1].fim = minf(_turnos[1].fim, _partidas[1].tempo() + 0.2)
 		_andar_com_turno(1)
 	_andar_com_turno(30)
 

@@ -160,7 +160,7 @@ func _desenhar_depois(cartao: Rect2) -> void:
 	var id: int = _turno.programa_depois_do_proximo()
 	if id != Turno.NENHUM:
 		_caixa(cartao, CARTAO_EM_ESPERA)
-		_desenhar_programa(cartao, id, "EM " + _tempo_escrito(_falta_do_bloco() + _turno.segundos_do_bloco), FRACO)
+		_desenhar_programa(cartao, id, "EM " + _tempo_escrito(_falta_do_bloco() + _turno.segundos_do_proximo), FRACO)
 
 
 func _desenhar_programa(cartao: Rect2, id: int, recado: String, cor: Color) -> void:

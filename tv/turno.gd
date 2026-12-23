@@ -85,6 +85,8 @@ var fim: float = 0.0
 var segundos_do_bloco: float = 0.0
 ## Quanto a partida ainda dura depois dele.
 var segundos_depois: float = 0.0
+## Quanto dura o próximo bloco, ou zero se este é o último.
+var segundos_do_proximo: float = 0.0
 var audiencia: float = 0.0
 var situacao: int = Audiencia.Situacao.CAMERA_EM_MOVIMENTO
 ## O que o apresentador veste.
@@ -281,7 +283,8 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 func receber(evento: Array) -> void:
 	if _formato(evento, Evento.TRAJETO, [TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_FLOAT]):
 		_camera.receber(evento.slice(1))
-	elif _formato(evento, Evento.BLOCO, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_FLOAT]):
+	elif _formato(evento, Evento.BLOCO, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_FLOAT,
+			TYPE_FLOAT]):
 		bloco = evento[1]
 		total = evento[2]
 		diretor = evento[3]
@@ -290,6 +293,7 @@ func receber(evento: Array) -> void:
 		proximo_programa = evento[6]
 		segundos_do_bloco = evento[7]
 		segundos_depois = evento[8]
+		segundos_do_proximo = evento[9]
 		roteiro = {}
 		proxima_marca = NENHUM
 		roupa_pedida = NENHUM
@@ -451,7 +455,8 @@ func _apresentar(id: int) -> void:
 	_enviar(id, [Evento.FIGURINO, _camarim.figurino])
 	if not _camera.trajeto_atual().is_empty():
 		_enviar(id, [Evento.TRAJETO] + _camera.trajeto_atual())
-	_enviar(id, [Evento.BLOCO, bloco, total, diretor, fim, programa, proximo_programa, segundos_do_bloco, segundos_depois])
+	_enviar(id, [Evento.BLOCO, bloco, total, diretor, fim, programa, proximo_programa, segundos_do_bloco, segundos_depois,
+			segundos_do_proximo])
 	_enviar(id, [Evento.AUDIENCIA, audiencia, situacao])
 	_enviar(id, [Evento.RESULTADO, media, estrelas])
 	for jogador: int in _folegos:
@@ -556,7 +561,7 @@ func _atender_sinal(jogador: int, pedido: Array, tempo: float, mundo: Mundo) -> 
 
 ## Muda para uma fase em que o programa não está no ar.
 func _mudar_fase(nova: Fase) -> void:
-	_enviar(TODOS, [Evento.BLOCO, 0, _quantos_blocos, NENHUM, 0.0, NENHUM, NENHUM, 0.0, 0.0])
+	_enviar(TODOS, [Evento.BLOCO, 0, _quantos_blocos, NENHUM, 0.0, NENHUM, NENHUM, 0.0, 0.0, 0.0])
 	_enviar(TODOS, [Evento.FASE, nova, PackedInt32Array()])
 
 
@@ -585,7 +590,8 @@ func _comecar_bloco(numero: int, tempo: float) -> void:
 	for seguinte: int in range(numero + 1, _quantos_blocos + 1):
 		depois += _duracao(seguinte)
 	_enviar(TODOS, [Evento.BLOCO, numero, _quantos_blocos, novo_diretor, tempo + segundos,
-			_blocos[numero - 1].programa, _blocos[numero].programa if numero < _blocos.size() else NENHUM, segundos, depois])
+			_blocos[numero - 1].programa, _blocos[numero].programa if numero < _blocos.size() else NENHUM, segundos, depois,
+			_duracao(numero + 1) if numero < _quantos_blocos else 0.0])
 	var estudio: int = estudio_ao_vivo()
 	var ritmo: Dictionary = _programas[programa].get("camera", {})
 	_camera.mudar_ritmo(ritmo.get("velocidade", Ajustes.VELOCIDADE_DA_CAMERA),
