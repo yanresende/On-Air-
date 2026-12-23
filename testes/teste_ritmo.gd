@@ -100,12 +100,20 @@ func teste_a_equipe_tem_o_que_fazer() -> void:
 					"faltam segundos" if sobra < 0.0 else "sobram %.0f s" % sobra, 100 * prontos / equipe.sobras.size(), espera])
 			verificar(sobra < 12.0, "%s: a montagem acaba perto do fim do bloco" % qual)
 			verificar(prontos * 5 >= equipe.sobras.size(), "%s: dá para acabar a tempo" % qual)
+			equipe.prontos_no_ar.sort()
+			equipe.atrasos.sort()
+			@warning_ignore("integer_division")
+			var no_ar: int = equipe.prontos_no_ar[SORTEIOS / 2]
+			print("    ao entrar no ar: %s de 4 prontos, tudo pronto em %+.0f s" % [equipe.prontos_no_ar, equipe.atrasos[SORTEIOS / 2]])
+			verificar(no_ar >= 2, "%s: dá para montar a metade antes de entrar no ar" % qual)
+			@warning_ignore("integer_division")
+			verificar(equipe.atrasos[SORTEIOS / 2] < 15.0, "%s: e o resto logo depois" % qual)
 			verificar(espera < 22.0, "%s: ninguém fica parado muito tempo" % qual)
 
 
 func teste_ritmo_muda_com_a_equipe() -> void:
 	for fase: int in Fases.todas:
-		for o_que: String in ["segundos", "pecas", "gastam", "gastam_no_fim"]:
+		for o_que: String in ["preparo", "segundos", "pecas", "gastam", "gastam_no_fim"]:
 			verificar_igual(Fases.todas[fase][o_que].size(), 4, "fase %d: %s de 1 a 4 jogadores" % [fase, o_que])
 		for jogadores: int in range(1, 5):
 			for id: int in Fases.todas[fase]["pecas"][jogadores - 1]:
@@ -114,6 +122,32 @@ func teste_ritmo_muda_com_a_equipe() -> void:
 				verificar(id in Fases.objetos(fase) and Objetos.TODOS[id].has("gasta"), "%d se gasta" % id)
 			if jogadores > 1:
 				verificar(Fases.segundos(fase, jogadores, 2) < Fases.segundos(fase, jogadores - 1, 2), "mais gente, menos tempo")
+
+
+## Antes do primeiro programa, a câmera fica desligada e a audiência não muda, nem com alguém no palco.
+func teste_preparacao_antes_de_entrar_no_ar() -> void:
+	_no_ar_com_tudo()
+	var preparo: float = Fases.preparo(1, 2)
+	var sobra: float = _turnos[1].falta_para_o_ar(_partidas[1].tempo())
+	verificar(sobra > preparo - 2.0 and sobra <= preparo, "%.1f s para montar" % sobra)
+	verificar(not _turnos[_turnos[1].diretor].roteiro.is_empty(), "o diretor já tem o roteiro")
+	verificar(_turnos[CONVIDADO if _turnos[1].diretor == 1 else 1].roteiro.is_empty(), "só ele")
+	var estudio: int = _turnos[1].estudio_ao_vivo()
+	_mundos[1].posicoes[1] = _predio.quadros[Estudio.id_da_marca(estudio, Estudio.MARCA_DO_MEIO)]
+	var flagrantes: Array[int] = []
+	_turnos[CONVIDADO].flagrante.connect(func(jogador: int) -> void: flagrantes.append(jogador))
+	while _turnos[1].falta_para_o_ar(_partidas[1].tempo()) > 0.1:
+		_andar_com_turno(1)
+		verificar_igual(_turnos[1].audiencia, Ajustes.AUDIENCIA_INICIAL, "parada")
+		verificar_igual(_turnos[1].proxima_marca + _turnos[CONVIDADO].proxima_marca, 0, "a câmera ainda não vai a lugar nenhum")
+	verificar(flagrantes.is_empty(), "ninguém é pego antes da hora")
+	verificar(absf(_turnos[CONVIDADO].falta_para_o_ar(_partidas[CONVIDADO].tempo()) - 0.1) < 0.1, "a contagem é a mesma nas duas telas")
+	_andar_com_turno(60)
+	verificar(1 in flagrantes, "quem ficou no quadro é pego")
+	verificar(_turnos[1].audiencia < Ajustes.AUDIENCIA_INICIAL, "e a audiência vale")
+	verificar(absf(_turnos[1].fim - _partidas[1].tempo() - Fases.segundos(1, 2, 1)) < 1.5, "o bloco começa inteiro")
+	_ate_o_bloco(2)
+	verificar_igual(_turnos[1].falta_para_o_ar(_partidas[1].tempo()), 0.0, "só antes do primeiro")
 
 
 ## A fase 1 começa sem peças nem gasto, e acrescenta um de cada vez.
@@ -160,7 +194,7 @@ func teste_pecas_e_duracao_na_partida() -> void:
 			_andar_com_turno(30)
 
 
-## Na fase 4, a grade diz quando entra o terceiro programa, mesmo com o primeiro bloco mais longo.
+## Na fase 4, a grade diz quando entra o terceiro programa.
 func teste_a_hora_do_terceiro_programa() -> void:
 	_ligar_turnos(9, 2, 0.0)
 	_turnos[1]._segundos_por_bloco = 0.0
@@ -170,7 +204,6 @@ func teste_a_hora_do_terceiro_programa() -> void:
 	for id: int in _turnos:
 		_turnos[1].receber_pedido(id, [Turno.Pedido.PRONTO, 4])
 	_andar_com_turno(30)
-	verificar(_turnos[1].segundos_do_bloco > _turnos[1].segundos_do_proximo, "o primeiro é mais longo")
 	var terceiro: int = _turnos[CONVIDADO].programa_depois_do_proximo()
 	var previsto: float = _turnos[CONVIDADO].fim + _turnos[CONVIDADO].segundos_do_proximo
 	while _turnos[1].programa != terceiro:

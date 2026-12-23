@@ -88,6 +88,8 @@ var _cidade: Cidade
 var _falta_para_entrar: float = 0.0
 ## Jogador -> para que lado o direcional dele estava: -1, 0 ou 1.
 var _lados: Dictionary[int, int] = {}
+## O programa ainda não entrou no ar. Ao entrar, toca o som do começo.
+var _espera_o_ar: bool = true
 ## Existe só durante uma partida na fase das dicas.
 var _dicas: Dicas
 var _texto_da_rede_ruim: String = ""
@@ -292,7 +294,7 @@ func _process(delta: float) -> void:
 		var tempo: float = _partida.tempo(fracao)
 		var posicoes: Dictionary[int, Vector2] = _partida.posicoes_na_tela(fracao)
 		var no_quadro: Array[int] = _camera.jogadores_no_quadro(tempo, posicoes, Ajustes.CORPO_DO_JOGADOR)
-		if _turno.bloco == 0 or _turno.fora_do_ar():
+		if _turno.bloco == 0 or _turno.fora_do_ar() or _turno.falta_para_o_ar(tempo) > 0.0:
 			no_quadro = []
 		_mostrar_estudios(tempo, delta)
 		var atuando: Array[int] = []
@@ -317,7 +319,7 @@ func _process(delta: float) -> void:
 		_objetos.mostrar(_partida.objetos(), posicoes, ao_alcance, delta)
 		_desenho_do_camarim.mostrar(_turno, _tecla_de_usar(_quem_pode_usar(_predio.camarim)))
 		_mostrar_oficina(posicoes, usos, delta)
-		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _montagem_do_proximo(), delta)
+		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _montagens(), delta)
 		_mostrar_dicas(posicoes, 0.0 if _pausada() else delta)
 		_audiencia.mostrar(_turno, _camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando), delta)
 		_cartaz.mostrar(_turno, _rede.meu_id(), _rede.sou_anfitriao(), _quem_saiu, _convidar.visible)
@@ -350,6 +352,8 @@ func _situacao_das_dicas(posicoes: Dictionary[int, Vector2]) -> Dicas.Situacao:
 	agora.tem_proximo = _turno.proximo_programa != Turno.NENHUM
 	var daqui: Array[int] = _jogadores_daqui()
 	for id: int in daqui:
+		if _turno.falta_para_o_ar(_partida.tempo()) > 0.0:
+			break
 		if posicoes.has(id) and _predio.palcos[_turno.estudio_ao_vivo()].has_point(posicoes[id]):
 			agora.no_palco = true
 	var objetos: Dictionary[int, Mundo.Objeto] = _partida.objetos()
@@ -750,7 +754,11 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], tempo: float)
 	var programa: int = Mundo.NENHUM
 	var falta: float = _turno.fim - tempo
 	estudio.camera_x = _predio.palcos[numero].size.x / 2.0
-	if numero == _turno.estudio_ao_vivo():
+	if numero == _turno.estudio_ao_vivo() and _turno.falta_para_o_ar(tempo) > 0.0:
+		estado = EstudioDeTv.Estado.A_SEGUIR
+		programa = _turno.programa
+		falta = _turno.falta_para_o_ar(tempo)
+	elif numero == _turno.estudio_ao_vivo():
 		estado = EstudioDeTv.Estado.AO_VIVO
 		programa = _turno.programa
 		estudio.camera_x = _camera.quadro(tempo).get_center().x - estudio.position.x
@@ -777,10 +785,14 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], tempo: float)
 	estudio.progresso = 1.0 - float(faltam.size()) / pedidos if pedidos > 0 else -1.0
 
 
-## De 0 a 1, ou negativo para quem não pode ver ou se não há próximo.
-func _montagem_do_proximo() -> float:
-	var estudio: int = _turno.proximo_estudio()
-	return _mapa.estudios[estudio].progresso if _mapa.estudios.has(estudio) else -1.0
+## Programa -> quanto do cenário está pronto, de 0 a 1. Vazio para quem não pode ver.
+func _montagens() -> Dictionary[int, float]:
+	var prontas: Dictionary[int, float] = {}
+	for programa: int in [_turno.programa, _turno.proximo_programa]:
+		var estudio: int = _turno.estudio_de(programa)
+		if _mapa.estudios.has(estudio) and _mapa.estudios[estudio].progresso >= 0.0:
+			prontas[programa] = _mapa.estudios[estudio].progresso
+	return prontas
 
 
 func _aviso_do_quadro(no_quadro: Array[int], atuando: Array[int]) -> String:
@@ -844,9 +856,13 @@ func _tocar_sons(tempo: float) -> void:
 	for som: StringName in _escuta.passo(_partida.objetos(), _predio.marcas.values()):
 		_sons.tocar(som)
 	var marca: int = _camera.marca_parada(tempo)
-	var falta: int = ceili(_turno.fim - tempo) if _turno.bloco > 0 else 0
-	if _turno.bloco != _bloco_anterior:
-		_sons.tocar(&"comeco" if _bloco_anterior == 0 else &"fim_de_bloco")
+	var preparo: float = _turno.falta_para_o_ar(tempo)
+	var falta: int = ceili(preparo if preparo > 0.0 else _turno.fim - tempo) if _turno.bloco > 0 else 0
+	if preparo == 0.0 and _turno.bloco > 0 and _espera_o_ar:
+		_sons.tocar(&"comeco")
+	elif _turno.bloco != _bloco_anterior:
+		if preparo == 0.0:
+			_sons.tocar(&"fim_de_bloco")
 	elif _turno.bloco > 0:
 		if _marca_anterior != Mundo.NENHUM and marca == Mundo.NENHUM:
 			_sons.tocar(&"camera")
@@ -862,21 +878,24 @@ func _tocar_sons(tempo: float) -> void:
 	if _turno.fase == Turno.Fase.RESULTADO and _fase_anterior == Turno.Fase.NO_AR:
 		_progresso.registrar(_turno.escolha, _turno.estrelas)
 		_tocar_estrelas(_turno.estrelas)
+	_espera_o_ar = preparo > 0.0 or _turno.bloco == 0
 	_bloco_anterior = _turno.bloco
 	_marca_anterior = marca
 	_situacao_anterior = _turno.situacao
 	_falta_anterior = falta
 	_figurino_anterior = _turno.figurino
 	_fase_anterior = _turno.fase
-	_sons.tocar_musica(_musica_de_agora(falta))
+	_sons.tocar_musica(_musica_de_agora(falta, preparo > 0.0))
 
 
-func _musica_de_agora(falta: int) -> Sons.Musica:
+func _musica_de_agora(falta: int, preparando: bool) -> Sons.Musica:
 	if _turno.bloco == 0:
 		return Sons.Musica.CALMA
 	if _turno.fora_do_ar():
 		return Sons.Musica.MUDA
-	return Sons.Musica.PRESSA if falta <= Ajustes.SEGUNDOS_A_SEGUIR else Sons.Musica.NO_AR
+	# A preparação toda já é curta: a pressa fica para a contagem.
+	var pressa: int = Ajustes.SEGUNDOS_DA_CONTAGEM if preparando else int(Ajustes.SEGUNDOS_A_SEGUIR)
+	return Sons.Musica.PRESSA if falta <= pressa else Sons.Musica.NO_AR
 
 
 ## Uma depois da outra, quando o som do fim do bloco termina.

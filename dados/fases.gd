@@ -6,7 +6,8 @@ extends RefCounted
 ## "ordem" é opcional: a ordem dos programas. Sem ela, é sorteada.
 ## "novidades" é opcional: o recado no começo de cada bloco, só com as letras da fonte de pixels.
 ## O ritmo depende de quantas pessoas jogam. Cada lista vai de 1 a 4 jogadores:
-## - "segundos" é a duração do bloco. O primeiro é mais longo, se já há o que montar, e o último, mais curto.
+## - "preparo" são os segundos para montar o primeiro cenário antes de ele entrar no ar.
+## - "segundos" é a duração do bloco. O primeiro e o último são mais curtos.
 ## - "pecas" são os objetos que não vêm prontos. Mais peças enchem o depósito, e há um limite. Precisam de "pecas" em objetos.gd.
 ## - "gastam" são os que se gastam depois que a câmera os mostra. Precisam de "gasta" em objetos.gd.
 ## - "gastam_no_fim" vale no lugar de "gastam" no último bloco, quando não há próximo programa a montar.
@@ -34,7 +35,8 @@ static var todas: Dictionary[int, Dictionary] = {
 				"NOVO: O BOLO É COMIDO! FAÇA OUTRO A TEMPO"],
 		"pecas_desde": 2,
 		"gastam_desde": 3,
-		"segundos": [60.0, 40.0, 35.0, 30.0],
+		"preparo": [30.0, 20.0, 15.0, 12.0],
+		"segundos": [57.0, 38.0, 33.0, 28.0],
 		"pecas": [[3, 6], [3, 6], [3, 6, 5], [3, 6, 5]],
 		"gastam": [[3], [3], [3, 5], [2, 3, 5, 6]],
 		"gastam_no_fim": [[3, 5], [3, 2, 5, 6], [3, 2, 5, 6], [3, 2, 5, 6]],
@@ -44,7 +46,8 @@ static var todas: Dictionary[int, Dictionary] = {
 		"estrelas": 2,
 		"mapa": "mapa_2_estudios",
 		"programas": { 2: 1, 3: 2 },
-		"segundos": [60.0, 40.0, 36.0, 30.0],
+		"preparo": [35.0, 24.0, 22.0, 20.0],
+		"segundos": [56.0, 40.0, 35.0, 29.0],
 		"pecas": [[7], [6, 7], [6, 7, 5], [6, 7, 5]],
 		"gastam": [[5], [5, 9], [5, 6, 8, 9], [5, 6, 8, 9]],
 		"gastam_no_fim": [[5, 9], [5, 6, 8, 9], [5, 6, 8, 9], [5, 6, 8, 9]],
@@ -54,7 +57,8 @@ static var todas: Dictionary[int, Dictionary] = {
 		"estrelas": 4,
 		"mapa": "mapa_2_estudios",
 		"programas": { 1: 2, 4: 1 },
-		"segundos": [65.0, 38.0, 35.0, 30.0],
+		"preparo": [35.0, 22.0, 22.0, 20.0],
+		"segundos": [62.0, 38.0, 36.0, 30.0],
 		"pecas": [[3], [3, 11], [3, 11, 2, 12], [3, 11, 2, 12]],
 		"gastam": [[3], [3, 11], [2, 3, 11, 12], [2, 3, 11, 12]],
 		"gastam_no_fim": [[3, 11], [2, 3, 11, 12], [2, 3, 11, 12], [2, 3, 11, 12]],
@@ -65,6 +69,7 @@ static var todas: Dictionary[int, Dictionary] = {
 		"mapa": "mapa_3_estudios",
 		"blocos": 6,
 		"programas": { 5: 1, 4: 2, 1: 3 },
+		"preparo": [35.0, 22.0, 18.0, 16.0],
 		"segundos": [65.0, 38.0, 34.0, 30.0],
 		"pecas": [[3, 13], [3, 11, 13], [3, 11, 13, 15], [3, 11, 13, 15]],
 		"gastam": [[3, 14], [3, 11, 14], [2, 3, 11, 12, 14, 15], [2, 3, 11, 12, 14, 15]],
@@ -120,13 +125,19 @@ static func objetos(fase: int) -> Array[int]:
 	return lista
 
 
-## A duração de um bloco. No primeiro há dois cenários a montar, e no último, nenhum.
+## Quanto a equipe tem para montar o primeiro cenário, antes de a câmera ligar.
+static func preparo(fase: int, jogadores: int) -> float:
+	return _do_ritmo(fase, "preparo", jogadores)
+
+
+## A duração de um bloco. O primeiro vem depois da preparação, e no último não há próximo cenário.
 static func segundos(fase: int, jogadores: int, bloco: int) -> float:
 	var duracao: float = _do_ritmo(fase, "segundos", jogadores)
 	if bloco == blocos(fase):
 		return duracao * Ajustes.PARTE_DO_ULTIMO_BLOCO
-	if bloco == 1 and not em_pecas(fase, jogadores, bloco).is_empty():
-		return duracao * Ajustes.PARTE_DO_PRIMEIRO_BLOCO
+	if bloco == 1:
+		var sem_pecas: bool = em_pecas(fase, jogadores, bloco).is_empty()
+		return duracao * (Ajustes.PARTE_DO_PRIMEIRO_SEM_PECAS if sem_pecas else Ajustes.PARTE_DO_PRIMEIRO_BLOCO)
 	return duracao
 
 

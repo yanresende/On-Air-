@@ -46,6 +46,7 @@ A partir da fatia vertical, o mapa tem 2 estúdios, e só um está ao vivo por v
 
 O alvo de ritmo é o do Overcooked: ninguém fica parado, e a montagem termina nos últimos segundos do bloco. Quem monta deve torcer para o programa que está no ar não acabar.
 
+- Antes do primeiro programa há uma preparação: todos veem quanto falta para entrar no ar, e o diretor já tem o roteiro. A câmera fica desligada e a audiência não muda. Quem estiver no quadro quando ela liga é pego.
 - Cada programa tem um estúdio fixo: telejornal no 1 e culinária no 2. O que abre a partida é sorteado, menos na fase 1, que começa pela culinária.
 - Nos últimos 15 segundos, o próximo estúdio mostra a contagem para todos. Quem ainda estiver no quadro quando ele entra no ar é pego.
 - Quando um estúdio sai do ar, os objetos do palco dele voltam ao depósito, em lugares sorteados. Cada montagem começa do zero. O que alguém carrega continua na mão.
@@ -57,14 +58,15 @@ O alvo de ritmo é o do Overcooked: ninguém fica parado, e a montagem termina n
 
 O ritmo é decidido quando a partida começa e vale até ela acabar. Os números ficam em `dados/fases.gd`.
 
-| Jogadores | Bloco normal | Trabalho |
-| --- | --- | --- |
-| 1 | 60 a 65 s | Menos objetos em peças e menos que se gastam |
-| 2 | 38 a 40 s | Um objeto em peças por programa |
-| 3 | 34 a 36 s | Mais peças e mais objetos que se gastam |
-| 4 | 30 s | Como com 3, em menos tempo |
+| Jogadores | Preparação | Bloco normal | Trabalho |
+| --- | --- | --- | --- |
+| 1 | 30 a 35 s | 56 a 65 s | Menos objetos em peças e menos que se gastam |
+| 2 | 20 a 24 s | 38 a 40 s | Um objeto em peças por programa |
+| 3 | 15 a 22 s | 33 a 36 s | Mais peças e mais objetos que se gastam |
+| 4 | 12 a 20 s | 28 a 30 s | Como com 3, em menos tempo |
 
-- O primeiro bloco dura 35% mais, porque há dois cenários a montar. Na fase 1, não: tudo começa pronto.
+- A preparação dá para montar cerca de metade do primeiro cenário, e o resto fica pronto logo depois. Na fase 1, que começa sem peças, dá para montar tudo.
+- O primeiro bloco dura 15% menos, porque a equipe já vem adiantada. Na fase 1, 25% menos.
 - O último dura 40% menos, porque não há próximo programa, e nele mais objetos se gastam.
 - A fase 1 apresenta uma novidade por bloco, em uma faixa que todos veem: levar os objetos e trocar a roupa, montar peças, o bolo que é comido e, no último, mais objetos que se gastam.
 

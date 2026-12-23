@@ -27,8 +27,10 @@ var _turno: Turno
 var _tempo: float = 0.0
 var _sou_diretor: bool = false
 var _sou_anfitriao: bool = false
-## Quanto do próximo estúdio está montado, ou negativo para quem não pode ver.
-var _montagem: float = -1.0
+## Programa -> quanto do cenário dele está montado. Só para quem pode ver.
+var _montagens: Dictionary[int, float] = {}
+## Quanto falta para o primeiro programa entrar no ar, ou zero.
+var _falta_para_o_ar: float = 0.0
 ## Alcança o valor aos poucos. A diferença, ao cair, aparece em vermelho na barra.
 var _valor_mostrado: float = 0.0
 ## Marca -> objeto do que mudou, e por quanto tempo ainda avisar.
@@ -39,13 +41,14 @@ var _roupa_nova: int = 0
 var _roupa_ate: float = 0.0
 
 
-func mostrar(turno: Turno, tempo: float, meu_id: int, sou_anfitriao: bool, montagem: float,
+func mostrar(turno: Turno, tempo: float, meu_id: int, sou_anfitriao: bool, montagens: Dictionary[int, float],
 		delta: float) -> void:
 	_turno = turno
 	_tempo = tempo
 	_sou_diretor = turno.diretor == meu_id
 	_sou_anfitriao = sou_anfitriao
-	_montagem = montagem
+	_montagens = montagens
+	_falta_para_o_ar = turno.falta_para_o_ar(tempo)
 	_valor_mostrado = lerpf(_valor_mostrado, turno.audiencia, minf(4.0 * delta, 1.0))
 	_falta_do_aviso = maxf(_falta_do_aviso - delta, 0.0)
 	queue_redraw()
@@ -79,7 +82,9 @@ func _draw() -> void:
 	_desenhar_proximo(cartao)
 	cartao.position.x += cartao.size.x + ENTRE_CARTOES
 	_desenhar_depois(cartao)
-	if _turno.segundos_do_bloco - _falta_do_bloco() < SEGUNDOS_DA_NOVIDADE:
+	if _falta_para_o_ar > 0.0:
+		_desenhar_preparacao()
+	elif _turno.segundos_do_bloco - _falta_do_bloco() < SEGUNDOS_DA_NOVIDADE:
 		_desenhar_novidade()
 	if _sou_diretor:
 		_desenhar_roteiro()
@@ -103,7 +108,7 @@ func _desenhar_audiencia() -> void:
 	draw_rect(Rect2(328, 11, 6, 6), Color("#4c86c8"))
 	draw_rect(Rect2(330, 13, 2, 2), CONTORNO)
 	_letras(Vector2(346, 7), str(ceili(valor)), RUIM if valor < 25.0 else CONTORNO, 2)
-	_letras(Vector2(BARRA.position.x, 5), "BLOCO %d DE %d" % [_turno.bloco, _turno.total], FRACO)
+	_letras(Vector2(BARRA.position.x, 5), "PREPARAÇÃO" if _falta_para_o_ar > 0.0 else "BLOCO %d DE %d" % [_turno.bloco, _turno.total], FRACO)
 	draw_rect(BARRA.grow(1.0), CONTORNO)
 	draw_rect(_pedaco(maxf(valor, _valor_mostrado)), RUIM.lightened(0.4) if _valor_mostrado > valor else BOM.lightened(0.4))
 	draw_rect(_pedaco(minf(valor, _valor_mostrado)), RUIM if valor < 25.0 else (MEDIO if valor < 50.0 else BOM))
@@ -136,6 +141,12 @@ func _tempo_escrito(segundos: float) -> String:
 
 
 func _desenhar_ao_vivo(cartao: Rect2) -> void:
+	if _falta_para_o_ar > 0.0:
+		_caixa(cartao, AMARELO)
+		_caixa(cartao.grow(-2.0), FUNDO)
+		_desenhar_programa(cartao, _turno.programa, "EM " + _tempo_escrito(_falta_para_o_ar), RUIM)
+		_desenhar_montagem(cartao, _turno.programa)
+		return
 	_caixa(cartao, RUIM)
 	_caixa(cartao.grow(-2.0), FUNDO)
 	_desenhar_programa(cartao, _turno.programa, "AO VIVO", RUIM)
@@ -151,8 +162,12 @@ func _desenhar_proximo(cartao: Rect2) -> void:
 	var falta: float = _falta_do_bloco()
 	_desenhar_programa(cartao, _turno.proximo_programa, "EM " + _tempo_escrito(falta),
 			RUIM if falta <= Ajustes.SEGUNDOS_A_SEGUIR else FRACO)
-	if _montagem >= 0.0:
-		_desenhar_barrinha(cartao, _montagem, PRONTO)
+	_desenhar_montagem(cartao, _turno.proximo_programa)
+
+
+func _desenhar_montagem(cartao: Rect2, id: int) -> void:
+	if _montagens.has(id):
+		_desenhar_barrinha(cartao, _montagens[id], PRONTO)
 
 
 ## Só existe com três programas. Ninguém tem o roteiro dele ainda.
@@ -196,6 +211,17 @@ func _desenhar_reviravolta() -> void:
 		partes.append("%d %s" % [DadosDoEstudio.numero_da_marca(marca),
 				(DadosDosObjetos.TODOS[_mudancas[marca]]["nome"] as String).to_upper()])
 	_faixa_de_aviso("REVIRAVOLTA!  AGORA: %s" % "  ".join(partes), _falta_do_aviso)
+
+
+## Para todos: a câmera ainda não ligou. Nos últimos segundos, pisca.
+func _desenhar_preparacao() -> void:
+	var texto: String = "MONTE O ESTÚDIO %d!  NO AR EM %s" % [_turno.estudio_ao_vivo(), _tempo_escrito(_falta_para_o_ar)]
+	if _falta_para_o_ar <= Ajustes.SEGUNDOS_DA_CONTAGEM:
+		_faixa_de_aviso(texto, _falta_para_o_ar)
+		return
+	_caixa(AVISO.grow(1.0), CONTORNO)
+	_caixa(AVISO, COR_DA_NOVIDADE)
+	_letras(Vector2(_meio(AVISO, texto), AVISO.position.y + 8), texto, FUNDO)
 
 
 ## Para todos: o que muda neste bloco.

@@ -27,6 +27,10 @@ class Pessoa:
 var sobras: Array[float] = []
 ## Por bloco, a maior espera sem nada para fazer.
 var esperas: Array[float] = []
+## Quantos dos 4 pedidos do primeiro programa (3 objetos e a roupa) estavam prontos ao entrar no ar.
+var prontos_no_ar: Array[int] = []
+## Quantos segundos depois de entrar no ar tudo ficou pronto. Negativo se foi antes.
+var atrasos: Array[float] = []
 
 var _fase: int
 var _equipe: int
@@ -74,7 +78,7 @@ func jogar(semente: int) -> void:
 	for i: int in _equipe:
 		pessoas.append(Pessoa.new())
 		pessoas[-1].lugar = _predio.pontos_de_entrada[i]
-	var comeco: float = 0.0
+	var comeco: float = Fases.preparo(_fase, _equipe)
 	for numero: int in range(1, blocos.size() + 1):
 		var agora: Roteiro.Bloco = blocos[numero - 1]
 		var proximo: Roteiro.Bloco = blocos[numero] if numero < blocos.size() else null
@@ -94,15 +98,26 @@ func jogar(semente: int) -> void:
 		var marca_antes: int = 0
 		var pronto_em: float = -1.0
 		var maior_espera: float = 0.0
-		var tempo: float = comeco
+		var tempo: float = comeco if numero > 1 else 0.0
+		var contou: bool = numero > 1
+		var atraso: float = INF
 		while tempo < comeco + duracao:
 			var virou: bool = not agora.depois.is_empty() and tempo > comeco + duracao * float(programa.get("reviravolta", 1.0))
 			var certos: Dictionary[int, Vector2] = _lugares(agora.programa, agora.depois if virou else agora.objetos)
 			var roupa: int = agora.figurino
 			if agora.figurino_depois != 0 and tempo > comeco + duracao - Programas.falta_na_troca(agora.programa, duracao):
 				roupa = agora.figurino_depois
-			camera.passo(tempo)
-			var marca: int = camera.marca_parada(tempo)
+			if tempo >= comeco:
+				camera.passo(tempo)
+			var no_lugar: int = int(_roupa == roupa)
+			for id: int in certos:
+				no_lugar += int(_onde.get(id, Vector2.INF) == certos[id])
+			if numero == 1 and no_lugar == 4:
+				atraso = minf(atraso, tempo - comeco)
+			if not contou and tempo >= comeco:
+				contou = true
+				prontos_no_ar.append(no_lugar)
+			var marca: int = camera.marca_parada(tempo) if tempo >= comeco else 0
 			if marca != marca_antes:
 				if marca_antes != 0:
 					_gastar(_predio.marcas[marca_antes], que_gastam, certos, camera, marca_antes, tempo, numero)
@@ -127,6 +142,8 @@ func jogar(semente: int) -> void:
 		if proximo != null:
 			sobras.append(comeco + duracao - pronto_em if pronto_em >= 0.0 else -1.0)
 		esperas.append(maior_espera)
+		if numero == 1:
+			atrasos.append(minf(atraso, 99.0))
 		comeco += duracao
 
 

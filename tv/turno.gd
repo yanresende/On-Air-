@@ -82,7 +82,7 @@ var estrelas: int = 0
 var bloco: int = 0
 var total: int = 0
 var diretor: int = NENHUM
-## Quando o bloco acaba.
+## Quando o bloco acaba. O primeiro só começa depois da preparação: veja falta_para_o_ar().
 var fim: float = 0.0
 ## Quanto dura este bloco.
 var segundos_do_bloco: float = 0.0
@@ -266,7 +266,7 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 	_camarim.passo(delta, _quem_usa(usos, Estudio.USO_CAMARIM))
 	if _sorteio == null:
 		return
-	if bloco > 0:
+	if bloco > 0 and falta_para_o_ar(tempo) == 0.0:
 		_camera.passo(tempo)
 	if _jogadores_mudaram:
 		_jogadores_mudaram = false
@@ -284,10 +284,10 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 		_virar_se_for_a_hora(tempo)
 		_pedir_outra_roupa_se_for_a_hora(tempo)
 	_atender_pedidos(tempo, mundo)
-	if diretor != NENHUM and _camera.proxima_marca() != _marca_avisada:
+	if diretor != NENHUM and falta_para_o_ar(tempo) == 0.0 and _camera.proxima_marca() != _marca_avisada:
 		_marca_avisada = _camera.proxima_marca()
 		_enviar(diretor, [Evento.PROXIMA_MARCA, _marca_avisada])
-	if bloco > 0:
+	if bloco > 0 and falta_para_o_ar(tempo) == 0.0:
 		_avaliar(tempo, delta, mundo, _quem_usa(usos, Estudio.USOS_DO_PALCO[estudio_ao_vivo()]))
 
 
@@ -412,6 +412,12 @@ func progresso_do_camarim() -> float:
 ## A roupa que está sendo vestida, ou que será se alguém segurar o botão.
 func roupa_escolhida() -> int:
 	return _camarim.escolha()
+
+
+## Quantos segundos a equipe ainda tem para montar o primeiro cenário, ou zero. Até lá a câmera está
+## desligada, e a audiência não muda.
+func falta_para_o_ar(tempo: float) -> float:
+	return maxf(fim - segundos_do_bloco - tempo, 0.0) if bloco == 1 else 0.0
 
 
 func fora_do_ar() -> bool:
@@ -614,10 +620,11 @@ func _comecar_turno(tempo: float) -> void:
 	_blocos = Roteiro.criar(_programas, _marcas, _quantos_blocos, _sorteio, Fases.ordem(escolha))
 	_regra_da_audiencia = Audiencia.new()
 	_regra_da_audiencia.flagrante.connect(_enviar_flagrante)
-	_comecar_bloco(1, tempo)
+	_comecar_bloco(1, tempo + (0.0 if _segundos_por_bloco > 0.0 else Fases.preparo(escolha, _equipe)))
 	_enviar_audiencia(tempo)
 
 
+## "tempo" é quando ele entra no ar, que no primeiro bloco fica no futuro.
 func _comecar_bloco(numero: int, tempo: float) -> void:
 	var novo_diretor: int = _escolher_diretor()
 	var segundos: float = _duracao(numero)
