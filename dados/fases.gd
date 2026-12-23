@@ -112,6 +112,19 @@ static var todas: Dictionary[int, Dictionary] = {
 		"gastam": [[5], [5, 11], [5, 6, 11, 12], [5, 6, 11, 12]],
 		"gastam_no_fim": [[5, 11], [5, 6, 11, 12], [5, 6, 11, 12], [5, 6, 11, 12]],
 	},
+	7: {
+		"nome": "Estrada",
+		"estrelas": 12,
+		"mapa": "estrada",
+		"programas": { 2: 1, 1: 2 },
+		"temas": true,
+		"novidades": ["AS RAMPAS RECOLHEM! TENHA GENTE DOS DOIS LADOS"],
+		"preparo": [40.0, 28.0, 24.0, 22.0],
+		"segundos": [62.0, 42.0, 34.0, 30.0],
+		"pecas": [[], [6], [6], [6, 5]],
+		"gastam": [[202], [202, 5], [201, 202, 5, 6], [201, 202, 5, 6]],
+		"gastam_no_fim": [[202, 5], [201, 202, 5, 6], [201, 202, 5, 6], [201, 202, 5, 6]],
+	},
 }
 
 

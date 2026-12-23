@@ -13,6 +13,9 @@ const CENA_DO_ESTUDIO: PackedScene = preload("res://visual/estudio_de_tv.tscn")
 const TELA: Vector2 = Vector2(960, 540)
 ## Quanto ele leva para sair da estação, e para chegar.
 const SEGUNDOS_DO_TREM: float = 1.2
+## Quanto o caminhão leva para se afastar, e para voltar.
+const SEGUNDOS_DO_CAMINHAO: float = 1.0
+const ESTRADA: Color = Color("#5b5570")
 const LADRILHO: int = 32
 const CHAO: Array[Color] = [Color("#5d6a8c"), Color("#586488")]
 const REJUNTE: Color = Color("#4f5a7c")
@@ -64,6 +67,12 @@ var _fundos: Array[Texture2D] = []
 var _sinais: Array[Sprite2D] = []
 ## Quanto o trem está fora do lugar dele. Zero se está parado ou se o mapa não tem trem.
 var _trem: float = 0.0
+## Quanto o caminhão de baixo está fora do lugar dele. Só no desenho: nas regras, ele fica parado.
+var _deslize: float = 0.0
+## Os desenhos do caminhão e das rampas. Sem guardar, sumiriam depois de desenhados.
+var _pecas: Dictionary[String, Texture2D] = {}
+## O que está no chão -> o lugar dele com o caminhão parado.
+var _lugares: Dictionary[Node2D, Vector2] = {}
 var _piscou: bool = false
 var _fechada: bool = false
 
@@ -93,6 +102,13 @@ func montar(predio: Dados) -> void:
 		_fundos.append(load(arquivo))
 	_sinais.clear()
 	_trem = 0.0
+	_deslize = 0.0
+	_lugares.clear()
+	_pecas.clear()
+	if _predio.desafio.has("desliza"):
+		var rampa: Dictionary = _predio.desafio["rampa"]
+		for sprite: String in [rampa["aberta"], rampa["recolhida"]] + _predio.desafio["caminhao"].map(func(parte: Dictionary) -> String: return parte["sprite"]):
+			_pecas[sprite] = load(Layout.SPRITES_DOS_MAPAS % sprite)
 	queue_redraw()
 	for numero: int in _predio.estudios:
 		var estudio: EstudioDeTv = CENA_DO_ESTUDIO.instantiate()
@@ -100,6 +116,7 @@ func montar(predio: Dados) -> void:
 		estudio.position = _predio.estudios[numero]
 		add_child(estudio)
 		estudios[numero] = estudio
+		_lugares[estudio] = estudio.position
 	for movel: Dictionary in Layout.moveis(_predio.mapa):
 		var sprite: Sprite2D = Sprite2D.new()
 		sprite.texture = load(movel["arquivo"])
@@ -122,6 +139,7 @@ func _por_no_chao(sprite: Sprite2D, base: Vector2) -> void:
 	sprite.centered = false
 	sprite.offset = Vector2(-sprite.texture.get_width() / 2, -sprite.texture.get_height())
 	sprite.position = base
+	_lugares[sprite] = base
 	add_child(sprite)
 
 
@@ -133,14 +151,40 @@ func mostrar_passagens(passagens: Array[Passagem], tempo: float) -> void:
 	var fechada: bool = passagens[0].estado == Passagem.Estado.FECHADA
 	var pisca: bool = passagens[0].estado == Passagem.Estado.AVISANDO and fmod(tempo, 0.5) < 0.25
 	var trem: float = _posicao_do_trem(passagens[0], tempo)
-	if fechada == _fechada and pisca == _piscou and trem == _trem:
+	var deslize: float = _posicao_do_caminhao(passagens[0], tempo)
+	if fechada == _fechada and pisca == _piscou and trem == _trem and deslize == _deslize:
 		return
 	_fechada = fechada
 	_piscou = pisca
 	_trem = trem
+	if deslize != _deslize:
+		_deslize = deslize
+		for no: Node2D in _lugares:
+			no.position = na_tela(_lugares[no])
 	for i: int in _sinais.size():
 		_sinais[i].texture = load(Layout.SPRITES_DOS_MAPAS % _predio.desafio["sinal"][i]["fechada" if fechada or pisca else "aberta"])
 	queue_redraw()
+
+
+## Onde desenhar o que está neste lugar. O caminhão de baixo leva junto tudo o que está nele.
+func na_tela(lugar: Vector2) -> Vector2:
+	return lugar + deslocamento(lugar)
+
+
+func deslocamento(lugar: Vector2) -> Vector2:
+	if _deslize == 0.0:
+		return Vector2.ZERO
+	var faixa: Dictionary = _predio.desafio["desliza"]
+	return Vector2(roundf(_deslize * smoothstep(faixa["de"], faixa["ate"], lugar.y)), 0.0)
+
+
+## Afasta-se logo que as rampas recolhem e volta a tempo de elas abrirem.
+func _posicao_do_caminhao(passagem: Passagem, tempo: float) -> float:
+	if passagem.estado != Passagem.Estado.FECHADA or not _predio.desafio.has("desliza"):
+		return 0.0
+	var falta: float = passagem.muda_em - tempo
+	var passou: float = passagem.segundos[Passagem.Estado.FECHADA] - falta
+	return roundf(_predio.desafio["desliza"]["x"] * smoothstep(0.0, SEGUNDOS_DO_CAMINHAO, minf(passou, falta)))
 
 
 ## Fechada a passagem, ele sai pela direita. Um pouco antes de abrir, chega pela esquerda.
@@ -218,14 +262,18 @@ func _draw() -> void:
 		_desenhar_ladrilhos()
 	else:
 		var fechada: bool = not _passagens.is_empty() and _passagens[0].estado == Passagem.Estado.FECHADA
-		draw_texture(_fundos[1 if fechada else 0], Vector2.ZERO)
+		if _predio.desafio.has("desliza"):
+			_desenhar_caminhoes(fechada)
+		else:
+			draw_texture(_fundos[1 if fechada else 0], Vector2.ZERO)
 		if fechada and _predio.desafio.has("trem") and absf(_trem) < TELA.x:
 			var faixa: Array = _predio.desafio["trem"]
 			var trem: Rect2 = Rect2(faixa[0], faixa[1], faixa[2], faixa[3])
 			draw_texture_rect_region(_fundos[0], Rect2(trem.position + Vector2(roundf(_trem), 0), trem.size), trem)
 		for passagem: Passagem in _passagens:
 			if passagem.estado == Passagem.Estado.AVISANDO and _piscou:
-				draw_rect(passagem.cobre.grow(-2.0), RUIM, false, 4.0)
+				for area: Rect2 in _rampas() if _predio.desafio.has("rampa") else [passagem.cobre] as Array[Rect2]:
+					draw_rect(area.grow(-2.0), RUIM, false, 4.0)
 	var setas: Dictionary = SETAS.get(_predio.mapa, {})
 	for numero: int in setas:
 		_desenhar_seta(setas[numero], Layout.cor_do_estudio(numero))
@@ -234,6 +282,31 @@ func _draw() -> void:
 	_desenhar_zona(_predio.oficina, "OFICINA")
 	for vaga: Rect2 in _vagas.values():
 		_desenhar_vaga(vaga)
+
+
+func _desenhar_caminhoes(fechada: bool) -> void:
+	draw_texture(_fundos[0], Vector2.ZERO)
+	if _deslize != 0.0:
+		var topo: float = _predio.desafio["desliza"]["ate"]
+		draw_rect(Rect2(0, topo, TELA.x, TELA.y - topo), ESTRADA)
+		for parte: Dictionary in _predio.desafio["caminhao"]:
+			draw_texture(_pecas[parte["sprite"]], Vector2(parte["x"] + _deslize, parte["y"]))
+	var rampa: Dictionary = _predio.desafio["rampa"]
+	for area: Rect2 in _rampas():
+		var canto: Vector2 = area.position + Vector2(rampa["x"], rampa["y"])
+		if fechada:
+			# Uma ponta em cada caminhão.
+			draw_texture(_pecas[rampa["recolhida"]], canto + Vector2(0, rampa["recolhida_y"][0] + 1))
+			draw_texture(_pecas[rampa["recolhida"]], canto + Vector2(_deslize, rampa["recolhida_y"][1] + 1))
+		else:
+			draw_texture(_pecas[rampa["aberta"]], canto)
+
+
+func _rampas() -> Array[Rect2]:
+	var lista: Array[Rect2] = []
+	for area: Array in _predio.desafio["passagens"]:
+		lista.append(Rect2(area[0], area[1], area[2], area[3]))
+	return lista
 
 
 func _desenhar_ladrilhos() -> void:
@@ -255,6 +328,7 @@ func _desenhar_ladrilhos() -> void:
 
 ## As listras cercam onde a ação funciona, e a placa diz o que é.
 func _desenhar_zona(area: Rect2, nome: String) -> void:
+	area.position += deslocamento(area.get_center())
 	draw_style_box(_borda, area)
 	var placa: Rect2 = Rect2(0, area.end.y - 9.0, _largura(nome) + 16.0, 15)
 	placa.position.x = roundf(area.get_center().x - placa.size.x / 2.0)

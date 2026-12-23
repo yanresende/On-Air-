@@ -379,7 +379,7 @@ O guia do Yan está em `arte/mapas/MAPAS.md`. Um mapa por vez: o próximo só co
 
 - [x] Praia: a maré fecha o atalho, a passarela nunca fecha, e o caranguejo leva o que fica na areia. Traz a passagem reutilizável
 - [x] Metrô: só se cruza com o trem parado, e quem fica no vagão volta na próxima parada
-- [ ] Estrada
+- [x] Estrada: as rampas recolhem, e o caminhão de baixo se afasta com tudo o que está nele
 - [ ] Castelo
 - [ ] Palco giratório
 - [ ] Neve

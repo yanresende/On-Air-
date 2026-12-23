@@ -158,7 +158,7 @@ O online é o modo principal. Os outros dois usam as mesmas fases e regras, e ne
 Entre as partidas, a equipe dirige a van da emissora por uma cidade vista de cima. Cada fase é um lugar com uma placa em forma de TV: a emissora, o estádio, o casarão da novela e o palco do show.
 
 - **Estrelas:** o melhor resultado de cada fase fica guardado no PC, separado por modo.
-- **Fases:** a primeira começa aberta. As outras abrem com a soma das melhores estrelas de cada fase, em qualquer modo: 2, 4, 6, 8 e 10. Uma opção libera todas. Até abrir, a placa tem um cadeado e uma barreira fecha a rua; ao abrir, a barreira some na frente de todos.
+- **Fases:** a primeira começa aberta. As outras abrem com a soma das melhores estrelas de cada fase, em qualquer modo: 2, 4, 6, 8, 10 e 12. Uma opção libera todas. Até abrir, a placa tem um cadeado e uma barreira fecha a rua; ao abrir, a barreira some na frente de todos.
 - **Botões:** os de andar dirigem, o de pegar entra na fase e o de sinalizar buzina. T ou RB volta à cidade, na espera ou no resultado.
 - **Depois do resultado:** quando todos confirmam, a equipe volta à cidade para escolher a próxima fase. A van fica parada na fase que acabou, então repetir é só entrar de novo.
 - **Online:** valem as fases e as estrelas do anfitrião, que dirige. O convidado guarda as dele para quando criar a sala. Os outros vão na van e podem buzinar.
@@ -363,7 +363,11 @@ Regras da passagem, iguais em todos:
 
 Quem fica no vagão vai embora com o trem e volta na próxima parada, na mesma porta e com o que carregava. Até lá, não faz nada, e uma etiqueta mostra a todos quem está no trem e quanto falta. O que ficou no chão do vagão cai nos trilhos. Objetos pequenos podem ser arremessados de uma plataforma à outra, mesmo sem trem.
 
-Na cidade, as ruas e as placas das fases 5 e 6 são provisórias, porque a arte tem lugar para 4 fases.
+**Fase 7, Estrada:** jornal no caminhão de cima e cozinha no de baixo, com 12 estrelas para abrir. Duas rampas ligam os caminhões: ficam abertas por 18 segundos, avisam por 3 e recolhem por 8. Não há outro caminho. O depósito fica em cima, e o camarim e a oficina, embaixo. Metade da equipe começa em cada caminhão. Quem está na rampa quando ela recolhe vai para o caminhão mais próximo, sem o objeto.
+
+Enquanto as rampas estão recolhidas, o caminhão de baixo se afasta com tudo o que está nele. Isso é só do desenho: nas regras, nada sai do lugar, e ninguém perde a marca nem o conserto. Objetos pequenos podem ser arremessados de um caminhão ao outro.
+
+Na cidade, as ruas e as placas das fases 5, 6 e 7 são provisórias, porque a arte tem lugar para 4 fases.
 
 ### Teste de rede em detalhe
 

@@ -10,6 +10,8 @@ const Desenho: GDScript = preload("res://visual/desenho.gd")
 
 ## Onde ficam as estações.
 var predio: DadosDoEstudio
+## O mapa pode desenhar um lugar um pouco fora dele: é o caminhão que anda.
+var na_tela: Callable
 ## Jogador -> { "tipo", "id", "lugar", "falta", "cor" }. Um sinal por jogador.
 var _sinais: Dictionary[int, Dictionary] = {}
 var _objetos: Dictionary[int, Mundo.Objeto] = {}
@@ -44,6 +46,7 @@ func _draw() -> void:
 		match sinal["tipo"]:
 			Mundo.Alvo.AREA:
 				var area: Rect2 = predio.areas_de_uso[id]
+				area.position += na_tela.call(area.get_center()) - area.get_center()
 				draw_rect(area.grow(2.25 + pulso * 3.75), cor, false, 4.5)
 				_texto(area.get_center() + Vector2(0, area.size.y / 2.0 - 10.5), DadosDoEstudio.NOMES_DAS_AREAS[id], cor)
 			Mundo.Alvo.OBJETO:
@@ -52,11 +55,11 @@ func _draw() -> void:
 				var centro: Vector2 = objeto.posicao + Vector2(0, -16)
 				if _jogadores.has(objeto.dono):
 					centro = _jogadores[objeto.dono] + Vector2(0, -56)
-				_anel(centro, pulso, DadosDosObjetos.TODOS[id]["nome"], cor)
+				_anel(na_tela.call(centro), pulso, DadosDosObjetos.TODOS[id]["nome"], cor)
 			Mundo.Alvo.ENCAIXE:
-				_anel(sinal["lugar"], pulso, "Marca %d" % DadosDoEstudio.numero_da_marca(id), cor)
+				_anel(na_tela.call(sinal["lugar"]), pulso, "Marca %d" % DadosDoEstudio.numero_da_marca(id), cor)
 			_:
-				_anel(sinal["lugar"], pulso, "Aqui!", cor)
+				_anel(na_tela.call(sinal["lugar"]), pulso, "Aqui!", cor)
 
 
 func _anel(centro: Vector2, pulso: float, texto: String, cor: Color) -> void:

@@ -280,6 +280,11 @@ func viajando(jogador: int) -> bool:
 	return fechada != null and fechada.leva_junto
 
 
+## Muda onde a posição de um jogador pode estar, para uma sala de outro tamanho.
+func limitar(area: Rect2) -> void:
+	_area = area
+
+
 ## Um objeto solto vai para quem não é jogador.
 func levar(id: int, quem: int) -> void:
 	if esta_solto(id):
@@ -685,7 +690,12 @@ func _parede_em(lugar: Vector2) -> int:
 ## Um objeto jogado em uma parede cai na frente dela, onde dá para ver.
 func _na_frente_da_parede(lugar: Vector2) -> Vector2:
 	var parede: int = _parede_em(lugar)
-	return Vector2(lugar.x, paredes[parede].end.y) if parede != -1 else lugar
+	if parede == -1:
+		return lugar
+	# Se ela vai até o fim da sala, a frente é o lado.
+	if paredes[parede].end.y > _area.end.y:
+		return Vector2(paredes[parede].end.x, lugar.y)
+	return Vector2(lugar.x, paredes[parede].end.y)
 
 
 ## Um objeto deixado neste lugar fica ali ou no encaixe livre mais próximo.

@@ -136,7 +136,11 @@ def efeitos():
         "portas": (juntar(0.9, (0, sino(nota(10), 0.4)), (0.26, sino(nota(6), 0.6))), 0.5),
         # O trem parte: batidas nos trilhos cada vez mais juntas.
         "trem": (juntar(1.6, (0, 0.35 * cai(triangular((55, 130), 1.5), 1.2, 0.2)),
-                        *[(t + d, cai(triangular((190, 80), 0.07), 35)) for t in (0.1, 0.5, 0.82, 1.08, 1.28) for d in (0, 0.09)]), 0.5),
+                        *[(t + d, cai(triangular((190, 80), 0.07), 35)) for t in (0.1, 0.5, 0.82, 1.08, 1.28) for d in (0, 0.09)]), 0.5),        # A buzina grave do caminhão, duas vezes.
+        "caminhao": (juntar(1.1, *[(d, cai(quadrada(147, s) + quadrada(185, s), 3, 0.02)) for d, s in ((0, 0.3), (0.4, 0.6))]), 0.45),
+        # A rampa bate no metal.
+        "rampa": (juntar(0.7, (0, 0.5 * cai(triangular((90, 160), 0.25), 4, 0.02)), (0.25, sino(330, 0.4)), (0.25, cai(triangular((210, 60), 0.2), 14))), 0.5),
+
     }
 
 

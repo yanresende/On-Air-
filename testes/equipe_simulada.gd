@@ -15,7 +15,7 @@ const CELULA: float = 16.0
 ## Ninguém anda em linha perfeita nem decide na hora.
 const DESVIO: float = 1.25
 const SEGUNDOS_PENSANDO: float = 1.5
-## Com menos que isto de porta aberta, ninguém entra no trem.
+## Com menos que isto de passagem aberta, ninguém começa a cruzar.
 const SEGUNDOS_PARA_CRUZAR: float = 1.0
 
 
@@ -318,12 +318,12 @@ func _ocupar(pessoa: Pessoa, ate: float, lugar: Vector2, ao_acabar: Callable) ->
 	pessoa.ao_acabar = ao_acabar
 
 
-## A hora em que chega quem sai agora. Se há um trem no caminho, espera por ele na plataforma.
+## A hora em que chega quem sai agora. Se só dá para cruzar com a passagem aberta, espera por ela.
 func _chegar(agora: float, de: Vector2, para: Vector2, fator: float) -> float:
 	var leva: float = _andar(de, para, fator)
 	for passagem: Passagem in _passagens:
 		var meio: float = passagem.cobre.get_center().y
-		if not passagem.leva_junto or (de.y < meio) == (para.y < meio):
+		if passagem.horizontal or (de.y < meio) == (para.y < meio):
 			continue
 		var ate_a_porta: float = agora + leva * absf(meio - de.y) / absf(para.y - de.y)
 		var aberta: float = passagem.segundos[Passagem.Estado.ABERTA] + passagem.segundos[Passagem.Estado.AVISANDO]

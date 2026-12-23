@@ -42,6 +42,12 @@ const MAPAS: Dictionary[String, Dictionary] = {
 		"fileiras": [62, 116, 166],
 		"entradas": [Vector2(645, 345), Vector2(645, 445), Vector2(645, 395), Vector2(645, 495)],
 	},
+	"estrada": {
+		"chao": Rect2(4, 96, 800, 424),
+		"deposito": Rect2(542, 96, 260, 152),
+		"fileiras": [48, 96, 142],
+		"entradas": [Vector2(440, 220), Vector2(400, 350), Vector2(510, 220), Vector2(440, 420)],
+	},
 	"metro": {
 		"deposito": Rect2(620, 98, 248, 128),
 		"fileiras": [66, 118],
@@ -100,6 +106,7 @@ func _init(qual: String) -> void:
 	estudios = Layout.estudios(mapa)
 	paredes = _paineis()
 	palcos = _palcos()
+	chao = MAPAS[mapa].get("chao", chao)
 	deposito = MAPAS[mapa]["deposito"]
 	camarim = _zona(_na_frente_de(["bastidor/arara", "bastidor/camarim"]))
 	oficina = _zona(_na_frente_de(["bastidor/bancada_conserto"]))
@@ -113,6 +120,8 @@ func _init(qual: String) -> void:
 	if not Layout.fundos(mapa).is_empty():
 		desafio = Layout.da_fase(mapa)
 	aguas.assign(desafio.get("agua", []).map(_retangulo))
+	for borda: Array in desafio.get("borda", []):
+		paredes.append(_retangulo(borda))
 
 
 ## As passagens deste mapa, todas abertas. Cada partida tem as suas.
@@ -124,8 +133,8 @@ func novas_passagens() -> Array[Passagem]:
 				desafio["travessia"] == "horizontal", { Passagem.Estado.ABERTA: ciclo["aberto"],
 				Passagem.Estado.AVISANDO: ciclo["aviso"], Passagem.Estado.FECHADA: ciclo["fechado"] } as Dictionary[int, float]))
 		lista[i].leva_junto = desafio.get("leva_junto", false)
-		if lista[i].leva_junto:
-			# As portas são só parte dele: nada grande fica em lugar nenhum do vagão.
+		if desafio["cobre"].size() < desafio["passagens"].size():
+			# As portas ou rampas são só parte dela: nada grande fica em lugar nenhum.
 			lista[i].zona = lista[i].cobre
 	return lista
 

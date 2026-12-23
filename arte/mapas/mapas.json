@@ -49,6 +49,136 @@
     104,
     236,
     140
+   ],
+   "_acrescentado": "cobre: as duas rampas. agua: a estrada entre os caminhoes. desliza: tudo abaixo de 'ate' anda junto com o caminhao de baixo, e entre 'de' e 'ate' so uma parte. caminhao: o canto dos desenhos dele com as rampas abertas. borda: onde ninguem anda no caminhao de baixo, porque sairia da tela quando ele se afasta.",
+   "travessia": "vertical",
+   "cobre": [
+    [
+     356,
+     253,
+     178,
+     46
+    ]
+   ],
+   "agua": [
+    [
+     0,
+     253,
+     356,
+     46
+    ],
+    [
+     420,
+     253,
+     50,
+     46
+    ],
+    [
+     534,
+     253,
+     426,
+     46
+    ]
+   ],
+   "desliza": {
+    "x": -34,
+    "de": 253,
+    "ate": 296
+   },
+   "caminhao": [
+    {
+     "sprite": "estrada/carroceria_b",
+     "x": 18,
+     "y": 296
+    },
+    {
+     "sprite": "estrada/cabine_azul",
+     "x": 808,
+     "y": 322
+    }
+   ],
+   "rampa": {
+    "aberta": "estrada/rampa_aberta",
+    "recolhida": "estrada/rampa_recolhida",
+    "x": -1,
+    "y": -1,
+    "recolhida_y": [
+     4,
+     36
+    ]
+   },
+   "avisos": {
+    "aberta": "PONTE LIBERADA!",
+    "avisando": "AS RAMPAS VÃO RECOLHER!",
+    "fechada": "CAMINHÕES SE AFASTANDO!",
+    "caiu": "caiu na estrada!",
+    "movel": "O móvel não fica na rampa!"
+   },
+   "sons": {
+    "aberta": "rampa",
+    "avisando": "caminhao",
+    "fechada": "rampa",
+    "caiu": "quebrar"
+   },
+   "bastidor": [
+    {
+     "sprite": "bastidor/prateleira_a",
+     "x": 356,
+     "y": 151
+    },
+    {
+     "sprite": "bastidor/prateleira_b",
+     "x": 436,
+     "y": 151
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 500,
+     "y": 147
+    },
+    {
+     "sprite": "bastidor/arara",
+     "x": 87,
+     "y": 374
+    },
+    {
+     "sprite": "bastidor/camarim",
+     "x": 167,
+     "y": 374
+    },
+    {
+     "sprite": "bastidor/mesa_diretor_2",
+     "x": 290,
+     "y": 400
+    },
+    {
+     "sprite": "bastidor/bancada_conserto",
+     "x": 85,
+     "y": 470
+    },
+    {
+     "sprite": "bastidor/extintor",
+     "x": 135,
+     "y": 468
+    },
+    {
+     "sprite": "bastidor/case_roxo",
+     "x": 220,
+     "y": 500
+    },
+    {
+     "sprite": "bastidor/caixa",
+     "x": 270,
+     "y": 500
+    }
+   ],
+   "borda": [
+    [
+     0,
+     296,
+     50,
+     244
+    ]
    ]
   },
   "praia": {

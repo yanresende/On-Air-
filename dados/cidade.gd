@@ -9,6 +9,7 @@ const LUGARES: Dictionary[int, Dictionary] = {
 	4: { "nome": "Teatro", "parada": Vector2(810, 413) },
 	5: { "nome": "Praia", "parada": Vector2(735, 495) },
 	6: { "nome": "Metrô", "parada": Vector2(885, 236) },
+	7: { "nome": "Estrada", "parada": Vector2(75, 236) },
 }
 ## As ruas são retas entre dois pontos. "fase" é a que precisa estar aberta para a rua ser liberada;
 ## até lá, há uma obra perto do começo ("de").
@@ -21,6 +22,8 @@ const RUAS: Array[Dictionary] = [
 	{ "de": Vector2(735, 413), "ate": Vector2(735, 495), "fase": 5 },
 	{ "de": Vector2(667, 236), "ate": Vector2(765, 236), "fase": 3 },
 	{ "de": Vector2(765, 236), "ate": Vector2(885, 236), "fase": 6 },
+	{ "de": Vector2(228, 236), "ate": Vector2(170, 236), "fase": 2 },
+	{ "de": Vector2(170, 236), "ate": Vector2(75, 236), "fase": 7 },
 ]
 ## Do começo da rua até a obra, e até onde a van chega antes dela.
 const DISTANCIA_DA_OBRA: float = 62.0

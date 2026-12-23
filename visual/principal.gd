@@ -304,7 +304,9 @@ func _process(delta: float) -> void:
 		var no_quadro: Array[int] = _camera.jogadores_no_quadro(tempo, posicoes, Ajustes.CORPO_DO_JOGADOR)
 		if _turno.bloco == 0 or _turno.fora_do_ar() or _turno.falta_para_o_ar(tempo) > 0.0:
 			no_quadro = []
+		_mapa.mostrar_passagens(_turno.passagens, tempo)
 		_mostrar_estudios(tempo, delta)
+		_deslocar_o_que_e_fixo()
 		var atuando: Array[int] = []
 		var folegos: Dictionary[int, float] = {}
 		var usos: Dictionary[int, int] = _partida.usos()
@@ -337,7 +339,6 @@ func _process(delta: float) -> void:
 			var movel: int = _mundo.objeto_no_encaixe(_mundo.suportes[encaixe])
 			if objeto != Mundo.NENHUM and movel != Mundo.NENHUM:
 				em_cima[objeto] = movel
-		_mapa.mostrar_passagens(_turno.passagens, tempo)
 		var quem_carrega: Dictionary[int, Vector2] = a_vista.duplicate()
 		_caranguejo.visible = _turno.caranguejo != null
 		if _caranguejo.visible:
@@ -354,6 +355,15 @@ func _process(delta: float) -> void:
 		_cartaz.mostrar(_turno, _rede.meu_id(), _rede.sou_anfitriao(), _quem_saiu, _convidar.visible)
 		_sinais.mostrar(_partida.objetos(), posicoes, delta)
 		_tocar_sons(tempo)
+
+
+## As estações, o apresentador e os avisos vão junto com o chão em que estão.
+func _deslocar_o_que_e_fixo() -> void:
+	_desenho_do_camarim.position = _mapa.deslocamento(_predio.camarim.get_center())
+	_oficina.position = _mapa.deslocamento(_predio.oficina.get_center())
+	var ao_vivo: Rect2 = _predio.palcos.get(_turno.estudio_ao_vivo(), Rect2())
+	_audiencia.position = _mapa.deslocamento(ao_vivo.get_center())
+	_apresentador.position = _audiencia.position
 
 
 ## Só até este PC terminar a primeira partida com elas.
@@ -837,7 +847,7 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Arra
 	elif numero == _turno.estudio_ao_vivo():
 		estado = EstudioDeTv.Estado.AO_VIVO
 		programa = _turno.programa
-		estudio.camera_x = _camera.quadro(tempo).get_center().x - estudio.position.x
+		estudio.camera_x = _camera.quadro(tempo).get_center().x - _predio.estudios[numero].x
 	elif numero == _turno.proximo_estudio():
 		estado = EstudioDeTv.Estado.A_SEGUIR if falta <= Ajustes.SEGUNDOS_A_SEGUIR else EstudioDeTv.Estado.MONTANDO
 		programa = _turno.proximo_programa
@@ -1054,7 +1064,8 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 		if not posicoes.has(id):
 			continue
 		if _arremessos[id].mira() != Vector2.ZERO:
-			miras[posicoes[id]] = _arremessos[id].mira()
+			var de: Vector2 = _mapa.na_tela(posicoes[id])
+			miras[de - _oficina.position] = _mapa.na_tela(posicoes[id] + _arremessos[id].mira()) - de
 		if _predio.oficina.has_point(_mundo.posicoes[id]):
 			var na_mao: int = _mundo.objeto_na_mao(id)
 			if na_mao != Mundo.NENHUM and _mundo.objetos[na_mao].precisa_de_conserto():
@@ -1083,10 +1094,13 @@ func _dica_da_montagem(jogador: int) -> String:
 	return "Traga peças ou algo para consertar"
 
 
-func _montar_mundo() -> Mundo:
+func _onde_se_anda() -> Rect2:
 	var meio_corpo: float = Ajustes.CORPO_DO_JOGADOR.size.x / 2.0
-	var area: Rect2 = _predio.chao.grow_individual(-meio_corpo, 0.0, -meio_corpo, 0.0)
-	var mundo: Mundo = Mundo.new(Ajustes.VELOCIDADE_DO_JOGADOR, Ajustes.ALCANCE, area,
+	return _predio.chao.grow_individual(-meio_corpo, 0.0, -meio_corpo, 0.0)
+
+
+func _montar_mundo() -> Mundo:
+	var mundo: Mundo = Mundo.new(Ajustes.VELOCIDADE_DO_JOGADOR, Ajustes.ALCANCE, _onde_se_anda(),
 			_predio.pontos_de_entrada)
 	mundo.fator_com_objeto_grande = Ajustes.VELOCIDADE_COM_OBJETO_GRANDE
 	_por_paredes(mundo)
@@ -1107,6 +1121,7 @@ func _montar_mundo() -> Mundo:
 
 
 func _por_paredes(mundo: Mundo) -> void:
+	mundo.limitar(_onde_se_anda())
 	mundo.paredes = _predio.paredes
 	mundo.areas_de_uso = _predio.areas_de_uso
 	mundo.aguas = _predio.aguas
@@ -1117,6 +1132,8 @@ func _por_paredes(mundo: Mundo) -> void:
 func _mudar_predio(fase: int) -> void:
 	_predio = Fases.mapa(fase)
 	_mapa.montar(_predio)
+	for desenho: Node2D in [_jogadores, _objetos, _sinais]:
+		desenho.na_tela = _mapa.na_tela
 	_jogadores.predio = _predio
 	_oficina.predio = _predio
 	_sinais.predio = _predio
@@ -1134,7 +1151,7 @@ func _arrumar_interface() -> void:
 		elif _predio.estudios.size() == 3 and INTERFACE_NO_MAPA_DE_3.has(controle.name):
 			controle.position = INTERFACE_NO_MAPA_DE_3[controle.name]
 	# O branco some em um chão claro.
-	_situacao.self_modulate = Desenho.CONTORNO if not _predio.desafio.is_empty() else Color.WHITE
+	_situacao.self_modulate = Desenho.CONTORNO if not (_predio.desafio.is_empty() or _predio.desafio.has("desliza")) else Color.WHITE
 	_abrir_opcoes.self_modulate.a = 0.0 if na_cidade else 1.0
 	if na_cidade:
 		_situacao.hide()
