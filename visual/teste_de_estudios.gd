@@ -50,7 +50,12 @@ func _mostrar() -> void:
 		for marca: int in ENCAIXADOS[numero]:
 			no_lugar[marca] = [ENCAIXADOS[numero][marca]]
 		_estudio(numero).mostrar_placas(placas, no_lugar)
-		_estudio(numero).prontos = ENCAIXADOS[numero].size()
+		var partes: Array[bool] = []
+		for marca: int in [1, 2, 3]:
+			partes.append(marca in ENCAIXADOS[numero])
+			if numero == 2:
+				partes.append(false)
+		_estudio(numero).partes = partes
 
 
 func _estudio(numero: int) -> EstudioDeTv:

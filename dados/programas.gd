@@ -32,3 +32,8 @@ const TODOS: Dictionary[int, Dictionary] = {
 static func falta_na_troca(programa: int, segundos_do_bloco: float) -> float:
 	var troca: Dictionary = TODOS[programa]["troca_de_roupa"]
 	return maxf(segundos_do_bloco * (1.0 - troca["quando"]), troca["folga"] + troca["sobra"])
+
+
+## Quantas partes a montagem tem: um objeto por marca e, na cozinha, também um móvel.
+static func partes(programa: int) -> int:
+	return TODOS[programa]["objetos"].size() + TODOS[programa].get("moveis", {}).size()

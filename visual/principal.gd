@@ -20,6 +20,8 @@ const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
+const Programas: GDScript = preload("res://dados/programas.gd")
+const Cozinha: GDScript = preload("res://dados/cozinha.gd")
 const DadosDasDicas: GDScript = preload("res://dados/dicas.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Cartaz: GDScript = preload("res://visual/cartaz.gd")
@@ -326,7 +328,8 @@ func _process(delta: float) -> void:
 		_mapa.mostrar_vagas(_partida.objetos())
 		_desenho_do_camarim.mostrar(_turno, _tecla_de_usar(_quem_pode_usar(_predio.camarim)))
 		_mostrar_oficina(posicoes, usos, delta)
-		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _marcas_prontas(), delta)
+		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _marcas_prontas(),
+				_marcas_com_movel(), delta)
 		_mostrar_dicas(posicoes, 0.0 if _pausada() else delta)
 		_audiencia.mostrar(_turno, _camera.quadro(tempo), _aviso_do_quadro(no_quadro, atuando), delta)
 		_cartaz.mostrar(_turno, _rede.meu_id(), _rede.sou_anfitriao(), _quem_saiu, _convidar.visible)
@@ -806,7 +809,7 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Arra
 	var faltam: Dictionary[int, int] = {}
 	var placas: Dictionary[int, int] = {}
 	var ocupadas: Dictionary[int, Array] = {}
-	var prontos: int = 0
+	var partes: Array[bool] = []
 	for marca: int in DadosDoEstudio.marcas_do_estudio(numero):
 		var qual: int = DadosDoEstudio.numero_da_marca(marca)
 		var pedido: int = _turno.roteiro.get(marca, Mundo.NENHUM)
@@ -816,8 +819,10 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Arra
 		for ocupado: int in [marca, encaixe]:
 			if no_lugar.has(ocupado):
 				ocupadas.get_or_add(qual, []).append(no_lugar[ocupado])
+		if movel != Mundo.NENHUM:
+			partes.append(not falta_o_movel)
+		partes.append(marca in prontas)
 		if marca in prontas:
-			prontos += 1
 			if estado != EstudioDeTv.Estado.AO_VIVO:
 				placas[qual] = EstudioDeTv.Placa.FEITA
 		elif pedido != Mundo.NENHUM and no_lugar.get(encaixe, Mundo.NENHUM) != pedido:
@@ -829,10 +834,17 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Arra
 	if estado == EstudioDeTv.Estado.LIVRE:
 		placas.clear()
 	if _turno.roteiro.is_empty():
-		prontos = _turno.prontos_agora if programa == _turno.programa else _turno.prontos_no_proximo
+		# Quem não dirige só sabe quantas, e não quais.
+		var prontas_aqui: int = _turno.prontos_agora if programa == _turno.programa else _turno.prontos_no_proximo
+		for i: int in partes.size():
+			partes[i] = i < prontas_aqui
+	if programa == Mundo.NENHUM:
+		partes.clear()
 	estudio.mostrar_o_que_falta(faltam)
 	estudio.mostrar_placas(placas, ocupadas)
-	estudio.prontos = prontos
+	estudio.partes = partes
+	var completo: bool = programa != Mundo.NENHUM and Programas.TODOS[programa].has("moveis") and false not in partes
+	estudio.enfeite = Cozinha.enfeite(0) if completo else ""
 
 
 ## As marcas em que o objeto do roteiro está no lugar e vale. Vazio para quem não tem o roteiro.
@@ -845,6 +857,14 @@ func _marcas_prontas() -> Array[int]:
 				and not objetos[id].quebrado and not objetos[id].gasto):
 			prontas.append(marca)
 	return prontas
+
+
+func _marcas_com_movel() -> Array[int]:
+	var marcas: Array[int] = []
+	for marca: int in _turno.roteiro:
+		if _mundo.tem_o_suporte(marca):
+			marcas.append(marca)
+	return marcas
 
 
 func _aviso_do_quadro(no_quadro: Array[int], atuando: Array[int]) -> String:

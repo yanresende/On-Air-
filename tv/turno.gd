@@ -740,6 +740,8 @@ func _quantos_prontos(montagem: Dictionary[int, int], mundo: Mundo) -> int:
 	var quantos: int = 0
 	for marca: int in montagem:
 		var id: int = montagem[marca]
+		# Na cozinha, o móvel também conta.
+		quantos += int(mundo.tem_o_suporte(marca))
 		if mundo.objeto_final(marca) == id and not mundo.objetos[id].quebrado and not mundo.objetos[id].gasto:
 			quantos += 1
 	return quantos

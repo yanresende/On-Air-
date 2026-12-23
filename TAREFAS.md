@@ -370,7 +370,7 @@ Os ajustes do Yan estão em `arte/partida/AJUSTES.md`. Muda só a interface, sem
 O guia do Yan está em `arte/cozinha/COZINHA.md`. Muda só a cozinha. O Yan testa cada etapa.
 
 - [x] Etapa 1: um móvel por marca e um objeto em cima, só com o tema de aniversário
-- [ ] Etapa 2: cartão do topo com a próxima peça, barra de 6 partes e o enfeite do tema com tudo pronto
+- [x] Etapa 2: cartão do topo com a próxima peça, barra de 6 partes e o enfeite do tema com tudo pronto
 - [ ] Etapa 3: tema sorteado pelo anfitrião, com objetos de outros temas no depósito
 
 ### [x] D7. Primeira partida

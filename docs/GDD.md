@@ -50,7 +50,7 @@ O alvo de ritmo é o do Overcooked: ninguém fica parado, e a montagem termina n
 - Cada programa tem um estúdio fixo: telejornal no 1 e culinária no 2. O que abre a partida é sorteado, menos na fase 1, que começa pela culinária.
 - Nos últimos 15 segundos, o próximo estúdio mostra a contagem para todos. Quem ainda estiver no quadro quando ele entra no ar é pego.
 - Quando um estúdio sai do ar, os objetos do palco dele voltam ao depósito, em lugares sorteados. Cada montagem começa do zero. O que alguém carrega continua na mão.
-- Na cozinha, cada marca recebe primeiro um móvel, sempre o mesmo, e depois um objeto em cima dele: fogão, bancada e geladeira, nas marcas 1, 2 e 3. Só com os dois a marca vale.
+- Na cozinha, cada marca recebe primeiro um móvel, sempre o mesmo, e depois um objeto em cima dele: fogão, bancada e geladeira, nas marcas 1, 2 e 3. Só com os dois a marca vale. Com as 6 peças prontas, um enfeite aparece no alto do cenário, e some se algo se gasta.
 - Alguns objetos dos outros programas não vêm prontos: são duas peças no depósito, montadas na oficina. No fim do bloco, o que está no palco volta em peças, inteiras. Montado e deixado fora do palco, continua pronto.
 - Alguns objetos se gastam depois que a câmera os mostra, se estavam certos e inteiros. O bolo é comido: a bancada fica vazia, e outro bolo aparece no depósito. Os outros objetos pequenos ficam na marca sem valer, até serem recarregados na oficina. A câmera espera um mínimo antes de voltar àquela marca: 18 s para o bolo e 12 s para os outros. Os objetos grandes nunca se gastam.
 - O apresentador é um só e vai para o estúdio que está ao vivo. Trocar a roupa antes da hora prejudica o programa que está no ar.
@@ -140,7 +140,7 @@ Atuar cria a escolha principal: um jogador entra em cena para cobrir uma marca v
 
 Cada jogador tem a própria tela, então o jogo pode mostrar informações diferentes a cada um. Isso não funciona no mesmo sofá e torna a conversa necessária.
 
-- **Roteiro privado:** só o diretor vê o que montar, as silhuetas do que falta e a próxima posição da câmera. A equipe sabe só quantos dos 3 objetos estão prontos em cada cenário, e o anfitrião não envia quais. No palco, ela vê o número de cada marca; o diretor vê também um visto no que está certo e, com a roupa errada, um balão com a certa em cima do apresentador. O programa do bloco e o próximo todos sabem, porque os cenários mostram. Ele também carrega objetos, e o papel troca a cada bloco.
+- **Roteiro privado:** só o diretor vê o que montar, as silhuetas do que falta e a próxima posição da câmera. A equipe sabe só quantos dos 3 objetos estão prontos em cada cenário, ou quantas das 6 peças na cozinha, e o anfitrião não envia quais. No palco, ela vê o número de cada marca; o diretor vê também um visto no que está certo e, com a roupa errada, um balão com a certa em cima do apresentador. O programa do bloco e o próximo todos sabem, porque os cenários mostram. Ele também carrega objetos, e o papel troca a cada bloco.
 - **Sinalização:** quem está sem microfone ainda consegue pedir um objeto ou apontar um lugar.
 - **Voz:** o protótipo usa Discord; voz dentro do jogo fica para depois.
 
@@ -148,7 +148,7 @@ Cada jogador tem a própria tela, então o jogo pode mostrar informações difer
 
 O online é o modo principal. Os outros dois usam as mesmas fases e regras, e nenhum se mistura com o online.
 
-- **Painel do topo:** um cartão por programa. O diretor vê nele os ícones dos 3 objetos e da roupa, com um ✓ no que já está certo. Com 3 programas, só um cartão é grande: o do cenário que se monta agora.
+- **Painel do topo:** um cartão por programa. O diretor vê nele os ícones dos 3 objetos e da roupa, com um ✓ no que já está certo. Na cozinha, o ícone de cada marca é o da próxima peça, antes o móvel e depois o objeto, e o ✓ só vem com os dois. Com 3 programas, só um cartão é grande: o do cenário que se monta agora.
 - **Sozinho:** o jogador é sempre o diretor e vê o roteiro inteiro. Vira uma corrida contra o tempo, com metas de estrelas próprias. Abrir as opções pausa a partida.
 - **No mesmo PC:** de 2 a 4 pessoas em uma tela só. O roteiro aparece para todos, e não há diretor. O desafio é dividir as tarefas e fugir da câmera. Cada pessoa usa um controle ou metade do teclado, e entra apertando o próprio botão de pegar. Qualquer um pausa, e a partida também para se um controle desligar.
 

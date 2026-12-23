@@ -12,7 +12,7 @@ const TAMANHO_DO_ICONE: Vector2 = Vector2(16, 16)
 func teste_todo_pedido_do_roteiro_tem_icone() -> void:
 	var vistos: Dictionary[String, bool] = {}
 	for programa: Dictionary in Programas.TODOS.values():
-		for id: int in programa["objetos"]:
+		for id: int in programa["objetos"] + programa.get("moveis", {}).values():
 			_conferir_icone(Objetos.TODOS[id], vistos)
 	for figurino: Dictionary in Figurinos.TODOS.values():
 		_conferir_icone(figurino, vistos)

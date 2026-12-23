@@ -37,6 +37,11 @@ static func todos() -> Dictionary[int, Dictionary]:
 	return lista
 
 
+## O que aparece no alto do cenário quando a montagem deste tema está completa.
+static func enfeite(tema: int) -> String:
+	return PASTA % _ler()["temas"].values()[tema]["enfeite"]
+
+
 static func _vetor(par: Array) -> Vector2:
 	return Vector2(par[0], par[1])
 

@@ -42,6 +42,11 @@ const APARENCIA: Dictionary[int, Dictionary] = {
 	Estado.A_SEGUIR: { "nome": "A SEGUIR", "placa": FITA, "letra": CONTORNO, "escuro": 0.12 },
 	Estado.AO_VIVO: { "nome": "AO VIVO", "placa": VERMELHO, "letra": BRANCO, "escuro": 0.0 },
 }
+## Do alto do painel até o enfeite.
+const ALTURA_DO_ENFEITE: float = 1.0
+## Os blocos da montagem ficam em três grupos, um por marca.
+const GRUPOS_DE_BLOCOS: int = 3
+const LARGURA_DO_GRUPO: int = 19
 const LUMINARIAS: Array[float] = [40.0, 101.0, 187.0, 248.0]
 const MEIO_DO_FEIXE: float = 34.0
 
@@ -66,11 +71,17 @@ const MEIO_DO_FEIXE: float = 34.0
 		if cenario != valor:
 			cenario = valor
 			_redesenhar()
-## Quantos objetos já estão certos. Só aparece antes de entrar no ar.
-@export var prontos: int = 0:
+## Quais partes da montagem já estão certas. Só aparecem antes de entrar no ar.
+var partes: Array[bool] = []:
 	set(valor):
-		if prontos != valor:
-			prontos = valor
+		if partes != valor:
+			partes = valor
+			_redesenhar()
+## O sprite que vai no alto do cenário, ou vazio.
+var enfeite: String = "":
+	set(valor):
+		if enfeite != valor:
+			enfeite = valor
 			_redesenhar()
 ## Segundos até entrar no ar. Só aparece a seguir.
 @export var contagem: int = 0:
@@ -207,6 +218,8 @@ func _desenhar_fundo() -> void:
 		var arte: String = Programas.TODOS[programa]["arte"]
 		_trocar_parte(Layout.sprite_do_programa(arte, "painel"), Vector2.ZERO, pronto)
 		_trocar_parte(Layout.sprite_do_programa(arte, "piso"), _palco.position, pronto)
+	if enfeite != "":
+		_fundo.draw_texture(_textura(enfeite), Vector2(0, ALTURA_DO_ENFEITE))
 	_fundo.draw_rect(Rect2(0, _palco.position.y - 1, _palco.size.x, 1), CONTORNO)
 	# A penumbra fica embaixo dos objetos e das silhuetas, para eles se destacarem.
 	_fundo.draw_rect(Rect2(Vector2.ZERO, Vector2(_painel.x, fim)), Color(SOMBRA, APARENCIA[estado]["escuro"]))
@@ -316,12 +329,26 @@ func _desenhar_placa() -> void:
 		_desenhar_blocos()
 
 
-## Um bloco por marca, cheio para cada objeto pronto.
+static func largura_do_bloco(quantos: int) -> int:
+	@warning_ignore("integer_division")
+	return (LARGURA_DO_GRUPO + 1) / maxi(quantos / GRUPOS_DE_BLOCOS, 1) - 1
+
+
+## A partir do primeiro bloco: 1 pixel entre os do mesmo grupo e 2 entre os grupos.
+static func lugar_do_bloco(i: int, quantos: int) -> Vector2:
+	@warning_ignore("integer_division")
+	var por_grupo: int = maxi(quantos / GRUPOS_DE_BLOCOS, 1)
+	@warning_ignore("integer_division")
+	return Vector2((LARGURA_DO_GRUPO + 2) * (i / por_grupo) + (largura_do_bloco(quantos) + 1) * (i % por_grupo), 0)
+
+
+## Um bloco por parte da montagem, cheio se ela está pronta.
 func _desenhar_blocos() -> void:
 	var caixa: Rect2 = Rect2(roundf(_painel.x / 2.0) - 32, 13, 64, 8)
 	_frente.draw_rect(caixa, CONTORNO)
-	for i: int in _marcas.size():
-		_frente.draw_rect(Rect2(caixa.position + Vector2(1 + 21 * i, 1), Vector2(20, 5)), BLOCO_PRONTO if i < prontos else BLOCO_VAZIO)
+	for i: int in partes.size():
+		_frente.draw_rect(Rect2(caixa.position + Vector2(1, 1) + lugar_do_bloco(i, partes.size()),
+				Vector2(largura_do_bloco(partes.size()), 5)), BLOCO_PRONTO if partes[i] else BLOCO_VAZIO)
 
 
 func _cantos(area: Rect2, comprimento: float, grossura: float, cor: Color) -> void:

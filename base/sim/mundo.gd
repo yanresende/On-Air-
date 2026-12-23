@@ -411,6 +411,11 @@ func objeto_final(encaixe: int) -> int:
 	return objeto_no_encaixe(encaixe)
 
 
+## Se este encaixe recebe algo em cima e já tem o que vai embaixo.
+func tem_o_suporte(encaixe: int) -> bool:
+	return encaixe in suportes.values() and objeto_no_encaixe(encaixe) != NENHUM
+
+
 ## Se há outro objeto em cima deste. Assim, ninguém o tira dali.
 func tem_algo_em_cima(id_objeto: int) -> bool:
 	for em_cima: int in suportes:

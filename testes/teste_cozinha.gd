@@ -2,6 +2,8 @@ extends "res://testes/caso_com_turno.gd"
 ## A cozinha: cada marca recebe um móvel, e cada móvel, um objeto.
 
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
+const Cozinha: GDScript = preload("res://dados/cozinha.gd")
+const EstudioDeTv: GDScript = preload("res://visual/estudio_de_tv.gd")
 const COZINHA: int = 1
 const FOGAO: int = 1
 const BANCADA: int = 2
@@ -95,7 +97,7 @@ func teste_montar_pela_rede_e_o_que_a_audiencia_ve() -> void:
 	_andar_com_turno(30)
 	for id: int in _turnos:
 		verificar_igual(_mundos[id].objeto_no_encaixe(no_ar), BANCADA, "bancada na tela de %d" % id)
-		verificar_igual(_turnos[id].prontos_agora, 0, "só o móvel não conta")
+		verificar_igual(_turnos[id].prontos_agora, 1, "o móvel é uma das 6 partes")
 	_mesma_situacao(no_ar, Audiencia.Situacao.SO_O_MOVEL, "falta o objeto")
 	_convidado_leva(PANELA, no_ar)
 	for id: int in _mundos:
@@ -106,8 +108,21 @@ func teste_montar_pela_rede_e_o_que_a_audiencia_ve() -> void:
 	_andar_com_turno(30)
 	for id: int in _turnos:
 		verificar_igual(_mundos[id].objeto_final(no_ar), BOLO, "bolo na tela de %d" % id)
-		verificar_igual(_turnos[id].prontos_agora, 1, "um pronto na tela de %d" % id)
+		verificar_igual(_turnos[id].prontos_agora, 2, "móvel e objeto na tela de %d" % id)
 	_mesma_situacao(no_ar, Audiencia.Situacao.OBJETO_CERTO, "a audiência sobe")
+
+
+func teste_a_barra_tem_uma_parte_por_peca() -> void:
+	verificar_igual(Programas.partes(COZINHA), 6, "móveis e objetos")
+	verificar_igual(Programas.partes(2), 3, "os outros programas não mudam")
+	verificar(ResourceLoader.exists(Cozinha.enfeite(0)), "o enfeite do tema existe")
+	for quantos: int in [3, 6]:
+		var fim: float = -1.0
+		for i: int in quantos:
+			var x: float = EstudioDeTv.lugar_do_bloco(i, quantos).x
+			verificar(x > fim, "um bloco não cobre o outro")
+			fim = x + EstudioDeTv.largura_do_bloco(quantos)
+		verificar_igual(fim, 61.0, "a barra tem o mesmo tamanho com %d" % quantos)
 
 
 func teste_moveis_que_ja_comecam_montados() -> void:

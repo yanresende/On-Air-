@@ -9,6 +9,7 @@ const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
 const DadosDosObjetos: GDScript = preload("res://dados/objetos.gd")
 const Figurinos: GDScript = preload("res://dados/figurinos.gd")
+const EstudioDeTv: GDScript = preload("res://visual/estudio_de_tv.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Progresso: GDScript = preload("res://tv/progresso.gd")
 const INTERFACE: String = "res://arte/partida/interface/%s.png"
@@ -45,6 +46,8 @@ var _sou_diretor: bool = false
 var _sou_anfitriao: bool = false
 ## As marcas com o objeto que o roteiro pede, inteiro. Só para quem tem o roteiro.
 var _prontas: Array[int] = []
+## As marcas em que o móvel já está no lugar.
+var _com_movel: Array[int] = []
 ## Quanto falta para o primeiro programa entrar no ar, ou zero.
 var _falta_para_o_ar: float = 0.0
 ## Alcança o valor aos poucos. A diferença, ao cair, aparece em vermelho na barra.
@@ -76,12 +79,13 @@ func _ready() -> void:
 
 
 func mostrar(turno: Turno, tempo: float, meu_id: int, sou_anfitriao: bool, prontas: Array[int],
-		delta: float) -> void:
+		com_movel: Array[int], delta: float) -> void:
 	_turno = turno
 	_tempo = tempo
 	_sou_diretor = turno.diretor == meu_id
 	_sou_anfitriao = sou_anfitriao
 	_prontas = prontas
+	_com_movel = com_movel
 	_falta_para_o_ar = turno.falta_para_o_ar(tempo)
 	_valor_mostrado = lerpf(_valor_mostrado, turno.audiencia, minf(4.0 * delta, 1.0))
 	_falta_da_mudanca = maxf(_falta_da_mudanca - delta, 0.0)
@@ -274,27 +278,38 @@ func _desenhar_cartao(cartao: Rect2, id: int) -> void:
 	var marcas: Array[int] = _marcas_de(id)
 	if marcas.is_empty():
 		# Quem não dirige sabe quanto falta, mas não o quê.
-		var contagem: String = "%d/%d" % [_prontos_de(id), DadosDoEstudio.MARCAS_DO_PALCO.size()]
+		var contagem: String = "%d/%d" % [_prontos_de(id), Programas.partes(id)]
 		_letras(canto + Vector2(116, 11), contagem, CONTORNO, 2)
-		_desenhar_blocos(canto, _prontos_de(id))
+		var cheios: Array[bool] = []
+		for i: int in Programas.partes(id):
+			cheios.append(i < _prontos_de(id))
+		_desenhar_blocos(canto, cheios)
 		return
-	var prontos: int = 0
+	var moveis: Dictionary = Programas.TODOS[id].get("moveis", {})
+	var prontos: Array[bool] = []
 	for i: int in marcas.size():
 		var pronto: bool = marcas[i] in _prontas
-		prontos += int(pronto)
+		# O ícone é o da próxima peça: antes o móvel, depois o objeto.
+		var peca: int = _turno.roteiro[marcas[i]]
+		if not moveis.is_empty():
+			prontos.append(marcas[i] in _com_movel)
+			if marcas[i] not in _com_movel:
+				peca = moveis[DadosDoEstudio.numero_da_marca(marcas[i])]
+		prontos.append(pronto)
 		var vaga: Vector2 = canto + VAGAS_DOS_OBJETOS[i]
 		var mudou: bool = marcas[i] in _mudaram and _falta_da_mudanca > 0.0
-		_desenhar_icone(vaga, VAGA_DE_OBJETO, DadosDosObjetos.TODOS[_turno.roteiro[marcas[i]]]["icone"], pronto, mudou)
+		_desenhar_icone(vaga, VAGA_DE_OBJETO, DadosDosObjetos.TODOS[peca]["icone"], pronto, mudou)
 		var numero: String = str(DadosDoEstudio.numero_da_marca(marcas[i]))
 		_letras(Vector2(_meio(Rect2(vaga, Vector2(18, 18)), numero), canto.y + 25), numero, FRACO)
 	_desenhar_blocos(canto, prontos)
 	_desenhar_roupa(canto + VAGA_DA_ROUPA, id)
 
 
-## Um bloco por marca do palco, cheio para cada objeto pronto.
-func _desenhar_blocos(canto: Vector2, prontos: int) -> void:
-	for i: int in DadosDoEstudio.MARCAS_DO_PALCO.size():
-		draw_rect(Rect2(canto + Vector2(5 + 21 * i, 27), Vector2(19, 4)), BOM if i < prontos else BARRA_VAZIA)
+## Um bloco por parte da montagem. Na cozinha, dois por marca, juntos: o móvel e o objeto.
+func _desenhar_blocos(canto: Vector2, cheios: Array[bool]) -> void:
+	for i: int in cheios.size():
+		draw_rect(Rect2(canto + Vector2(5, 27) + EstudioDeTv.lugar_do_bloco(i, cheios.size()),
+				Vector2(EstudioDeTv.largura_do_bloco(cheios.size()), 4)), BOM if cheios[i] else BARRA_VAZIA)
 
 
 func _prontos_de(id: int) -> int:
@@ -313,7 +328,7 @@ func _desenhar_compacto(cartao: Rect2, id: int) -> void:
 		# O programa no ar pode pedir outra roupa, e isto é tudo que cabe dele.
 		_desenhar_roupa(canto + ROUPA_NO_COMPACTO, id)
 	else:
-		_letras(canto + Vector2(28, 9), "%d/%d" % [_prontos_de(id), DadosDoEstudio.MARCAS_DO_PALCO.size()], CONTORNO)
+		_letras(canto + Vector2(28, 9), "%d/%d" % [_prontos_de(id), Programas.partes(id)], CONTORNO)
 
 
 ## As marcas do roteiro no estúdio deste programa, em ordem. Vazio para quem não tem o roteiro.
