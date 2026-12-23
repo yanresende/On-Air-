@@ -403,7 +403,7 @@ Ideia do Yan: a equipe também precisa cuidar da troca de programa. Muda a regra
 
 **Yan confere:** alguém sempre corre para a mesa, a tela preta assusta sem estragar a partida, e quem joga sozinho dá conta.
 
-### [ ] M8. Produção, reino e plantas novas
+### [x] M8. Produção, reino e plantas novas
 
 O pedido do Yan está em `arte/PEDIDO.md`, com os guias em `arte/producao/`, `arte/medieval/` e `arte/plantas/`. Um commit local por etapa e por mapa.
 
