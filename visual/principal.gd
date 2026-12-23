@@ -20,6 +20,7 @@ const Camera: GDScript = preload("res://tv/camera.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Cidade: GDScript = preload("res://tv/cidade.gd")
 const Progresso: GDScript = preload("res://tv/progresso.gd")
+const Registro: GDScript = preload("res://tv/registro.gd")
 const Dicas: GDScript = preload("res://tv/dicas.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const DadosDoEstudio: GDScript = preload("res://dados/estudio.gd")
@@ -80,6 +81,7 @@ const ACIMA_DO_TEXTO: Vector2 = Vector2(0, -12)
 var com_steam: bool = true
 ## Os testes automáticos trocam por outro, para não mexer no de quem joga.
 var _progresso: Progresso = Progresso.new()
+var _registro: Registro = Registro.new()
 var _rede: SalaDeRede
 var _comandos: Comandos = Comandos.new()
 ## Existe só enquanto o jogador está em uma sala.
@@ -498,7 +500,13 @@ func _physics_process(delta: float) -> void:
 			_turno.confirmar()
 		if jogando and _comandos.apertou_cidade() and _rede.sou_anfitriao():
 			_ir_a_cidade()
-		_turno.passo(_partida.tempo(), _mundo, _partida.usos())
+		_passo_do_turno()
+
+
+func _passo_do_turno() -> void:
+	_turno.passo(_partida.tempo(), _mundo, _partida.usos())
+	if _rede.sou_anfitriao():
+		_registro.passo(_partida.tempo(), Partida.PASSO, _mundo, _partida.usos())
 
 
 ## Diz por que o objeto não encaixou, a quem acabou de tentar.
@@ -567,7 +575,7 @@ func _passo_no_mesmo_pc(delta: float) -> void:
 	(_partida as PartidaLocal).passo_de_todos(entradas)
 	if _comandos.apertou_cidade():
 		_ir_a_cidade()
-	_turno.passo(_partida.tempo(), _mundo, _partida.usos())
+	_passo_do_turno()
 	for id: int in saem:
 		_mesmo_pc.sair(id)
 
@@ -612,7 +620,7 @@ func _passo_na_cidade(delta: float) -> void:
 			_turno.entrar_na_fase(fase)
 		elif entrar and fase != Cidade.NENHUMA:
 			_sons.tocar(&"aviso")
-	_turno.passo(_partida.tempo(), _mundo, _partida.usos())
+	_passo_do_turno()
 	for id: int in saem:
 		_mesmo_pc.sair(id)
 
@@ -795,6 +803,7 @@ func _comecar_partida() -> void:
 		_camera.dirigir(randi(), Ajustes.VELOCIDADE_DA_CAMERA, Ajustes.CAMERA_PARADA_MINIMA,
 				Ajustes.CAMERA_PARADA_MAXIMA, Ajustes.ANTECEDENCIA_DO_TRAJETO)
 		_turno.conduzir(randi(), DadosDoEstudio.MARCAS_DO_PALCO, 0.0, Ajustes.CORPO_DO_JOGADOR)
+		_registro.acompanhar(_turno)
 		_turno.evento_a_enviar.connect(_partida.enviar_evento)
 		_partida.evento_pedido.connect(_turno.receber_pedido)
 		_ir_a_cidade()

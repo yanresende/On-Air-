@@ -175,6 +175,7 @@ Entre as partidas, a equipe dirige a van da emissora por uma cidade vista de cim
 - O turno termina com 1 a 3 estrelas, conforme a audiência média: 1 é garantida, 2 a partir de 40 e 3 a partir de 65. Não há game over no meio do programa.
 - A partida só começa, ou recomeça, quando todos confirmam que estão prontos. No começo, os objetos vão para lugares sorteados do depósito; os quebrados continuam quebrados, e o figurino fica como estava.
 - Se alguém sai no meio, a partida acaba para todos, e quem ficou pode começar outra. Quem chega no meio entra jogando.
+- Para acertar o equilíbrio, o PC do anfitrião anota cada partida em um arquivo de texto: fase, modo, número de jogadores, média, estrelas e, por bloco, itens prontos, tela preta, flagrantes e o maior tempo parado. Não há nomes nem dados da Steam, e o jogo não o envia a ninguém.
 
 ## Protótipo de validação
 

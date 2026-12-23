@@ -322,6 +322,9 @@ L1 a L3 vêm antes do equilíbrio, para a D6 já ajustar todos os modos.
 - Velocidade, tempos e metas de estrelas por fase, a partir das anotações dos testes.
 - Ajuste para 2, 3 e 4 jogadores, se os testes mostrarem diferença.
 
+- [x] Registro das partidas: ao fim de cada uma, o PC do anfitrião guarda os números em `partidas.txt`
+- [ ] Ajuste dos números com as partidas registradas
+
 **Yan confere:** uma dupla e um grupo de 4 conseguem 2 estrelas nas fases 1 e 2 sem conhecer o jogo.
 
 M1 a M3 vêm depois da D6, porque ela muda quantas estrelas as pessoas ganham.

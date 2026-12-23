@@ -7,8 +7,10 @@ const Turno: GDScript = preload("res://tv/turno.gd")
 const Progresso: GDScript = preload("res://tv/progresso.gd")
 const PORTA: int = 25377
 const Preferencias: GDScript = preload("res://visual/preferencias.gd")
+const Registro: GDScript = preload("res://tv/registro.gd")
 const PREFERENCIAS: String = "user://teste_de_telas_preferencias.cfg"
 const ARQUIVO: String = "user://teste_de_telas.cfg"
+const REGISTRO: String = "user://teste_de_telas_partidas.txt"
 
 var _tela: Node
 
@@ -91,14 +93,16 @@ func teste_resultado_guarda_as_estrelas_e_abre_a_fase() -> void:
 
 
 func _apagar() -> void:
-	if FileAccess.file_exists(ARQUIVO):
-		DirAccess.remove_absolute(ARQUIVO)
+	for arquivo: String in [ARQUIVO, REGISTRO]:
+		if FileAccess.file_exists(arquivo):
+			DirAccess.remove_absolute(arquivo)
 
 
 func _abrir() -> void:
 	_tela = PRINCIPAL.instantiate()
 	_tela.com_steam = false
 	_tela._progresso = Progresso.new(ARQUIVO)
+	_tela._registro = Registro.new(REGISTRO)
 	# Terminar uma partida desliga as dicas: nunca no arquivo de quem roda os testes.
 	if FileAccess.file_exists(PREFERENCIAS):
 		DirAccess.remove_absolute(PREFERENCIAS)
