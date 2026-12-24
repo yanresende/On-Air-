@@ -25,6 +25,8 @@ Os números de estrelas continuam a escada das fases atuais (a 11 pede 20).
 | 15 | Estação espacial | Jornal e culinária | Portais ligam salas fechadas e trocam de destino | Portais |
 | 16 | Circo | Esporte e culinária | Canhão humano lança o jogador por cima do picadeiro | Fases com plataformas e saltos |
 | 17 | Sessão da meia-noite | Novela e reino | Bastidor no escuro, com uma lanterna que passa de mão em mão | Fases escuras |
+| 18 | Cozinha em chamas | Culinária e novela | Tomadas pegam fogo, o fogo passa para os objetos e o extintor apaga | O fogo na cozinha |
+| 19 | Cobertura com ventania | Jornal e esporte | Rajadas de vento empurram e podem levar o que está solto para fora do prédio | Fases com vento |
 
 ### 12. Cruzeiro: o convés que balança
 
@@ -70,6 +72,20 @@ Os números de estrelas continuam a escada das fases atuais (a 11 pede 20).
 - Uma **lanterna** é um objeto: quem a leva enxerga longe, mas ocupa a mão e não carrega mais nada. Largada, ilumina um pouco em volta. Quem não tem lanterna enxerga só em volta de si.
 - Lâmpadas fracas fixas marcam o depósito e o camarim.
 - Conversa que provoca: "traz a luz aqui!", "o sofá está à sua esquerda".
+
+### 18. Cozinha em chamas: o extintor
+
+- Quatro tomadas velhas no bastidor. De tempos em tempos, uma pega fogo; o anfitrião sorteia qual e quando.
+- O fogo passa para o que está solto por perto depois de alguns segundos, e de um objeto em chamas para os vizinhos. O que queima tempo demais fica quebrado e vai para a oficina. Objeto em chamas não se pega.
+- O **extintor** é um objeto, como a lanterna: com ele na mão, perto do fogo, segura-se o botão de usar um instante e apaga tudo em volta.
+- Conversa que provoca: "fogo no depósito!", "cadê o extintor?".
+
+### 19. Cobertura com ventania: segurem tudo
+
+- Os estúdios ficam no alto de um prédio, sem parede em volta.
+- A cada ciclo, um aviso mostra de que lado vem a próxima rajada. Durante a rajada, o vento empurra quem anda e arrasta o que está solto.
+- O que passa da borda do prédio cai e volta ao depósito depois de um tempo, como o que cai na água na praia. Encaixado ou na mão, nada voa.
+- Conversa que provoca: "segura a bola!", "vento da direita!".
 
 ## Ordem de trabalho
 

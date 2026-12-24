@@ -149,6 +149,29 @@ def lanterna():
     imagem.save(SAIDA + "sprites/lanterna.png")
 
 
+def chamas():
+    imagem = Image.new("RGB", TELA, (176, 170, 160))
+    desenho = ImageDraw.Draw(imagem)
+    # Ladrilhos de cozinha, com os fios velhos correndo pelo chão.
+    for y in range(0, 540, 24):
+        desenho.line([(0, y), (960, y)], fill=(156, 150, 142))
+    for x in range(0, 960, 24):
+        desenho.line([(x, 0), (x, 540)], fill=(156, 150, 142))
+    for (x0, y0), (x1, y1) in [((220, 290), (220, 230)), ((740, 290), (740, 230)), ((300, 460), (300, 530)), ((660, 460), (660, 530))]:
+        desenho.line([(x0, y0), (x1, y1)], fill=(60, 54, 70), width=3)
+    imagem.save(SAIDA + "chamas.png")
+
+
+def extintor():
+    imagem = Image.new("RGBA", (16, 24), (0, 0, 0, 0))
+    desenho = ImageDraw.Draw(imagem)
+    contorno(desenho, (3, 6, 12, 23), (214, 52, 44))
+    contorno(desenho, (5, 1, 10, 6), (40, 40, 48))
+    desenho.line([(10, 3), (15, 8)], fill=(40, 40, 48), width=2)
+    desenho.rectangle((5, 12, 10, 16), fill=(240, 236, 228))
+    imagem.save(SAIDA + "sprites/extintor.png")
+
+
 navio()
 gincana()
 tanque()
@@ -157,3 +180,5 @@ estacao()
 circo()
 meia_noite()
 lanterna()
+chamas()
+extintor()

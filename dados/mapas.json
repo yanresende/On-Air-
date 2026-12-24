@@ -680,6 +680,20 @@
    "avisos": {"aberta": "", "avisando": "", "fechada": "", "caiu": "", "movel": ""},
    "sons": {},
    "bastidor": [{"sprite": "bastidor/mesa_diretor_2", "x": 880, "y": 340}, {"sprite": "bastidor/arara", "x": 760, "y": 200}, {"sprite": "bastidor/camarim", "x": 880, "y": 200}, {"sprite": "bastidor/bancada_conserto", "x": 870, "y": 470}, {"sprite": "bastidor/extintor", "x": 936, "y": 468}]
+  },
+  "chamas": {
+   "_acrescentado": "Fase 18, provisoria ate a arte do Claude Design. fogo: tomadas onde o fogo comeca; intervalo em segundos entre uma tomada pegar fogo e a proxima; espalha_em e raio: depois de quanto tempo e ate onde o fogo passa para o que esta solto; queima_em: quanto tempo um objeto queima ate quebrar; maximo: quantas tomadas acesas ao mesmo tempo; extintor e o objeto que apaga, com raio_do_extintor e segundos_de_apagar.",
+   "planta_nova": true,
+   "estudios": [{"numero": 1, "x": 24, "y": 14}, {"numero": 2, "x": 648, "y": 14}],
+   "painel": "topo_centro",
+   "chao": [8, 14, 944, 516],
+   "deposito": [392, 372, 176, 140],
+   "fileiras": [40, 84, 122],
+   "entradas": [[300, 360], [660, 360], [200, 400], [760, 400]],
+   "fogo": {"tomadas": [[220, 290], [740, 290], [300, 460], [660, 460]], "intervalo": [12.0, 20.0], "espalha_em": 5.0, "raio": 60.0, "queima_em": 7.0, "maximo": 2, "extintor": 92, "raio_do_extintor": 70.0, "segundos_de_apagar": 0.8},
+   "avisos": {"aberta": "", "avisando": "", "fechada": "", "caiu": "", "movel": ""},
+   "sons": {},
+   "bastidor": [{"sprite": "bastidor/mesa_diretor_2", "x": 480, "y": 320}, {"sprite": "bastidor/arara", "x": 50, "y": 470}, {"sprite": "bastidor/camarim", "x": 130, "y": 470}, {"sprite": "bastidor/bancada_conserto", "x": 870, "y": 470}]
   }
  },
  "objeto_volta_s": 3,

@@ -13,6 +13,7 @@ const Inclinacao: GDScript = preload("res://base/sim/inclinacao.gd")
 const Transito: GDScript = preload("res://base/sim/transito.gd")
 const Portais: GDScript = preload("res://base/sim/portais.gd")
 const Lancador: GDScript = preload("res://base/sim/lancador.gd")
+const Fogo: GDScript = preload("res://base/sim/fogo.gd")
 ## O tamanho de um portal; a posição é o canto de cima à esquerda.
 const TAMANHO_DO_PORTAL: Vector2 = Vector2(40, 48)
 ## Os números pintados no chão de cada palco. Na partida, cada marca tem um id próprio, com o
@@ -346,6 +347,29 @@ func velocidade_da_corrente() -> float:
 
 
 ## As regras do bicho deste mapa, com os lugares já como Vector2, ou vazio.
+## O fogo do mapa, apagado, ou null.
+func novo_fogo() -> Fogo:
+	if not desafio.has("fogo"):
+		return null
+	var regras: Dictionary = desafio["fogo"]
+	var fogo: Fogo = Fogo.new()
+	fogo.focos.assign(regras["tomadas"].map(_ponto))
+	fogo.intervalo = _ponto(regras["intervalo"])
+	fogo.espalha_em = regras["espalha_em"]
+	fogo.raio = regras["raio"]
+	fogo.queima_em = regras["queima_em"]
+	fogo.maximo = int(regras["maximo"])
+	return fogo
+
+
+## O objeto que apaga o fogo, quão longe e em quanto tempo. Sem fogo, o extintor é 0.
+func extintor() -> Dictionary:
+	if not desafio.has("fogo"):
+		return { "objeto": 0, "raio": 0.0, "segundos": 0.0 }
+	var regras: Dictionary = desafio["fogo"]
+	return { "objeto": int(regras["extintor"]), "raio": float(regras["raio_do_extintor"]), "segundos": float(regras["segundos_de_apagar"]) }
+
+
 ## Os canhões e escorregadores do mapa.
 func novos_lancadores() -> Array[Lancador]:
 	var lista: Array[Lancador] = []

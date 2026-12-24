@@ -41,11 +41,13 @@ signal pedido_mudou(marca: int, estado: int)
 signal quebra_mudou(estado: int)
 ## Um veículo pegou o jogador, que fica tonto até "ate".
 signal atropelou(jogador: int, ate: float)
+## Só nos convidados: o que está queimando agora.
+signal fogo_recebido(focos: PackedInt32Array, objetos: PackedInt32Array)
 
 ## ROTEIRO, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
 enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO, FASE, RESULTADO,
 		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA, CIDADE, BUZINA, GASTOU,
-		ROUPA_ESCOLHIDA, PRONTOS, PASSAGEM, CAIU, CARANGUEJO, CORTE, PEDIDO, QUEBRA, TRANSITO, ATROPELADO }
+		ROUPA_ESCOLHIDA, PRONTOS, PASSAGEM, CAIU, CARANGUEJO, CORTE, PEDIDO, QUEBRA, TRANSITO, ATROPELADO, FOGO }
 ## INTERROMPIDA: alguém saiu com o programa no ar. Quem ficou pode começar outro.
 enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
 ## Entre dois programas: no INTERVALO, falta alguém cortar na mesa do diretor; na TELA_PRETA, passou da hora.
@@ -147,6 +149,8 @@ var virado: bool = false
 var caranguejo: Caranguejo
 ## Os veículos da rua, ou null se o mapa não tem uma.
 var transito: Transito
+## O fogo recomeça no primeiro passo da partida, quando o anfitrião tem o mundo à mão.
+var _fogo_recomeca: bool = false
 ## Só no chefão: marca -> [Pedidos.Estado, item, segundo item do crítico]. Os itens são ESCONDIDO para quem
 ## não é o diretor.
 var pedidos_das_marcas: Dictionary[int, Array] = {}
@@ -316,6 +320,12 @@ func quantos_jogadores() -> int:
 ## progresso do camarim, para mostrar na tela.
 func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 	mundo.acompanhar_passagens(tempo)
+	if mundo.fogo != null and _sorteio != null and bloco > 0 and fase != Fase.RESULTADO:
+		if _fogo_recomeca:
+			_fogo_recomeca = false
+			mundo.fogo.recomecar(_sorteio.randi(), tempo)
+			mundo.fogo_mudou.emit()
+		mundo.queimar(tempo)
 	_acompanhar_o_disco()
 	# O relógio do convidado dá um salto ao entrar e se ajusta um pouco depois.
 	var delta: float = clampf(tempo - _tempo_anterior, 0.0, MAIOR_PASSO)
@@ -472,6 +482,9 @@ func receber(evento: Array) -> void:
 	elif _formato(evento, Evento.TRANSITO, [TYPE_INT, TYPE_FLOAT]):
 		if transito != null:
 			transito.recomecar(evento[1], evento[2])
+	elif _formato(evento, Evento.FOGO, [TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT32_ARRAY]):
+		if _sorteio == null:
+			fogo_recebido.emit(evento[1], evento[2])
 	elif _formato(evento, Evento.ATROPELADO, [TYPE_INT, TYPE_FLOAT]):
 		atropelou.emit(evento[1], evento[2])
 	elif _formato(evento, Evento.BUZINA, [TYPE_INT]):
@@ -611,6 +624,11 @@ func _acertar_vagas() -> void:
 		_enviar(TODOS, [Evento.FASE, fase, PackedInt32Array(ainda_prontos)])
 	for id: int in chegaram:
 		_apresentar(id)
+
+
+## Só o anfitrião: conta a todos o que está queimando.
+func avisar_fogo(focos: PackedInt32Array, objetos: PackedInt32Array) -> void:
+	_enviar(TODOS, [Evento.FOGO, focos, objetos])
 
 
 ## Só o anfitrião: conta a todos que um veículo pegou o jogador.
@@ -898,6 +916,7 @@ func _comecar_turno(tempo: float) -> void:
 	quebra = null
 	if transito != null:
 		_enviar(TODOS, [Evento.TRANSITO, _sorteio.randi(), tempo])
+	_fogo_recomeca = true
 	var no_ar_em: float = tempo + (0.0 if _segundos_por_bloco > 0.0 else Fases.preparo(escolha, _equipe, _blocos[0].programa))
 	_comecar_bloco(1, no_ar_em)
 	_enviar_audiencia(tempo)

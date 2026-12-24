@@ -467,6 +467,8 @@ Plano em `arte/PEDIDO_FASES_NOVAS.md`; arte pelo prompt de `arte/PROMPT_CLAUDE_D
 - [x] F15. Estação espacial: portais. Jornal e culinária (o reino pedia máquinas demais). Portais e fundo provisórios; a equipe simulada perde 2 s a cada troca de módulo
 - [x] F16. Circo: o canhão humano. Esporte e culinária (com o show, 4 pessoas ficavam paradas). Canhões, redes, escorregadores e fundo provisórios; a equipe simulada usa canhão e escorregador
 - [x] F17. Sessão da meia-noite: a lanterna. Novela e reino. Escuro desenhado por cima da sala; lanterna e fundo provisórios. A equipe simulada não sente o escuro: o ritmo dela não diz se ficou difícil demais
+- [x] F18. Cozinha em chamas: o extintor. Culinária e novela. Tomadas, chamas e espuma desenhadas em formas simples; extintor provisório. A equipe simulada não apaga fogo: o ritmo dela não mede o fogo
+- [ ] F19. Cobertura com ventania: segurem tudo
 - [ ] Arte do Claude Design no lugar dos provisórios
 - [ ] Bairro novo da cidade
 

@@ -30,7 +30,7 @@ const MODOS: Dictionary[String, int] = { "automatico": Producao.Modo.AUTOMATICO,
 const PROGRAMAS: Dictionary[int, String] = { 1: "cozinha", 2: "jornal", 3: "esporte", 4: "novela", 5: "show", 6: "reino", 7: "cafeteria" }
 ## Mapa -> o nome dele no arquivo. Os que não estão aqui ainda não têm caixas.
 static var mapas: Dictionary[String, String] = { "mapa_2_estudios": "atual", "metro": "metro", "praia": "praia", "estrada": "estrada", "neve": "neve",
-		"castelo": "castelo", "emissora": "emissora", "giratorio": "giratorio", "cafeteria": "cafeteria", "navio": "navio", "gincana": "gincana", "avenida": "avenida", "estacao": "estacao", "circo": "circo", "meia_noite": "meia_noite" }
+		"castelo": "castelo", "emissora": "emissora", "giratorio": "giratorio", "cafeteria": "cafeteria", "navio": "navio", "gincana": "gincana", "avenida": "avenida", "estacao": "estacao", "circo": "circo", "meia_noite": "meia_noite", "chamas": "chamas" }
 ## Enfeites que ficariam no lugar das caixas e das máquinas, ou que parecem uma delas.
 const SEM_ENFEITES: Dictionary[String, Array] = {
 	"mapa_2_estudios": [Vector2(60, 470), Vector2(144, 470), Vector2(228, 470), Vector2(330, 508), Vector2(380, 506)],

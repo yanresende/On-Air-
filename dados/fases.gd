@@ -275,6 +275,19 @@ static var todas: Dictionary[int, Dictionary] = {
 		"gastam": [[12], [12, 301], [11, 12, 301, 302], [11, 12, 301, 302]],
 		"gastam_no_fim": [[12, 301], [11, 12, 301, 302], [11, 12, 301, 302], [11, 12, 301, 302]],
 	},
+	18: {
+		"nome": "Cozinha em chamas",
+		"estrelas": 34,
+		"mapa": "chamas",
+		"programas": { 1: 1, 4: 2 },
+		"novidades": ["FOGO NAS TOMADAS: USE O EXTINTOR"],
+		"extras": { 92: [330, 330] },
+		"preparo": [40.0, 26.0, 22.0, 20.0],
+		"segundos": [55.0, 28.0, 20.0, 17.0],
+		"pecas": [[], [], [], []],
+		"gastam": [[202], [202, 11], [201, 202, 11, 12], [201, 202, 11, 12]],
+		"gastam_no_fim": [[202, 11], [201, 202, 11, 12], [201, 202, 11, 12], [201, 202, 11, 12]],
+	},
 }
 
 

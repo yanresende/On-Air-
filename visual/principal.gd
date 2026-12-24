@@ -60,6 +60,7 @@ const DesenhoDoTransito: GDScript = preload("res://visual/transito.gd")
 const DesenhoDosPortais: GDScript = preload("res://visual/portais.gd")
 const DesenhoDosLancadores: GDScript = preload("res://visual/lancadores.gd")
 const DesenhoDoEscuro: GDScript = preload("res://visual/escuro.gd")
+const DesenhoDoFogo: GDScript = preload("res://visual/fogo.gd")
 ## Do canto do estúdio até um pouco abaixo do palco, para a câmera também ficar na luz.
 const ABAIXO_DO_PALCO_NA_LUZ: float = 24.0
 const Portais: GDScript = preload("res://base/sim/portais.gd")
@@ -151,6 +152,7 @@ var _transito: Node2D = DesenhoDoTransito.new()
 var _portais: Node2D = DesenhoDosPortais.new()
 var _lancadores: Node2D = DesenhoDosLancadores.new()
 var _escuro: ColorRect = DesenhoDoEscuro.new()
+var _fogo: Node2D = DesenhoDoFogo.new()
 @onready var _maquinas: Maquinas = $Sala/Maquinas
 @onready var _passageiros: Passageiros = $Sala/Passageiros
 @onready var _apresentador: Apresentador = $Sala/Apresentador
@@ -197,6 +199,8 @@ func _ready() -> void:
 	_sala.move_child(_portais, _transito.get_index() + 1)
 	_sala.add_child(_lancadores)
 	_sala.move_child(_lancadores, _portais.get_index() + 1)
+	_sala.add_child(_fogo)
+	_sala.move_child(_fogo, _lancadores.get_index() + 1)
 	# O escuro fica por cima de tudo o que está na sala.
 	_sala.add_child(_escuro)
 	var opcoes: Opcoes = Opcoes.ler(OS.get_cmdline_user_args())
@@ -422,6 +426,7 @@ func _process(delta: float) -> void:
 		_portais.mostrar(portais[0] if not portais.is_empty() else null, tempo)
 		_lancadores.mostrar(_mundo.lancadores, _mundo.tontos())
 		_mostrar_escuro(posicoes)
+		_mostrar_fogo(posicoes, tempo)
 		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _marcas_prontas(),
 				_marcas_com_movel(), delta)
 		_mostrar_dicas(posicoes, 0.0 if _pausada() else delta)
@@ -606,6 +611,21 @@ func _ao_mudar_passagem(passagem: Passagem) -> void:
 		_sons.tocar(sons[estado])
 
 
+func _mostrar_fogo(posicoes: Dictionary[int, Vector2], tempo: float) -> void:
+	if _mundo.fogo == null:
+		_fogo.mostrar(null, {} as Dictionary[int, Vector2], [] as Array[Array], tempo)
+		return
+	var lugares: Dictionary[int, Vector2] = {}
+	for id: int in _mundo.fogo.em_chamas:
+		if _mundo.objetos.has(id):
+			lugares[id] = _mundo.objetos[id].posicao
+	var apagando: Array[Array] = []
+	for id: int in _mundo.apagando():
+		if posicoes.has(id):
+			apagando.append([posicoes[id], _mundo.olhares.get(id, Vector2.DOWN)])
+	_fogo.mostrar(_mundo.fogo, lugares, apagando, tempo)
+
+
 func _mostrar_escuro(posicoes: Dictionary[int, Vector2]) -> void:
 	if not _predio.escuro:
 		_escuro.mostrar(false, [] as Array[Rect2], [] as Array[Vector3])
@@ -627,6 +647,17 @@ func _mostrar_escuro(posicoes: Dictionary[int, Vector2]) -> void:
 	for id: int in posicoes:
 		luzes.append(Vector3(posicoes[id].x, posicoes[id].y - 16.0, _predio.raio_de_gente))
 	_escuro.mostrar(true, claros, luzes)
+
+
+## Só no anfitrião: o mundo dele decide o fogo, e o turno conta aos outros.
+func _ao_mudar_o_fogo() -> void:
+	if _rede.sou_anfitriao() and _mundo.fogo != null:
+		_turno.avisar_fogo(PackedInt32Array(_mundo.fogo.acesos.keys()), PackedInt32Array(_mundo.fogo.em_chamas.keys()))
+
+
+func _ao_receber_o_fogo(focos: PackedInt32Array, objetos: PackedInt32Array) -> void:
+	if _mundo.fogo != null:
+		_mundo.fogo.receber(focos, objetos, _partida.tempo())
 
 
 func _ao_lancar(_jogador: int, lancador: int) -> void:
@@ -892,6 +923,7 @@ func _comecar_partida() -> void:
 	_mundo.atropelado.connect(_ao_ser_atropelado)
 	_mundo.lancado.connect(_ao_lancar)
 	_mundo.derrubou.connect(_ao_derrubar)
+	_mundo.fogo_mudou.connect(_ao_mudar_o_fogo)
 	_arremessos = { _rede.meu_id(): _novo_arremesso() }
 	if _rede.no_mesmo_pc:
 		_mesmo_pc = MesmoPc.new(SalaDeRede.MAXIMO_DE_JOGADORES)
@@ -921,6 +953,7 @@ func _comecar_partida() -> void:
 	_turno.pedido_mudou.connect(_ao_mudar_pedido)
 	_turno.quebra_mudou.connect(_ao_mudar_a_quebra)
 	_turno.atropelou.connect(_ao_atropelar)
+	_turno.fogo_recebido.connect(_ao_receber_o_fogo)
 	_estados_dos_pedidos = {}
 	_turno.apresentado.connect(_partida.reenviar_objetos)
 	_cidade = Cidade.new(Fases.PRIMEIRA)
@@ -1443,6 +1476,11 @@ func _por_paredes(mundo: Mundo) -> void:
 	mundo.areas_de_lavar.assign(_predio.tanques.keys())
 	mundo.segundos_de_lavar = _predio.segundos_de_lavar
 	mundo.lancadores = _predio.novos_lancadores()
+	mundo.fogo = _predio.novo_fogo()
+	var extintor: Dictionary = _predio.extintor()
+	mundo.extintor = extintor["objeto"] if extintor["objeto"] != 0 else Mundo.NENHUM
+	mundo.raio_do_extintor = extintor["raio"]
+	mundo.segundos_de_apagar = extintor["segundos"]
 	mundo.segundos_tonto = _predio.segundos_tonto
 	mundo.areas_de_mao_cheia = DadosDoEstudio.USOS_DE_MAO_CHEIA
 	mundo.catapulta = _predio.catapulta

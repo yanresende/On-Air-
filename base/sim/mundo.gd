@@ -15,6 +15,8 @@ signal atravessou(jogador: int)
 signal lancado(jogador: int, lancador: int)
 ## Quem chegou caiu em cima de quem estava no destino: os dois largaram o que levavam.
 signal derrubou(jogador: int, outro: int)
+## O que está queimando mudou. Só quem decide os voos avisa; os outros recebem pela rede.
+signal fogo_mudou
 
 const Esteira: GDScript = preload("res://base/sim/esteira.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
@@ -23,6 +25,7 @@ const Inclinacao: GDScript = preload("res://base/sim/inclinacao.gd")
 const Transito: GDScript = preload("res://base/sim/transito.gd")
 const Portais: GDScript = preload("res://base/sim/portais.gd")
 const Lancador: GDScript = preload("res://base/sim/lancador.gd")
+const Fogo: GDScript = preload("res://base/sim/fogo.gd")
 ## O que escorrega para a esta distância da borda do chão que inclina.
 const LONGE_DA_BORDA: float = 6.0
 const Producao: GDScript = preload("res://base/sim/producao.gd")
@@ -46,6 +49,8 @@ const ENTRE_NA_ESTEIRA: float = 30.0
 const ANTES_DO_VIDRO: float = 8.0
 ## O uso de uma máquina em que alguém trabalha é este número mais o id do posto.
 const USO_DO_POSTO: int = 100
+## Segurando o botão com o extintor na mão, perto do fogo.
+const USO_DO_EXTINTOR: int = 99
 const PASSOU: float = -1.0
 ## Quantas vezes mais longe o anfitrião aceita um sinal: o jogador já andou desde então.
 const TOLERANCIA_DO_SINAL: float = 2.0
@@ -206,6 +211,13 @@ var segundos_tonto: float = 1.0
 var _tonto_ate: Dictionary[int, float] = {}
 var _agora: float = 0.0
 var lancadores: Array[Lancador] = []
+## O fogo, ou null. O objeto que apaga, quão longe alcança e quanto tempo segurar.
+var fogo: Fogo = null
+var extintor: int = NENHUM
+var raio_do_extintor: float = 64.0
+var segundos_de_apagar: float = 1.0
+## Jogador -> há quanto tempo segura o extintor.
+var _apagando: Dictionary[int, float] = {}
 ## Jogador -> [lançador, de onde saiu, quando saiu].
 var _lancados: Dictionary[int, Array] = {}
 ## Há quanto tempo cada jogador conserta. PASSOU depois de passar do ponto.
@@ -329,6 +341,7 @@ func passo(delta: float, acoes: Dictionary[int, Array]) -> void:
 				_apertavam[id] = acao
 				_avancar_conserto(id, delta)
 				_avancar_lavagem(id, delta)
+				_avancar_extintor(id, delta)
 			elif acao is Vector2:
 				mover(id, acao, delta)
 			elif acao is Pedido:
@@ -880,6 +893,8 @@ func uso_de(jogador: int) -> int:
 	if not segurando.get(jogador, false) or not posicoes.has(jogador):
 		return NENHUM
 	var na_mao: int = objeto_na_mao(jogador)
+	if fogo != null and na_mao != NENHUM and na_mao == extintor and fogo.perto(posicoes[jogador], raio_do_extintor, soltos_que_queimam()):
+		return USO_DO_EXTINTOR
 	for id: int in areas_de_uso:
 		if not areas_de_uso[id].has_point(posicoes[jogador]):
 			continue
@@ -913,7 +928,8 @@ func maquina_a_trabalhar(jogador: int) -> int:
 ## Não faz nada se o jogador está usando algo, longe, com a mão ocupada, ou se o objeto tem dono.
 func pegar(jogador: int, id_objeto: int) -> void:
 	if (not posicoes.has(jogador) or objeto_na_mao(jogador) != NENHUM or uso_de(jogador) != NENHUM
-			or _fechada_em(posicoes[jogador]) != null or not _alcanca(jogador, id_objeto)):
+			or _fechada_em(posicoes[jogador]) != null or not _alcanca(jogador, id_objeto)
+			or (fogo != null and fogo.em_chamas.has(id_objeto))):
 		return
 	objetos[id_objeto].dono = jogador
 	objeto_mudou.emit(id_objeto)
@@ -1295,6 +1311,49 @@ func _avancar_lavagem(jogador: int, delta: float) -> void:
 		_lavagens.erase(na_mao)
 		objetos[na_mao].sujo = false
 		objeto_mudou.emit(na_mao)
+
+
+## Só quem decide: avança o fogo. O que queimou demais fica quebrado.
+func queimar(tempo: float) -> void:
+	if fogo == null or not decide_voos:
+		return
+	var resultado: Dictionary = fogo.passo(tempo, soltos_que_queimam())
+	for id: int in resultado["queimados"]:
+		objetos[id].quebrado = true
+		objeto_mudou.emit(id)
+	if resultado["mudou"]:
+		fogo_mudou.emit()
+
+
+## Objeto -> lugar, do que pode pegar fogo: solto, inteiro e que não seja o extintor.
+func soltos_que_queimam() -> Dictionary[int, Vector2]:
+	var lista: Dictionary[int, Vector2] = {}
+	for id: int in objetos:
+		if id != extintor and esta_solto(id) and not objetos[id].quebrado:
+			lista[id] = objetos[id].posicao
+	return lista
+
+
+## Apagar é segurar com o extintor perto do fogo. Só quem decide apaga de fato.
+func _avancar_extintor(jogador: int, delta: float) -> void:
+	if uso_de(jogador) != USO_DO_EXTINTOR:
+		_apagando.erase(jogador)
+		return
+	_apagando[jogador] = _apagando.get(jogador, 0.0) + delta
+	if _apagando[jogador] < segundos_de_apagar - FOLGA:
+		return
+	_apagando.erase(jogador)
+	if decide_voos and fogo.apagar_perto(posicoes[jogador], raio_do_extintor, soltos_que_queimam()):
+		fogo_mudou.emit()
+
+
+## Quem está segurando o extintor agora.
+func apagando() -> Array[int]:
+	var lista: Array[int] = []
+	for id: int in posicoes:
+		if uso_de(id) == USO_DO_EXTINTOR:
+			lista.append(id)
+	return lista
 
 
 ## De 0 a 1, ou negativo se ninguém começou a lavar este objeto.

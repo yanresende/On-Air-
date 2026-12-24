@@ -471,6 +471,8 @@ Dois canhões no bastidor lançam quem pisa neles, com o que carrega, até uma r
 
 O bastidor está no escuro; os estúdios e o painel têm luz. Cada um enxerga só um pouco em volta de si. Duas lâmpadas fracas marcam o depósito e o camarim. A **lanterna** é um objeto pequeno que não é de programa nenhum: quem a leva ilumina longe, mas fica com a mão ocupada; largada, ela ilumina um círculo menor em volta dela. A lanterna começa entre o depósito e os estúdios, e é para lá que ela volta no começo da partida e quando um programa sai do ar com ela no palco. Ela não encaixa em marca nenhuma. O escuro é só da tela: as regras não mudam, e todos veem a mesma luz.
 
+**Fase 18, Cozinha em chamas:** culinária e novela, com 34 estrelas para abrir. Os estúdios ficam no alto, um em cada canto, e o depósito, embaixo, no meio. Quatro tomadas velhas no bastidor pegam fogo de tempos em tempos (uma a cada 12 a 20 s, nunca mais de duas acesas ao mesmo tempo); o anfitrião sorteia qual. Uma tomada acesa há 5 s passa o fogo para o que está solto a até 60 px, e um objeto em chamas há 5 s passa para os vizinhos. Objeto em chamas não se pega; se queimar 7 s, fica quebrado e precisa ir à oficina. O **extintor** é um objeto fora do roteiro, como a lanterna: com ele na mão a até 70 px do fogo, segurar o botão de usar 0,8 s apaga tudo o que estiver nesse raio. O extintor nunca pega fogo. O fogo só corre durante a partida, e cada programa novo começa com ele como estava.
+
 ### Teste de rede em detalhe
 
 O teste usa uma sala vazia, dois quadrados e um item. Não tem câmera, estações, audiência nem arte, então serve para qualquer tema.

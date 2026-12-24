@@ -93,6 +93,25 @@ O bastidor de uma emissora antiga, à noite, durante um filme de terror ao vivo.
 - Lâmpadas fixas: (114, 130) e (880, 140).
 - Sprites: `lanterna` (objeto que se carrega, 16 × 16), `lampada_fixa` (luminária pendurada, 24 × 32), `teia` e `vela` (enfeites), `cone_de_luz` não precisa: o jogo desenha.
 
+### 8. `chamas` — Cozinha em chamas
+
+O bastidor da cozinha de um programa de culinária, com fios velhos pelas paredes.
+
+- Estúdios: 1 em (24, 14) e 2 em (648, 14).
+- Depósito: (392, 372, 176, 140). Arara (50, 470), camarim (130, 470). Oficina (870, 470). Mesa do diretor (480, 320). Caixas da cúpula (40, 300) e da base do abajur (40, 380).
+- Tomadas velhas em (220, 290), (740, 290), (300, 460) e (660, 460).
+- O extintor começa em (330, 330). Não ponha extintor de enfeite no bastidor: o de verdade é o objeto.
+- Sprites: `tomada` (24 × 16), `extintor` (objeto, 16 × 24), `fogo` (chama de 24 × 28, em 3 quadros para tremer), `fumaca` e `espuma` (efeitos de 16 × 16).
+
+### 9. `cobertura` — Cobertura com ventania
+
+O terraço no alto de um prédio, com o céu e outros prédios em volta. Não há parede em volta do terraço: a borda é o fim do chão.
+
+- Estúdios: 1 em (24, 14) e 2 em (648, 14).
+- Terraço (o chão): de (20, 14) a (940, 500).
+- Depósito: (392, 360, 176, 140). Camarim (130, 460). Oficina (850, 460). Mesa do diretor (480, 300).
+- Sprites: `seta_vento_esquerda` e `seta_vento_direita` (placas de 48 × 32), `folhas` (efeito de 16 × 16), `biruta` (enfeite que mostra o vento, 24 × 40).
+
 ### 7. O bairro novo da cidade
 
 A tela da cidade (`referencia_cidade.png`) não tem mais lugar. Desenhe uma segunda tela de 960 × 540, **a ilha do porto**, ligada à primeira por uma ponte que sai pela borda esquerda. Ruas no mesmo estilo, com 6 paradas numeradas 12 a 17, e um prédio para cada fase acima (navio no cais, campo de gincana, avenida com prédios, base espacial com antena, lona de circo, cinema antigo). Entregue `chao_porto.png`, os prédios separados e as placas `placa_fase_12` a `placa_fase_17` no formato das placas atuais (48 × 66), mais um `porto.json` com o pé de cada placa, de cada prédio e o ponto de cada parada.

@@ -57,6 +57,8 @@ static var TODOS: Dictionary[int, Dictionary] = _com_copias(Moveis.todos().merge
 	152: { "nome": "Alto-falantes", "sprite": "res://arte/final/alto_falantes.png", "grande": false },
 	# Não é de programa nenhum: ilumina o escuro na Sessão da meia-noite.
 	91: { "nome": "Lanterna", "sprite": "res://visual/provisorio/plantas/sprites/lanterna.png", "grande": false },
+	# Apaga o fogo na Cozinha em chamas.
+	92: { "nome": "Extintor", "sprite": "res://visual/provisorio/plantas/sprites/extintor.png", "grande": false },
 } as Dictionary[int, Dictionary]))
 
 
