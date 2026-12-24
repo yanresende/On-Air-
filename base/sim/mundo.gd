@@ -11,6 +11,9 @@ signal conserto_terminou(jogador: int, certo: bool, passou: bool)
 const Esteira: GDScript = preload("res://base/sim/esteira.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Gelo: GDScript = preload("res://base/sim/gelo.gd")
+const Inclinacao: GDScript = preload("res://base/sim/inclinacao.gd")
+## O que escorrega para a esta distância da borda do chão que inclina.
+const LONGE_DA_BORDA: float = 6.0
 const Producao: GDScript = preload("res://base/sim/producao.gd")
 
 ## INTERAGIR é com um posto: caixa, máquina ou lixeira.
@@ -173,6 +176,9 @@ var fator_com_objeto_grande: float = 1.0
 
 ## Quantas vezes as esteiras já tinham invertido no passo anterior.
 var _voltas_da_esteira: int = 0
+## O que escorregou desde que o chão inclinou, para todas as telas acertarem quando ele volta.
+var _escorregaram: Array[int] = []
+var _voltas_da_inclinacao: int = 0
 ## Há quanto tempo cada jogador conserta. PASSOU depois de passar do ponto.
 var _consertos: Dictionary[int, float] = {}
 ## Quem estava com o botão de usar apertado no passo anterior: só cada aperto é uma batida.
@@ -353,6 +359,9 @@ func _fechada_em(lugar: Vector2) -> Passagem:
 func acompanhar_passagens(tempo: float) -> void:
 	for passagem: Passagem in passagens:
 		var quanto: float = passagem.avancar(tempo)
+		if passagem is Inclinacao:
+			_inclinar(passagem, quanto)
+			continue
 		if quanto == 0.0:
 			continue
 		if passagem is Esteira:
@@ -385,6 +394,40 @@ func _andar_na_esteira(esteira: Esteira, quanto: float) -> void:
 		if decide_voos:
 			for id: int in nela:
 				objeto_mudou.emit(id)
+
+
+## Inclinado, quem anda é empurrado para o lado baixo, e o que está solto escorrega até bater em algo.
+## Encaixado, em uma vaga ou em cima de um balcão, não escorrega.
+func _inclinar(inclinacao: Inclinacao, segundos: float) -> void:
+	if _voltas_da_inclinacao != inclinacao.voltas:
+		_voltas_da_inclinacao = inclinacao.voltas
+		if decide_voos:
+			for id: int in _escorregaram:
+				if objetos.has(id):
+					objeto_mudou.emit(id)
+		_escorregaram.clear()
+	if segundos == 0.0:
+		return
+	var lado: float = inclinacao.lado()
+	for id: int in posicoes:
+		if viajando(id) or not inclinacao.chao.has_point(posicoes[id]):
+			continue
+		var destino: Vector2 = (posicoes[id] + Vector2(lado * inclinacao.empurrao_de_gente * segundos, 0.0)).clamp(_area.position, _area.end)
+		if _livre(destino, id):
+			posicoes[id] = destino
+	var paradas: Array = encaixes.values() + apoios
+	for id: int in objetos:
+		var de: Vector2 = objetos[id].posicao
+		if (not esta_solto(id) or de in paradas or not inclinacao.escorrega(de)
+				or balcoes.any(func(balcao: Rect2) -> bool: return balcao.has_point(de))):
+			continue
+		var ate: Vector2 = de + Vector2(lado * inclinacao.velocidade_dos_objetos * segundos, 0.0)
+		ate.x = clampf(ate.x, inclinacao.chao.position.x + LONGE_DA_BORDA, inclinacao.chao.end.x - LONGE_DA_BORDA)
+		if ate == de or _parede_em(ate) != -1 or _bate_em_algo(ate, de):
+			continue
+		objetos[id].posicao = ate
+		if id not in _escorregaram:
+			_escorregaram.append(id)
 
 
 ## Onde está agora o que estava neste lugar em "quando", se uma passagem o levou.

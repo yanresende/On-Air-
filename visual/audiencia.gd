@@ -25,6 +25,7 @@ const AVISOS: Dictionary[String, Dictionary] = {
 	"cafeteria": { 1: Vector2(800, 280) },
 }
 const ABAIXO_DO_AVISO: Vector2 = Vector2(0, 22)
+const ABAIXO_DO_PALCO: float = 70.0
 const SEGUNDOS_DO_FLAGRANTE: float = 1.8
 const MOTIVOS: Dictionary[int, String] = {
 	Audiencia.Situacao.OBJETO_CERTO: "+  Tudo certo",
@@ -66,8 +67,9 @@ func _draw() -> void:
 	if _turno == null or _turno.estudio_ao_vivo() == 0:
 		return
 	var estudio: int = _turno.estudio_ao_vivo()
-	var avisos: Vector2 = AVISOS[Fases.mapa(_turno.escolha).mapa][estudio]
 	var palco: Rect2 = Fases.mapa(_turno.escolha, _turno.virado).palcos[estudio]
+	# Nos mapas novos, logo abaixo do palco.
+	var avisos: Vector2 = AVISOS.get(Fases.mapa(_turno.escolha).mapa, {}).get(estudio, Vector2(palco.get_center().x, palco.end.y + ABAIXO_DO_PALCO))
 	if _turno.corte == Turno.Corte.TELA_PRETA:
 		draw_rect(palco, Color(0.0, 0.0, 0.0, 0.9))
 		Desenho.escrever(self, palco.get_center() + Vector2(0, 5), "TELA PRETA", RUIM, 3)

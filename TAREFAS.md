@@ -459,6 +459,19 @@ O pedido do Yan está em `arte/PEDIDO_CHEFOES.md`, com as regras em `arte/cafete
 
 **Yan confere:** servir antes de a câmera chegar é divertido, e a equipe fala o tempo todo.
 
+### [ ] F. Fases novas
+Plano em `arte/PEDIDO_FASES_NOVAS.md`; arte pelo prompt de `arte/PROMPT_CLAUDE_DESIGN.md`. Uma mecânica nova por fase, com desenhos provisórios até a arte chegar. Abrem com `--fase=N` até o bairro novo da cidade.
+- [x] F12. Cruzeiro: o convés que balança. Versão de teste, ainda sem o Yan jogar: fundo e caixas provisórios; equipe simulada de 1 a 4 sem falhas
+- [ ] F13. Gincana na lama: lavar o que voltou
+- [ ] F14. Externa na avenida: os carros
+- [ ] F15. Estação espacial: portais
+- [ ] F16. Circo: o canhão humano
+- [ ] F17. Sessão da meia-noite: a lanterna
+- [ ] Arte do Claude Design no lugar dos provisórios
+- [ ] Bairro novo da cidade
+
+**Yan confere:** cada fase nova parece diferente de todas as outras e dá vontade de jogar de novo.
+
 ### [ ] D9. Jogo em inglês
 - Português e inglês, pelo idioma do PC ou pelas opções.
 

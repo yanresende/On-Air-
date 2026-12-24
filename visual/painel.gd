@@ -495,7 +495,11 @@ func _desenhar_passagem(qual: int) -> void:
 			return
 	else:
 		var fechada: bool = passagem.estado == Passagem.Estado.FECHADA
-		texto = _deste(textos["fechada" if fechada else "avisando"], qual)
+		var chave: String = "fechada" if fechada else "avisando"
+		# Um texto para cada volta, como o lado para onde o navio inclina.
+		if textos.has(chave + "_virada") and passagem.voltas % 2 == 1:
+			chave += "_virada"
+		texto = _deste(textos[chave], qual)
 		if texto == "":
 			return
 		cor = COR_DA_FECHADA if fechada else COR_DO_ALERTA

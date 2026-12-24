@@ -575,7 +575,31 @@
     "espera_s": 3,
     "descanso_s": 6,
     "meios": []
-   }, "entradas": [[250, 300], [710, 300], [200, 300], [760, 300]]}},
+   }, "entradas": [[250, 300], [710, 300], [200, 300], [760, 300]]},
+  "navio": {
+   "_acrescentado": "Fase 12, provisoria ate a arte do Claude Design. inclinacao: o conves que balanca; chao e onde inclina, empurrao e quanto empurra quem anda e deslize a velocidade do que esta solto, em pixels por segundo. ciclo_s: reto, aviso e inclinado. A primeira inclinacao e para a esquerda, depois alterna.",
+   "planta_nova": true,
+   "estudios": [{"numero": 1, "x": 24, "y": 14}, {"numero": 2, "x": 648, "y": 14}],
+   "painel": "topo_centro",
+   "chao": [16, 14, 928, 500],
+   "deposito": [392, 360, 176, 140],
+   "fileiras": [44, 88, 130],
+   "entradas": [[300, 300], [660, 300], [200, 330], [760, 330]],
+   "inclinacao": {"chao": [16, 14, 928, 500], "empurrao": 70, "deslize": 160},
+   "ciclo_s": {"reto": 9, "aviso": 3, "inclinado": 6},
+   "avisos": {
+    "aberta": "",
+    "avisando": "O NAVIO VAI INCLINAR PARA A ESQUERDA!",
+    "avisando_virada": "O NAVIO VAI INCLINAR PARA A DIREITA!",
+    "fechada": "INCLINADO! TUDO ESCORREGA PARA A ESQUERDA",
+    "fechada_virada": "INCLINADO! TUDO ESCORREGA PARA A DIREITA",
+    "caiu": "",
+    "movel": ""
+   },
+   "sons": {"avisando": "disco_aviso", "fechada": "vento"},
+   "bastidor": [{"sprite": "bastidor/mesa_diretor_2", "x": 480, "y": 250}, {"sprite": "bastidor/arara", "x": 60, "y": 470}, {"sprite": "bastidor/camarim", "x": 140, "y": 470}, {"sprite": "bastidor/bancada_conserto", "x": 860, "y": 470}, {"sprite": "bastidor/extintor", "x": 906, "y": 468}]
+  }
+ },
  "objeto_volta_s": 3,
  "margem_s": 1,
  "_campos": "deposito: x, y, largura, altura. fileiras: as alturas dentro dele em que os objetos ficam. entradas: onde cada pessoa aparece. chao: onde se anda. painel: topo_centro ou canto_esquerdo. setas: caminhos pintados no chao, da mesa a cada estudio. interface: controles que saem do lugar de sempre. texto_escuro: o chao e claro."

@@ -439,6 +439,14 @@ O abajur e o mapa do tempo cruzam o vidro duas vezes: a cúpula e a tela estão 
 
 No vidro há uma porta. Ela fica aberta enquanto um dos lados está vazio, para quem joga sozinho e para quando alguém sai da partida. Com gente dos dois lados, avisa e fecha em 3 segundos, nunca em cima de alguém.
 
+### Fases novas
+
+Uma mecânica nova por fase, com os programas que já existem. O plano está em `arte/PEDIDO_FASES_NOVAS.md`, e o pedido de arte, em `arte/PROMPT_CLAUDE_DESIGN.md`. Até a arte chegar, os mapas usam desenhos provisórios e as posições ficam em `dados/mapas.json`. Elas abrem com `--fase=N` até o bairro novo da cidade.
+
+**Fase 12, Cruzeiro:** jornal e esporte nas pontas do convés de um navio, com 22 estrelas para abrir. O depósito fica no meio, e a oficina, na ponta direita. As caixas da tela e do pano ficam na ponta esquerda; as do pé e da haste, na direita.
+
+O navio fica reto 9 segundos, avisa por 3 e inclina por 6, sempre alternando o lado: primeiro para a esquerda, depois para a direita. Inclinado, o que está solto no convés escorrega para o lado baixo, a 160 pixels por segundo, até bater em algo ou na amurada. Encaixado na marca, na mão, no depósito, em uma vaga da bancada ou em cima de um balcão, nada escorrega. Quem está no convés é empurrado para o lado baixo a 70 pixels por segundo: subir fica mais lento, descer mais rápido, e quem para desliza devagar. Setas no chão piscam no aviso e andam para o lado baixo enquanto ele está inclinado. Quando o navio volta a ficar reto, todas as telas acertam onde cada objeto parou.
+
 ### Teste de rede em detalhe
 
 O teste usa uma sala vazia, dois quadrados e um item. Não tem câmera, estações, audiência nem arte, então serve para qualquer tema.

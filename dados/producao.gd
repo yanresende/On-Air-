@@ -9,6 +9,8 @@ const Producao: GDScript = preload("res://base/sim/producao.gd")
 const ARQUIVO: String = "res://arte/producao/producao.json"
 ## As receitas e as máquinas do chefão ficam em arte/cafeteria/chefao.json, e o mapa dele, aqui.
 const COMPLEMENTO_DA_CAFETERIA: String = "res://dados/cafeteria.json"
+## As caixas e as máquinas dos mapas novos, enquanto a arte deles não chega.
+const MAPAS_NOVOS: String = "res://dados/producao_nova.json"
 const PASTA: String = "res://arte/producao/%s.png"
 const QUEIMADO: String = "queimado"
 const NOMES: Dictionary[String, String] = { "farinha": "Farinha", "ovos": "Ovos", "massa": "Massa do bolo", QUEIMADO: "Queimado",
@@ -28,7 +30,7 @@ const MODOS: Dictionary[String, int] = { "automatico": Producao.Modo.AUTOMATICO,
 const PROGRAMAS: Dictionary[int, String] = { 1: "cozinha", 2: "jornal", 3: "esporte", 4: "novela", 5: "show", 6: "reino", 7: "cafeteria" }
 ## Mapa -> o nome dele no arquivo. Os que não estão aqui ainda não têm caixas.
 static var mapas: Dictionary[String, String] = { "mapa_2_estudios": "atual", "metro": "metro", "praia": "praia", "estrada": "estrada", "neve": "neve",
-		"castelo": "castelo", "emissora": "emissora", "giratorio": "giratorio", "cafeteria": "cafeteria" }
+		"castelo": "castelo", "emissora": "emissora", "giratorio": "giratorio", "cafeteria": "cafeteria", "navio": "navio" }
 ## Enfeites que ficariam no lugar das caixas e das máquinas, ou que parecem uma delas.
 const SEM_ENFEITES: Dictionary[String, Array] = {
 	"mapa_2_estudios": [Vector2(60, 470), Vector2(144, 470), Vector2(228, 470), Vector2(330, 508), Vector2(380, 506)],
@@ -321,6 +323,9 @@ static func _ler() -> Dictionary:
 	if _dados.is_empty():
 		_dados = JSON.parse_string(FileAccess.get_file_as_string(ARQUIVO))
 		_juntar_a_cafeteria()
+		var novos: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MAPAS_NOVOS))["mapas"]
+		for mapa: String in novos:
+			_dados["mapas"].get_or_add(mapa, novos[mapa])
 	return _dados
 
 

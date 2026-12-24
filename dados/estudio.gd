@@ -9,6 +9,7 @@ const Esteira: GDScript = preload("res://base/sim/esteira.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Disco: GDScript = preload("res://base/sim/disco.gd")
 const Gelo: GDScript = preload("res://base/sim/gelo.gd")
+const Inclinacao: GDScript = preload("res://base/sim/inclinacao.gd")
 ## Os números pintados no chão de cada palco. Na partida, cada marca tem um id próprio, com o
 ## número do estúdio na frente: 23 é a marca 3 do estúdio 2.
 const MARCAS_DO_PALCO: Array[int] = [1, 2, 3]
@@ -216,6 +217,14 @@ func novas_passagens() -> Array[Passagem]:
 		var ciclo: Dictionary = desafio["ciclo_s"]
 		lista.append(Passagem.new(Rect2(), Rect2(), true, { Passagem.Estado.ABERTA: ciclo["calmo"],
 				Passagem.Estado.AVISANDO: ciclo["aviso"], Passagem.Estado.FECHADA: ciclo["nevasca"] } as Dictionary[int, float]))
+	if desafio.has("inclinacao"):
+		var regras: Dictionary = desafio["inclinacao"]
+		var ciclo: Dictionary = desafio["ciclo_s"]
+		var conves: Inclinacao = Inclinacao.new(_retangulo(regras["chao"]), regras["empurrao"], regras["deslize"],
+				{ Passagem.Estado.ABERTA: ciclo["reto"], Passagem.Estado.AVISANDO: ciclo["aviso"],
+				Passagem.Estado.FECHADA: ciclo["inclinado"] } as Dictionary[int, float])
+		conves.presos.append(deposito)
+		lista.append(conves)
 	if desafio.has("esteiras"):
 		var ciclo: Dictionary = desafio["ciclo_s"]
 		var faixas: Array[Rect2] = []

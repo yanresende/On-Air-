@@ -55,6 +55,8 @@ const Escuta: GDScript = preload("res://visual/escuta.gd")
 const Sons: GDScript = preload("res://visual/sons.gd")
 const TelaDeOpcoes: GDScript = preload("res://visual/opcoes.gd")
 const BotaoDeOpcoes: GDScript = preload("res://visual/botao_de_opcoes.gd")
+const DesenhoDaInclinacao: GDScript = preload("res://visual/inclinacao.gd")
+const Inclinacao: GDScript = preload("res://base/sim/inclinacao.gd")
 ## Quem ainda aperta para sair do resultado não entra sem querer na mesma fase.
 const ESPERA_NA_CIDADE: float = 0.6
 ## O jogo só é ampliado por números inteiros. A janela começa com a maior escala que cabe, até esta.
@@ -137,6 +139,7 @@ var _lugares_da_interface: Dictionary[Control, Vector2] = {}
 @onready var _producao: DesenhoDaProducao = $Sala/Producao
 @onready var _caranguejo: Node2D = $Sala/Caranguejo
 @onready var _nevasca: Node2D = $Sala/Nevasca
+var _inclinacao: Node2D = DesenhoDaInclinacao.new()
 @onready var _maquinas: Maquinas = $Sala/Maquinas
 @onready var _passageiros: Passageiros = $Sala/Passageiros
 @onready var _apresentador: Apresentador = $Sala/Apresentador
@@ -174,6 +177,9 @@ var _lugares_da_interface: Dictionary[Control, Vector2] = {}
 
 
 func _ready() -> void:
+	# As setas do convés ficam no chão: logo acima do mapa, embaixo de quem anda.
+	_sala.add_child(_inclinacao)
+	_sala.move_child(_inclinacao, _mapa.get_index() + 1)
 	var opcoes: Opcoes = Opcoes.ler(OS.get_cmdline_user_args())
 	# Com duas janelas de teste no mesmo PC, a tela cheia de uma esconderia a outra.
 	_ajustar_janela(_opcoes.quer_tela_cheia() and not opcoes.anfitriao and not opcoes.entrar)
@@ -386,6 +392,8 @@ func _process(delta: float) -> void:
 		_mostrar_oficina(posicoes, usos, delta)
 		_mostrar_maquinas(tempo, delta)
 		_mostrar_nevasca(tempo, posicoes)
+		var conves: Array = _turno.passagens.filter(func(passagem: Passagem) -> bool: return passagem is Inclinacao)
+		_inclinacao.mostrar(conves[0] if not conves.is_empty() else null, tempo)
 		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _marcas_prontas(),
 				_marcas_com_movel(), delta)
 		_mostrar_dicas(posicoes, 0.0 if _pausada() else delta)

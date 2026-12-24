@@ -13,6 +13,8 @@ const SPRITES_DOS_MAPAS: String = "res://arte/mapas/sprites/%s.png"
 const SPRITES_DAS_PLANTAS: String = "res://arte/plantas/sprites/%s.png"
 const FUNDOS: String = "res://arte/mapas/fundos/%s_%s.png"
 const FUNDO_DA_PLANTA: String = "res://arte/plantas/fundos/%s.png"
+## Os mapas novos, até a arte deles chegar: as posições ficam todas em dados/mapas.json.
+const FUNDO_PROVISORIO: String = "res://visual/provisorio/plantas/%s.png"
 ## A base de um objeto encaixado fica um pouco abaixo do meio da marca.
 const BASE_NA_MARCA: Vector2 = Vector2(0, 10)
 ## A moldura da câmera começa um pouco acima do palco, para caber quem está em pé.
@@ -78,7 +80,7 @@ static func da_fase(fase: String) -> Dictionary:
 		for mapa: String in acrescimos:
 			var dados: Dictionary = {}
 			if acrescimos[mapa].get("planta_nova", false):
-				dados = plantas[mapa].duplicate()
+				dados = plantas.get(mapa, {}).duplicate()
 			elif not (_ler()["fases"].has(mapa) or dos_mapas()["mapas"].has(mapa)):
 				# Mapa que ainda não tem arte: tudo está no complemento.
 				dados = {}
@@ -100,7 +102,7 @@ static func dos_mapas() -> Dictionary:
 static func fundos(fase: String) -> Array[String]:
 	var lista: Array[String] = []
 	if da_fase(fase).get("planta_nova", false):
-		lista.append(FUNDO_DA_PLANTA % fase)
+		lista.append(FUNDO_DA_PLANTA % fase if ResourceLoader.exists(FUNDO_DA_PLANTA % fase) else FUNDO_PROVISORIO % fase)
 		return lista
 	for momento: String in da_fase(fase).get("momentos", []):
 		lista.append(FUNDOS % [fase, momento])

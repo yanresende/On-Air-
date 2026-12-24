@@ -1,0 +1,16 @@
+{
+ "_leia": "Caixas e máquinas dos mapas novos, até a arte do Claude Design chegar. Mesmo formato de arte/producao/producao.json, mapa a mapa.",
+ "mapas": {
+  "navio": {
+   "caixas": [
+    {"item": "tela", "programa": "jornal", "x": 44, "y": 300},
+    {"item": "pano", "programa": "esporte", "x": 44, "y": 380},
+    {"item": "pe", "programa": "jornal", "x": 916, "y": 300},
+    {"item": "haste", "programa": "esporte", "x": 916, "y": 380}
+   ],
+   "maquinas": [{"id": "oficina", "x": 860, "y": 470}],
+   "lixeira": [480, 330],
+   "temas": {}
+  }
+ }
+}
