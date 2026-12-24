@@ -184,7 +184,7 @@ func teste_dois_pedem_ao_mesmo_tempo() -> void:
 ## As dez receitas do arquivo só pedem dados e sprites: cada uma vira um objeto que existe.
 func teste_todas_as_receitas_tem_um_objeto() -> void:
 	var receitas: Array = Dados._ler()["receitas"]
-	verificar_igual(receitas.size(), 13, "as dez e as três do cardápio de teste da cafeteria")
+	verificar_igual(receitas.size(), 15, "as dez e as cinco do cardápio de teste da cafeteria")
 	var feitos: Array[int] = []
 	for receita: Dictionary in receitas:
 		var id: int = Dados._objeto(receita["objeto"])

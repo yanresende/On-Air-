@@ -445,7 +445,8 @@ func maquina_do_uso(uso: int) -> Producao.Maquina:
 	return producao.postos.get(uso - USO_DO_POSTO) as Producao.Maquina if producao != null else null
 
 
-## O que está quente só esfria na mão ou no chão. Frio, volta a ser a peça de antes.
+## O que está quente esfria na mão, no chão e, se a produção não disser o contrário, encaixado em
+## uma marca. Frio, vira o que a produção diz.
 func _esfriar(delta: float) -> void:
 	for id: int in objetos.keys():
 		if not producao.esfriam.has(tipo(id)):
@@ -453,21 +454,32 @@ func _esfriar(delta: float) -> void:
 		if objetos[id].guardado:
 			_quentes.erase(id)
 			continue
+		if not producao.esfria_no_encaixe and esta_solto(id) and objetos[id].posicao in encaixes.values():
+			continue
 		_quentes[id] = _quentes.get(id, 0.0) + delta
 		if not decide_voos or objetos[id].voo != null or falta_para_esfriar(id) > 0.0:
 			continue
-		var frio: int = _exemplar_livre(producao.esfriam[tipo(id)], objetos[id].posicao)
-		if frio == NENHUM:
-			continue
-		objetos[frio].guardado = false
-		objetos[frio].quebrado = false
-		objetos[frio].gasto = false
-		objetos[frio].posicao = objetos[id].posicao
-		objetos[frio].dono = objetos[id].dono
-		objetos[id].dono = NENHUM
-		objetos[id].guardado = true
-		_quentes.erase(id)
-		objeto_mudou.emit(id)
+		_trocar_por(id, producao.esfriam[tipo(id)])
+
+
+## Põe no lugar do objeto, e na mesma mão, um exemplar livre de outro tipo. Falso se não houver um.
+func _trocar_por(id: int, novo_tipo: int) -> bool:
+	var novo: int = _exemplar_livre(novo_tipo, objetos[id].posicao)
+	if novo == NENHUM:
+		return false
+	objetos[novo].guardado = false
+	objetos[novo].quebrado = false
+	objetos[novo].gasto = false
+	objetos[novo].voo = null
+	objetos[novo].posicao = objetos[id].posicao
+	objetos[novo].dono = objetos[id].dono
+	objetos[id].dono = NENHUM
+	objetos[id].voo = null
+	objetos[id].guardado = true
+	_quentes.erase(id)
+	objeto_mudou.emit(id)
+	objeto_mudou.emit(novo)
+	return true
 
 
 ## Quantos segundos este objeto ainda fica quente, ou INF se ele não está quente.
@@ -1086,6 +1098,9 @@ func _avancar_voo(id: int, delta: float) -> void:
 					return outro != id and esta_solto(outro) and objetos[outro].posicao.distance_to(objeto.posicao) < ENTRE_LANCADOS):
 				objeto.posicao.x += ENTRE_LANCADOS
 		objeto.voo = null
+		# O que a produção diz que quebra ao cair, como uma caneca, quebra sempre que ninguém agarra.
+		if producao != null and producao.quebram.has(tipo(id)) and _trocar_por(id, producao.quebram[tipo(id)]):
+			return
 		# Acertar um encaixe livre é o prêmio da boa mira: ali nada quebra.
 		if not acertou and tipo(id) not in inquebraveis and sorteio.randf() < chance_de_quebrar:
 			objeto.quebrado = true

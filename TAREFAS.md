@@ -450,7 +450,7 @@ O pedido do Yan está em `arte/PEDIDO_CHEFOES.md`, com as regras em `arte/cafete
 - [x] Etapa 0: plano
 - [x] Etapa 1: versão de teste, só o segundo ato, com espresso, latte e croissant. Antes de programar, mostrar a planta dos bastidores ao Yan. As regras do chefão entram no GDD neste commit. Abre com `--fase=101`. Ficaram para depois: o apoio de 2 vagas e o número de estrelas da fase (etapa 4)
 - **PARE:** o Yan testa sozinho e com dois jogadores. Se não for divertido, ajustar aqui
-- [ ] Etapa 2: café que esfria, quebra da máquina, bebida que cai, cachorro, café gelado e mocha
+- [x] Etapa 2: café que esfria, quebra da máquina, bebida que cai, cachorro, café gelado e mocha. O mocha já entra no cardápio do teste. Provisórios: mocha, café frio, caneca quebrada, balão de mocha, faísca e fumaça
 - **PARE:** a quebra assusta sem travar, e nunca há duas coisas quebradas juntas
 - [ ] Etapa 3: os três atos, intervalo comercial, montagem dos móveis, crítico, resultado e ritmo de 1 a 4
 - **PARE:** o Yan joga a fase inteira, sozinho e em grupo

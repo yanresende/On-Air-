@@ -11,6 +11,8 @@ const AMARELO: Color = Color(1.0, 0.85, 0.3)
 const SEGUNDOS_DO_RESULTADO: float = 1.4
 
 var predio: DadosDoEstudio
+## Onde ficam a barra e o texto, se não for a oficina do mapa: no chefão, embaixo do balcão.
+var lugar_do_conserto: Rect2 = Rect2()
 ## Progresso de 0 a 1, ou negativo se ninguém está consertando.
 var _progresso: float = -1.0
 ## Quanto da montagem está feito, de 0 a 1, ou negativo.
@@ -38,8 +40,12 @@ func mostrar_resultado(certo: bool, passou: bool) -> void:
 	_falta_do_resultado = SEGUNDOS_DO_RESULTADO
 
 
+func _area() -> Rect2:
+	return lugar_do_conserto if lugar_do_conserto.has_area() else predio.oficina
+
+
 func _draw() -> void:
-	var area: Rect2 = predio.oficina
+	var area: Rect2 = _area()
 	if _progresso >= 0.0:
 		var barra: Rect2 = Rect2(Vector2(area.position.x, area.end.y + 18.0), Vector2(area.size.x, 13))
 		var zona: Vector2 = Ajustes.ZONA_DO_CONSERTO
@@ -64,4 +70,4 @@ func _draw() -> void:
 
 
 func _texto(texto: String, cor: Color, fonte: Font) -> void:
-	Desenho.escrever(self, Vector2(predio.oficina.get_center().x, predio.oficina.end.y + 17.0), texto, cor, 1, fonte)
+	Desenho.escrever(self, Vector2(_area().get_center().x, _area().end.y + 17.0), texto, cor, 1, fonte)

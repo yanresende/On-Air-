@@ -6,6 +6,8 @@ const DadosDaProducao: GDScript = preload("res://dados/producao.gd")
 const Chefao: GDScript = preload("res://dados/chefao.gd")
 const Pedidos: GDScript = preload("res://tv/pedidos.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
+const Quebra: GDScript = preload("res://tv/quebra.gd")
+const Caranguejo: GDScript = preload("res://tv/caranguejo.gd")
 const CAFETERIA: int = 101
 const MOVEIS: Array[int] = [41, 42, 43]
 const DELTA: float = 1.0 / 60.0
@@ -32,7 +34,7 @@ func teste_dados_da_versao_de_teste() -> void:
 	verificar_igual(Fases.novidade(CAFETERIA, 1), "", "sem o aviso de último bloco: o chefão tem um bloco só")
 	verificar(not Fases.mapa(CAFETERIA).camarim.has_area(), "sem camarim, e sem o texto do que a barista veste")
 	var cardapio: Array[int] = Fases.cardapio(CAFETERIA)
-	verificar_igual(cardapio.size(), 3, "espresso, latte e croissant")
+	verificar_igual(cardapio.size(), 5, "espresso, latte, café gelado, mocha e croissant")
 	verificar(DadosDaProducao.tipo("espresso") in cardapio, "o espresso pode ser pedido")
 	verificar_igual(Fases.objetos(CAFETERIA), MOVEIS, "no depósito, só os móveis")
 	for marca: int in Estudio.marcas_do_estudio(1):
@@ -91,6 +93,121 @@ func teste_espresso_latte_e_croissant() -> void:
 	_esperar(mundo, 8.1)
 	_tirar_da_maquina(mundo, "forno")
 	verificar_igual(mundo.tipo(mundo.objeto_na_mao(1)), DadosDaProducao.tipo("croissant"), "croissant em 8 s")
+
+
+func teste_cafe_gelado_e_mocha() -> void:
+	var mundo: Mundo = _cafeteria_sem_rede()
+	for receita: Array in [["gelo", "cafe_gelado"], ["chocolate", "mocha"]]:
+		_pegar_na_caixa(mundo, "graos")
+		_por_na_maquina(mundo, "maquina_de_cafe")
+		_esperar(mundo, 4.1)
+		_tirar_da_maquina(mundo, "maquina_de_cafe")
+		_por_na_maquina(mundo, "mesa_de_bebidas")
+		_pegar_na_caixa(mundo, receita[0])
+		_por_na_maquina(mundo, "mesa_de_bebidas")
+		_segurar(mundo, 2.1)
+		_tirar_da_maquina(mundo, "mesa_de_bebidas")
+		verificar_igual(mundo.tipo(mundo.objeto_na_mao(1)), DadosDaProducao.tipo(receita[1]), "%s na mesa de bebidas" % receita[1])
+		verificar(mundo.tipo(mundo.objeto_na_mao(1)) in Fases.cardapio(CAFETERIA), "%s pode ser pedido" % receita[1])
+		_jogar_fora(mundo)
+
+
+## Na mão esfria; servido na marca, espera quente. Sozinho, demora o dobro.
+func teste_o_cafe_esfria_menos_no_palco() -> void:
+	verificar_igual(Fases.producao(CAFETERIA, false).segundos_quente[DadosDaProducao.tipo("espresso")], Chefao.esfria_em(), "com equipe")
+	verificar_igual(Fases.producao(CAFETERIA, true).segundos_quente[DadosDaProducao.tipo("espresso")], 40.0, "sozinho")
+	var mundo: Mundo = _cafeteria_sem_rede()
+	var frio: int = DadosDaProducao.tipo(Chefao.CAFE_FRIO)
+	var na_mao: int = _exemplar(mundo, DadosDaProducao.tipo("latte"))
+	var servido: int = _exemplar(mundo, DadosDaProducao.tipo("espresso"))
+	mundo.objetos[na_mao].guardado = false
+	mundo.objetos[na_mao].dono = 1
+	mundo.objetos[servido].guardado = false
+	mundo.objetos[servido].posicao = mundo.encaixes[Estudio.em_cima_da_marca(Estudio.id_da_marca(1, 2))]
+	_esperar(mundo, Chefao.esfria_em() - 1.0)
+	verificar_igual(mundo.tipo(mundo.objeto_na_mao(1)), DadosDaProducao.tipo("latte"), "ainda quente")
+	_esperar(mundo, 2.0)
+	verificar_igual(mundo.tipo(mundo.objeto_na_mao(1)), frio, "esfriou na mão")
+	verificar(not mundo.objetos[servido].guardado, "o servido continua lá")
+	verificar_igual(mundo.tipo(servido), DadosDaProducao.tipo("espresso"), "e quente")
+	var lixeira: Producao.Posto = _posto(mundo, "lixeira")
+	verificar(lixeira != null and frio in (lixeira as Producao.Lixeira).aceita, "café frio vai para a lixeira")
+	verificar(frio not in Fases.cardapio(CAFETERIA), "e não serve para pedido")
+
+
+## Bebida arremessada que ninguém agarra vira caneca quebrada. O croissant não quebra.
+func teste_bebida_que_cai_se_perde() -> void:
+	var mundo: Mundo = _cafeteria_sem_rede()
+	var quebrada: int = DadosDaProducao.tipo(Chefao.CANECA_QUEBRADA)
+	for nome: String in ["espresso", "latte", "mocha", "cafe_gelado"]:
+		var bebida: int = _exemplar(mundo, DadosDaProducao.tipo(nome))
+		_dar(mundo, bebida)
+		mundo.arremessar(1, bebida, Vector2(0, -120))
+		_esperar(mundo, 1.0)
+		var no_chao: int = _perto(mundo, mundo.posicoes[1] + Vector2(0, -120))
+		verificar_igual(mundo.tipo(no_chao), quebrada, "%s quebrou" % nome)
+		verificar(mundo.objetos[bebida].guardado, "e a bebida saiu de jogo")
+		mundo.objetos[no_chao].guardado = true
+	var croissant: int = _exemplar(mundo, DadosDaProducao.tipo("croissant"))
+	_dar(mundo, croissant)
+	mundo.arremessar(1, croissant, Vector2(0, -120))
+	_esperar(mundo, 1.0)
+	verificar(not mundo.objetos[croissant].guardado and not mundo.objetos[croissant].quebrado, "o croissant não quebra")
+
+
+## O cachorro pega o croissant largado no chão dos bastidores, e só ele.
+func teste_o_cachorro_so_quer_croissant() -> void:
+	var regras: Dictionary = Fases.mapa(CAFETERIA).caranguejo()
+	verificar(not regras.is_empty(), "a cafeteria tem cachorro")
+	var cachorro: Caranguejo = Caranguejo.new(regras)
+	var mundo: Mundo = _cafeteria_sem_rede()
+	mundo.posicoes[1] = Vector2(100, 520)
+	var croissant: int = _exemplar(mundo, DadosDaProducao.tipo("croissant"))
+	var espresso: int = _exemplar(mundo, DadosDaProducao.tipo("espresso"))
+	for id: int in [croissant, espresso]:
+		mundo.objetos[id].guardado = false
+		mundo.objetos[id].posicao = Vector2(760, 250) if id == croissant else Vector2(800, 250)
+	var sorteio: RandomNumberGenerator = RandomNumberGenerator.new()
+	var levou: int = Mundo.NENHUM
+	for i: int in 900:
+		var trajeto: Array = cachorro.passo(i / 60.0, mundo, Fases.mapa(CAFETERIA).na_areia, sorteio)
+		if not trajeto.is_empty():
+			cachorro.seguir(trajeto[0], trajeto[1], trajeto[2], trajeto[3])
+		if cachorro.objeto != Mundo.NENHUM:
+			levou = cachorro.objeto
+	verificar_igual(levou, croissant, "levou o croissant")
+	verificar_igual(mundo.objetos[espresso].dono, Mundo.NENHUM, "e deixou o café")
+	verificar(Fases.mapa(CAFETERIA).na_areia(Vector2(150, 200)), "o depósito que não aparece é chão como outro")
+
+
+## A máquina quebrada para o café dos bastidores, chega a todos, e o conserto no balcão a faz voltar.
+func teste_a_quebra_pela_rede() -> void:
+	_comecar_a_cafeteria()
+	var quebra: Quebra = _turnos[1].quebra
+	verificar(quebra != null, "o segundo ato tem quebra")
+	var maquina: Producao.Maquina = _posto(_mundos[CONVIDADO], "maquina_de_cafe") as Producao.Maquina
+	# Os blocos do turno de teste são curtos: aqui só interessa o que vem depois da quebra.
+	while _turnos[1].falta_para_o_ar(_partidas[1].tempo()) > 0.0:
+		_andar_com_turno(1)
+	quebra._proxima = _partidas[1].tempo() + 1.0
+	var passos: int = 0
+	while quebra.estado != Quebra.Estado.QUEBRADA and passos < PASSOS_DO_BLOCO * 2:
+		_andar_com_turno(1)
+		passos += 1
+	verificar_igual(quebra.estado, Quebra.Estado.QUEBRADA, "quebrou no ato")
+	_andar_com_turno(30)
+	verificar(_turnos[CONVIDADO].quebra != null and _turnos[CONVIDADO].quebra.estado == Quebra.Estado.QUEBRADA, "o convidado sabe")
+	verificar(maquina.parada, "e o café para também na tela dele")
+	# Alguém de mãos livres segura o botão no balcão e solta na faixa verde.
+	var balcao: Vector2 = _predio_da_cafeteria().marcas[Estudio.id_da_marca(1, Chefao.MARCA_DO_BALCAO)]
+	_mundos[1].posicoes[1] = balcao + Vector2(0, 16)
+	var usando: Dictionary[int, int] = { 1: _predio_da_cafeteria().uso_do_palco(1) }
+	verificar_igual(_turnos[1].consertando(_mundos[1], usando), [1] as Array[int], "no balcão, o botão conserta")
+	var segurar: float = (Ajustes.ZONA_DO_CONSERTO.x + Ajustes.ZONA_DO_CONSERTO.y) / 2.0 * Ajustes.SEGUNDOS_DO_CONSERTO
+	for i: int in roundi(segurar * 60.0):
+		quebra.passo(_partidas[1].tempo(), DELTA, [1] as Array[int])
+	verificar(quebra.passo(_partidas[1].tempo(), DELTA, [] as Array[int]), "soltou no verde")
+	verificar_igual(quebra.estado, Quebra.Estado.FUNCIONANDO, "consertada")
 
 
 ## O roteiro e o conteúdo dos pedidos nunca chegam a quem não é o diretor.
@@ -213,6 +330,9 @@ func _cafeteria_sem_rede() -> Mundo:
 	var mundo: Mundo = _novo_mundo()
 	mundo.posicoes = { 1: Vector2(480, 520) } as Dictionary[int, Vector2]
 	mundo._alcance = Ajustes.ALCANCE
+	mundo.arremesso_maximo = Ajustes.ARREMESSO_MAXIMO
+	mundo.velocidade_do_arremesso = Ajustes.VELOCIDADE_DO_ARREMESSO
+	mundo.raio_de_captura = Ajustes.RAIO_DE_CAPTURA
 	_por_a_cafeteria(mundo)
 	return mundo
 
@@ -267,6 +387,31 @@ func _segurar(mundo: Mundo, segundos: float) -> void:
 		mundo.passo(DELTA, { 1: [true] } as Dictionary[int, Array])
 		mundo.avancar_montagens(DELTA, { 1: mundo.uso_de(1) } as Dictionary[int, int])
 	mundo.passo(DELTA, { 1: [false] } as Dictionary[int, Array])
+
+
+func _predio_da_cafeteria() -> Estudio:
+	return Fases.mapa(CAFETERIA)
+
+
+func _dar(mundo: Mundo, id: int) -> void:
+	mundo.objetos[id].guardado = false
+	mundo.objetos[id].posicao = mundo.posicoes[1]
+	mundo.objetos[id].dono = 1
+
+
+func _jogar_fora(mundo: Mundo) -> void:
+	var na_mao: int = mundo.objeto_na_mao(1)
+	mundo.objetos[na_mao].dono = Mundo.NENHUM
+	mundo.objetos[na_mao].guardado = true
+
+
+## O objeto solto mais perto deste lugar.
+func _perto(mundo: Mundo, lugar: Vector2) -> int:
+	var melhor: int = Mundo.NENHUM
+	for id: int in mundo.objetos:
+		if mundo.esta_solto(id) and (melhor == Mundo.NENHUM or mundo.objetos[id].posicao.distance_to(lugar) < mundo.objetos[melhor].posicao.distance_to(lugar)):
+			melhor = id
+	return melhor
 
 
 func _esperar(mundo: Mundo, segundos: float) -> void:

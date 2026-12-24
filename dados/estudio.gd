@@ -280,7 +280,11 @@ static func segundos_ate_a_margem() -> float:
 
 ## Se este lugar é chão livre: fora dos palcos, das estações, da água e das passagens.
 func na_areia(lugar: Vector2) -> bool:
-	for area: Rect2 in palcos.values() + paredes + aguas + jangadas + [deposito, camarim, oficina, mesa]:
+	# O depósito que não aparece, como o da cafeteria, é chão como outro qualquer.
+	var zonas: Array[Rect2] = [camarim, oficina, mesa]
+	if not sem_deposito:
+		zonas.append(deposito)
+	for area: Rect2 in palcos.values() + paredes + aguas + jangadas + zonas:
 		if area.has_point(lugar):
 			return false
 	for zona: Array in desafio.get("pontes", desafio.get("passagens", [])):

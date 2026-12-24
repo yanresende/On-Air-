@@ -16,7 +16,8 @@ const NOMES: Dictionary[String, String] = { "farinha": "Farinha", "ovos": "Ovos"
 		"cabo": "Cabo da espada", "ouro": "Ouro", "ouro_quente": "Ouro quente", "joia": "Joia", "erva": "Erva", "cristal": "Cristal",
 		"tela": "Tela", "pe": "Pés da TV", "cupula": "Cúpula", "base": "Base do abajur", "capsula": "Cápsula do microfone",
 		"pedestal": "Pedestal", "pano": "Pano", "haste": "Haste", "graos": "Grãos de café", "leite": "Leite",
-		"espresso": "Espresso", "croissant_cru": "Croissant cru", "chocolate": "Chocolate", "gelo": "Gelo" }
+		"espresso": "Espresso", "croissant_cru": "Croissant cru", "chocolate": "Chocolate", "gelo": "Gelo",
+		"mocha": "Mocha", "cafe_frio": "Café frio", "caneca_quebrada": "Caneca quebrada" }
 const NOMES_DAS_MAQUINAS: Dictionary[String, String] = { "batedeira": "Batedeira", "forno": "Forno",
 		"mesa_preparo": "Mesa de preparo", "oficina": "Bancada da oficina", "fornalha": "Fornalha", "bigorna": "Bigorna", "caldeirao": "Caldeirão",
 		"maquina_de_cafe": "Máquina de café", "mesa_de_bebidas": "Mesa de bebidas" }
@@ -163,6 +164,11 @@ static func exemplares(mapa: String, programas: Array) -> Array[int]:
 		if _objeto(receita["objeto"]) != 0:
 			lista.append(_objeto(receita["objeto"]))
 			lista.append_array(copias()[_objeto(receita["objeto"])])
+		# O que ele vira ao esfriar ou ao cair também precisa existir.
+		for nome: String in [receita["objeto"]] + nomes:
+			for vira: String in [_ler()["esfria"].get(nome, {}).get("vira", ""), _ler().get("quebram", {}).get(nome, "")]:
+				if vira != "" and vira not in nomes and _tipos_dos_itens().has(vira):
+					nomes.append(vira)
 	for nome: String in nomes:
 		lista.append_array(range(tipo(nome), tipo(nome) + EXEMPLARES))
 	return lista
@@ -204,6 +210,9 @@ static func postos(mapa: String, programas: Array, queima: bool, sozinho: bool) 
 		producao.esfriam[tipo(quente)] = tipo(_ler()["esfria"][quente]["vira"])
 		producao.segundos_quente[tipo(quente)] = (float(_do_mapa(mapa).get("esfria_em", _ler()["esfria"][quente]["tempo"]))
 				* (VEZES_SOZINHO if sozinho else 1.0))
+	producao.esfria_no_encaixe = _do_mapa(mapa).get("esfria_no_encaixe", true)
+	for fragil: String in _ler().get("quebram", {}):
+		producao.quebram[tipo(fragil)] = tipo(_ler()["quebram"][fragil])
 	var lixo: Array[int] = []
 	lixo.assign(_tipos_dos_itens().values())
 	var lixeira: Array = _do_mapa(mapa)["lixeira"]
@@ -258,6 +267,10 @@ static func _tipos_dos_itens() -> Dictionary[String, int]:
 					if nome not in nomes:
 						nomes.append(nome)
 		nomes.append(QUEIMADO)
+		# Os que não entram em receita, ou só saem de uma, mas vão à mão como item.
+		for nome: String in _ler().get("itens_extras", []):
+			if nome not in nomes:
+				nomes.append(nome)
 		for i: int in nomes.size():
 			_tipos[nomes[i]] = PRIMEIRO_TIPO + i * ENTRE_TIPOS
 	return _tipos
@@ -316,7 +329,7 @@ static func _juntar_a_cafeteria() -> void:
 	var cafeteria: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(COMPLEMENTO_DA_CAFETERIA))
 	_provisorios = cafeteria["sprites"]
 	for receita: Dictionary in Chefao.receitas():
-		# Só as que o cardápio da versão de teste usa, direto ou como ingrediente; as outras vêm na etapa 2.
+		# Só as do cardápio da versão de teste.
 		if receita["objeto"] not in Chefao.cardapio():
 			continue
 		_dados["receitas"].append(receita.merged({ "programa": PROGRAMAS[7], "tema": "" }))
@@ -325,3 +338,10 @@ static func _juntar_a_cafeteria() -> void:
 		if not _dados["maquinas"].has(id):
 			_dados["maquinas"][id] = regras[id].merged({ "sprites": _provisorios[id] })
 	_dados["mapas"]["cafeteria"] = cafeteria["producao"].merged({ "regras": regras })
+	# O mocha só sai da mesa de bebidas, mas vai à mão e ao palco como o espresso.
+	_dados["itens_extras"] = ["mocha", Chefao.CAFE_FRIO, Chefao.CANECA_QUEBRADA]
+	for quente: String in Chefao.bebidas_quentes():
+		_dados["esfria"][quente] = { "vira": Chefao.CAFE_FRIO, "tempo": Chefao.esfria_em() }
+	_dados["quebram"] = {}
+	for bebida: String in Chefao.bebidas():
+		_dados["quebram"][bebida] = Chefao.CANECA_QUEBRADA

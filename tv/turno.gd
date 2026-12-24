@@ -37,11 +37,13 @@ signal palco_virou
 signal caiu(objeto: int, lugar: Vector2)
 ## No chefão, o pedido de uma marca mudou. "estado" é um Pedidos.Estado.
 signal pedido_mudou(marca: int, estado: int)
+## No chefão, a máquina do balcão mudou. "estado" é um Quebra.Estado.
+signal quebra_mudou(estado: int)
 
 ## ROTEIRO, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
 enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO, FASE, RESULTADO,
 		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA, CIDADE, BUZINA, GASTOU,
-		ROUPA_ESCOLHIDA, PRONTOS, PASSAGEM, CAIU, CARANGUEJO, CORTE, PEDIDO }
+		ROUPA_ESCOLHIDA, PRONTOS, PASSAGEM, CAIU, CARANGUEJO, CORTE, PEDIDO, QUEBRA }
 ## INTERROMPIDA: alguém saiu com o programa no ar. Quem ficou pode começar outro.
 enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
 ## Entre dois programas: no INTERVALO, falta alguém cortar na mesa do diretor; na TELA_PRETA, passou da hora.
@@ -64,6 +66,9 @@ const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const Roteiro: GDScript = preload("res://tv/roteiro.gd")
 const Pedidos: GDScript = preload("res://tv/pedidos.gd")
 const Chefao: GDScript = preload("res://dados/chefao.gd")
+const Quebra: GDScript = preload("res://tv/quebra.gd")
+const Producao: GDScript = preload("res://base/sim/producao.gd")
+const DadosDaProducao: GDScript = preload("res://dados/producao.gd")
 const TODOS: int = 0
 const NENHUM: int = 0
 const JOGADORES_PARA_COMECAR: int = 2
@@ -139,6 +144,8 @@ var virado: bool = false
 var caranguejo: Caranguejo
 ## Só no chefão: marca -> [Pedidos.Estado, item]. O item é ESCONDIDO para quem não é o diretor.
 var pedidos_das_marcas: Dictionary[int, Array] = {}
+## No chefão, a máquina do balcão, ou null. O anfitrião decide; os outros só mostram.
+var quebra: Quebra = null
 
 var _meu_id: int
 var _camera: Camera
@@ -308,7 +315,11 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 	var delta: float = clampf(tempo - _tempo_anterior, 0.0, MAIOR_PASSO)
 	_tempo_anterior = tempo
 	_camarim.passo(delta, _quem_usa(usos, Estudio.USO_CAMARIM))
+	_parar_o_cafe(mundo)
 	if _sorteio == null:
+		# Quem não conduz só mostra a barra do conserto.
+		if quebra != null:
+			quebra.avancar_conserto(delta, consertando(mundo, usos))
 		return
 	if bloco > 0 and falta_para_o_ar(tempo) == 0.0:
 		_camera.passo(tempo)
@@ -341,8 +352,14 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 		_enviar(diretor, [Evento.PROXIMA_MARCA, _marca_avisada])
 	if bloco > 0 and fase == Fase.NO_AR and _pedidos_do_chefao != null:
 		_cuidar_dos_pedidos(tempo, mundo)
+	var no_balcao: Array[int] = consertando(mundo, usos)
+	if quebra != null and fase == Fase.NO_AR and falta_para_o_ar(tempo) == 0.0 and quebra.passo(tempo, delta, no_balcao):
+		_enviar(TODOS, [Evento.QUEBRA, quebra.estado, quebra.desde])
 	if bloco > 0 and falta_para_o_ar(tempo) == 0.0:
-		_avaliar(tempo, delta, mundo, _quem_usa(usos, _predio().uso_do_palco(estudio_ao_vivo())))
+		# Quem conserta no balcão não está atuando: se a câmera chegar, é pego.
+		var atuando: Array[int] = _quem_usa(usos, _predio().uso_do_palco(estudio_ao_vivo())).filter(
+				func(id: int) -> bool: return id not in no_balcao)
+		_avaliar(tempo, delta, mundo, atuando)
 	if bloco > 0 and _pedidos_do_chefao == null:
 		_contar_prontos(mundo)
 
@@ -432,6 +449,14 @@ func receber(evento: Array) -> void:
 		if evento[2] in Pedidos.Estado.values():
 			pedidos_das_marcas[evento[1]] = [evento[2], evento[3]]
 			pedido_mudou.emit(evento[1], evento[2])
+	elif _formato(evento, Evento.QUEBRA, [TYPE_INT, TYPE_FLOAT]):
+		if evento[1] in Quebra.Estado.values():
+			if quebra == null:
+				quebra = Quebra.new({}, 0.0, 0.0, Ajustes.SEGUNDOS_DO_CONSERTO, Ajustes.ZONA_DO_CONSERTO, 0)
+			var mudou: bool = quebra.estado != evento[1]
+			quebra.receber(evento[1], evento[2])
+			if mudou:
+				quebra_mudou.emit(evento[1])
 	elif _formato(evento, Evento.CAIU, [TYPE_INT, TYPE_VECTOR2]):
 		caiu.emit(evento[1], evento[2])
 	elif _formato(evento, Evento.CARANGUEJO, [TYPE_VECTOR2, TYPE_VECTOR2, TYPE_FLOAT, TYPE_INT]):
@@ -458,6 +483,7 @@ func receber(evento: Array) -> void:
 			virado = false
 			passagens = _predio().novas_passagens()
 			caranguejo = Caranguejo.new(_predio().caranguejo()) if not _predio().caranguejo().is_empty() else null
+			quebra = null
 			_na_agua.clear()
 			escolha_mudou.emit()
 
@@ -583,6 +609,8 @@ func _apresentar(id: int) -> void:
 	_enviar(id, [Evento.BLOCO, bloco, total, diretor, fim, programa, proximo_programa, segundos_do_bloco, segundos_depois,
 			segundos_do_proximo])
 	_enviar(id, [Evento.CORTE, corte, fim])
+	if quebra != null:
+		_enviar(id, [Evento.QUEBRA, quebra.estado, quebra.desde])
 	_enviar(id, [Evento.PRONTOS, prontos_agora, prontos_no_proximo])
 	_enviar(id, [Evento.AUDIENCIA, audiencia, situacao])
 	_enviar(id, [Evento.RESULTADO, media, estrelas])
@@ -829,7 +857,14 @@ func _comecar_turno(tempo: float) -> void:
 	if Fases.chefao(escolha):
 		_pedidos_do_chefao = Pedidos.new(Estudio.marcas_do_estudio(1), Fases.cardapio(escolha), Chefao.pedidos_abertos(_equipe),
 				Chefao.prazo(_equipe), Chefao.novo_pedido_apos(), _sorteio.randi())
-	_comecar_bloco(1, tempo + (0.0 if _segundos_por_bloco > 0.0 else Fases.preparo(escolha, _equipe, _blocos[0].programa)))
+	var no_ar_em: float = tempo + (0.0 if _segundos_por_bloco > 0.0 else Fases.preparo(escolha, _equipe, _blocos[0].programa))
+	_comecar_bloco(1, no_ar_em)
+	quebra = null
+	if Fases.chefao(escolha) and Chefao.tem_quebra():
+		quebra = Quebra.new(Chefao.quebra(_equipe), no_ar_em, no_ar_em + _duracao(1), Ajustes.SEGUNDOS_DO_CONSERTO,
+				Ajustes.ZONA_DO_CONSERTO, _sorteio.randi())
+		# Começa funcionando, também para quem estava com ela quebrada na partida anterior.
+		_enviar(TODOS, [Evento.QUEBRA, Quebra.Estado.FUNCIONANDO, tempo])
 	_enviar_audiencia(tempo)
 
 
@@ -1106,6 +1141,29 @@ func _enviar_folegos(tempo: float) -> void:
 		if atual != folego(id) and (esta_na_hora or atual <= 0.0 or atual >= Ajustes.FOLEGO_DA_ATUACAO):
 			_folego_enviado_em = tempo
 			_enviar(TODOS, [Evento.FOLEGO, id, atual])
+
+
+## No chefão, quem segura o botão de usar no balcão com a máquina quebrada: ali, ele conserta em vez de atuar.
+func consertando(mundo: Mundo, usos: Dictionary[int, int]) -> Array[int]:
+	var ids: Array[int] = []
+	if quebra == null or quebra.estado != Quebra.Estado.QUEBRADA:
+		return ids
+	var balcao: Vector2 = _predio().marcas[Estudio.id_da_marca(1, Chefao.MARCA_DO_BALCAO)]
+	for id: int in _quem_usa(usos, _predio().uso_do_palco(1)):
+		if mundo.posicoes.has(id) and mundo.posicoes[id].distance_to(balcao) <= Chefao.ALCANCE_DO_BALCAO:
+			ids.append(id)
+	return ids
+
+
+## Com a máquina do balcão quebrada, as máquinas de café param. O que já estava nelas espera.
+func _parar_o_cafe(mundo: Mundo) -> void:
+	if mundo.producao == null:
+		return
+	var parar: bool = quebra != null and quebra.estado == Quebra.Estado.QUEBRADA
+	var espresso: int = DadosDaProducao.tipo("espresso")
+	for maquina: Producao.Maquina in mundo.producao.maquinas().values():
+		if maquina.receitas.any(func(receita: Producao.Receita) -> bool: return receita.saida == espresso):
+			maquina.parada = parar
 
 
 static func _quem_usa(usos: Dictionary[int, int], area: int) -> Array[int]:

@@ -61,6 +61,8 @@ class Maquina extends Posto:
 	var entradas: Array[int] = []
 	var decorrido: float = PARADA
 	var modo: Modo = Modo.AUTOMATICO
+	## Enquanto parada, a automática não anda: o que está nela espera, sem se perder.
+	var parada: bool = false
 
 	func _init(novo_lugar: Vector2, novas_receitas: Array[Receita], novos_segundos: float,
 			novo_queima_apos: float = INF, novo_queimado: int = NENHUM, aviso: float = 0.0) -> void:
@@ -146,11 +148,15 @@ var postos: Dictionary[int, Posto] = {}
 ## Tipo do que está quente -> no que vira ao esfriar, e em quantos segundos na mão ou no chão.
 var esfriam: Dictionary[int, int] = {}
 var segundos_quente: Dictionary[int, float] = {}
+## Se o que está quente esfria também encaixado em uma marca. Falso: ali ele espera quente.
+var esfria_no_encaixe: bool = true
+## Tipo do que quebra sempre ao cair de um arremesso que ninguém agarrou -> no que vira.
+var quebram: Dictionary[int, int] = {}
 
 
 func passo(delta: float) -> void:
 	for maquina: Maquina in maquinas().values():
-		if maquina.decorrido != PARADA and maquina.modo == Modo.AUTOMATICO:
+		if maquina.decorrido != PARADA and maquina.modo == Modo.AUTOMATICO and not maquina.parada:
 			maquina.decorrido += delta
 
 

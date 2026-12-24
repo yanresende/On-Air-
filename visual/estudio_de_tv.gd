@@ -11,6 +11,8 @@ const Objetos: GDScript = preload("res://dados/objetos.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
 const FONTE: Font = preload("res://visual/provisorio/fonte.fnt")
 const TAMANHO_DA_FONTE: int = 7
+const Chefao: GDScript = preload("res://dados/chefao.gd")
+const AMARELO_DA_FAISCA: Color = Color(1.0, 0.85, 0.3)
 const SILHUETA: Shader = preload("res://visual/silhueta.gdshader")
 const CAMERA_AO_VIVO: Texture2D = preload("res://arte/sprites/bastidor/camera_ao_vivo.png")
 const CAMERA_EM_ESPERA: Texture2D = preload("res://arte/sprites/bastidor/camera_em_espera.png")
@@ -106,6 +108,18 @@ var baloes: Dictionary[int, String] = {}:
 	set(valor):
 		if baloes != valor:
 			baloes = valor
+			_redesenhar()
+## No chefão, a máquina de espresso do balcão: 0 funcionando, 1 avisando com faísca, 2 quebrada com fumaça.
+var maquina_do_balcao: int = 0:
+	set(valor):
+		if maquina_do_balcao != valor:
+			maquina_do_balcao = valor
+			_redesenhar()
+## Os segundos que animam a faísca e a fumaça.
+var animacao: float = 0.0:
+	set(valor):
+		animacao = valor
+		if maquina_do_balcao != 0:
 			_redesenhar()
 ## A marca que receberia o objeto se o jogador soltasse agora, ou NENHUM.
 @export var destaque: int = NENHUM:
@@ -287,11 +301,30 @@ func _desenhar_frente() -> void:
 	for marca: int in baloes:
 		var balao: Texture2D = _textura(baloes[marca])
 		_frente.draw_texture(balao, base_da_marca(marca) - Vector2(balao.get_width() / 2, _alturas.get(marca, 0.0) + 2.0 + balao.get_height()))
+	if maquina_do_balcao != 0:
+		_desenhar_maquina_do_balcao()
 	for x: float in LUMINARIAS:
 		_desenhar_luminaria(x)
 	if estado == Estado.AO_VIVO:
 		_desenhar_moldura()
 	_desenhar_placa()
+
+
+## Formas simples no lugar do desenho que ainda falta: faísca no aviso e fumaça quando quebra.
+func _desenhar_maquina_do_balcao() -> void:
+	var maquina: Vector2 = base_da_marca(Chefao.MARCA_DO_BALCAO) + Vector2(24, -maxf(_alturas.get(Chefao.MARCA_DO_BALCAO, 0.0), 30.0) + 6.0)
+	if maquina_do_balcao == 1:
+		# A faísca pisca e muda de lado.
+		if fmod(animacao, 0.3) < 0.18:
+			var lado: float = 1.0 if fmod(animacao, 0.6) < 0.3 else -1.0
+			for i: int in 4:
+				var angulo: float = lado * (0.4 + i * 0.5)
+				_frente.draw_line(maquina, maquina + Vector2(sin(angulo), -cos(angulo)) * (6.0 + i * 2.0), AMARELO_DA_FAISCA, 2.0)
+		return
+	for i: int in 3:
+		var parte: float = fmod(animacao * 0.6 + i / 3.0, 1.0)
+		var lugar: Vector2 = maquina + Vector2(sin(parte * 6.0 + i) * 4.0, -parte * 34.0)
+		_frente.draw_circle(lugar, 4.0 + parte * 6.0, Color(0.35, 0.34, 0.38, 0.9 * (1.0 - parte)))
 
 
 ## Em cima do objeto, da silhueta ou, com a marca vazia, no chão.

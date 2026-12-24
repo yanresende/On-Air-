@@ -3,6 +3,7 @@ extends RefCounted
 ## Só quem conduz chama passo(). Os outros recebem cada trajeto e calculam onde ele está.
 
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
+const DadosDaProducao: GDScript = preload("res://dados/producao.gd")
 ## No lugar do id de um jogador, como dono do que ele leva.
 const BICHO: int = -1
 
@@ -18,12 +19,21 @@ var _alvo: int = Mundo.NENHUM
 var _descansa_ate: float = 0.0
 ## Objeto -> [onde está largado, desde quando].
 var _largados: Dictionary[int, Array] = {}
+## Os únicos tipos que ele pega, ou vazio para qualquer objeto pequeno. Veja "so" nas regras.
+var _so: Array[int] = []
 
 
 func _init(regras: Dictionary) -> void:
 	_regras = regras
+	for nome: String in regras.get("so", []):
+		_so.append(DadosDaProducao.tipo(nome))
 	de = regras["casa"]
 	para = de
+
+
+## O desenho do bicho, se as regras disserem um, ou vazio para o caranguejo.
+func sprite() -> String:
+	return _regras.get("sprite", "")
 
 
 func posicao(tempo: float) -> Vector2:
@@ -85,7 +95,8 @@ func _para_casa(aqui: Vector2, tempo: float) -> Array:
 func _olhar_o_chao(tempo: float, mundo: Mundo, na_areia: Callable) -> void:
 	for id: int in mundo.objetos:
 		var lugar: Vector2 = mundo.objetos[id].posicao
-		if mundo.objetos[id].grande or not mundo.esta_solto(id) or not na_areia.call(lugar):
+		if (mundo.objetos[id].grande or not mundo.esta_solto(id) or not na_areia.call(lugar)
+				or (not _so.is_empty() and mundo.tipo(id) not in _so)):
 			_largados.erase(id)
 		elif not _largados.has(id) or _largados[id][0] != lugar:
 			_largados[id] = [lugar, tempo]

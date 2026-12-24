@@ -10,6 +10,8 @@ const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Maquinas: GDScript = preload("res://visual/maquinas.gd")
 const Passageiros: GDScript = preload("res://visual/passageiros.gd")
 const Caranguejo: GDScript = preload("res://tv/caranguejo.gd")
+const Quebra: GDScript = preload("res://tv/quebra.gd")
+const CARANGUEJO_DA_PRAIA: String = "res://arte/mapas/sprites/praia/caranguejo.png"
 const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Arremesso: GDScript = preload("res://base/comandos/arremesso.gd")
 const Aparelho: GDScript = preload("res://base/comandos/aparelho.gd")
@@ -19,6 +21,7 @@ const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Camera: GDScript = preload("res://tv/camera.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Pedidos: GDScript = preload("res://tv/pedidos.gd")
+const Chefao: GDScript = preload("res://dados/chefao.gd")
 const Cidade: GDScript = preload("res://tv/cidade.gd")
 const Progresso: GDScript = preload("res://tv/progresso.gd")
 const Registro: GDScript = preload("res://tv/registro.gd")
@@ -110,6 +113,7 @@ var _texto_da_rede_ruim: String = ""
 ## A fase de --fase=: a equipe entra nela direto, e volta a ela depois do resultado, sem a cidade.
 var _fase_direta: int = 0
 ## No chefão, o último estado de cada pedido que esta tela soube: marca -> Pedidos.Estado.
+var _quebra_anterior: int = Quebra.Estado.FUNCIONANDO
 var _estados_dos_pedidos: Dictionary[int, int] = {}
 var _convite: int = 0
 var _quem_saiu: String = ""
@@ -366,6 +370,11 @@ func _process(delta: float) -> void:
 		var quem_carrega: Dictionary[int, Vector2] = a_vista.duplicate()
 		_caranguejo.visible = _turno.caranguejo != null
 		if _caranguejo.visible:
+			var sprite: String = _turno.caranguejo.sprite()
+			if sprite == "":
+				sprite = CARANGUEJO_DA_PRAIA
+			if _caranguejo.desenho.resource_path != sprite:
+				_caranguejo.desenho = load(sprite)
 			_caranguejo.position = _turno.caranguejo.posicao(tempo).round()
 			quem_carrega[Caranguejo.BICHO] = _caranguejo.position
 		_objetos.apoios = _predio.apoios
@@ -829,6 +838,7 @@ func _comecar_partida() -> void:
 	_turno.palco_virou.connect(_ao_virar_o_palco)
 	_turno.caiu.connect(_ao_cair_na_agua)
 	_turno.pedido_mudou.connect(_ao_mudar_pedido)
+	_turno.quebra_mudou.connect(_ao_mudar_a_quebra)
 	_estados_dos_pedidos = {}
 	_turno.apresentado.connect(_partida.reenviar_objetos)
 	_cidade = Cidade.new(Fases.PRIMEIRA)
@@ -1007,6 +1017,23 @@ func _mostrar_pedidos(estudio: EstudioDeTv, numero: int, no_lugar: Dictionary[in
 	estudio.enfeite = ""
 	estudio.painel = ""
 	estudio.baloes = baloes
+	var quebra: Quebra = _turno.quebra
+	estudio.maquina_do_balcao = 0 if quebra == null else [0, 1, 2][quebra.estado]
+	estudio.animacao = Time.get_ticks_msec() / 1000.0
+
+
+## A máquina do balcão avisa, quebra ou volta a funcionar.
+func _ao_mudar_a_quebra(estado: int) -> void:
+	match estado:
+		Quebra.Estado.AVISANDO:
+			_sons.tocar(&"perigo")
+		Quebra.Estado.QUEBRADA:
+			_sons.tocar(&"quebrar")
+		Quebra.Estado.FUNCIONANDO:
+			if _quebra_anterior == Quebra.Estado.QUEBRADA:
+				_sons.tocar(&"consertar")
+				_oficina.mostrar_resultado(true, false)
+	_quebra_anterior = estado
 
 
 ## O cliente comeu: o som de algo que se gastou.
@@ -1173,6 +1200,19 @@ func _mostrar_oficina(posicoes: Dictionary[int, Vector2], usos: Dictionary[int, 
 		# Só cabe uma barra: a de quem começou antes.
 		progresso = minf(_consertos_dos_outros.values().max() / Ajustes.SEGUNDOS_DO_CONSERTO, Ajustes.ZONA_DO_CONSERTO.y)
 	var dica: String = ""
+	_oficina.lugar_do_conserto = Rect2()
+	if _turno.quebra != null:
+		# No chefão, a barra e o "Consertado!" ficam embaixo do balcão.
+		var balcao: Vector2 = _predio.marcas[DadosDoEstudio.id_da_marca(1, Chefao.MARCA_DO_BALCAO)]
+		_oficina.lugar_do_conserto = Rect2(balcao + Vector2(-50, 20), Vector2(100, 1))
+	if _turno.quebra != null and _turno.quebra.estado == Quebra.Estado.QUEBRADA:
+		var balcao: Vector2 = _predio.marcas[DadosDoEstudio.id_da_marca(1, Chefao.MARCA_DO_BALCAO)]
+		var consertando: Array[int] = _turno.consertando(_mundo, usos)
+		for id: int in daqui:
+			if id in consertando:
+				progresso = maxf(progresso, _turno.quebra.progresso(id))
+			elif posicoes.has(id) and posicoes[id].distance_to(balcao) <= Chefao.ALCANCE_DO_BALCAO and _mundo.objeto_na_mao(id) == Mundo.NENHUM:
+				dica = "Segure %s e solte no verde para consertar" % _tecla_de_usar(id)
 	var miras: Dictionary[Vector2, Vector2] = {}
 	for id: int in daqui:
 		if not posicoes.has(id):

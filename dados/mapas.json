@@ -561,7 +561,20 @@
     {"sprite": "cafeteria/bicicleta", "x": 866, "y": 506},
     {"sprite": "cafeteria/bancos_empilhados", "x": 794, "y": 502}
    ],
-   "estudios": [{"numero": 1, "x": 336, "y": 100}], "deposito": [24, 112, 284, 140], "fileiras": [50, 110], "sem_deposito": true, "entradas": [[250, 300], [710, 300], [200, 300], [760, 300]]}},
+   "estudios": [{"numero": 1, "x": 336, "y": 100}], "deposito": [24, 112, 284, 140], "fileiras": [50, 110], "sem_deposito": true,
+   "caranguejo": {
+    "_leia": "O cachorro: a regra do caranguejo da Praia, so com o croissant. Mora na caminha, no alto a direita, e passeia por ali.",
+    "sprite": "res://arte/cafeteria/extras/cachorro.png",
+    "so": ["croissant"],
+    "casa": [884, 244],
+    "passeio": [[884, 244], [820, 250], [760, 240], [900, 300], [820, 310]],
+    "velocidade_vazio": 70,
+    "velocidade_levando": 40,
+    "alcance": 28,
+    "espera_s": 3,
+    "descanso_s": 6,
+    "meios": []
+   }, "entradas": [[250, 300], [710, 300], [200, 300], [760, 300]]}},
  "objeto_volta_s": 3,
  "margem_s": 1,
  "_campos": "deposito: x, y, largura, altura. fileiras: as alturas dentro dele em que os objetos ficam. entradas: onde cada pessoa aparece. chao: onde se anda. painel: topo_centro ou canto_esquerdo. setas: caminhos pintados no chao, da mesa a cada estudio. interface: controles que saem do lugar de sempre. texto_escuro: o chao e claro."

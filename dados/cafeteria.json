@@ -1,40 +1,141 @@
 {
  "_leia": "O que o jogo precisa e arte/cafeteria/cafeteria.json nao traz. Aqui, a arte nova nao apaga. producao: caixas, maquinas e lixeira do mapa da cafeteria, no formato de arte/producao/producao.json, com a planta aprovada pelo Yan em 23/12/2026. sprites: os desenhos provisorios do que ainda falta em arte/.",
  "moveis": {
-  "balcao": { "nome": "Balcão", "apresentador": [-20, -26] },
-  "sofa": { "nome": "Sofá com mesa", "icone": "sofa_com_mesa", "apresentador": [34, 4] },
-  "mesa": { "nome": "Mesa xadrez", "icone": "mesa_xadrez", "apresentador": [-34, 2] }
+  "balcao": {
+   "nome": "Balcão",
+   "apresentador": [
+    -20,
+    -26
+   ]
+  },
+  "sofa": {
+   "nome": "Sofá com mesa",
+   "icone": "sofa_com_mesa",
+   "apresentador": [
+    34,
+    4
+   ]
+  },
+  "mesa": {
+   "nome": "Mesa xadrez",
+   "icone": "mesa_xadrez",
+   "apresentador": [
+    -34,
+    2
+   ]
+  }
  },
  "objetos": {
-  "croissant": { "nome": "Croissant" },
-  "latte": { "nome": "Latte" },
-  "cafe_gelado": { "nome": "Café gelado" }
+  "croissant": {
+   "nome": "Croissant"
+  },
+  "latte": {
+   "nome": "Latte"
+  },
+  "cafe_gelado": {
+   "nome": "Café gelado"
+  }
  },
  "producao": {
   "caixas": [
-   { "item": "graos", "programa": "cafeteria", "x": 150, "y": 336 },
-   { "item": "leite", "programa": "cafeteria", "x": 150, "y": 416 },
-   { "item": "croissant_cru", "programa": "cafeteria", "x": 810, "y": 346 }
+   {
+    "item": "graos",
+    "programa": "cafeteria",
+    "x": 150,
+    "y": 336
+   },
+   {
+    "item": "leite",
+    "programa": "cafeteria",
+    "x": 150,
+    "y": 416
+   },
+   {
+    "item": "croissant_cru",
+    "programa": "cafeteria",
+    "x": 810,
+    "y": 346
+   },
+   {
+    "item": "chocolate",
+    "programa": "cafeteria",
+    "x": 90,
+    "y": 496
+   },
+   {
+    "item": "gelo",
+    "programa": "cafeteria",
+    "x": 210,
+    "y": 496
+   }
   ],
   "maquinas": [
-   { "id": "maquina_de_cafe", "x": 330, "y": 362 },
-   { "id": "maquina_de_cafe", "x": 392, "y": 362 },
-   { "id": "mesa_de_bebidas", "x": 476, "y": 382 },
-   { "id": "forno", "x": 630, "y": 362 }
+   {
+    "id": "maquina_de_cafe",
+    "x": 330,
+    "y": 362
+   },
+   {
+    "id": "maquina_de_cafe",
+    "x": 392,
+    "y": 362
+   },
+   {
+    "id": "mesa_de_bebidas",
+    "x": 476,
+    "y": 382
+   },
+   {
+    "id": "forno",
+    "x": 630,
+    "y": 362
+   }
   ],
-  "lixeira": [548, 470],
-  "temas": { "cafeteria": "" }
+  "lixeira": [
+   548,
+   470
+  ],
+  "temas": {
+   "cafeteria": ""
+  },
+  "esfria_no_encaixe": false
  },
  "sprites": {
-  "maquina_de_cafe": { "vazia": "res://arte/cafeteria/producao/maquinas/maquina_de_cafe_vazia.png", "esperando": "res://arte/cafeteria/producao/maquinas/maquina_de_cafe_vazia.png",
-   "trabalhando": "res://arte/cafeteria/producao/maquinas/maquina_de_cafe_trabalhando.png", "pronta": "res://arte/cafeteria/producao/maquinas/maquina_de_cafe_pronta.png" },
-  "mesa_de_bebidas": { "vazia": "res://arte/cafeteria/producao/maquinas/mesa_de_bebidas_vazia.png", "trabalhando": "res://arte/cafeteria/producao/maquinas/mesa_de_bebidas_em_uso.png" },
-  "itens": { "graos": "res://arte/cafeteria/producao/itens/graos.png", "leite": "res://arte/cafeteria/producao/itens/leite.png",
-   "croissant_cru": "res://arte/cafeteria/producao/itens/croissant_cru.png", "espresso": "res://arte/cafeteria/producao/itens/espresso.png" },
-  "caixas": { "graos": "res://arte/cafeteria/producao/caixas/caixa_graos.png", "leite": "res://arte/cafeteria/producao/caixas/caixa_leite.png",
-   "croissant_cru": "res://arte/cafeteria/producao/caixas/caixa_croissant_cru.png" },
-  "baloes": { "pergunta": "res://visual/provisorio/cafeteria/balao_pergunta.png", "espresso": "res://arte/cafeteria/extras/balao_espresso.png",
-   "latte": "res://arte/cafeteria/extras/balao_latte.png", "croissant": "res://arte/cafeteria/extras/balao_croissant.png",
-   "cafe_gelado": "res://arte/cafeteria/extras/balao_cafe_gelado.png" }
+  "maquina_de_cafe": {
+   "vazia": "res://arte/cafeteria/producao/maquinas/maquina_de_cafe_vazia.png",
+   "esperando": "res://arte/cafeteria/producao/maquinas/maquina_de_cafe_vazia.png",
+   "trabalhando": "res://arte/cafeteria/producao/maquinas/maquina_de_cafe_trabalhando.png",
+   "pronta": "res://arte/cafeteria/producao/maquinas/maquina_de_cafe_pronta.png"
+  },
+  "mesa_de_bebidas": {
+   "vazia": "res://arte/cafeteria/producao/maquinas/mesa_de_bebidas_vazia.png",
+   "trabalhando": "res://arte/cafeteria/producao/maquinas/mesa_de_bebidas_em_uso.png"
+  },
+  "itens": {
+   "graos": "res://arte/cafeteria/producao/itens/graos.png",
+   "leite": "res://arte/cafeteria/producao/itens/leite.png",
+   "croissant_cru": "res://arte/cafeteria/producao/itens/croissant_cru.png",
+   "espresso": "res://arte/cafeteria/producao/itens/espresso.png",
+   "chocolate": "res://arte/cafeteria/producao/itens/chocolate.png",
+   "gelo": "res://arte/cafeteria/producao/itens/gelo.png",
+   "mocha": "res://visual/provisorio/cafeteria/mocha.png",
+   "cafe_frio": "res://visual/provisorio/cafeteria/cafe_frio.png",
+   "caneca_quebrada": "res://visual/provisorio/cafeteria/caneca_quebrada.png"
+  },
+  "caixas": {
+   "graos": "res://arte/cafeteria/producao/caixas/caixa_graos.png",
+   "leite": "res://arte/cafeteria/producao/caixas/caixa_leite.png",
+   "croissant_cru": "res://arte/cafeteria/producao/caixas/caixa_croissant_cru.png",
+   "chocolate": "res://arte/cafeteria/producao/caixas/caixa_chocolate.png",
+   "gelo": "res://arte/cafeteria/producao/caixas/caixa_gelo.png"
+  },
+  "baloes": {
+   "pergunta": "res://visual/provisorio/cafeteria/balao_pergunta.png",
+   "espresso": "res://arte/cafeteria/extras/balao_espresso.png",
+   "latte": "res://arte/cafeteria/extras/balao_latte.png",
+   "croissant": "res://arte/cafeteria/extras/balao_croissant.png",
+   "cafe_gelado": "res://arte/cafeteria/extras/balao_cafe_gelado.png",
+   "mocha": "res://visual/provisorio/cafeteria/balao_mocha.png"
+  }
  }
 }
