@@ -447,6 +447,22 @@ Uma mecânica nova por fase, com os programas que já existem. O plano está em 
 
 O navio fica reto 9 segundos, avisa por 3 e inclina por 6, sempre alternando o lado: primeiro para a esquerda, depois para a direita. Inclinado, o que está solto no convés escorrega para o lado baixo, a 160 pixels por segundo, até bater em algo ou na amurada. Encaixado na marca, na mão, no depósito, em uma vaga da bancada ou em cima de um balcão, nada escorrega. Quem está no convés é empurrado para o lado baixo a 70 pixels por segundo: subir fica mais lento, descer mais rápido, e quem para desliza devagar. Setas no chão piscam no aviso e andam para o lado baixo enquanto ele está inclinado. Quando o navio volta a ficar reto, todas as telas acertam onde cada objeto parou.
 
+**Fase 13, Gincana na lama:** esporte e novela num campo de terra e grama, com 24 estrelas para abrir. O depósito fica embaixo, no meio, e a oficina, à direita. As caixas do pano e da cúpula ficam à esquerda; as da haste e da base do abajur, à direita.
+
+Quando um programa sai do ar, o que volta ao depósito volta sujo. Sujo, o objeto encaixa, mas na câmera vale como quebrado: a audiência cai com "Objeto sujo". Lava-se em um dos dois tanques, nos cantos de baixo, longe do depósito: com o objeto sujo na mão, segurar o botão de usar por 3,5 segundos. Soltar no meio não perde o que já foi lavado, e com o objeto limpo o tanque não faz nada. O que a equipe faz na oficina some ao sair do ar, como sempre, e não volta sujo.
+
+No meio há uma poça de lama: quem passa nela anda na metade da velocidade, e o que é largado ou cai nela fica sujo. Sujo, o objeto tem manchas de lama, e uma barra azul mostra quanto falta para ficar limpo.
+
+**Fase 14, Externa na avenida:** jornal e novela gravados na rua, com 26 estrelas para abrir. Os estúdios ficam na calçada de cima, com as quatro caixas entre eles (tela e cúpula, pé e base do abajur). Embaixo, do outro lado da avenida, ficam o depósito, o camarim, a mesa do diretor e a oficina. Quase toda viagem atravessa a rua.
+
+A avenida tem duas mãos: a de cima vai para a direita e a de baixo, para a esquerda. Carros e ônibus passam um atrás do outro, e os ônibus são mais compridos e mais lentos. Um pouco antes de cada veículo entrar, uma seta amarela pisca no começo da faixa. Quem um veículo pega larga o que carrega ali mesmo, no asfalto, vai para a calçada mais perto e fica tonto, parado, por 1 segundo. Na passarela, na ponta direita, ninguém é pego: os carros passam por baixo, mas ela fica longe.
+
+O anfitrião sorteia os veículos no começo da partida e conta a todos a semente, então todas as telas veem os mesmos carros. Só o anfitrião decide quem foi pego, e avisa os outros.
+
+**Fase 15, Estação espacial:** jornal e culinária em quatro módulos sem corredor entre eles, com 28 estrelas para abrir. Em cima ficam os dois estúdios, com as caixas da tela e do pé entre eles; embaixo à esquerda, o depósito; embaixo à direita, o camarim, a mesa do diretor e a oficina.
+
+Só se passa de um módulo a outro pelos portais: oito, dois em cada módulo, em quatro pares. Os dois portais de um par têm a mesma cor, e quem pisa em um sai na frente do outro, com o que carrega. O que é largado em um portal também atravessa. A cada 18 segundos os pares trocam: durante 3 segundos os portais piscam entre a cor de agora e a do próximo par, e por 1 segundo ficam apagados e não levam a lugar nenhum. As quatro combinações sempre ligam os quatro módulos.
+
 ### Teste de rede em detalhe
 
 O teste usa uma sala vazia, dois quadrados e um item. Não tem câmera, estações, audiência nem arte, então serve para qualquer tema.

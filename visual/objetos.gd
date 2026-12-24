@@ -30,6 +30,12 @@ const SEGUNDOS_DO_SALTO: float = 0.7
 const CONTORNO: Color = Color("#2b1e34")
 const SOMBRA: Color = Color(0.17, 0.12, 0.2, 0.35)
 const COR_DO_QUEBRADO: Color = Color(0.72, 0.66, 0.72)
+const COR_DO_SUJO: Color = Color(0.78, 0.62, 0.45)
+const LAMA: Color = Color("#5a3a22")
+## Manchas de lama, a partir do meio do desenho, em fração do tamanho dele.
+const MANCHAS: Array[Vector3] = [Vector3(-0.25, -0.1, 0.18), Vector3(0.2, 0.15, 0.22), Vector3(0.05, -0.3, 0.12)]
+const BARRA_DA_LAVAGEM: Vector2 = Vector2(24, 4)
+const AGUA: Color = Color("#5aa0dc")
 const COR_DO_GASTO: Color = Color(0.5, 0.5, 0.58)
 const AMARELO: Color = Color("#ffd84d")
 const SEGUNDOS_DO_AVISO: float = 2.2
@@ -57,6 +63,8 @@ var _texturas_com_objeto: Dictionary[int, Texture2D] = {}
 var _relogio: float = 0.0
 ## As vagas em cima das bancadas, e onde cairia o que cada jogador desta tela carrega, se encostado em algo.
 var apoios: Array[Vector2] = []
+## Objeto -> de 0 a 1, quanto já foi lavado. Os que não estão aqui ninguém está lavando.
+var lavagens: Dictionary[int, float] = {}
 var onde_soltar: Array[Vector2] = []
 ## Lugar -> onde desenhar, enquanto o chão gira.
 var na_tela: Callable = func(lugar: Vector2) -> Vector2: return lugar
@@ -191,6 +199,8 @@ func _desenhar(id: int) -> void:
 		cor = COR_DO_GASTO
 	elif objeto.quebrado:
 		cor = COR_DO_QUEBRADO
+	elif objeto.sujo:
+		cor = COR_DO_SUJO
 	elif quentes.get(id, INF) < SEGUNDOS_PISCANDO and fmod(_relogio, 0.3) < 0.15:
 		cor = COR_DO_FRIO
 	no.draw_texture(_textura(id), area.position, cor)
@@ -209,6 +219,13 @@ func _desenhar(id: int) -> void:
 		no.draw_rect(Rect2(balao.position + Vector2(5, 10), Vector2(2, 2)), CONTORNO)
 	if objeto.quebrado:
 		_desenhar_rachadura(no, area)
+	if objeto.sujo:
+		for mancha: Vector3 in MANCHAS:
+			no.draw_circle((area.get_center() + Vector2(mancha.x, mancha.y) * area.size).round(), maxf(roundf(mancha.z * area.size.x), 2.0), LAMA)
+	if lavagens.has(id):
+		var barra: Rect2 = Rect2(Vector2(-BARRA_DA_LAVAGEM.x / 2.0, area.position.y - 10.0), BARRA_DA_LAVAGEM)
+		no.draw_rect(barra.grow(1.0), CONTORNO)
+		no.draw_rect(Rect2(barra.position, Vector2(barra.size.x * lavagens[id], barra.size.y)), AGUA)
 
 
 ## O desenho do objeto, a partir do lugar dele.

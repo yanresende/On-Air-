@@ -54,5 +54,63 @@ def gincana():
     imagem.save(SAIDA + "gincana.png")
 
 
+def contorno(desenho, area, cor, borda=(43, 30, 52)):
+    desenho.rectangle(area, fill=borda)
+    x0, y0, x1, y1 = area
+    desenho.rectangle((x0 + 1, y0 + 1, x1 - 1, y1 - 1), fill=cor)
+
+
+def tanque():
+    imagem = Image.new("RGBA", (48, 40), (0, 0, 0, 0))
+    desenho = ImageDraw.Draw(imagem)
+    # Pés, cuba de pedra e a água.
+    contorno(desenho, (6, 26, 11, 39), (120, 120, 132))
+    contorno(desenho, (36, 26, 41, 39), (120, 120, 132))
+    contorno(desenho, (0, 10, 47, 28), (176, 176, 190))
+    desenho.rectangle((4, 13, 43, 22), fill=(90, 160, 220))
+    desenho.line([(8, 16), (16, 16)], fill=(200, 230, 255))
+    # A torneira.
+    contorno(desenho, (21, 0, 26, 12), (150, 150, 162))
+    imagem.save(SAIDA + "sprites/tanque.png")
+
+
+def avenida():
+    imagem = Image.new("RGB", TELA, (184, 180, 172))
+    desenho = ImageDraw.Draw(imagem)
+    # Calçadas em lajotas.
+    for y in range(0, 540, 32):
+        desenho.line([(0, y), (960, y)], fill=(166, 162, 154))
+    for x in range(0, 960, 32):
+        desenho.line([(x, 0), (x, 540)], fill=(166, 162, 154))
+    # Meio-fio e asfalto, com a faixa do meio tracejada.
+    desenho.rectangle((0, 244, 960, 356), fill=(120, 116, 110))
+    desenho.rectangle((0, 250, 960, 350), fill=(64, 64, 72))
+    for x in range(8, 960, 48):
+        desenho.rectangle((x, 298, x + 24, 301), fill=(236, 200, 64))
+    imagem.save(SAIDA + "avenida.png")
+
+
+def estacao():
+    import random
+    sorteio = random.Random(15)
+    imagem = Image.new("RGB", TELA, (14, 16, 40))
+    desenho = ImageDraw.Draw(imagem)
+    for _ in range(160):
+        x, y = sorteio.randrange(960), sorteio.randrange(540)
+        desenho.point((x, y), fill=(220, 220, 255))
+    # Os quatro módulos, de piso de metal, com o espaço entre eles.
+    for x0, y0, x1, y1 in [(0, 0, 470, 260), (490, 0, 960, 260), (0, 280, 470, 540), (490, 280, 960, 540)]:
+        desenho.rectangle((x0, y0, x1 - 1, y1 - 1), fill=(43, 30, 52))
+        desenho.rectangle((x0 + 3, y0 + 3, x1 - 4, y1 - 4), fill=(150, 156, 170))
+        for y in range(y0 + 3, y1 - 3, 32):
+            desenho.line([(x0 + 3, y), (x1 - 4, y)], fill=(132, 138, 152))
+        for x in range(x0 + 3, x1 - 3, 32):
+            desenho.line([(x, y0 + 3), (x, y1 - 4)], fill=(132, 138, 152))
+    imagem.save(SAIDA + "estacao.png")
+
+
 navio()
 gincana()
+tanque()
+avenida()
+estacao()

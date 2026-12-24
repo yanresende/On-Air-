@@ -56,6 +56,9 @@ const Sons: GDScript = preload("res://visual/sons.gd")
 const TelaDeOpcoes: GDScript = preload("res://visual/opcoes.gd")
 const BotaoDeOpcoes: GDScript = preload("res://visual/botao_de_opcoes.gd")
 const DesenhoDaInclinacao: GDScript = preload("res://visual/inclinacao.gd")
+const DesenhoDoTransito: GDScript = preload("res://visual/transito.gd")
+const DesenhoDosPortais: GDScript = preload("res://visual/portais.gd")
+const Portais: GDScript = preload("res://base/sim/portais.gd")
 const Inclinacao: GDScript = preload("res://base/sim/inclinacao.gd")
 ## Quem ainda aperta para sair do resultado não entra sem querer na mesma fase.
 const ESPERA_NA_CIDADE: float = 0.6
@@ -74,7 +77,7 @@ const INTERFACE_NA_CIDADE: Dictionary[String, Vector2] = {
 ## O que a câmera encontra de errado ao chegar a uma marca.
 const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Situacao.OBJETO_ERRADO,
 		Audiencia.Situacao.OBJETO_QUEBRADO, Audiencia.Situacao.OBJETO_GASTO, Audiencia.Situacao.FIGURINO_ERRADO,
-		Audiencia.Situacao.PEDIDO_ABERTO]
+		Audiencia.Situacao.PEDIDO_ABERTO, Audiencia.Situacao.OBJETO_SUJO]
 
 ## Os testes automáticos desligam, para não abrir a Steam.
 const ACIMA_DA_MESA: Vector2 = Vector2(0, -50)
@@ -140,6 +143,8 @@ var _lugares_da_interface: Dictionary[Control, Vector2] = {}
 @onready var _caranguejo: Node2D = $Sala/Caranguejo
 @onready var _nevasca: Node2D = $Sala/Nevasca
 var _inclinacao: Node2D = DesenhoDaInclinacao.new()
+var _transito: Node2D = DesenhoDoTransito.new()
+var _portais: Node2D = DesenhoDosPortais.new()
 @onready var _maquinas: Maquinas = $Sala/Maquinas
 @onready var _passageiros: Passageiros = $Sala/Passageiros
 @onready var _apresentador: Apresentador = $Sala/Apresentador
@@ -179,7 +184,11 @@ var _inclinacao: Node2D = DesenhoDaInclinacao.new()
 func _ready() -> void:
 	# As setas do convés ficam no chão: logo acima do mapa, embaixo de quem anda.
 	_sala.add_child(_inclinacao)
+	_sala.add_child(_transito)
 	_sala.move_child(_inclinacao, _mapa.get_index() + 1)
+	_sala.move_child(_transito, _inclinacao.get_index() + 1)
+	_sala.add_child(_portais)
+	_sala.move_child(_portais, _transito.get_index() + 1)
 	var opcoes: Opcoes = Opcoes.ler(OS.get_cmdline_user_args())
 	# Com duas janelas de teste no mesmo PC, a tela cheia de uma esconderia a outra.
 	_ajustar_janela(_opcoes.quer_tela_cheia() and not opcoes.anfitriao and not opcoes.entrar)
@@ -384,6 +393,10 @@ func _process(delta: float) -> void:
 			_caranguejo.position = _turno.caranguejo.posicao(tempo).round()
 			quem_carrega[Caranguejo.BICHO] = _caranguejo.position
 		_objetos.apoios = _predio.apoios
+		_objetos.lavagens.clear()
+		for id: int in _mundo.objetos:
+			if _mundo.progresso_da_lavagem(id) >= 0.0:
+				_objetos.lavagens[id] = _mundo.progresso_da_lavagem(id)
 		_objetos.onde_soltar = _onde_soltariam()
 		_objetos.mostrar(_partida.objetos(), quem_carrega, ao_alcance, em_cima, delta)
 		_mostrar_producao(delta)
@@ -394,6 +407,9 @@ func _process(delta: float) -> void:
 		_mostrar_nevasca(tempo, posicoes)
 		var conves: Array = _turno.passagens.filter(func(passagem: Passagem) -> bool: return passagem is Inclinacao)
 		_inclinacao.mostrar(conves[0] if not conves.is_empty() else null, tempo)
+		_transito.mostrar(_turno.transito, tempo, _mundo.tontos())
+		var portais: Array = _turno.passagens.filter(func(passagem: Passagem) -> bool: return passagem is Portais)
+		_portais.mostrar(portais[0] if not portais.is_empty() else null, tempo)
 		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _marcas_prontas(),
 				_marcas_com_movel(), delta)
 		_mostrar_dicas(posicoes, 0.0 if _pausada() else delta)
@@ -576,6 +592,17 @@ func _ao_mudar_passagem(passagem: Passagem) -> void:
 			return outra.estado == passagem.estado and outra.muda_em == passagem.muda_em)
 	if _turno.bloco > 0 and sons.has(estado) and not repetida:
 		_sons.tocar(sons[estado])
+
+
+## Só no anfitrião, que decide quem foi pego.
+func _ao_ser_atropelado(jogador: int, ate: float) -> void:
+	_turno.avisar_atropelo(jogador, ate)
+
+
+func _ao_atropelar(jogador: int, ate: float) -> void:
+	_mundo.atordoar(jogador, ate)
+	_sons.tocar(&"batida")
+	_sons.tocar(&"buzina")
 
 
 func _ao_cair_na_agua(objeto: int, lugar: Vector2) -> void:
@@ -819,6 +846,7 @@ func _comecar_partida() -> void:
 	_mudar_predio(Fases.PRIMEIRA)
 	_mundo = _montar_mundo()
 	_mundo.conserto_terminou.connect(_mostrar_conserto)
+	_mundo.atropelado.connect(_ao_ser_atropelado)
 	_arremessos = { _rede.meu_id(): _novo_arremesso() }
 	if _rede.no_mesmo_pc:
 		_mesmo_pc = MesmoPc.new(SalaDeRede.MAXIMO_DE_JOGADORES)
@@ -847,6 +875,7 @@ func _comecar_partida() -> void:
 	_turno.caiu.connect(_ao_cair_na_agua)
 	_turno.pedido_mudou.connect(_ao_mudar_pedido)
 	_turno.quebra_mudou.connect(_ao_mudar_a_quebra)
+	_turno.atropelou.connect(_ao_atropelar)
 	_estados_dos_pedidos = {}
 	_turno.apresentado.connect(_partida.reenviar_objetos)
 	_cidade = Cidade.new(Fases.PRIMEIRA)
@@ -1364,6 +1393,10 @@ func _por_paredes(mundo: Mundo) -> void:
 	mundo.vidros = _predio.vidros
 	mundo.jangadas = _predio.jangadas
 	mundo.gelo = _predio.gelo
+	mundo.lamas = _predio.lamas
+	mundo.fator_na_lama = _predio.fator_na_lama
+	mundo.areas_de_lavar.assign(_predio.tanques.keys())
+	mundo.segundos_de_lavar = _predio.segundos_de_lavar
 	mundo.areas_de_mao_cheia = DadosDoEstudio.USOS_DE_MAO_CHEIA
 	mundo.catapulta = _predio.catapulta
 	mundo.alvo = _predio.alvo
@@ -1442,6 +1475,8 @@ func _trocar_objetos() -> void:
 			# Os outros recebem as posições novas com o próximo estado.
 			_mundo.mudar_entradas(_predio.pontos_de_entrada)
 	_mundo.passagens = _turno.passagens
+	_mundo.transito = _turno.transito
+	_mundo.segundos_tonto = _predio.segundos_tonto
 	_por_objetos(_mundo, _turno.escolha)
 	_partida.reenviar_objetos()
 	_escuta = Escuta.new()

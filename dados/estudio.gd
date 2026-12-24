@@ -10,6 +10,10 @@ const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Disco: GDScript = preload("res://base/sim/disco.gd")
 const Gelo: GDScript = preload("res://base/sim/gelo.gd")
 const Inclinacao: GDScript = preload("res://base/sim/inclinacao.gd")
+const Transito: GDScript = preload("res://base/sim/transito.gd")
+const Portais: GDScript = preload("res://base/sim/portais.gd")
+## O tamanho de um portal; a posição é o canto de cima à esquerda.
+const TAMANHO_DO_PORTAL: Vector2 = Vector2(40, 48)
 ## Os números pintados no chão de cada palco. Na partida, cada marca tem um id próprio, com o
 ## número do estúdio na frente: 23 é a marca 3 do estúdio 2.
 const MARCAS_DO_PALCO: Array[int] = [1, 2, 3]
@@ -26,6 +30,10 @@ const USO_OFICINA: int = 3
 const USO_PALCO_2: int = 4
 const USO_PALCO_3: int = 5
 const USO_MESA: int = 8
+## O primeiro tanque de lavar. Os outros vêm em seguida.
+const USO_TANQUE: int = 20
+## O chão na frente de um tanque, a partir da base dele.
+const FRENTE_DO_TANQUE: Rect2 = Rect2(-28, -12, 56, 46)
 ## Nestes, dá para usar carregando algo.
 const USOS_DE_MAO_CHEIA: Array[int] = [USO_MESA]
 ## Número do estúdio -> área de atuar no palco dele.
@@ -108,6 +116,23 @@ var pontos_de_entrada: Array[Vector2] = []
 var aguas: Array[Rect2] = []
 ## Por cima da água, onde só cabe uma pessoa de cada vez.
 var jangadas: Array[Rect2] = []
+## Onde se anda devagar, e o que cai fica sujo.
+var lamas: Array[Rect2] = []
+var fator_na_lama: float = 1.0
+## O que sai do ar volta ao depósito sujo, e se lava nos tanques.
+var suja_ao_sair_do_ar: bool = false
+var segundos_de_lavar: float = 1.0
+## Uso -> onde fica a base de cada tanque.
+var tanques: Dictionary[int, Vector2] = {}
+## Segundos que se perde, em média, esperando para atravessar a rua. Só a equipe simulada usa.
+var espera_para_atravessar: float = 0.0
+## As salas ligadas só por portais, e quanto se perde, em média, para ir de uma a outra. Só a
+## equipe simulada usa.
+var salas_dos_portais: Array[Rect2] = []
+var espera_no_portal: float = 0.0
+## Todas as faixas da rua juntas, ou vazio.
+var avenida: Rect2 = Rect2()
+var segundos_tonto: float = 1.0
 ## O chão que escorrega, ou null.
 var gelo: Gelo = null
 ## O que arte/mapas/mapas.json diz do desafio deste mapa. Vazio nos outros.
@@ -168,6 +193,24 @@ func _init(qual: String, virado: bool = false) -> void:
 		gelo = Gelo.new(contorno, desafio["gelo"]["aceleracao"], desafio["gelo"]["freio"])
 	for borda: Array in desafio.get("borda", []):
 		paredes.append(_retangulo(borda))
+	if desafio.has("transito"):
+		espera_para_atravessar = desafio["transito"]["espera_para_atravessar"]
+		segundos_tonto = desafio["transito"]["segundos_tonto"]
+		for faixa: Rect2 in novo_transito().faixas:
+			avenida = faixa if not avenida.has_area() else avenida.merge(faixa)
+	if desafio.has("portais"):
+		salas_dos_portais.assign(desafio["portais"]["salas"].map(_retangulo))
+		espera_no_portal = desafio["portais"]["espera_no_portal"]
+	if desafio.has("lama"):
+		var lama: Dictionary = desafio["lama"]
+		lamas.assign(lama["pocas"].map(_retangulo))
+		fator_na_lama = lama["fator"]
+		suja_ao_sair_do_ar = lama["suja_ao_sair_do_ar"]
+		segundos_de_lavar = lama["segundos_de_lavar"]
+		for lugar: Array in lama["tanques"]:
+			var uso: int = USO_TANQUE + tanques.size()
+			tanques[uso] = _ponto(lugar)
+			areas_de_uso[uso] = Rect2(tanques[uso] + FRENTE_DO_TANQUE.position, FRENTE_DO_TANQUE.size)
 
 
 ## O chão que os móveis e os enfeites ocupam. Os que uma máquina substitui não contam.
@@ -225,6 +268,22 @@ func novas_passagens() -> Array[Passagem]:
 				Passagem.Estado.FECHADA: ciclo["inclinado"] } as Dictionary[int, float])
 		conves.presos.append(deposito)
 		lista.append(conves)
+	if desafio.has("portais"):
+		var regras: Dictionary = desafio["portais"]
+		var ciclo: Dictionary = desafio["ciclo_s"]
+		var lugares: Array[Rect2] = []
+		var salas_deles: Array[Rect2] = []
+		for canto: Array in regras["lugares"]:
+			var portal: Rect2 = Rect2(_ponto(canto), TAMANHO_DO_PORTAL)
+			lugares.append(portal)
+			for sala: Array in regras["salas"]:
+				if _retangulo(sala).has_point(portal.get_center()):
+					salas_deles.append(_retangulo(sala))
+		var combinacoes: Array[Array] = []
+		for combinacao: Array in regras["combinacoes"]:
+			combinacoes.append(combinacao.map(func(dupla: Array) -> Array: return [int(dupla[0]), int(dupla[1])]))
+		lista.append(Portais.new(lugares, salas_deles, combinacoes, { Passagem.Estado.ABERTA: ciclo["ligados"],
+				Passagem.Estado.AVISANDO: ciclo["aviso"], Passagem.Estado.FECHADA: ciclo["trocando"] } as Dictionary[int, float]))
 	if desafio.has("esteiras"):
 		var ciclo: Dictionary = desafio["ciclo_s"]
 		var faixas: Array[Rect2] = []
@@ -268,6 +327,23 @@ func velocidade_da_corrente() -> float:
 
 
 ## As regras do bicho deste mapa, com os lugares já como Vector2, ou vazio.
+## Os veículos do mapa, sem horários ainda, ou null.
+func novo_transito() -> Transito:
+	if not desafio.has("transito"):
+		return null
+	var regras: Dictionary = desafio["transito"]
+	var transito: Transito = Transito.new()
+	transito.faixas.assign(regras["faixas"].map(_retangulo))
+	transito.sentidos.assign(regras["sentidos"])
+	transito.seguros.assign(regras["seguros"].map(_retangulo))
+	transito.intervalo = _ponto(regras["intervalo"])
+	transito.chance_do_comprido = regras["chance_do_comprido"]
+	transito.comum = Vector3(regras["comum"][0], regras["comum"][1], regras["comum"][2])
+	transito.comprido = Vector3(regras["comprido"][0], regras["comprido"][1], regras["comprido"][2])
+	transito.aviso = regras["aviso"]
+	return transito
+
+
 func caranguejo() -> Dictionary:
 	if not desafio.has("caranguejo"):
 		return {}

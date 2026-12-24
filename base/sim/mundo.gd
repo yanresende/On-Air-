@@ -7,11 +7,17 @@ signal girou(passagem: Passagem, quanto: float)
 signal objeto_mudou(id: int)
 ## O jogador largou o botão ou passou do ponto. "passou" só faz sentido se não deu certo.
 signal conserto_terminou(jogador: int, certo: bool, passou: bool)
+## Um veículo pegou o jogador: ele foi para a calçada e fica tonto até "ate".
+signal atropelado(jogador: int, ate: float)
+## O jogador entrou em um portal e saiu em outro lugar, de uma vez.
+signal atravessou(jogador: int)
 
 const Esteira: GDScript = preload("res://base/sim/esteira.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Gelo: GDScript = preload("res://base/sim/gelo.gd")
 const Inclinacao: GDScript = preload("res://base/sim/inclinacao.gd")
+const Transito: GDScript = preload("res://base/sim/transito.gd")
+const Portais: GDScript = preload("res://base/sim/portais.gd")
 ## O que escorrega para a esta distância da borda do chão que inclina.
 const LONGE_DA_BORDA: float = 6.0
 const Producao: GDScript = preload("res://base/sim/producao.gd")
@@ -78,6 +84,8 @@ class Objeto:
 	var gasto: bool = false
 	## Fora do jogo: um objeto ainda não montado, ou as peças de um que já foi.
 	var guardado: bool = false
+	## Enlameado: no palco, vale como quebrado. Lava-se segurando o botão de usar em um tanque.
+	var sujo: bool = false
 	## null se não está no ar.
 	var voo: Voo = null
 
@@ -133,6 +141,13 @@ var jangadas: Array[Rect2] = []
 var passagens: Array[Passagem] = []
 ## null se nenhum chão escorrega.
 var gelo: Gelo = null
+## Onde se anda devagar, e o que cai fica sujo.
+var lamas: Array[Rect2] = []
+## Quanto da velocidade sobra na lama.
+var fator_na_lama: float = 1.0
+## Áreas de uso em que se lava o que está sujo na mão, segurando o botão.
+var areas_de_lavar: Array[int] = []
+var segundos_de_lavar: float = 1.0
 ## A velocidade de cada jogador, em pixels por segundo. Só faz diferença no gelo.
 var embalos: Dictionary[int, Vector2] = {}
 ## Quem está em uma passagem que fechou sai dela a esta velocidade.
@@ -179,6 +194,12 @@ var _voltas_da_esteira: int = 0
 ## O que escorregou desde que o chão inclinou, para todas as telas acertarem quando ele volta.
 var _escorregaram: Array[int] = []
 var _voltas_da_inclinacao: int = 0
+## Os veículos que passam, ou null. Só quem decide os voos decide quem foi pego.
+var transito: Transito = null
+var segundos_tonto: float = 1.0
+## Jogador -> até quando fica tonto.
+var _tonto_ate: Dictionary[int, float] = {}
+var _agora: float = 0.0
 ## Há quanto tempo cada jogador conserta. PASSOU depois de passar do ponto.
 var _consertos: Dictionary[int, float] = {}
 ## Quem estava com o botão de usar apertado no passo anterior: só cada aperto é uma batida.
@@ -187,6 +208,8 @@ var _apertavam: Dictionary[int, bool] = {}
 var _quentes: Dictionary[int, float] = {}
 ## Objeto -> os segundos de trabalho já feitos. Quem para no meio não perde o que fez.
 var _montagens: Dictionary[int, float] = {}
+## Objeto sujo -> quantos segundos já foi lavado. Quem para no meio não perde o que lavou.
+var _lavagens: Dictionary[int, float] = {}
 ## O que caiu na água e ninguém recolheu: [objeto, onde].
 var _caidos: Array[Array] = []
 var _velocidade: float
@@ -255,6 +278,7 @@ func trazer_de_volta(id: int) -> void:
 		objetos[id].guardado = false
 		objetos[id].quebrado = false
 		objetos[id].gasto = false
+		objetos[id].sujo = false
 		objeto_mudou.emit(id)
 
 
@@ -296,6 +320,7 @@ func passo(delta: float, acoes: Dictionary[int, Array]) -> void:
 					_bater(uso_de(id))
 				_apertavam[id] = acao
 				_avancar_conserto(id, delta)
+				_avancar_lavagem(id, delta)
 			elif acao is Vector2:
 				mover(id, acao, delta)
 			elif acao is Pedido:
@@ -357,10 +382,16 @@ func _fechada_em(lugar: Vector2) -> Passagem:
 
 ## Leva quem e o que está em uma passagem que gira. Chamar a cada passo, depois de passo().
 func acompanhar_passagens(tempo: float) -> void:
+	_agora = tempo
+	if transito != null and decide_voos:
+		_atropelar(tempo)
 	for passagem: Passagem in passagens:
 		var quanto: float = passagem.avancar(tempo)
 		if passagem is Inclinacao:
 			_inclinar(passagem, quanto)
+			continue
+		if passagem is Portais:
+			_atravessar(passagem)
 			continue
 		if quanto == 0.0:
 			continue
@@ -373,6 +404,67 @@ func acompanhar_passagens(tempo: float) -> void:
 		for id: int in objetos:
 			if esta_solto(id):
 				objetos[id].posicao = passagem.girado(objetos[id].posicao, quanto)
+
+
+## Quem pisa em um portal ligado sai do outro lado. O que fica largado nele atravessa também, mas
+## isso só quem decide os voos decide.
+func _atravessar(portais: Portais) -> void:
+	if not portais.ligados():
+		return
+	for id: int in posicoes:
+		var portal: int = portais.portal_em(posicoes[id])
+		if portal == -1:
+			continue
+		var saida: Vector2 = portais.saida(portal, posicoes[id])
+		if saida != posicoes[id]:
+			posicoes[id] = saida
+			embalos.erase(id)
+			atravessou.emit(id)
+	if not decide_voos:
+		return
+	for id: int in objetos:
+		if not esta_solto(id):
+			continue
+		var portal: int = portais.portal_em(objetos[id].posicao)
+		if portal == -1:
+			continue
+		var saida: Vector2 = portais.saida(portal, objetos[id].posicao)
+		if saida != objetos[id].posicao:
+			objetos[id].posicao = _onde_fica(saida, id)
+			objeto_mudou.emit(id)
+
+
+## Quem um veículo pega larga o que carrega ali mesmo e vai para a calçada mais perto, tonto.
+func _atropelar(tempo: float) -> void:
+	for id: int in posicoes:
+		if tonto(id) or not transito.pega(posicoes[id], tempo):
+			continue
+		_largar(objeto_na_mao(id), posicoes[id])
+		atordoar(id, tempo + segundos_tonto)
+		atropelado.emit(id, tempo + segundos_tonto)
+
+
+## Põe o jogador na calçada, parado até "ate". Quem só recebe o aviso também chama, para não
+## continuar andando até a correção chegar.
+func atordoar(jogador: int, ate: float) -> void:
+	if not posicoes.has(jogador):
+		return
+	_tonto_ate[jogador] = ate
+	if transito != null and transito.na_rua(posicoes[jogador]):
+		posicoes[jogador] = transito.calcada(posicoes[jogador])
+
+
+func tonto(jogador: int) -> bool:
+	return _tonto_ate.get(jogador, -INF) > _agora
+
+
+## Onde estão os pés de quem está tonto agora.
+func tontos() -> Array[Vector2]:
+	var lista: Array[Vector2] = []
+	for id: int in posicoes:
+		if tonto(id):
+			lista.append(posicoes[id])
+	return lista
 
 
 ## Os objetos fazem fila: nenhum passa por cima do que está na frente.
@@ -727,6 +819,7 @@ func _montar(id: int) -> void:
 	objetos[id].guardado = false
 	objetos[id].quebrado = false
 	objetos[id].gasto = false
+	objetos[id].sujo = false
 	objetos[id].posicao = meio
 	_montagens.erase(id)
 	objeto_mudou.emit(id)
@@ -742,7 +835,9 @@ func uso_de(jogador: int) -> int:
 		if not areas_de_uso[id].has_point(posicoes[jogador]):
 			continue
 		var pronto: bool = na_mao == NENHUM or id in areas_de_mao_cheia
-		if id in areas_de_conserto:
+		if id in areas_de_lavar:
+			pronto = na_mao != NENHUM and objetos[na_mao].sujo
+		elif id in areas_de_conserto:
 			if na_mao != NENHUM:
 				pronto = objetos[na_mao].precisa_de_conserto()
 			else:
@@ -845,6 +940,8 @@ func _largar(id_objeto: int, lugar: Vector2) -> void:
 		return
 	objetos[id_objeto].posicao = _onde_fica(lugar, id_objeto)
 	objetos[id_objeto].dono = NENHUM
+	if _na_lama(objetos[id_objeto].posicao):
+		objetos[id_objeto].sujo = true
 	objeto_mudou.emit(id_objeto)
 
 
@@ -1023,7 +1120,7 @@ func mover(id: int, direcao: Vector2, delta: float) -> void:
 
 ## A velocidade do jogador agora, conforme o que ele carrega.
 func velocidade_de(id: int) -> float:
-	if uso_de(id) != NENHUM or viajando(id):
+	if uso_de(id) != NENHUM or viajando(id) or tonto(id):
 		return 0.0
 	var na_mao: int = objeto_na_mao(id)
 	if na_mao != NENHUM and objetos[na_mao].grande:
@@ -1042,6 +1139,8 @@ func mover_a(velocidade: float, id: int, direcao: Vector2, delta: float) -> void
 			return
 		posicoes[id] = posicoes[id].move_toward(fechada.margem(posicoes[id]), velocidade_da_corrente * delta)
 		return
+	if _na_lama(posicoes[id]):
+		velocidade *= fator_na_lama
 	var embalo: Vector2 = direcao.limit_length(1.0) * velocidade
 	if gelo != null and gelo.tem(posicoes[id]):
 		embalo = gelo.embalar(embalos.get(id, Vector2.ZERO), embalo, delta)
@@ -1125,6 +1224,35 @@ func _avancar_conserto(jogador: int, delta: float) -> void:
 		conserto_terminou.emit(jogador, certo, false)
 
 
+## Suja um objeto, como no fim de um bloco em que a lama voa.
+func sujar(id: int) -> void:
+	if objetos.has(id) and not objetos[id].sujo:
+		objetos[id].sujo = true
+		_lavagens.erase(id)
+		objeto_mudou.emit(id)
+
+
+func _na_lama(lugar: Vector2) -> bool:
+	return lamas.any(func(lama: Rect2) -> bool: return lama.has_point(lugar))
+
+
+## Lavar é só segurar: o tempo conta nos passos do próprio jogador, como o conserto.
+func _avancar_lavagem(jogador: int, delta: float) -> void:
+	var na_mao: int = objeto_na_mao(jogador)
+	if na_mao == NENHUM or not objetos[na_mao].sujo or uso_de(jogador) not in areas_de_lavar:
+		return
+	_lavagens[na_mao] = _lavagens.get(na_mao, 0.0) + delta
+	if _lavagens[na_mao] >= segundos_de_lavar - FOLGA:
+		_lavagens.erase(na_mao)
+		objetos[na_mao].sujo = false
+		objeto_mudou.emit(na_mao)
+
+
+## De 0 a 1, ou negativo se ninguém começou a lavar este objeto.
+func progresso_da_lavagem(id_objeto: int) -> float:
+	return _lavagens[id_objeto] / segundos_de_lavar if _lavagens.has(id_objeto) else -1.0
+
+
 func _avancar_voo(id: int, delta: float) -> void:
 	var objeto: Objeto = objetos[id]
 	objeto.voo.decorrido += delta
@@ -1156,6 +1284,8 @@ func _avancar_voo(id: int, delta: float) -> void:
 		# Acertar um encaixe livre é o prêmio da boa mira: ali nada quebra.
 		if not acertou and tipo(id) not in inquebraveis and sorteio.randf() < chance_de_quebrar:
 			objeto.quebrado = true
+		if _na_lama(objeto.posicao):
+			objeto.sujo = true
 		objeto_mudou.emit(id)
 
 

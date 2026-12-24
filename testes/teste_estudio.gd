@@ -8,6 +8,8 @@ const LEVE: int = 1
 const Producao: GDScript = preload("res://dados/producao.gd")
 const PESADO: int = 2
 const PASSO_DA_BUSCA: float = 8.0
+const Passagem: GDScript = preload("res://base/sim/passagem.gd")
+const Portais: GDScript = preload("res://base/sim/portais.gd")
 const MEIO: Vector2 = Vector2(500, 300)
 const MARCA: Vector2 = Vector2(500, 120)
 
@@ -204,8 +206,18 @@ func teste_da_para_chegar_a_tudo() -> void:
 			var fila: Array[Vector2i] = [Vector2i(partida / PASSO_DA_BUSCA)]
 			while not fila.is_empty():
 				var aqui: Vector2i = fila.pop_back()
+				var vizinhos: Array[Vector2i] = []
 				for lado: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-					var ali: Vector2i = aqui + lado
+					vizinhos.append(aqui + lado)
+				# Um portal leva a qualquer par que ele tenha em alguma volta.
+				for passagem: Passagem in mundo.passagens:
+					if passagem is Portais and passagem.portal_em(Vector2(aqui) * PASSO_DA_BUSCA) != -1:
+						var portal: int = passagem.portal_em(Vector2(aqui) * PASSO_DA_BUSCA)
+						for volta: int in passagem.combinacoes.size():
+							passagem.voltas = volta
+							vizinhos.append(Vector2i(passagem.saida(portal, Vector2(aqui) * PASSO_DA_BUSCA) / PASSO_DA_BUSCA))
+						passagem.voltas = 0
+				for ali: Vector2i in vizinhos:
 					if not vistos.has(ali) and predio.chao.has_point(Vector2(ali) * PASSO_DA_BUSCA) and mundo._livre(Vector2(ali) * PASSO_DA_BUSCA):
 						vistos[ali] = true
 						fila.append(ali)

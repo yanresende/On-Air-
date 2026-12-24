@@ -20,9 +20,9 @@ Os números de estrelas continuam a escada das fases atuais (a 11 pede 20).
 | Fase | Nome | Programas | Mecânica | Referência no Overcooked |
 |---|---|---|---|---|
 | 12 | Cruzeiro | Jornal e esporte | O navio balança: o convés inclina para um lado e para o outro | Fases no navio |
-| 13 | Gincana na lama | Esporte e show | O que sai do ar volta sujo e precisa ser lavado | Lavar os pratos |
+| 13 | Gincana na lama | Esporte e novela | O que sai do ar volta sujo e precisa ser lavado | Lavar os pratos |
 | 14 | Externa na avenida | Jornal e novela | Carros cruzam a avenida entre o bastidor e os estúdios | Fases na rua, com carros |
-| 15 | Estação espacial | Jornal e reino | Portais ligam salas fechadas e trocam de destino | Portais |
+| 15 | Estação espacial | Jornal e culinária | Portais ligam salas fechadas e trocam de destino | Portais |
 | 16 | Circo | Show e esporte | Canhão humano lança o jogador por cima do picadeiro | Fases com plataformas e saltos |
 | 17 | Sessão da meia-noite | Novela e reino | Bastidor no escuro, com uma lanterna que passa de mão em mão | Fases escuras |
 
@@ -36,23 +36,24 @@ Os números de estrelas continuam a escada das fases atuais (a 11 pede 20).
 
 ### 13. Gincana na lama: lavar o que voltou
 
-- No fim de cada bloco, os objetos que estavam no ar voltam ao depósito **enlameados**. Objeto sujo não encaixa na marca.
-- Lava-se no **tanque**, segurando o botão de usar alguns segundos, como na mesa de bebidas da cafeteria. Dois tanques no meio do mapa.
+- No fim de cada bloco, os objetos que estavam no ar voltam ao depósito **enlameados**. Objeto sujo encaixa, mas na câmera vale como quebrado.
+- Lava-se no **tanque**, segurando o botão de usar alguns segundos, como na mesa de bebidas da cafeteria. Dois tanques nos cantos de baixo, longe do depósito.
 - Uma poça de lama no meio: quem passa por ela anda devagar, e o que cai nela suja.
 - O próximo programa costuma precisar do que acabou de sair: a equipe divide quem lava e quem monta.
+- Esporte e novela, e não show: a troca de roupa do show pede blocos longos demais para 4 pessoas.
 
 ### 14. Externa na avenida: os carros
 
 - Uma avenida de duas mãos cruza o mapa entre o bastidor (embaixo) e os estúdios (em cima).
 - Os carros passam em intervalos que o anfitrião sorteia pela semente e conta a todos com antecedência; uma seta piscando na calçada avisa de onde vem o próximo.
-- **Quem é atingido** larga o que leva (objeto pequeno pode quebrar, como no arremesso), volta à calçada mais próxima e fica tonto 1 segundo. Ninguém morre nem sai da partida.
-- Uma faixa de pedestres com semáforo: quando abre para os pedestres, os carros param ali. É seguro, mas fica num canto.
+- **Quem é atingido** larga o que leva ali mesmo, no asfalto, volta à calçada mais próxima e fica tonto 1 segundo. Ninguém morre nem sai da partida.
+- Uma passarela por cima da avenida, na ponta direita: os carros passam por baixo. É segura, mas fica longe.
 - Objeto pequeno pode ser arremessado por cima da avenida.
 
 ### 15. Estação espacial: portais
 
 - Quatro salas fechadas. Não há corredor entre os estúdios e o bastidor: **só portais**.
-- Três pares de portais. A cada ciclo, os pares trocam de destino, com aviso e a cor de cada portal mostrando o novo par.
+- Quatro pares de portais (oito portais, dois por módulo). A cada ciclo, os pares trocam de destino, com aviso e a cor de cada portal mostrando o novo par.
 - Pessoas e objetos arremessados atravessam. Móvel grande também, na mão.
 - Conversa que provoca: "o azul agora vai pro camarim!".
 

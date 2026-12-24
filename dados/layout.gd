@@ -15,6 +15,7 @@ const FUNDOS: String = "res://arte/mapas/fundos/%s_%s.png"
 const FUNDO_DA_PLANTA: String = "res://arte/plantas/fundos/%s.png"
 ## Os mapas novos, até a arte deles chegar: as posições ficam todas em dados/mapas.json.
 const FUNDO_PROVISORIO: String = "res://visual/provisorio/plantas/%s.png"
+const SPRITES_PROVISORIOS: String = "res://visual/provisorio/plantas/sprites/%s.png"
 ## A base de um objeto encaixado fica um pouco abaixo do meio da marca.
 const BASE_NA_MARCA: Vector2 = Vector2(0, 10)
 ## A moldura da câmera começa um pouco acima do palco, para caber quem está em pé.
@@ -113,7 +114,8 @@ static func fundos(fase: String) -> Array[String]:
 ## "todos" inclui os que uma máquina substitui.
 static func moveis(fase: String, todos: bool = false) -> Array[Dictionary]:
 	var lista: Array[Dictionary] = []
-	for grupo: Array in [["bastidor", SPRITES], ["enfeites", SPRITES_DOS_MAPAS], ["pecas", SPRITES_DAS_PLANTAS]]:
+	for grupo: Array in [["bastidor", SPRITES], ["enfeites", SPRITES_DOS_MAPAS], ["pecas", SPRITES_DAS_PLANTAS],
+			["provisorios", SPRITES_PROVISORIOS]]:
 		for movel: Dictionary in da_fase(fase).get(grupo[0], []):
 			var base: Vector2 = Vector2(movel["x"], movel["y"])
 			if not todos and (base in Producao.SEM_ENFEITES.get(fase, []) or (movel["sprite"] == "bastidor/bancada_conserto" and Producao.usa_a_bancada(fase, base))):

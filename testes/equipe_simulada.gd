@@ -67,6 +67,8 @@ var _encaixes: Dictionary[int, Vector2]
 ## Objeto -> o móvel que precisa estar embaixo dele.
 var _moveis: Dictionary[int, int] = {}
 var _gastos: Dictionary[int, bool] = {}
+## O que voltou sujo ao depósito e precisa passar no tanque antes do palco.
+var _sujos: Dictionary[int, bool] = {}
 var _ocupados: Dictionary[int, bool] = {}
 ## As caixas e as máquinas da fase, ou null.
 var _producao: Producao
@@ -123,6 +125,7 @@ func _fechadas() -> Array[Rect2]:
 func jogar(semente: int) -> void:
 	_sorteio.seed = semente
 	_gastos.clear()
+	_sujos.clear()
 	_ocupados.clear()
 	_reservas.clear()
 	_na_esteira.clear()
@@ -308,6 +311,8 @@ func _guardar(saiu: Roteiro.Bloco, numero: int) -> void:
 	for id: int in saiu.objetos.values() + Programas.TODOS[saiu.programa].get("moveis", {}).values():
 		if not _ocupados.has(id) and _onde.has(id):
 			_ao_deposito(id, numero)
+			if _predio.suja_ao_sair_do_ar and _onde.has(id):
+				_sujos[id] = true
 	_montar_moveis()
 
 
@@ -512,15 +517,20 @@ func _mandar(pessoa: Pessoa, tempo: float, id: int, ida: float, lugares: Diction
 			if _gastos.has(id) or not _do_mesmo_lado(pessoa.lugar, lugares[id]):
 				_mandar_pela_esteira(pessoa, ate, de, id, fator)
 				return
+		if _sujos.has(id):
+			var tanque: Vector2 = _tanque_perto(de)
+			ate = _chegar(ate, de, tanque, fator) + _predio.segundos_de_lavar
+			de = tanque
 		if _gastos.has(id):
-			ate = _chegar(ate, _onde[id], bancada, fator) + Ajustes.SEGUNDOS_DO_CONSERTO
+			ate = _chegar(ate, de, bancada, fator) + Ajustes.SEGUNDOS_DO_CONSERTO
 			ate = _chegar(ate, bancada, lugares[id], fator)
 		else:
-			ate = _chegar(ate, _onde[id], lugares[id], fator)
+			ate = _chegar(ate, de, lugares[id], fator)
 		_ocupados[id] = true
 		_ocupar(pessoa, ate, lugares[id], func() -> void:
 			_ocupados.erase(id)
 			_gastos.erase(id)
+			_sujos.erase(id)
 			_onde[id] = lugares[id])
 		return
 	@warning_ignore("integer_division")
@@ -539,6 +549,24 @@ func _mandar(pessoa: Pessoa, tempo: float, id: int, ida: float, lugares: Diction
 	_ocupar(pessoa, _chegar(ate, _onde[id], bancada, 1.0), bancada, func() -> void:
 		_ocupados.erase(id)
 		_onde[id] = bancada)
+
+
+func _sala_do_portal(lugar: Vector2) -> int:
+	for i: int in _predio.salas_dos_portais.size():
+		if _predio.salas_dos_portais[i].has_point(lugar):
+			return i
+	return -1
+
+
+func _tanque_perto(de: Vector2) -> Vector2:
+	var melhor: Vector2 = de
+	var menor: float = INF
+	for uso: int in _predio.tanques:
+		var lugar: Vector2 = _predio.areas_de_uso[uso].get_center()
+		if de.distance_to(lugar) < menor:
+			menor = de.distance_to(lugar)
+			melhor = lugar
+	return melhor
 
 
 ## Sempre há uma esteira em cada sentido. A pessoa larga em uma ponta, e a coisa espera na outra.
@@ -575,6 +603,10 @@ func _ocupar(pessoa: Pessoa, ate: float, lugar: Vector2, ao_acabar: Callable) ->
 ## A hora em que chega quem sai agora. Se só dá para cruzar com a passagem aberta, espera por ela.
 func _chegar(agora: float, de: Vector2, para: Vector2, fator: float) -> float:
 	var leva: float = _andar(de, para, fator)
+	if _predio.avenida.has_area() and (de.y < _predio.avenida.get_center().y) != (para.y < _predio.avenida.get_center().y):
+		leva += _predio.espera_para_atravessar
+	if _sala_do_portal(de) != _sala_do_portal(para):
+		leva += _predio.espera_no_portal
 	for passagem: Passagem in _passagens:
 		if passagem is Disco:
 			continue

@@ -39,11 +39,13 @@ signal caiu(objeto: int, lugar: Vector2)
 signal pedido_mudou(marca: int, estado: int)
 ## No chefão, a máquina do balcão mudou. "estado" é um Quebra.Estado.
 signal quebra_mudou(estado: int)
+## Um veículo pegou o jogador, que fica tonto até "ate".
+signal atropelou(jogador: int, ate: float)
 
 ## ROTEIRO, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
 enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO, FASE, RESULTADO,
 		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA, CIDADE, BUZINA, GASTOU,
-		ROUPA_ESCOLHIDA, PRONTOS, PASSAGEM, CAIU, CARANGUEJO, CORTE, PEDIDO, QUEBRA }
+		ROUPA_ESCOLHIDA, PRONTOS, PASSAGEM, CAIU, CARANGUEJO, CORTE, PEDIDO, QUEBRA, TRANSITO, ATROPELADO }
 ## INTERROMPIDA: alguém saiu com o programa no ar. Quem ficou pode começar outro.
 enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
 ## Entre dois programas: no INTERVALO, falta alguém cortar na mesa do diretor; na TELA_PRETA, passou da hora.
@@ -58,6 +60,7 @@ const Mundo: GDScript = preload("res://base/sim/mundo.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
 const Disco: GDScript = preload("res://base/sim/disco.gd")
 const Caranguejo: GDScript = preload("res://tv/caranguejo.gd")
+const Transito: GDScript = preload("res://base/sim/transito.gd")
 const Estudio: GDScript = preload("res://dados/estudio.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
@@ -142,6 +145,8 @@ var passagens: Array[Passagem] = []
 var virado: bool = false
 ## null se o mapa não tem um.
 var caranguejo: Caranguejo
+## Os veículos da rua, ou null se o mapa não tem uma.
+var transito: Transito
 ## Só no chefão: marca -> [Pedidos.Estado, item, segundo item do crítico]. Os itens são ESCONDIDO para quem
 ## não é o diretor.
 var pedidos_das_marcas: Dictionary[int, Array] = {}
@@ -341,7 +346,7 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 				novos = _trocar_tema(mundo)
 			# No palco único, quem tira as peças velhas é a equipe. No chefão, nada sai do palco entre os atos.
 			if not _predio().palco_unico and not Fases.chefao(escolha):
-				_guardar_objetos(mundo, [_predio().palcos[saiu_do_ar]] as Array[Rect2], novos)
+				_guardar_objetos(mundo, [_predio().palcos[saiu_do_ar]] as Array[Rect2], novos, _predio().suja_ao_sair_do_ar)
 	_cuidar_do_corte(tempo, delta, _quem_usa(usos, Estudio.USO_MESA))
 	if bloco > 0:
 		_virar_se_for_a_hora(tempo)
@@ -464,6 +469,11 @@ func receber(evento: Array) -> void:
 	elif _formato(evento, Evento.CARANGUEJO, [TYPE_VECTOR2, TYPE_VECTOR2, TYPE_FLOAT, TYPE_INT]):
 		if caranguejo != null:
 			caranguejo.seguir(evento[1], evento[2], evento[3], evento[4])
+	elif _formato(evento, Evento.TRANSITO, [TYPE_INT, TYPE_FLOAT]):
+		if transito != null:
+			transito.recomecar(evento[1], evento[2])
+	elif _formato(evento, Evento.ATROPELADO, [TYPE_INT, TYPE_FLOAT]):
+		atropelou.emit(evento[1], evento[2])
 	elif _formato(evento, Evento.BUZINA, [TYPE_INT]):
 		buzinou.emit(evento[1])
 	elif _formato(evento, Evento.CIDADE, [TYPE_BOOL, TYPE_PACKED_INT32_ARRAY, TYPE_INT, TYPE_PACKED_INT32_ARRAY]):
@@ -485,6 +495,7 @@ func receber(evento: Array) -> void:
 			virado = false
 			passagens = _predio().novas_passagens()
 			caranguejo = Caranguejo.new(_predio().caranguejo()) if not _predio().caranguejo().is_empty() else null
+			transito = _predio().novo_transito()
 			quebra = null
 			_na_agua.clear()
 			escolha_mudou.emit()
@@ -602,6 +613,11 @@ func _acertar_vagas() -> void:
 		_apresentar(id)
 
 
+## Só o anfitrião: conta a todos que um veículo pegou o jogador.
+func avisar_atropelo(jogador: int, ate: float) -> void:
+	_enviar(TODOS, [Evento.ATROPELADO, jogador, ate])
+
+
 ## Conta a quem chegou tudo o que é público. O roteiro só vai se ele virar diretor.
 func _apresentar(id: int) -> void:
 	_enviar(id, [Evento.ESCOLHA, escolha])
@@ -609,6 +625,8 @@ func _apresentar(id: int) -> void:
 		_enviar(id, [Evento.PASSAGEM, i, passagens[i].estado, passagens[i].muda_em, passagens[i].voltas])
 	if caranguejo != null:
 		_enviar(id, [Evento.CARANGUEJO, caranguejo.de, caranguejo.para, caranguejo.inicio, caranguejo.objeto])
+	if transito != null:
+		_enviar(id, [Evento.TRANSITO, transito.semente, transito.inicio])
 	_enviar(id, [Evento.FIGURINO, _camarim.figurino])
 	_enviar(id, [Evento.ROUPA_ESCOLHIDA, _camarim.escolha()])
 	if not _camera.trajeto_atual().is_empty():
@@ -778,7 +796,8 @@ func _trocar_tema(mundo: Mundo) -> Array[int]:
 
 
 ## Os objetos soltos nestas áreas voltam ao depósito, em lugares sorteados, junto com os novos.
-func _guardar_objetos(mundo: Mundo, areas: Array[Rect2], novos: Array[int]) -> void:
+## "sujar": o que volta ao depósito volta enlameado, como na gincana.
+func _guardar_objetos(mundo: Mundo, areas: Array[Rect2], novos: Array[int], sujar: bool = false) -> void:
 	var voltam: Array[int] = novos.duplicate()
 	for id: int in Fases.todos_os_objetos(escolha):
 		if mundo.esta_solto(id) and id not in voltam:
@@ -792,6 +811,10 @@ func _guardar_objetos(mundo: Mundo, areas: Array[Rect2], novos: Array[int]) -> v
 			voltam.erase(id)
 			mundo.levar_objetos({ id: _predio().marcas[montados[id]] } as Dictionary[int, Vector2])
 	_levar_ao_deposito(mundo, voltam)
+	if sujar:
+		for id: int in voltam:
+			if mundo.esta_solto(id) and id not in novos:
+				mundo.sujar(id)
 
 
 ## Alguns voltam em peças, conforme a fase e o tamanho da equipe. O que se produz some: a equipe faz outro.
@@ -867,6 +890,8 @@ func _comecar_turno(tempo: float) -> void:
 		# Começa funcionando, também para quem estava com ela quebrada na partida anterior.
 		_enviar(TODOS, [Evento.QUEBRA, Quebra.Estado.FUNCIONANDO, tempo])
 	quebra = null
+	if transito != null:
+		_enviar(TODOS, [Evento.TRANSITO, _sorteio.randi(), tempo])
 	var no_ar_em: float = tempo + (0.0 if _segundos_por_bloco > 0.0 else Fases.preparo(escolha, _equipe, _blocos[0].programa))
 	_comecar_bloco(1, no_ar_em)
 	_enviar_audiencia(tempo)
@@ -1027,7 +1052,7 @@ func _quantos_prontos(montagem: Dictionary[int, int], mundo: Mundo) -> int:
 		# Na cozinha, o móvel também conta.
 		quantos += int(mundo.tem_o_suporte(marca))
 		var presente: int = mundo.objeto_final(marca)
-		if mundo.tipo(presente) == id and not mundo.objetos[presente].precisa_de_conserto():
+		if mundo.tipo(presente) == id and not mundo.objetos[presente].precisa_de_conserto() and not mundo.objetos[presente].sujo:
 			quantos += 1
 	return quantos
 
@@ -1055,6 +1080,8 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 			na_marca = Audiencia.Situacao.OBJETO_QUEBRADO
 		elif mundo.objetos[objeto].gasto:
 			na_marca = Audiencia.Situacao.OBJETO_GASTO
+		elif mundo.objetos[objeto].sujo:
+			na_marca = Audiencia.Situacao.OBJETO_SUJO
 		elif not _roupa_vale(tempo):
 			na_marca = Audiencia.Situacao.FIGURINO_ERRADO
 		else:

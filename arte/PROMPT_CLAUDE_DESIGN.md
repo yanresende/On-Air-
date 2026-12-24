@@ -39,22 +39,24 @@ Um navio de cruzeiro em alto-mar. O convés ocupa quase a tela inteira e **incli
 
 ### 2. `gincana` — Gincana na lama
 
-Uma gincana ao ar livre, num campo de terra e grama.
+Uma gincana ao ar livre, num campo de terra e grama. Programas: esporte e novela.
 
 - Estúdios: 1 em (24, 14) e 2 em (648, 14).
-- Depósito: (392, 380, 176, 130). Camarim (90, 470). Oficina (870, 470). Mesa do diretor (480, 300).
+- Depósito: (392, 372, 176, 140). Camarim (90, 470). Oficina (870, 470). Mesa do diretor (480, 330).
 - Poça de lama no meio: (360, 210, 240, 70), desenhada no fundo.
-- Sprites: `tanque` (pia de lavar ao ar livre, 48 × 40, dois deles em 300, 300 e 660, 300), `tanque_lavando` (com espuma), `lama` (mancha de 20 × 12 para pôr por cima de um objeto sujo), `respingo` (efeito de 24 × 16).
+- Sprites: `tanque` (pia de lavar ao ar livre, 48 × 40, dois deles em 230, 430 e 730, 430), `tanque_lavando` (com espuma), `lama` (mancha de 20 × 12 para pôr por cima de um objeto sujo), `respingo` (efeito de 24 × 16).
 
 ### 3. `avenida` — Externa na avenida
 
-Uma gravação externa na rua. Calçada embaixo com o bastidor, avenida de duas mãos no meio, calçada em cima com os estúdios.
+Uma gravação externa na rua. Programas: jornal e novela. Calçada embaixo com o bastidor, avenida de duas mãos no meio, calçada em cima com os estúdios.
 
 - Estúdios: 1 em (24, 14) e 2 em (648, 14).
-- Avenida: de y = 230 a y = 330, a tela toda de largura. Mão de cima vai para a direita, mão de baixo para a esquerda.
-- Faixa de pedestres em (840, 230, 72, 100), com semáforo em (930, 220).
-- Depósito: (392, 390, 176, 120). Camarim (100, 470). Oficina (860, 470). Mesa do diretor (480, 365).
-- Sprites: `carro_direita` e `carro_esquerda` (96 × 44, de cores diferentes: faça 3 cores de cada), `onibus_direita` e `onibus_esquerda` (160 × 48), `semaforo_verde` e `semaforo_vermelho`, `seta_carro` (aviso no chão, 32 × 16, uma para cada sentido), `estrelinhas_tonto` (efeito em cima da cabeça, 24 × 12).
+- Avenida: de y = 250 a y = 350, a tela toda de largura. Mão de cima (250 a 300) vai para a direita, mão de baixo (300 a 350) para a esquerda.
+- Passarela de pedestres por cima da avenida, na ponta direita: (860, 236, 72, 128). Ela é segura e os carros passam por baixo; desenhe-a como sprite separado (`passarela`), para ficar por cima dos carros.
+- Calçada de cima: de y = 200 a 250. Calçada de baixo: de y = 350 em diante, com o bastidor.
+- Depósito: (392, 368, 176, 140). Arara (50, 480), camarim (130, 480). Oficina (860, 480). Mesa do diretor (250, 420).
+- Entre os dois estúdios, na calçada de cima, ficam as quatro caixas (380, 200), (440, 200), (520, 200) e (580, 200): desenhe ali uma calçada larga, de y = 120 a 250, e não parede.
+- Sprites: `carro_direita` e `carro_esquerda` (96 × 44, de cores diferentes: faça 3 cores de cada), `onibus_direita` e `onibus_esquerda` (160 × 48), `passarela`, `seta_carro` (aviso na calçada, 32 × 16, uma para cada sentido), `estrelinhas_tonto` (efeito em cima da cabeça, 24 × 12).
 
 ### 4. `estacao` — Estação espacial
 
@@ -65,7 +67,8 @@ Quatro módulos de uma estação espacial, com o espaço e as estrelas entre ele
 - Módulo C, embaixo à esquerda (0, 280, 470, 260): depósito (20, 300, 280, 200).
 - Módulo D, embaixo à direita (490, 280, 470, 260): camarim (600, 470), oficina (880, 470), mesa do diretor (740, 380).
 - Portais: dois por módulo, 40 × 48, em A (360, 210) e (60, 210); B (560, 210) e (880, 210); C (360, 310) e (380, 470); D (520, 310) e (520, 470).
-- Sprites: `portal_apagado` e `portal_<cor>` para 3 cores (azul, laranja, verde), cada um 40 × 48; `faisca_portal` (efeito de 32 × 32).
+- Sprites: `portal_apagado` e `portal_<cor>` para 4 cores (azul, laranja, verde, roxo), cada um 40 × 48; `faisca_portal` (efeito de 32 × 32).
+- Programas: jornal e culinária. Caixas da tela (420, 120) e do pé (540, 120), uma em cada módulo de cima. Camarim (720, 480), arara (640, 480), oficina (870, 480), mesa do diretor (760, 370). Depósito (20, 300, 284, 200). O último portal do módulo D fica em (520, 460).
 
 ### 5. `circo` — Circo
 

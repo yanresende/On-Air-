@@ -3,13 +3,150 @@
  "mapas": {
   "navio": {
    "caixas": [
-    {"item": "tela", "programa": "jornal", "x": 44, "y": 300},
-    {"item": "pano", "programa": "esporte", "x": 44, "y": 380},
-    {"item": "pe", "programa": "jornal", "x": 916, "y": 300},
-    {"item": "haste", "programa": "esporte", "x": 916, "y": 380}
+    {
+     "item": "tela",
+     "programa": "jornal",
+     "x": 44,
+     "y": 300
+    },
+    {
+     "item": "pano",
+     "programa": "esporte",
+     "x": 44,
+     "y": 380
+    },
+    {
+     "item": "pe",
+     "programa": "jornal",
+     "x": 916,
+     "y": 300
+    },
+    {
+     "item": "haste",
+     "programa": "esporte",
+     "x": 916,
+     "y": 380
+    }
    ],
-   "maquinas": [{"id": "oficina", "x": 860, "y": 470}],
-   "lixeira": [480, 330],
+   "maquinas": [
+    {
+     "id": "oficina",
+     "x": 860,
+     "y": 470
+    }
+   ],
+   "lixeira": [
+    480,
+    330
+   ],
+   "temas": {}
+  },
+  "gincana": {
+   "caixas": [
+    {
+     "item": "pano",
+     "programa": "esporte",
+     "x": 40,
+     "y": 300
+    },
+    {
+     "item": "cupula",
+     "programa": "novela",
+     "x": 40,
+     "y": 380
+    },
+    {
+     "item": "haste",
+     "programa": "esporte",
+     "x": 920,
+     "y": 300
+    },
+    {
+     "item": "base",
+     "programa": "novela",
+     "x": 920,
+     "y": 380
+    }
+   ],
+   "maquinas": [
+    {
+     "id": "oficina",
+     "x": 870,
+     "y": 470
+    }
+   ],
+   "lixeira": [
+    320,
+    490
+   ],
+   "temas": {}
+  },
+  "avenida": {
+   "caixas": [
+    {
+     "item": "tela",
+     "programa": "jornal",
+     "x": 380,
+     "y": 200
+    },
+    {
+     "item": "cupula",
+     "programa": "novela",
+     "x": 440,
+     "y": 200
+    },
+    {
+     "item": "pe",
+     "programa": "jornal",
+     "x": 520,
+     "y": 200
+    },
+    {
+     "item": "base",
+     "programa": "novela",
+     "x": 580,
+     "y": 200
+    }
+   ],
+   "maquinas": [
+    {
+     "id": "oficina",
+     "x": 860,
+     "y": 480
+    }
+   ],
+   "lixeira": [
+    330,
+    490
+   ],
+   "temas": {}
+  },
+  "estacao": {
+   "caixas": [
+    {
+     "item": "tela",
+     "programa": "jornal",
+     "x": 420,
+     "y": 120
+    },
+    {
+     "item": "pe",
+     "programa": "jornal",
+     "x": 540,
+     "y": 120
+    }
+   ],
+   "maquinas": [
+    {
+     "id": "oficina",
+     "x": 870,
+     "y": 480
+    }
+   ],
+   "lixeira": [
+    430,
+    400
+   ],
    "temas": {}
   }
  }

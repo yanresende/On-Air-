@@ -45,7 +45,7 @@ func _draw() -> void:
 			Mundo.Alvo.AREA:
 				var area: Rect2 = predio.areas_de_uso[id]
 				draw_rect(area.grow(2.25 + pulso * 3.75), cor, false, 4.5)
-				_texto(area.get_center() + Vector2(0, area.size.y / 2.0 - 10.5), DadosDoEstudio.NOMES_DAS_AREAS[id], cor)
+				_texto(area.get_center() + Vector2(0, area.size.y / 2.0 - 10.5), DadosDoEstudio.NOMES_DAS_AREAS.get(id, "Tanque"), cor)
 			Mundo.Alvo.OBJETO:
 				# Acompanha o objeto, mesmo se alguém o levar.
 				var objeto: Mundo.Objeto = _objetos[id]
