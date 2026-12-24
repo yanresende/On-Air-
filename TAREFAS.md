@@ -443,7 +443,7 @@ O pedido do Yan está em `arte/PEDIDO.md`, com os guias em `arte/producao/`, `ar
 
 **Yan confere:** nada na tela ou no som parece provisório.
 
-### [ ] C1. Chefão: a cafeteria
+### [x] C1. Chefão: a cafeteria
 
 O pedido do Yan está em `arte/PEDIDO_CHEFOES.md`, com as regras em `arte/cafeteria/CAFETERIA.md` e os números em `arte/cafeteria/chefao.json`. Um palco só, que nunca troca de programa: a equipe faz os cafés e serve antes de a câmera chegar. Fica depois da fase 5, com o id 101, sem renumerar as fases. Um commit local por etapa aprovada.
 
