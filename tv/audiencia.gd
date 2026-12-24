@@ -4,9 +4,10 @@ extends RefCounted
 ## Um jogador ficou no quadro além da margem e derrubou a audiência.
 signal flagrante(jogador: int)
 
-## Por que a audiência está mudando agora. CAMERA_EM_MOVIMENTO não muda nada.
+## Por que a audiência está mudando agora. CAMERA_EM_MOVIMENTO e SEM_PEDIDO não mudam nada.
+## SEM_PEDIDO e PEDIDO_ABERTO são do chefão: o cliente da marca não pediu nada, ou ainda espera o pedido.
 enum Situacao { CAMERA_EM_MOVIMENTO, OBJETO_CERTO, MARCA_VAZIA, OBJETO_ERRADO, JOGADOR_NO_QUADRO, FORA_DO_AR, ATUACAO, FIGURINO_ERRADO,
-		OBJETO_QUEBRADO, OBJETO_GASTO, SO_O_MOVEL }
+		OBJETO_QUEBRADO, OBJETO_GASTO, SO_O_MOVEL, SEM_PEDIDO, PEDIDO_ABERTO }
 
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const MAXIMO: float = 100.0
@@ -47,7 +48,7 @@ func passo(delta: float, na_marca: Situacao, no_quadro: Array[int], atuando: Arr
 		Situacao.OBJETO_CERTO:
 			valor += Ajustes.AUDIENCIA_SOBE * delta
 		Situacao.MARCA_VAZIA, Situacao.SO_O_MOVEL, Situacao.OBJETO_ERRADO, Situacao.OBJETO_QUEBRADO, Situacao.OBJETO_GASTO, \
-				Situacao.FIGURINO_ERRADO:
+				Situacao.FIGURINO_ERRADO, Situacao.PEDIDO_ABERTO:
 			valor -= Ajustes.AUDIENCIA_CAI * delta
 	valor = clampf(valor, 0.0, MAXIMO)
 	if valor <= 0.0:

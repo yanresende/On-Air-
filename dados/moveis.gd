@@ -9,6 +9,8 @@ const PROGRAMAS: Dictionary[int, Dictionary] = {
 			"pasta": "res://arte/cozinha/%s.png", "moveis": 0, "objetos": 200 },
 	6: { "arte": "res://arte/medieval/reino.json", "complemento": "res://dados/reino.json",
 			"pasta": "res://arte/medieval/%s.png", "moveis": 20, "objetos": 300 },
+	7: { "arte": "res://arte/cafeteria/cafeteria.json", "complemento": "res://dados/cafeteria.json",
+			"pasta": "res://arte/cafeteria/%s.png", "moveis": 40, "objetos": 400 },
 }
 const ENTRE_TEMAS: int = 10
 const ENTRE_PROGRAMAS: int = 100
@@ -27,7 +29,7 @@ static func todos() -> Dictionary[int, Dictionary]:
 		var arte: Dictionary = _ler(programa)
 		for movel: Dictionary in arte["moveis"]:
 			var dados: Dictionary = { "nome": movel["nome"], "sprite": pasta % ("moveis/%s" % movel["sprite"]),
-					"icone": pasta % ("icones/%s" % movel["id"]), "grande": true,
+					"icone": pasta % ("icones/%s" % movel.get("icone", movel["id"])), "grande": true,
 					"com_objeto": pasta % ("moveis/%s" % movel["sprite_com_objeto"]),
 					"com_objeto_dx": arte.get("%s_dx" % movel["sprite_com_objeto"], 0.0) }
 			if movel.has("apresentador"):

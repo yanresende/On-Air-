@@ -142,7 +142,8 @@ func teste_ritmo_muda_com_a_equipe() -> void:
 				# A lista cita o primeiro tema; na fase, vale o objeto da mesma marca.
 				verificar((Fases.objetos(fase) + Fases.dos_temas(fase)).any(func(outro: int) -> bool:
 						return Moveis.no_primeiro_tema(outro) == id and Objetos.TODOS[outro].has("gasta")), "fase %d: %d se gasta" % [fase, id])
-			if jogadores > 1:
+			# O ato do chefão dura o mesmo com qualquer equipe.
+			if jogadores > 1 and not Fases.chefao(fase):
 				verificar(Fases.segundos(fase, jogadores, 2) < Fases.segundos(fase, jogadores - 1, 2), "mais gente, menos tempo")
 
 
@@ -181,7 +182,8 @@ func teste_novidades_da_primeira_fase() -> void:
 	for fase: int in Fases.todas:
 		for bloco: int in range(1, Fases.blocos(fase) + 1):
 			var texto: String = Fases.novidade(fase, bloco)
-			verificar((texto != "") == (bloco <= Fases.todas[fase].get("novidades", []).size() or bloco == Fases.blocos(fase)), "fase %d, bloco %d" % [fase, bloco])
+			var ultimo: bool = bloco == Fases.blocos(fase) and not Fases.chefao(fase)
+			verificar((texto != "") == (bloco <= Fases.todas[fase].get("novidades", []).size() or ultimo), "fase %d, bloco %d" % [fase, bloco])
 			verificar(fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x <= 320.0, "cabe: %s" % texto)
 			for letra: String in texto:
 				verificar(letra == " " or fonte.has_char(letra.unicode_at(0)), "%s em %s" % [letra, texto])

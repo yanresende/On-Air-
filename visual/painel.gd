@@ -15,6 +15,7 @@ const Figurinos: GDScript = preload("res://dados/figurinos.gd")
 const EstudioDeTv: GDScript = preload("res://visual/estudio_de_tv.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Progresso: GDScript = preload("res://tv/progresso.gd")
+const Pedidos: GDScript = preload("res://tv/pedidos.gd")
 const INTERFACE: String = "res://arte/partida/interface/%s.png"
 const FEITO: Texture2D = preload("res://arte/partida/interface/feito.png")
 const VAGA_DE_OBJETO: Texture2D = preload("res://arte/partida/interface/vaga_objeto.png")
@@ -158,7 +159,8 @@ func _avisar_o_que_mudou() -> void:
 		var novidade: String = Fases.novidade(_turno.escolha, _turno.bloco)
 		if novidade != "":
 			_avisar(novidade)
-		elif _falta_para_o_ar > 0.0:
+		elif _falta_para_o_ar > 0.0 and not Fases.chefao(_turno.escolha):
+			# No chefão, os móveis já começam montados.
 			_avisar("MONTE O ESTÚDIO %d!" % Fases.numero_do_estudio(_turno.escolha, _turno.programa))
 		if _turno.corte != Turno.Corte.FEITO:
 			# O mais urgente vem primeiro.
@@ -324,6 +326,11 @@ func _desenhar_cartao(cartao: Rect2, id: int) -> void:
 	_letras(canto + Vector2(24, 5), Programas.TODOS[id]["grade"], CONTORNO)
 	_letras(canto + Vector2(24, 15), _quando(id), RUIM if _ao_vivo(id) or _entra_agora(id) else FRACO)
 	var marcas: Array[int] = _marcas_de(id)
+	if Fases.chefao(_turno.escolha):
+		# Todos sabem quantos pedidos já estão servidos, mas só o diretor sabe o quê, pelos balões.
+		_letras(canto + Vector2(116, 11), _contagem(id), CONTORNO, 2)
+		_desenhar_blocos(canto, _servidos())
+		return
 	if marcas.is_empty():
 		# Quem não dirige sabe quanto falta, mas não o quê.
 		var contagem: String = "%d/%d" % [_prontos_de(id), Programas.partes(id)]
@@ -376,7 +383,25 @@ func _desenhar_compacto(cartao: Rect2, id: int) -> void:
 		# O programa no ar pode pedir outra roupa, e isto é tudo que cabe dele.
 		_desenhar_roupa(canto + ROUPA_NO_COMPACTO, id)
 	else:
-		_letras(canto + Vector2(28, 9), "%d/%d" % [_prontos_de(id), Programas.partes(id)], CONTORNO)
+		_letras(canto + Vector2(28, 9), _contagem(id), CONTORNO)
+
+
+## Quanto está pronto: no chefão, pedidos servidos de quantos há; nas outras fases, as partes do cenário.
+func _contagem(id: int) -> String:
+	if not Fases.chefao(_turno.escolha):
+		return "%d/%d" % [_prontos_de(id), Programas.partes(id)]
+	var com_pedido: int = 0
+	for marca: int in _turno.pedidos_das_marcas:
+		com_pedido += 1 if _turno.pedidos_das_marcas[marca][0] != Pedidos.Estado.SEM_PEDIDO else 0
+	return "%d/%d" % [_servidos().count(true), com_pedido]
+
+
+## Um bloco por marca do chefão, cheio quando o pedido dela está em cena.
+func _servidos() -> Array[bool]:
+	var cheios: Array[bool] = []
+	for marca: int in _turno.pedidos_das_marcas:
+		cheios.append(_turno.pedidos_das_marcas[marca][0] in [Pedidos.Estado.SERVIDO, Pedidos.Estado.MOSTRADO])
+	return cheios
 
 
 ## As marcas do roteiro no estúdio deste programa, em ordem. Vazio para quem não tem o roteiro.

@@ -77,6 +77,8 @@ var palcos: Dictionary[int, Rect2]
 ## Os dois programas usam o mesmo palco: os estúdios 1 e 2 ficam no mesmo lugar, e só se vê um.
 var palco_unico: bool = false
 var deposito: Rect2
+## O depósito existe para as contas, mas não aparece: no chefão, tudo sai das caixas.
+var sem_deposito: bool = false
 ## As alturas, dentro dele, em que os objetos ficam, de ponta a ponta.
 var fileiras: Array[int] = []
 var camarim: Rect2
@@ -126,6 +128,7 @@ func _init(qual: String, virado: bool = false) -> void:
 	if dados.has("chao"):
 		chao = _retangulo(dados["chao"])
 	deposito = _retangulo(dados["deposito"])
+	sem_deposito = dados.get("sem_deposito", false)
 	fileiras.assign(dados["fileiras"])
 	camarim = _zona(_na_frente_de(["bastidor/arara", "bastidor/camarim"]))
 	oficina = _zona(_na_frente_de(["bastidor/bancada_conserto"]))
@@ -426,6 +429,9 @@ func _nos_estudios(no_modulo: Dictionary[int, Vector2]) -> Dictionary[int, Vecto
 
 ## A área com o tamanho que o sprite da borda pede. Só cresce, para os lados e para a frente.
 func _zona(area: Rect2) -> Rect2:
+	if not area.has_area():
+		# O mapa não tem esta estação.
+		return Rect2()
 	var tamanho: Vector2 = ((area.size - Vector2.ONE * CANTOS_DA_ZONA) / PASSO_DA_ZONA).ceil() * PASSO_DA_ZONA \
 			+ Vector2.ONE * CANTOS_DA_ZONA
 	return Rect2(roundf(area.get_center().x - tamanho.x / 2.0), area.position.y, tamanho.x, tamanho.y)

@@ -9,6 +9,7 @@ const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Progresso: GDScript = preload("res://tv/progresso.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Layout: GDScript = preload("res://dados/layout.gd")
+const Fases: GDScript = preload("res://dados/fases.gd")
 const AREA: Rect2 = Rect2(195, 94, 570, 196)
 const VAGA: Rect2 = Rect2(207, 204, 132, 54)
 const ENTRE_VAGAS: float = 138.0
@@ -16,6 +17,10 @@ const ESPACO_DAS_VAGAS: Rect2 = Rect2(207, 204, 546, 54)
 const DICA_SOZINHO: Array[String] = [
 	"Você é o diretor: o roteiro diz o que pôr em cada marca e que roupa vestir.",
 	"Monte também o próximo programa antes de ele entrar no ar. {opcoes} pausa a partida.",
+]
+const DICA_SOZINHO_NO_CHEFAO: Array[String] = [
+	"Você é o diretor: o balão em cada marca diz o que o cliente pediu.",
+	"Sirva antes de a câmera chegar. {opcoes} pausa a partida.",
 ]
 ## Dos dois lados das estrelas do resultado.
 const NOVIDADE_DA_ESQUERDA: Rect2 = Rect2(203, 116, 176, 46)
@@ -133,8 +138,9 @@ func _desenhar_espera() -> void:
 ## No lugar das vagas da equipe.
 func _desenhar_dica_de_quem_joga_sozinho() -> void:
 	_caixa(ESPACO_DAS_VAGAS, CARTAO_EM_ESPERA)
-	for i: int in DICA_SOZINHO.size():
-		_texto_no_meio(ESPACO_DAS_VAGAS, ESPACO_DAS_VAGAS.position.y + 23.0 + i * 18.0, _com_nomes(DICA_SOZINHO[i]), CONTORNO)
+	var dica: Array[String] = DICA_SOZINHO_NO_CHEFAO if Fases.chefao(_turno.escolha) else DICA_SOZINHO
+	for i: int in dica.size():
+		_texto_no_meio(ESPACO_DAS_VAGAS, ESPACO_DAS_VAGAS.position.y + 23.0 + i * 18.0, _com_nomes(dica[i]), CONTORNO)
 
 
 func _desenhar_controles() -> void:

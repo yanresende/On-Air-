@@ -101,6 +101,12 @@ var painel: String = "":
 		if camera_x != valor:
 			camera_x = valor
 			_redesenhar()
+## No chefão: marca -> o desenho do balão do cliente dela. Fica em cima do que está na marca.
+var baloes: Dictionary[int, String] = {}:
+	set(valor):
+		if baloes != valor:
+			baloes = valor
+			_redesenhar()
 ## A marca que receberia o objeto se o jogador soltasse agora, ou NENHUM.
 @export var destaque: int = NENHUM:
 	set(valor):
@@ -278,6 +284,9 @@ func _desenhar_luz() -> void:
 func _desenhar_frente() -> void:
 	for marca: int in _placas:
 		_desenhar_placa_da_marca(marca)
+	for marca: int in baloes:
+		var balao: Texture2D = _textura(baloes[marca])
+		_frente.draw_texture(balao, base_da_marca(marca) - Vector2(balao.get_width() / 2, _alturas.get(marca, 0.0) + 2.0 + balao.get_height()))
 	for x: float in LUMINARIAS:
 		_desenhar_luminaria(x)
 	if estado == Estado.AO_VIVO:

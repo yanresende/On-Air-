@@ -79,6 +79,9 @@ static func da_fase(fase: String) -> Dictionary:
 			var dados: Dictionary = {}
 			if acrescimos[mapa].get("planta_nova", false):
 				dados = plantas[mapa].duplicate()
+			elif not (_ler()["fases"].has(mapa) or dos_mapas()["mapas"].has(mapa)):
+				# Mapa que ainda não tem arte: tudo está no complemento.
+				dados = {}
 			else:
 				dados = (_ler()["fases"][mapa] if _ler()["fases"].has(mapa) else dos_mapas()["mapas"][mapa]).duplicate()
 			dados.merge(acrescimos[mapa], true)

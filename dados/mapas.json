@@ -533,7 +533,35 @@
     {"sprite": "bastidor/extintor", "x": 108, "y": 488}
    ]
   }
- },
+ , "cafeteria": {"_acrescentado": "Mapa so do jogo: a planta aprovada pelo Yan em 23/12/2026 (arte/cafeteria/planta_proposta.png). Um estudio so, no alto e ao centro, e os bastidores embaixo e dos lados. sem_deposito: o deposito existe para as contas, mas nao aparece.", "painel": "topo_centro", "momentos": ["normal"],
+   "bastidor": [
+    {"sprite": "bastidor/caixa", "x": 68, "y": 334},
+    {"sprite": "bastidor/caixa", "x": 116, "y": 234},
+    {"sprite": "bastidor/case_cinza", "x": 74, "y": 236},
+    {"sprite": "bastidor/extintor", "x": 944, "y": 140},
+    {"sprite": "bastidor/refletor", "x": 306, "y": 256},
+    {"sprite": "bastidor/refletor_direita", "x": 656, "y": 256},
+    {"sprite": "bastidor/cone", "x": 650, "y": 142},
+    {"sprite": "cenario/planta", "x": 912, "y": 142},
+    {"sprite": "cenario/planta", "x": 26, "y": 240},
+    {"sprite": "cenario/planta", "x": 936, "y": 410}
+   ],
+   "enfeites": [
+    {"sprite": "cafeteria/prateleira_a", "x": 50, "y": 142},
+    {"sprite": "cafeteria/freezer", "x": 118, "y": 142},
+    {"sprite": "cafeteria/sacos_de_cafe", "x": 182, "y": 142},
+    {"sprite": "cafeteria/caixote_de_leite", "x": 242, "y": 142},
+    {"sprite": "cafeteria/cavalete", "x": 288, "y": 140},
+    {"sprite": "cafeteria/carrinho_de_paes", "x": 688, "y": 144},
+    {"sprite": "cafeteria/pia_de_louca", "x": 756, "y": 142},
+    {"sprite": "cafeteria/prateleira_b", "x": 838, "y": 142},
+    {"sprite": "cafeteria/sacos_de_cafe", "x": 80, "y": 418},
+    {"sprite": "cafeteria/caminha", "x": 884, "y": 226},
+    {"sprite": "cafeteria/pote_de_racao", "x": 842, "y": 228},
+    {"sprite": "cafeteria/bicicleta", "x": 866, "y": 506},
+    {"sprite": "cafeteria/bancos_empilhados", "x": 794, "y": 502}
+   ],
+   "estudios": [{"numero": 1, "x": 336, "y": 100}], "deposito": [24, 112, 284, 140], "fileiras": [50, 110], "sem_deposito": true, "entradas": [[250, 300], [710, 300], [200, 300], [760, 300]]}},
  "objeto_volta_s": 3,
  "margem_s": 1,
  "_campos": "deposito: x, y, largura, altura. fileiras: as alturas dentro dele em que os objetos ficam. entradas: onde cada pessoa aparece. chao: onde se anda. painel: topo_centro ou canto_esquerdo. setas: caminhos pintados no chao, da mesa a cada estudio. interface: controles que saem do lugar de sempre. texto_escuro: o chao e claro."

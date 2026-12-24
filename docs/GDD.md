@@ -365,6 +365,19 @@ O camarim só oferece os figurinos dos programas da fase. Quem está nele vê to
 
 Ficam para depois da demo: eventos inesperados, objetos carregados por duas pessoas, mapas de 4 e 5 estúdios e melhorias compradas entre partidas.
 
+### Chefões
+
+Um chefão é uma fase de um palco só, que nunca troca de programa. Os ids começam em 101, para não mudar o número das fases no progresso salvo, e cada um fica no lugar certo da ordem. O guia completo do primeiro está em `arte/cafeteria/CAFETERIA.md`, e os números, em `arte/cafeteria/chefao.json`.
+
+**Cafeteria (fase 101, depois da Praia):** um reality ao vivo. A equipe faz os pedidos dos clientes e os põe em cena antes de a câmera chegar.
+
+- **Ciclo do pedido:** cada marca (balcão, sofá e mesa) está sem pedido, com pedido aberto, servida ou mostrada. Sem pedido, a câmera ali não muda a audiência. Com o pedido aberto, a audiência cai. Servida, ela sobe. Quando a câmera sai de uma marca mostrada, o cliente come o item, e outro pedido vem depois de `novo_pedido_apos`.
+- **O prazo é a câmera:** não há paciência de cliente. A câmera só volta a uma marca com pedido depois de `camera_so_volta_depois_de`. Se nenhuma marca estiver liberada, ela espera parada onde está. Um pedido nunca abre na marca em que a câmera está nem na próxima.
+- **Quem sabe o quê:** o conteúdo do pedido vai só ao diretor, como o roteiro. Os outros veem um balão com "?". Jogando sozinho ou no mesmo PC, o balão mostra o item. Não há roteiro.
+- **Cardápio:** qualquer item em qualquer marca. No máximo dois pedidos abertos iguais, e uma marca não repete o último pedido dela. Item errado não encaixa e continua na mão.
+- **Receitas:** grãos na máquina de café viram espresso. Espresso e leite na mesa de bebidas, segurando, viram latte. Croissant cru no forno vira croissant, que queima se ficar esquecido. Caixas, máquinas e lixeira ficam nos bastidores. Os itens não voltam ao depósito: o que sobra vai para a lixeira.
+- **Versão de teste (etapa 1):** só o segundo ato, com 100 s, os 3 móveis já montados, uma preparação curta e o cardápio espresso, latte e croissant. Café que esfria, a quebra, o cachorro, os três atos e o crítico entram nas próximas etapas.
+
 ### Mapas com desafio próprio
 
 Cada mapa tem um caminho que abre e fecha. O guia está em `arte/mapas/MAPAS.md`, e os tempos e lugares, em `arte/mapas/mapas.json`.

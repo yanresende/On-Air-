@@ -20,9 +20,10 @@ func teste_dados_batem_com_o_gdd() -> void:
 		if Objetos.TODOS[id]["grande"]:
 			grandes.append(Objetos.TODOS[id]["nome"])
 	var da_producao: int = Producao.itens().size() + Producao.copias().size() * (Producao.EXEMPLARES_PRONTOS - 1)
-	verificar_igual(Objetos.TODOS.size() - Objetos.receitas().size() * 2 - da_producao, 29,
-			"13 dos outros programas, 3 móveis e 3 objetos por tema da cozinha")
-	verificar_igual(grandes, ["Fogão", "Bancada da cozinha", "Geladeira", "Mesa do reino", "Trono", "Baú", "Bancada", "Gol", "Sofá", "Bateria"] as Array[String], "objetos grandes")
+	verificar_igual(Objetos.TODOS.size() - Objetos.receitas().size() * 2 - da_producao, 35,
+			"13 dos outros programas, 3 móveis e 3 objetos por tema da cozinha, e os da cafeteria")
+	verificar_igual(grandes, ["Fogão", "Bancada da cozinha", "Geladeira", "Mesa do reino", "Trono", "Baú", "Balcão", "Sofá com mesa", "Mesa xadrez",
+			"Bancada", "Gol", "Sofá", "Bateria"] as Array[String], "objetos grandes")
 	verificar_igual(_predio.marcas.size(), 6, "três marcas por estúdio")
 	for marca: int in _predio.marcas:
 		verificar(_predio.palcos[Estudio.estudio_da_marca(marca)].has_point(_predio.marcas[marca]), "marca no palco")
@@ -36,6 +37,9 @@ func teste_zonas_tem_o_tamanho_do_sprite() -> void:
 	for mapa: String in Estudio.Layout.mapas():
 		var predio: Estudio = Estudio.new(mapa)
 		for zona: Rect2 in [predio.deposito, predio.camarim, predio.oficina]:
+			if not zona.has_area():
+				# O mapa não tem esta estação: veja teste_todo_mapa_diz_onde_fica_cada_coisa.
+				continue
 			verificar(int(zona.size.x) % 12 == 8 and int(zona.size.y) % 12 == 8, "%s: %s em 12n + 8" % [mapa, zona])
 			verificar_igual(zona, Rect2(zona.position.round(), zona.size.round()), "%s: em pixels inteiros" % mapa)
 			for parede: Rect2 in predio.paredes + (predio.palcos.values() as Array[Rect2]):
@@ -175,8 +179,11 @@ func teste_todo_mapa_diz_onde_fica_cada_coisa() -> void:
 		for ponto: Vector2 in predio.pontos_de_entrada:
 			verificar(predio.chao.has_point(ponto) and not predio.paredes.any(func(parede: Rect2) -> bool: return parede.has_point(ponto))
 					and not predio.aguas.any(func(agua: Rect2) -> bool: return agua.has_point(ponto)), "%s: entrada em chão livre" % mapa)
-		for zona: Rect2 in [predio.deposito, predio.camarim, predio.oficina, predio.mesa]:
-			verificar(zona.has_area(), "%s: zona" % mapa)
+		# O chefão da cafeteria, na versão de teste, não tem camarim, oficina nem mesa.
+		var de_chefao: bool = Fases.todas.values().any(func(fase: Dictionary) -> bool: return fase.get("chefao", false) and fase["mapa"] == mapa)
+		verificar(predio.deposito.has_area(), "%s: depósito" % mapa)
+		for zona: Rect2 in [predio.camarim, predio.oficina, predio.mesa]:
+			verificar(zona.has_area() or de_chefao, "%s: zona" % mapa)
 
 
 ## A pé, com as passagens abertas, dá para sair da entrada e chegar a tudo que se usa. O que o botão
@@ -202,8 +209,12 @@ func teste_da_para_chegar_a_tudo() -> void:
 					if not vistos.has(ali) and predio.chao.has_point(Vector2(ali) * PASSO_DA_BUSCA) and mundo._livre(Vector2(ali) * PASSO_DA_BUSCA):
 						vistos[ali] = true
 						fila.append(ali)
-			var alvos: Dictionary[String, Vector2] = { "camarim": predio.camarim.get_center(), "oficina": predio.oficina.get_center(),
-					"mesa": predio.mesa.get_center(), "depósito": predio.deposito.get_center() }
+			var alvos: Dictionary[String, Vector2] = { "depósito": predio.deposito.get_center() }
+			var zonas: Dictionary[String, Rect2] = { "camarim": predio.camarim, "oficina": predio.oficina, "mesa": predio.mesa }
+			for nome: String in zonas:
+				# O chefão não tem estas: teste_todo_mapa_diz_onde_fica_cada_coisa confere que só ele.
+				if zonas[nome].has_area() or not Fases.chefao(fase):
+					alvos[nome] = zonas[nome].get_center()
 			for marca: int in predio.marcas:
 				alvos["marca %d" % marca] = predio.marcas[marca]
 			var producao: RefCounted = Fases.producao(fase, false)

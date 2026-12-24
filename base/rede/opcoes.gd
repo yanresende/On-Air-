@@ -7,6 +7,10 @@ var endereco: String = ""
 ## Rede ruim simulada: ida e volta em ms, e % de mensagens não confiáveis descartadas.
 var atraso: float = 0.0
 var perda: float = 0.0
+## Abre esta fase direto, sem passar pela cidade. Zero se não foi escrita.
+var fase: int = 0
+## Começa jogando sozinho, sem o menu.
+var sozinho: bool = false
 
 
 static func ler(argumentos: PackedStringArray) -> RefCounted:
@@ -21,4 +25,8 @@ static func ler(argumentos: PackedStringArray) -> RefCounted:
 			opcoes.atraso = maxf(argumento.trim_prefix("--atraso=").to_float(), 0.0)
 		elif argumento.begins_with("--perda="):
 			opcoes.perda = clampf(argumento.trim_prefix("--perda=").to_float(), 0.0, 100.0)
+		elif argumento.begins_with("--fase="):
+			opcoes.fase = maxi(argumento.trim_prefix("--fase=").to_int(), 0)
+		elif argumento == "--sozinho":
+			opcoes.sozinho = true
 	return opcoes

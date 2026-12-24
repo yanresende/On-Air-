@@ -35,11 +35,13 @@ signal passagem_mudou(passagem: Passagem)
 signal palco_virou
 ## Um objeto caiu na água.
 signal caiu(objeto: int, lugar: Vector2)
+## No chefão, o pedido de uma marca mudou. "estado" é um Pedidos.Estado.
+signal pedido_mudou(marca: int, estado: int)
 
 ## ROTEIRO, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA e PROXIMA_MARCA vão só ao diretor. Os outros, a todos.
 enum Evento { TRAJETO, BLOCO, ROTEIRO, PROXIMA_MARCA, AUDIENCIA, FLAGRANTE, FOLEGO, FIGURINO, FASE, RESULTADO,
 		SINAL, VAGAS, ESCOLHA, REVIRAVOLTA, ROUPAS, OUTRA_ROUPA, CIDADE, BUZINA, GASTOU,
-		ROUPA_ESCOLHIDA, PRONTOS, PASSAGEM, CAIU, CARANGUEJO, CORTE }
+		ROUPA_ESCOLHIDA, PRONTOS, PASSAGEM, CAIU, CARANGUEJO, CORTE, PEDIDO }
 ## INTERROMPIDA: alguém saiu com o programa no ar. Quem ficou pode começar outro.
 enum Fase { ESPERANDO, INICIO, NO_AR, RESULTADO, INTERROMPIDA }
 ## Entre dois programas: no INTERVALO, falta alguém cortar na mesa do diretor; na TELA_PRETA, passou da hora.
@@ -60,6 +62,8 @@ const Objetos: GDScript = preload("res://dados/objetos.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
 const Roteiro: GDScript = preload("res://tv/roteiro.gd")
+const Pedidos: GDScript = preload("res://tv/pedidos.gd")
+const Chefao: GDScript = preload("res://dados/chefao.gd")
 const TODOS: int = 0
 const NENHUM: int = 0
 const JOGADORES_PARA_COMECAR: int = 2
@@ -70,6 +74,10 @@ const INSTANTE: float = 0.001
 ## Com a roupa errada, o objeto certo também foi ao ar.
 const VALEM_COMO_MOSTRADO: Array[int] = [Audiencia.Situacao.OBJETO_CERTO, Audiencia.Situacao.FIGURINO_ERRADO]
 const SEGUNDOS_ENTRE_AUDIENCIAS: float = 0.2
+## No pedido do chefão, para quem não é o diretor: há um pedido, mas não se sabe qual.
+const ESCONDIDO: int = -1
+## Em Mundo.exigidos: o encaixe não recebe nada, porque o cliente não pediu.
+const NADA_SERVE: int = -1
 
 ## Um jogador só, sem rede. Basta ele confirmar, e as metas de estrelas são outras.
 var sozinho: bool = false
@@ -129,6 +137,8 @@ var passagens: Array[Passagem] = []
 var virado: bool = false
 ## null se o mapa não tem um.
 var caranguejo: Caranguejo
+## Só no chefão: marca -> [Pedidos.Estado, item]. O item é ESCONDIDO para quem não é o diretor.
+var pedidos_das_marcas: Dictionary[int, Array] = {}
 
 var _meu_id: int
 var _camera: Camera
@@ -175,6 +185,10 @@ var _proximo_sinal: Dictionary[int, float] = {}
 var _na_agua: Dictionary[int, float] = {}
 ## Quem já estava com o botão apertado na mesa do diretor: segurar não corta de novo.
 var _na_mesa: Array[int] = []
+## Só no anfitrião, e só no chefão: os clientes de cada marca.
+var _pedidos_do_chefao: Pedidos = null
+## Jogador -> marca -> o que ele já sabe do pedido, para só enviar o que mudou.
+var _pedidos_enviados: Dictionary[int, Dictionary] = {}
 ## Para a média do turno: a audiência somada no tempo, e quanto tempo passou.
 var _audiencia_somada: float = 0.0
 var _segundos_somados: float = 0.0
@@ -325,9 +339,11 @@ func passo(tempo: float, mundo: Mundo, usos: Dictionary[int, int]) -> void:
 	if diretor != NENHUM and falta_para_o_ar(tempo) == 0.0 and _camera.proxima_marca() != _marca_avisada:
 		_marca_avisada = _camera.proxima_marca()
 		_enviar(diretor, [Evento.PROXIMA_MARCA, _marca_avisada])
+	if bloco > 0 and fase == Fase.NO_AR and _pedidos_do_chefao != null:
+		_cuidar_dos_pedidos(tempo, mundo)
 	if bloco > 0 and falta_para_o_ar(tempo) == 0.0:
 		_avaliar(tempo, delta, mundo, _quem_usa(usos, _predio().uso_do_palco(estudio_ao_vivo())))
-	if bloco > 0:
+	if bloco > 0 and _pedidos_do_chefao == null:
 		_contar_prontos(mundo)
 
 
@@ -353,6 +369,8 @@ func receber(evento: Array) -> void:
 		proxima_marca = NENHUM
 		roupa_pedida = NENHUM
 		proxima_roupa = NENHUM
+		if bloco == 0:
+			pedidos_das_marcas = {}
 	elif _formato(evento, Evento.CORTE, [TYPE_INT, TYPE_FLOAT]):
 		if evento[1] in Corte.values():
 			corte = evento[1]
@@ -410,6 +428,10 @@ func receber(evento: Array) -> void:
 			passagens[evento[1]].mudar(evento[2], evento[3], evento[4])
 			if mudou:
 				passagem_mudou.emit(passagens[evento[1]])
+	elif _formato(evento, Evento.PEDIDO, [TYPE_INT, TYPE_INT, TYPE_INT]):
+		if evento[2] in Pedidos.Estado.values():
+			pedidos_das_marcas[evento[1]] = [evento[2], evento[3]]
+			pedido_mudou.emit(evento[1], evento[2])
 	elif _formato(evento, Evento.CAIU, [TYPE_INT, TYPE_VECTOR2]):
 		caiu.emit(evento[1], evento[2])
 	elif _formato(evento, Evento.CARANGUEJO, [TYPE_VECTOR2, TYPE_VECTOR2, TYPE_FLOAT, TYPE_INT]):
@@ -566,6 +588,8 @@ func _apresentar(id: int) -> void:
 	_enviar(id, [Evento.RESULTADO, media, estrelas])
 	for jogador: int in _folegos:
 		_enviar(id, [Evento.FOLEGO, jogador, _folegos[jogador]])
+	_pedidos_enviados.erase(id)
+	_enviar_pedidos()
 	_enviar(id, [Evento.FASE, fase, prontos])
 	_enviar(id, _evento_da_cidade(na_cidade))
 	apresentado.emit()
@@ -799,6 +823,12 @@ func _comecar_turno(tempo: float) -> void:
 		_enviar(TODOS, [Evento.PASSAGEM, 0, Passagem.Estado.ABERTA, 0.0, int(do_primeiro != Fases.mapa(escolha).estudio_da_frente())])
 	_regra_da_audiencia = Audiencia.new()
 	_regra_da_audiencia.flagrante.connect(_enviar_flagrante)
+	_pedidos_do_chefao = null
+	_pedidos_enviados = {}
+	_camera.espera_o_prazo = Fases.chefao(escolha)
+	if Fases.chefao(escolha):
+		_pedidos_do_chefao = Pedidos.new(Estudio.marcas_do_estudio(1), Fases.cardapio(escolha), Chefao.pedidos_abertos(_equipe),
+				Chefao.prazo(_equipe), Chefao.novo_pedido_apos(), _sorteio.randi())
 	_comecar_bloco(1, tempo + (0.0 if _segundos_por_bloco > 0.0 else Fases.preparo(escolha, _equipe, _blocos[0].programa)))
 	_enviar_audiencia(tempo)
 
@@ -819,7 +849,9 @@ func _comecar_bloco(numero: int, tempo: float) -> void:
 	_marca_no_ar = NENHUM
 	_mostrado = NENHUM
 	_certos = _montagem(numero)
-	_enviar(novo_diretor, [Evento.ROTEIRO, _pares_do_roteiro()])
+	# No chefão, o diretor recebe os pedidos, e não um roteiro.
+	if not Fases.chefao(escolha):
+		_enviar(novo_diretor, [Evento.ROTEIRO, _pares_do_roteiro()])
 	_roupa_certa = _blocos[numero - 1].figurino
 	_roupa_antiga = NENHUM
 	_enviar(novo_diretor, [Evento.ROUPAS, _roupa_certa,
@@ -950,8 +982,12 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 	if marca != _marca_no_ar:
 		_perdoados.erase(_marca_no_ar)
 		_gastar_o_mostrado(tempo, mundo)
+		if _pedidos_do_chefao != null:
+			_cliente_come(tempo, mundo)
 		_marca_no_ar = marca
-	if marca != NENHUM:
+	if marca != NENHUM and _pedidos_do_chefao != null:
+		na_marca = _situacao_do_pedido(marca, tempo)
+	elif marca != NENHUM:
 		var objeto: int = mundo.objeto_final(marca)
 		if objeto == Mundo.NENHUM:
 			na_marca = Audiencia.Situacao.MARCA_VAZIA
@@ -974,6 +1010,65 @@ func _avaliar(tempo: float, delta: float, mundo: Mundo, atuando: Array[int]) -> 
 	_segundos_somados += delta
 	_enviar_folegos(tempo)
 	_enviar_audiencia_se_mudou(tempo)
+
+
+## O que a câmera vê numa marca do chefão. Com o item certo, ele foi mostrado.
+func _situacao_do_pedido(marca: int, tempo: float) -> Audiencia.Situacao:
+	_pedidos_do_chefao.camera_chegou(marca)
+	match _pedidos_do_chefao.estados[marca]:
+		Pedidos.Estado.SEM_PEDIDO:
+			return Audiencia.Situacao.SEM_PEDIDO
+		Pedidos.Estado.ABERTO:
+			return Audiencia.Situacao.PEDIDO_ABERTO
+	return Audiencia.Situacao.OBJETO_CERTO if _roupa_vale(tempo) else Audiencia.Situacao.FIGURINO_ERRADO
+
+
+## A câmera saiu de uma marca do chefão: se ela mostrou o pedido, o cliente come.
+func _cliente_come(tempo: float, mundo: Mundo) -> void:
+	if _marca_no_ar == NENHUM:
+		return
+	var objeto: int = mundo.objeto_final(_marca_no_ar)
+	if _pedidos_do_chefao.camera_saiu(_marca_no_ar, tempo) != Pedidos.NENHUM and objeto != Mundo.NENHUM:
+		mundo.guardar(objeto)
+	_enviar_pedidos()
+
+
+## Só no anfitrião, a cada passo do chefão: abre pedidos, confere o que foi servido, segura a câmera até
+## o prazo de cada um e diz ao mundo o que cada encaixe aceita.
+func _cuidar_dos_pedidos(tempo: float, mundo: Mundo) -> void:
+	var proibidas: Array[int] = [_camera.marca_parada(tempo)]
+	# Com a câmera desligada, a próxima marca ainda pode mudar.
+	if falta_para_o_ar(tempo) == 0.0:
+		proibidas.append(_camera.proxima_marca())
+	_pedidos_do_chefao.abrir(tempo, proibidas)
+	var no_palco: Dictionary[int, int] = {}
+	for marca: int in _pedidos_do_chefao.estados:
+		var objeto: int = mundo.objeto_final(marca)
+		if objeto != Mundo.NENHUM and not mundo.objetos[objeto].precisa_de_conserto():
+			no_palco[marca] = mundo.tipo(objeto)
+	_pedidos_do_chefao.conferir(no_palco)
+	for marca: int in _pedidos_do_chefao.estados:
+		_camera.evitar(marca, _pedidos_do_chefao.liberada_em(marca, tempo))
+		var pedido: int = _pedidos_do_chefao.pedidos[marca]
+		mundo.exigidos[Estudio.em_cima_da_marca(marca)] = pedido if pedido != Pedidos.NENHUM else NADA_SERVE
+	_enviar_pedidos()
+
+
+## Conta a cada jogador o que mudou nos pedidos. O conteúdo vai só ao diretor; na mesma tela, a todos.
+func _enviar_pedidos() -> void:
+	if _pedidos_do_chefao == null:
+		return
+	var para: Array[int] = [_meu_id] if no_mesmo_pc else _jogadores
+	for id: int in para:
+		var sabe: Dictionary = _pedidos_enviados.get_or_add(id, {})
+		for marca: int in _pedidos_do_chefao.estados:
+			var item: int = _pedidos_do_chefao.pedidos[marca]
+			if item != Pedidos.NENHUM and id != diretor and not no_mesmo_pc:
+				item = ESCONDIDO
+			var agora: Array = [_pedidos_do_chefao.estados[marca], item]
+			if sabe.get(marca, []) != agora:
+				sabe[marca] = agora
+				_enviar(id, [Evento.PEDIDO, marca, agora[0], agora[1]])
 
 
 func _enviar_audiencia_se_mudou(tempo: float) -> void:

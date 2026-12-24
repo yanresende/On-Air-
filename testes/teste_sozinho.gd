@@ -37,7 +37,8 @@ func teste_um_jogador_joga_todas_as_fases_como_diretor() -> void:
 			turno.passo(tempo, mundo, {} as Dictionary[int, int])
 			if turno.fase == Turno.Fase.NO_AR and turno.bloco > 0:
 				blocos[turno.bloco] = true
-				verificar(turno.diretor == 1 and not turno.roteiro.is_empty(), "sempre o diretor")
+				# No chefão, em vez do roteiro, o diretor vê os pedidos.
+				verificar(turno.diretor == 1 and (not turno.roteiro.is_empty() or Fases.chefao(fase)), "sempre o diretor")
 		verificar_igual(blocos.size(), Fases.blocos(fase), "jogou todos os blocos")
 		verificar_igual(turno.fase, Turno.Fase.RESULTADO, "chegou ao resultado")
 

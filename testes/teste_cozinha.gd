@@ -30,7 +30,9 @@ func teste_dados_da_cozinha() -> void:
 		verificar_igual(suportes.size(), 3 * com_moveis.size(), "fase %d: só na cozinha e no reino" % fase)
 		for em_cima: int in suportes:
 			verificar(encaixes[em_cima].distance_to(encaixes[suportes[em_cima]]) < Ajustes.RAIO_DO_ENCAIXE, "logo ali")
-			verificar_igual(Fases.aceitos(fase)[em_cima].size(), 3 if Fases.todas[fase].has("temas") else 1, "fase %d: um objeto por tema" % fase)
+			# No chefão, qualquer item do cardápio serve em qualquer marca.
+			var quantos: int = Fases.cardapio(fase).size() if Fases.chefao(fase) else 3 if Fases.todas[fase].has("temas") else 1
+			verificar_igual(Fases.aceitos(fase)[em_cima].size(), quantos, "fase %d: um objeto por tema" % fase)
 
 
 func teste_o_movel_vem_antes_do_objeto() -> void:

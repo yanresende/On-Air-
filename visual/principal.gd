@@ -18,6 +18,7 @@ const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Audiencia: GDScript = preload("res://tv/audiencia.gd")
 const Camera: GDScript = preload("res://tv/camera.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
+const Pedidos: GDScript = preload("res://tv/pedidos.gd")
 const Cidade: GDScript = preload("res://tv/cidade.gd")
 const Progresso: GDScript = preload("res://tv/progresso.gd")
 const Registro: GDScript = preload("res://tv/registro.gd")
@@ -67,7 +68,8 @@ const INTERFACE_NA_CIDADE: Dictionary[String, Vector2] = {
 }
 ## O que a câmera encontra de errado ao chegar a uma marca.
 const ERROS_NA_MARCA: Array[int] = [Audiencia.Situacao.MARCA_VAZIA, Audiencia.Situacao.OBJETO_ERRADO,
-		Audiencia.Situacao.OBJETO_QUEBRADO, Audiencia.Situacao.OBJETO_GASTO, Audiencia.Situacao.FIGURINO_ERRADO]
+		Audiencia.Situacao.OBJETO_QUEBRADO, Audiencia.Situacao.OBJETO_GASTO, Audiencia.Situacao.FIGURINO_ERRADO,
+		Audiencia.Situacao.PEDIDO_ABERTO]
 
 ## Os testes automáticos desligam, para não abrir a Steam.
 const ACIMA_DA_MESA: Vector2 = Vector2(0, -50)
@@ -105,6 +107,10 @@ var _espera_o_ar: bool = true
 ## Existe só durante uma partida na fase das dicas.
 var _dicas: Dicas
 var _texto_da_rede_ruim: String = ""
+## A fase de --fase=: a equipe entra nela direto, e volta a ela depois do resultado, sem a cidade.
+var _fase_direta: int = 0
+## No chefão, o último estado de cada pedido que esta tela soube: marca -> Pedidos.Estado.
+var _estados_dos_pedidos: Dictionary[int, int] = {}
 var _convite: int = 0
 var _quem_saiu: String = ""
 var _quantos_antes: int = 0
@@ -201,10 +207,14 @@ func _ready() -> void:
 	_montar_fundo()
 	_mostrar_menu("")
 
+	if Fases.todas.has(opcoes.fase):
+		_fase_direta = opcoes.fase
 	if opcoes.atraso > 0.0 or opcoes.perda > 0.0:
 		_rede.simular_rede_ruim(opcoes.atraso, opcoes.perda, randi())
 		_texto_da_rede_ruim = "  |  Rede simulada: %d ms, %s%%" % [opcoes.atraso, opcoes.perda]
-	if opcoes.anfitriao:
+	if opcoes.sozinho:
+		_rede.jogar_sozinho()
+	elif opcoes.anfitriao:
 		_rede.criar()
 	elif opcoes.entrar:
 		_endereco.text = opcoes.endereco
@@ -604,7 +614,12 @@ func _passo_no_mesmo_pc(delta: float) -> void:
 
 ## Conta a todos as fases abertas e as estrelas. Com o programa no ar, não faz nada.
 func _ir_a_cidade() -> void:
-	_turno.ir_a_cidade(_progresso.abertas(), _progresso.total(), _progresso.melhores())
+	var abertas: Array[int] = _progresso.abertas()
+	if _fase_direta != 0 and _fase_direta not in abertas:
+		abertas.append(_fase_direta)
+	_turno.ir_a_cidade(abertas, _progresso.total(), _progresso.melhores())
+	if _fase_direta != 0:
+		_turno.entrar_na_fase(_fase_direta)
 
 
 ## O anfitrião dirige; no mesmo PC, todos juntos. Os personagens esperam parados no estúdio.
@@ -813,6 +828,8 @@ func _comecar_partida() -> void:
 	_turno.passagem_mudou.connect(_ao_mudar_passagem)
 	_turno.palco_virou.connect(_ao_virar_o_palco)
 	_turno.caiu.connect(_ao_cair_na_agua)
+	_turno.pedido_mudou.connect(_ao_mudar_pedido)
+	_estados_dos_pedidos = {}
 	_turno.apresentado.connect(_partida.reenviar_objetos)
 	_cidade = Cidade.new(Fases.PRIMEIRA)
 	_desenho_da_cidade.comecar()
@@ -893,6 +910,7 @@ func _movel_da_marca(marca: int) -> int:
 ## Só o diretor recebe o roteiro, então só ele vê o que falta: antes o móvel, depois o objeto. Os outros veem os números das marcas.
 func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Array[int], tempo: float) -> void:
 	var estudio: EstudioDeTv = _mapa.estudios[numero]
+	estudio.baloes = {}
 	var estado: EstudioDeTv.Estado = EstudioDeTv.Estado.LIVRE
 	var programa: int = Mundo.NENHUM
 	var falta: float = _turno.fim - tempo
@@ -918,6 +936,9 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Arra
 		var encaixe: int = _partida.encaixe_ao_alcance(id)
 		if _predio.numero_na_placa(DadosDoEstudio.estudio_da_marca(encaixe)) == estudio.numero:
 			estudio.destaque = DadosDoEstudio.numero_da_marca(encaixe)
+	if Fases.chefao(_turno.escolha):
+		_mostrar_pedidos(estudio, numero, no_lugar)
+		return
 	var faltam: Dictionary[int, int] = {}
 	var placas: Dictionary[int, int] = {}
 	var ocupadas: Dictionary[int, Array] = {}
@@ -965,6 +986,36 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Arra
 			if objeto != Mundo.NENHUM:
 				estudio.enfeite = Moveis.enfeite(_mundo.tipo(objeto))
 				estudio.painel = Moveis.painel(_mundo.tipo(objeto))
+
+
+## No chefão, cada cliente com pedido aberto mostra um balão. Só o diretor vê o que é; os outros, "?".
+func _mostrar_pedidos(estudio: EstudioDeTv, numero: int, no_lugar: Dictionary[int, int]) -> void:
+	var baloes: Dictionary[int, String] = {}
+	var ocupadas: Dictionary[int, Array] = {}
+	for marca: int in DadosDoEstudio.marcas_do_estudio(numero):
+		var qual: int = DadosDoEstudio.numero_da_marca(marca)
+		for ocupado: int in [marca, DadosDoEstudio.em_cima_da_marca(marca)]:
+			if no_lugar.has(ocupado):
+				ocupadas.get_or_add(qual, []).append(no_lugar[ocupado])
+		var pedido: Array = _turno.pedidos_das_marcas.get(marca, [])
+		if not pedido.is_empty() and pedido[0] == Pedidos.Estado.ABERTO:
+			var nome: String = DadosDaProducao.nome_do_tipo(pedido[1]) if pedido[1] != Turno.ESCONDIDO else "pergunta"
+			baloes[qual] = DadosDaProducao.balao(nome if nome != "" else "pergunta")
+	estudio.mostrar_o_que_falta({})
+	estudio.mostrar_placas({}, ocupadas)
+	estudio.partes = []
+	estudio.enfeite = ""
+	estudio.painel = ""
+	estudio.baloes = baloes
+
+
+## O cliente comeu: o som de algo que se gastou.
+func _ao_mudar_pedido(marca: int, estado: int) -> void:
+	if _estados_dos_pedidos.get(marca, -1) == Pedidos.Estado.MOSTRADO and estado == Pedidos.Estado.SEM_PEDIDO:
+		_sons.tocar(&"gastou")
+	elif estado == Pedidos.Estado.ABERTO and _estados_dos_pedidos.get(marca, -1) == Pedidos.Estado.SEM_PEDIDO:
+		_sons.tocar(&"aviso", -6.0)
+	_estados_dos_pedidos[marca] = estado
 
 
 ## As marcas em que o objeto do roteiro está no lugar e vale. Vazio para quem não tem o roteiro.

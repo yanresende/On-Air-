@@ -26,6 +26,7 @@ const Moveis: GDScript = preload("res://dados/moveis.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
 const Ajustes: GDScript = preload("res://dados/ajustes.gd")
+const Chefao: GDScript = preload("res://dados/chefao.gd")
 const PRIMEIRA: int = 1
 ## Um objeto em cima de um móvel fica um pouco à frente da base dele, para ser desenhado depois.
 const NA_FRENTE_DO_MOVEL: float = 1.0
@@ -102,6 +103,23 @@ static var todas: Dictionary[int, Dictionary] = {
 		"pecas": [[], [], [], []],
 		"gastam": [[202], [202, 16], [201, 202, 16, 15], [201, 202, 16, 15]],
 		"gastam_no_fim": [[202, 16], [201, 202, 16, 15], [201, 202, 16, 15], [201, 202, 16, 15]],
+	},
+	# Chefão: ids a partir de 101, para não mudar o número das fases no progresso salvo. Fica na ordem
+	# depois da fase 5. Um programa só, um bloco só e um palco que nunca troca. Os números vêm de chefao.gd.
+	101: {
+		"nome": "Cafeteria",
+		"chefao": true,
+		"estrelas": 8,
+		"mapa": "cafeteria",
+		"programas": { 7: 1 },
+		"blocos": 1,
+		"forno_queima": true,
+		"moveis_montados": [[41, 42, 43], [41, 42, 43], [41, 42, 43], [41, 42, 43]],
+		"preparo": [Chefao.PREPARO_DO_TESTE, Chefao.PREPARO_DO_TESTE, Chefao.PREPARO_DO_TESTE, Chefao.PREPARO_DO_TESTE],
+		"segundos": [Chefao.segundos(1), Chefao.segundos(2), Chefao.segundos(3), Chefao.segundos(4)],
+		"pecas": [[], [], [], []],
+		"gastam": [[], [], [], []],
+		"gastam_no_fim": [[], [], [], []],
 	},
 	6: {
 		"nome": "Metrô",
@@ -184,6 +202,20 @@ static var todas: Dictionary[int, Dictionary] = {
 		"gastam_no_fim": [[5], [5, 11], [5, 6, 11, 12], [5, 6, 11, 12]],
 	},
 }
+
+
+## Se é uma fase de chefão: cada marca tem um cliente que faz pedidos, em vez de um roteiro.
+static func chefao(fase: int) -> bool:
+	return todas[fase].get("chefao", false)
+
+
+## Os tipos do que os clientes do chefão podem pedir. Vazio nas outras fases.
+static func cardapio(fase: int) -> Array[int]:
+	var lista: Array[int] = []
+	if chefao(fase):
+		for nome: String in Chefao.cardapio():
+			lista.append(DadosDaProducao.tipo(nome))
+	return lista
 
 
 ## O prédio em que a fase acontece. "virado" é com os dois estúdios trocados de lugar, no palco que gira.
@@ -302,7 +334,9 @@ static func objetos(fase: int) -> Array[int]:
 	var lista: Array[int] = []
 	for programa: Dictionary in programas(fase).values():
 		lista.append_array(programa.get("moveis", {}).values())
-		lista.append_array(programa["objetos"])
+		# No chefão, o que vai em cima dos móveis sai das máquinas.
+		if not chefao(fase):
+			lista.append_array(programa["objetos"])
 	return lista
 
 
@@ -322,6 +356,10 @@ static func aceitos(fase: int) -> Dictionary[int, Array]:
 	var com_movel: Dictionary[int, Array] = _marcas_com_movel(fase)
 	for marca: int in com_movel:
 		lista[marca] = [com_movel[marca][0]]
+		if chefao(fase):
+			# Qualquer item do cardápio, em qualquer marca. O pedido de agora fica em Mundo.exigidos.
+			lista[Estudio.em_cima_da_marca(marca)] = cardapio(fase)
+			continue
 		var em_cima: Array[int] = [com_movel[marca][1]]
 		for id: int in dos_temas(fase):
 			if id not in em_cima and Estudio.numero_da_marca(id) == Estudio.numero_da_marca(marca):
@@ -363,6 +401,8 @@ static func moveis_montados(fase: int, jogadores: int) -> Dictionary[int, int]:
 
 ## Quanto a equipe tem para montar o cenário do primeiro programa, antes de a câmera ligar.
 static func preparo(fase: int, jogadores: int, primeiro: int) -> float:
+	if chefao(fase):
+		return _do_ritmo(fase, "preparo", jogadores)
 	return (_do_ritmo(fase, "preparo", jogadores) * Programas.TODOS[primeiro].get("vezes_o_preparo", 1.0)
 			+ DadosDaProducao.tempo_extra(todas[fase]["mapa"], primeiro))
 
@@ -376,6 +416,8 @@ static func intervalo(fase: int, jogadores: int) -> float:
 ## A duração de um bloco. O primeiro vem depois da preparação, e no último não há próximo cenário.
 static func segundos(fase: int, jogadores: int, bloco: int) -> float:
 	var duracao: float = _do_ritmo(fase, "segundos", jogadores)
+	if chefao(fase):
+		return duracao
 	if bloco == blocos(fase):
 		return duracao * Ajustes.PARTE_DO_ULTIMO_BLOCO
 	if bloco == 1:
@@ -409,7 +451,8 @@ static func que_se_gastam(fase: int, jogadores: int, bloco: int) -> Array[int]:
 ## O recado do começo do bloco, ou vazio.
 static func novidade(fase: int, bloco: int) -> String:
 	var recados: Array = todas[fase].get("novidades", [])
-	if bloco > 0 and bloco == blocos(fase):
+	# O chefão tem um bloco só, e nada se gasta nele.
+	if bloco > 0 and bloco == blocos(fase) and not chefao(fase):
 		return ULTIMO_BLOCO
 	return recados[bloco - 1] if bloco in range(1, recados.size() + 1) else ""
 

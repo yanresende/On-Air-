@@ -114,6 +114,8 @@ func montar(predio: Dados) -> void:
 	_vagas.clear()
 	_telas.clear()
 	_passagens = []
+	# Um mapa sem mesa do diretor, como o da cafeteria, não fica com a do anterior.
+	_desenho_da_mesa = null
 	_esteira = null
 	_disco = null
 	_fundos.clear()
@@ -231,7 +233,7 @@ func atualizar_mesa(a_cortar: int, tempo: float) -> void:
 	var telas: Array[Array] = []
 	for numero: int in estudios:
 		telas.append([estudios[numero].programa, estudios[numero].estado])
-	if telas != _telas:
+	if telas != _telas and _desenho_da_mesa != null:
 		_telas = telas
 		_desenho_da_mesa.queue_redraw()
 
@@ -266,7 +268,9 @@ func mostrar_vagas(objetos: Dictionary[int, Mundo.Objeto]) -> void:
 			queue_redraw()
 	for id: int in objetos:
 		var objeto: Mundo.Objeto = objetos[id]
-		if objeto.guardado or objeto.voo != null or objeto.dono != Mundo.NENHUM or not _predio.esta_na_fileira(objeto.posicao):
+		# Sem depósito, como na cafeteria, ninguém precisa da marca de onde o objeto estava.
+		if (_predio.sem_deposito or objeto.guardado or objeto.voo != null or objeto.dono != Mundo.NENHUM
+				or not _predio.esta_na_fileira(objeto.posicao)):
 			continue
 		var vaga: Rect2 = Dados.vaga(id, objeto.posicao)
 		if _vagas.get(id, Rect2()) == vaga:
@@ -317,7 +321,8 @@ func _draw() -> void:
 	var setas: Dictionary = Layout.da_fase(_predio.mapa).get("setas", {})
 	for estudio: String in setas:
 		_desenhar_seta(setas[estudio].map(func(ponto: Array) -> Vector2: return Vector2(ponto[0], ponto[1])), Layout.cor_do_estudio(int(estudio)))
-	_desenhar_zona(_predio.deposito, "DEPÓSITO")
+	if not _predio.sem_deposito:
+		_desenhar_zona(_predio.deposito, "DEPÓSITO")
 	_desenhar_zona(_predio.camarim, "CAMARIM")
 	_desenhar_zona(_predio.oficina, "OFICINA")
 	_desenhar_zona(_predio.mesa, "MESA")
@@ -378,6 +383,8 @@ func _desenhar_ladrilhos() -> void:
 
 ## As listras cercam onde a ação funciona, e a placa diz o que é.
 func _desenhar_zona(area: Rect2, nome: String) -> void:
+	if not area.has_area():
+		return
 	draw_style_box(_borda, area)
 	var onde: Array = _predio.desafio.get("placas", {}).get(nome, [area.get_center().x, area.end.y - 9.0])
 	var placa: Rect2 = Rect2(0, onde[1], _largura(nome) + 16.0, 15)

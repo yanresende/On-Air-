@@ -4,25 +4,30 @@ extends RefCounted
 ## Cada tipo de ingrediente ou de peça pela metade tem alguns exemplares: o primeiro dá o id do tipo.
 
 const Moveis: GDScript = preload("res://dados/moveis.gd")
+const Chefao: GDScript = preload("res://dados/chefao.gd")
 const Producao: GDScript = preload("res://base/sim/producao.gd")
 const ARQUIVO: String = "res://arte/producao/producao.json"
+## As receitas e as máquinas do chefão ficam em arte/cafeteria/chefao.json, e o mapa dele, aqui.
+const COMPLEMENTO_DA_CAFETERIA: String = "res://dados/cafeteria.json"
 const PASTA: String = "res://arte/producao/%s.png"
 const QUEIMADO: String = "queimado"
 const NOMES: Dictionary[String, String] = { "farinha": "Farinha", "ovos": "Ovos", "massa": "Massa do bolo", QUEIMADO: "Queimado",
 		"tomate": "Tomate", "pizza_crua": "Pizza crua", "cenoura": "Cenoura", "lamina": "Lâmina", "lamina_quente": "Lâmina quente",
 		"cabo": "Cabo da espada", "ouro": "Ouro", "ouro_quente": "Ouro quente", "joia": "Joia", "erva": "Erva", "cristal": "Cristal",
 		"tela": "Tela", "pe": "Pés da TV", "cupula": "Cúpula", "base": "Base do abajur", "capsula": "Cápsula do microfone",
-		"pedestal": "Pedestal", "pano": "Pano", "haste": "Haste" }
+		"pedestal": "Pedestal", "pano": "Pano", "haste": "Haste", "graos": "Grãos de café", "leite": "Leite",
+		"espresso": "Espresso", "croissant_cru": "Croissant cru", "chocolate": "Chocolate", "gelo": "Gelo" }
 const NOMES_DAS_MAQUINAS: Dictionary[String, String] = { "batedeira": "Batedeira", "forno": "Forno",
-		"mesa_preparo": "Mesa de preparo", "oficina": "Bancada da oficina", "fornalha": "Fornalha", "bigorna": "Bigorna", "caldeirao": "Caldeirão" }
+		"mesa_preparo": "Mesa de preparo", "oficina": "Bancada da oficina", "fornalha": "Fornalha", "bigorna": "Bigorna", "caldeirao": "Caldeirão",
+		"maquina_de_cafe": "Máquina de café", "mesa_de_bebidas": "Mesa de bebidas" }
 ## Os objetos prontos que não são de um tema. Os da cozinha e os do reino estão em moveis.gd.
 const PRONTOS: Dictionary[String, int] = { "mapa_tempo": 6, "bandeirinha": 8, "abajur": 11, "microfone": 16 }
 const MODOS: Dictionary[String, int] = { "automatico": Producao.Modo.AUTOMATICO, "segurar": Producao.Modo.SEGURAR, "bater": Producao.Modo.BATER }
 ## Id do programa -> o nome dele no arquivo.
-const PROGRAMAS: Dictionary[int, String] = { 1: "cozinha", 2: "jornal", 3: "esporte", 4: "novela", 5: "show", 6: "reino" }
+const PROGRAMAS: Dictionary[int, String] = { 1: "cozinha", 2: "jornal", 3: "esporte", 4: "novela", 5: "show", 6: "reino", 7: "cafeteria" }
 ## Mapa -> o nome dele no arquivo. Os que não estão aqui ainda não têm caixas.
 static var mapas: Dictionary[String, String] = { "mapa_2_estudios": "atual", "metro": "metro", "praia": "praia", "estrada": "estrada", "neve": "neve",
-		"castelo": "castelo", "emissora": "emissora", "giratorio": "giratorio" }
+		"castelo": "castelo", "emissora": "emissora", "giratorio": "giratorio", "cafeteria": "cafeteria" }
 ## Enfeites que ficariam no lugar das caixas e das máquinas, ou que parecem uma delas.
 const SEM_ENFEITES: Dictionary[String, Array] = {
 	"mapa_2_estudios": [Vector2(60, 470), Vector2(144, 470), Vector2(228, 470), Vector2(330, 508), Vector2(380, 506)],
@@ -41,6 +46,8 @@ const VEZES_SOZINHO: float = 2.0
 
 static var _dados: Dictionary = {}
 static var _tipos: Dictionary[String, int] = {}
+## Os desenhos provisórios: "itens", "caixas", "baloes" e um por máquina nova -> nome -> caminho.
+static var _provisorios: Dictionary = {}
 
 
 ## Ingredientes, peças pela metade e o queimado, no formato de objetos.gd.
@@ -48,7 +55,7 @@ static func itens() -> Dictionary[int, Dictionary]:
 	var lista: Dictionary[int, Dictionary] = {}
 	var tipos: Dictionary[String, int] = _tipos_dos_itens()
 	for nome: String in tipos:
-		var dados: Dictionary = { "nome": NOMES.get(nome, nome.capitalize()), "sprite": PASTA % ("itens/%s" % nome), "grande": false, "item": nome }
+		var dados: Dictionary = { "nome": NOMES.get(nome, nome.capitalize()), "sprite": _arquivo("itens", nome), "grande": false, "item": nome }
 		for i: int in EXEMPLARES:
 			lista[tipos[nome] + i] = dados
 	return lista
@@ -87,11 +94,28 @@ static func receitas(mapa: String, programas: Array) -> Array[Dictionary]:
 	if not mapas.has(mapa):
 		return lista
 	var temas: Dictionary = _do_mapa(mapa)["temas"]
+	var candidatas: Array = _ler()["receitas"].filter(func(receita: Dictionary) -> bool:
+		return PROGRAMAS.find_key(receita["programa"]) in programas and receita["tema"] == temas.get(receita["programa"]))
+	var tenho: Array = _do_mapa(mapa)["caixas"].map(func(caixa: Dictionary) -> String: return caixa["item"])
+	# O que uma receita faz pode ser ingrediente de outra: o espresso vai no latte.
+	var achou: bool = true
+	while achou:
+		achou = false
+		for receita: Dictionary in candidatas:
+			if receita not in lista and _tem_as_caixas(tenho, receita):
+				lista.append(receita)
+				tenho.append(receita["etapas"][-1]["saida"])
+				achou = true
+	# Na ordem do arquivo, como antes.
+	return _na_ordem(lista)
+
+
+static func _na_ordem(lista: Array[Dictionary]) -> Array[Dictionary]:
+	var ordem: Array[Dictionary] = []
 	for receita: Dictionary in _ler()["receitas"]:
-		var programa: Variant = PROGRAMAS.find_key(receita["programa"])
-		if programa in programas and receita["tema"] == temas.get(receita["programa"]) and _tem_as_caixas(mapa, receita):
-			lista.append(receita)
-	return lista
+		if receita in lista:
+			ordem.append(receita)
+	return ordem
 
 
 ## Se uma receita deste mapa usa a bancada que fica neste lugar: ela é desenhada como máquina.
@@ -106,8 +130,8 @@ static func tema(mapa: String, programa: int) -> String:
 	return _do_mapa(mapa)["temas"].get(PROGRAMAS[programa], "") if mapas.has(mapa) else ""
 
 
-static func _tem_as_caixas(mapa: String, receita: Dictionary) -> bool:
-	var tenho: Array = _do_mapa(mapa)["caixas"].map(func(caixa: Dictionary) -> String: return caixa["item"])
+static func _tem_as_caixas(caixas: Array, receita: Dictionary) -> bool:
+	var tenho: Array = caixas.duplicate()
 	for etapa: Dictionary in receita["etapas"]:
 		if not etapa["entradas"].all(func(nome: String) -> bool: return nome in tenho):
 			return false
@@ -119,7 +143,9 @@ static func _tem_as_caixas(mapa: String, receita: Dictionary) -> bool:
 static func produzidos(mapa: String, programas: Array) -> Array[int]:
 	var lista: Array[int] = []
 	for receita: Dictionary in receitas(mapa, programas):
-		lista.append(_objeto(receita["objeto"]))
+		# O espresso também é ingrediente: é um item, e não um objeto pronto.
+		if _objeto(receita["objeto"]) != 0:
+			lista.append(_objeto(receita["objeto"]))
 	return lista
 
 
@@ -129,13 +155,14 @@ static func exemplares(mapa: String, programas: Array) -> Array[int]:
 	var nomes: Array[String] = []
 	for receita: Dictionary in receitas(mapa, programas):
 		for etapa: Dictionary in receita["etapas"]:
-			for nome: String in etapa["entradas"]:
-				if nome not in nomes:
+			for nome: String in etapa["entradas"] + [etapa["saida"]]:
+				if nome not in nomes and _tipos_dos_itens().has(nome):
 					nomes.append(nome)
 			if _ler()["maquinas"][etapa["maquina"]].has("queima_apos") and QUEIMADO not in nomes:
 				nomes.append(QUEIMADO)
-		lista.append(_objeto(receita["objeto"]))
-		lista.append_array(copias()[_objeto(receita["objeto"])])
+		if _objeto(receita["objeto"]) != 0:
+			lista.append(_objeto(receita["objeto"]))
+			lista.append_array(copias()[_objeto(receita["objeto"])])
 	for nome: String in nomes:
 		lista.append_array(range(tipo(nome), tipo(nome) + EXEMPLARES))
 	return lista
@@ -159,7 +186,7 @@ static func postos(mapa: String, programas: Array, queima: bool, sozinho: bool) 
 	for maquina: Dictionary in _do_mapa(mapa)["maquinas"]:
 		if not por_maquina.has(maquina["id"]):
 			continue
-		var regra: Dictionary = _ler()["maquinas"][maquina["id"]]
+		var regra: Dictionary = _regra(mapa, maquina["id"])
 		var dela: Array[Producao.Receita] = []
 		for etapa: Dictionary in por_maquina[maquina["id"]]:
 			var entradas: Array[int] = []
@@ -191,7 +218,7 @@ static func desenhos(mapa: String, producao: Producao) -> Dictionary[int, Dictio
 		var posto: Producao.Posto = producao.postos[id]
 		if posto is Producao.Caixa:
 			var nome: String = _tipos_dos_itens().find_key(posto.item)
-			lista[id] = { "nome": "Caixa: %s" % NOMES.get(nome, nome), "sprites": { "vazia": PASTA % ("caixas/%s" % nome) } }
+			lista[id] = { "nome": "Caixa: %s" % NOMES.get(nome, nome), "sprites": { "vazia": _arquivo("caixas", nome) } }
 		elif posto is Producao.Lixeira:
 			lista[id] = { "nome": "Lixeira", "sprites": { "vazia": PASTA % "maquinas/lixeira" } }
 		else:
@@ -199,7 +226,7 @@ static func desenhos(mapa: String, producao: Producao) -> Dictionary[int, Dictio
 				if _lugar(maquina) == posto.lugar:
 					var sprites: Dictionary = {}
 					for estado: String in _ler()["maquinas"][maquina["id"]]["sprites"]:
-						sprites[estado] = PASTA % ("maquinas/%s" % _ler()["maquinas"][maquina["id"]]["sprites"][estado])
+						sprites[estado] = _arquivo("maquinas", _ler()["maquinas"][maquina["id"]]["sprites"][estado])
 					lista[id] = { "nome": NOMES_DAS_MAQUINAS.get(maquina["id"], maquina["id"]), "sprites": sprites }
 	return lista
 
@@ -248,7 +275,53 @@ static func _do_mapa(mapa: String) -> Dictionary:
 	return _ler()["mapas"][mapas[mapa]]
 
 
+## O nome de um tipo nas receitas, como "espresso" ou "latte", ou vazio.
+static func nome_do_tipo(id: int) -> String:
+	if _tipos_dos_itens().find_key(id) != null:
+		return _tipos_dos_itens().find_key(id)
+	for receita: Dictionary in _ler()["receitas"]:
+		if _objeto(receita["objeto"]) == id:
+			return receita["objeto"]
+	return ""
+
+
+## O balão de um pedido do chefão: o nome do item, ou "pergunta" para quem não sabe o que é.
+static func balao(nome: String) -> String:
+	_ler()
+	return _provisorios["baloes"][nome]
+
+
+## A regra de uma máquina, com o que o mapa muda nela: o forno da cafeteria queima em outro tempo.
+static func _regra(mapa: String, id: String) -> Dictionary:
+	return _ler()["maquinas"][id].merged(_do_mapa(mapa).get("regras", {}).get(id, {}), true)
+
+
+## Um desenho de arte/producao/, ou o provisório que está no lugar dele.
+static func _arquivo(pasta: String, nome: String) -> String:
+	_ler()
+	if nome.begins_with("res://"):
+		return nome
+	return _provisorios.get(pasta, {}).get(nome, PASTA % ("%s/%s" % [pasta, nome]))
+
+
 static func _ler() -> Dictionary:
 	if _dados.is_empty():
 		_dados = JSON.parse_string(FileAccess.get_file_as_string(ARQUIVO))
+		_juntar_a_cafeteria()
 	return _dados
+
+
+## As receitas do chefão entram no fim, para não mudar o id dos ingredientes que já existiam.
+static func _juntar_a_cafeteria() -> void:
+	var cafeteria: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(COMPLEMENTO_DA_CAFETERIA))
+	_provisorios = cafeteria["sprites"]
+	for receita: Dictionary in Chefao.receitas():
+		# Só as que o cardápio da versão de teste usa, direto ou como ingrediente; as outras vêm na etapa 2.
+		if receita["objeto"] not in Chefao.cardapio():
+			continue
+		_dados["receitas"].append(receita.merged({ "programa": PROGRAMAS[7], "tema": "" }))
+	var regras: Dictionary = Chefao.maquinas()
+	for id: String in regras:
+		if not _dados["maquinas"].has(id):
+			_dados["maquinas"][id] = regras[id].merged({ "sprites": _provisorios[id] })
+	_dados["mapas"]["cafeteria"] = cafeteria["producao"].merged({ "regras": regras })

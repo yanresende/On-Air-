@@ -8,6 +8,8 @@ extends RefCounted
 signal trajeto_decidido(trajeto: Array)
 
 const DURACAO_DO_CORTE: float = 0.001
+## Quanto a câmera que espera o prazo demora para olhar de novo se alguma marca ficou livre.
+const ESPERA_POR_MARCA_LIVRE: float = 0.25
 
 var _marcas: Dictionary[int, Vector2]
 var _quadro: Vector2
@@ -25,6 +27,9 @@ var _proxima_saida: float = -1.0
 var _proxima_marca: int = 0
 ## Marca -> a partir de quando ela pode chegar lá.
 var _livre_em: Dictionary[int, float] = {}
+## Se nenhuma marca está livre, fica onde está em vez de ir à que espera há mais. No chefão, o prazo
+## de um pedido nunca é furado.
+var espera_o_prazo: bool = false
 
 
 func _init(marcas: Dictionary[int, Vector2], quadro: Vector2, marca_inicial: int) -> void:
@@ -71,11 +76,15 @@ func passo(tempo: float) -> void:
 	if _proxima_saida < 0.0:
 		_proxima_saida = tempo + _sortear_parada()
 		_proxima_marca = _sortear_marca()
-	elif _proxima_marca == _marca_atual() and tempo >= _trajeto[2] + _trajeto[3]:
+	elif _proxima_marca == _marca_atual() and (_trajeto.is_empty() or tempo >= _trajeto[2] + _trajeto[3]):
 		_proxima_marca = _sortear_marca()
 	if tempo < _proxima_saida - _antecedencia:
 		return
 	var origem: int = _marca_atual()
+	if _proxima_marca == origem:
+		# Esperando uma marca ficar livre: tenta de novo daqui a pouco, sem trajeto.
+		_proxima_saida = tempo + _antecedencia + ESPERA_POR_MARCA_LIVRE
+		return
 	var duracao: float = _marcas[origem].distance_to(_marcas[_proxima_marca]) / _velocidade
 	_trajeto = [origem, _proxima_marca, _proxima_saida, duracao]
 	_proxima_saida += duracao + _sortear_parada()
@@ -95,6 +104,10 @@ func cortar(tempo: float, marca: int, opcoes: Array[int]) -> void:
 ## Só em quem dirige: a câmera não chega a "marca" antes de "ate". Vale até o próximo corte.
 func evitar(marca: int, ate: float) -> void:
 	_livre_em[marca] = ate
+	# Se ela já ia para lá, mas o trajeto ainda não foi decidido, escolhe de novo.
+	if (_sorteio != null and marca == _proxima_marca and marca != _marca_atual()
+			and _proxima_saida + _marcas[_marca_atual()].distance_to(_marcas[marca]) / _velocidade < ate):
+		_proxima_marca = _sortear_marca()
 
 
 ## Segredo do diretor. Escolhida quando a câmera chega a uma marca, e vale até ela
@@ -158,6 +171,8 @@ func _sortear_marca() -> int:
 		return chegada >= _livre_em.get(marca, 0.0))
 	if not livres.is_empty():
 		opcoes = livres
+	elif espera_o_prazo:
+		return _marca_atual()
 	elif not opcoes.is_empty():
 		# Todas pediram tempo: vai à que está esperando há mais.
 		opcoes.sort_custom(func(a: int, b: int) -> bool: return _livre_em.get(a, 0.0) < _livre_em.get(b, 0.0))

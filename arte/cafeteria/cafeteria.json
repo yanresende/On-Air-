@@ -1,0 +1,18 @@
+{
+ "_leia": "Mesmo formato de cozinha.json e reino.json. Pixels nativos. Encaixe: dx,dy do centro da base do movel ate o centro da base do objeto.",
+ "programa": "cafeteria",
+ "base_y_no_palco": 80,
+ "moveis": [
+  { "id": "balcao", "marca": 1, "x": 48, "encaixe": [-20, -24], "sprite": "balcao", "sprite_com_objeto": "balcao" },
+  { "id": "sofa", "marca": 2, "x": 144, "encaixe": [-10, -18], "sprite": "sofa_com_mesa", "sprite_com_objeto": "sofa_com_mesa" },
+  { "id": "mesa", "marca": 3, "x": 240, "encaixe": [-4, -24], "sprite": "mesa_xadrez", "sprite_com_objeto": "mesa_xadrez" }
+ ],
+ "apresentador": { "sprite": "personagens/barista", "x": 28, "base_y": 54, "_leia": "atras do balcao" },
+ "temas": {
+  "noite_na_cafeteria": {
+   "nome": "Noite na cafeteria",
+   "painel": "painel",
+   "objetos": { "balcao": "croissant", "sofa": "latte", "mesa": "cafe_gelado" }
+  }
+ }
+}

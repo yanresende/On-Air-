@@ -11,6 +11,7 @@ extends RefCounted
 
 ## "camera" é opcional: o ritmo próprio da câmera neste programa. Velocidade em pixels por
 ## segundo e, em segundos, o mínimo e o máximo parada em cada marca. Sem ele, valem os ajustes.
+## "chefao" é opcional: o programa de uma fase de chefão, em que cada marca tem um cliente que faz pedidos.
 ## "reviravolta" é opcional: em que parte do bloco, de 0 a 1, dois objetos trocam de marca.
 ## "troca_de_roupa" é opcional: no meio do bloco o programa pede outro figurino. "quando" é a parte
 ## do bloco, de 0 a 1, e "folga" é por quantos segundos o antigo ainda vale. Em um bloco curto, o
@@ -30,6 +31,10 @@ const TODOS: Dictionary[int, Dictionary] = {
 	6: { "nome": "Reino", "grade": "REINO", "arte": "reino", "objetos": [301, 302, 303], "fixos": { 1: 301, 2: 302, 3: 303 },
 			"moveis": { 1: 21, 2: 22, 3: 23 }, "vezes_o_preparo": 2.0, "figurino": 7,
 			"cenario": { "painel": "res://arte/medieval/estudio/painel_tochas_apagadas.png", "piso": "res://arte/medieval/estudio/piso.png" } },
+	# O chefão: "objetos" só dá o encaixe de cada móvel. O que vai em cima é o pedido do cliente (tv/pedidos.gd).
+	7: { "nome": "Cafeteria", "grade": "CAFE", "arte": "cafeteria", "objetos": [401, 402, 403], "fixos": { 1: 401, 2: 402, 3: 403 },
+			"moveis": { 1: 41, 2: 42, 3: 43 }, "figurino": 8, "chefao": true,
+			"cenario": { "painel": "res://arte/cafeteria/estudio/painel.png", "piso": "res://arte/cafeteria/estudio/piso.png" } },
 }
 
 

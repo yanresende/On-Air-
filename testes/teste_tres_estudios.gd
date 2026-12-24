@@ -10,6 +10,9 @@ func teste_cada_mapa_cabe_na_sala() -> void:
 		for marca: int in predio.marcas:
 			verificar(predio.palcos[Estudio.estudio_da_marca(marca)].has_point(predio.marcas[marca]), "marca no palco")
 		for area: Rect2 in predio.palcos.values() + [predio.deposito, predio.oficina, predio.camarim]:
+			if not area.has_area():
+				# Sem oficina ou camarim, no chefão.
+				continue
 			verificar(predio.chao.encloses(area), "%s: área dentro da sala" % mapa)
 		for lugar: Vector2 in predio.pontos_de_entrada:
 			verificar(predio.chao.has_point(lugar), "%s: entrada na sala" % mapa)

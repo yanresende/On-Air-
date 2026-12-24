@@ -26,6 +26,11 @@ func teste_dados_de_cada_fase() -> void:
 		for id: int in pedidos.filter(func(pedido: int) -> bool: return pedido not in Fases.produzidos(fase)):
 			prontos.append_array(Objetos.TODOS[id]["pecas"] if id in em_pecas else [id])
 		prontos.sort()
+		if Fases.chefao(fase):
+			# No chefão, os itens saem das máquinas: no depósito, só os móveis.
+			prontos.assign(Fases.programas(fase).values().reduce(func(soma: Array, programa: Dictionary) -> Array:
+					return soma + programa["moveis"].values(), []))
+			prontos.sort()
 		verificar_igual(no_deposito, prontos, "%s: só os objetos dos programas, em peças" % nome)
 		for id: int in lugares:
 			verificar(Fases.mapa(fase).deposito.has_point(lugares[id]), "%s: %s no depósito" % [nome, Objetos.TODOS[id]["nome"]])

@@ -22,6 +22,7 @@ const AVISOS: Dictionary[String, Dictionary] = {
 	"metro": { 1: Vector2(420, 205), 2: Vector2(480, 440) },
 	"neve": { 1: Vector2(158, 256), 2: Vector2(790, 280) },
 	"praia": { 1: Vector2(158, 256), 2: Vector2(790, 270) },
+	"cafeteria": { 1: Vector2(800, 280) },
 }
 const ABAIXO_DO_AVISO: Vector2 = Vector2(0, 22)
 const SEGUNDOS_DO_FLAGRANTE: float = 1.8
@@ -35,6 +36,8 @@ const MOTIVOS: Dictionary[int, String] = {
 	Audiencia.Situacao.FIGURINO_ERRADO: "–  Figurino errado",
 	Audiencia.Situacao.ATUACAO: "=  Atuação segurando",
 	Audiencia.Situacao.JOGADOR_NO_QUADRO: "–  Jogador no quadro",
+	Audiencia.Situacao.SEM_PEDIDO: "=  Cliente sem pedido",
+	Audiencia.Situacao.PEDIDO_ABERTO: "–  Pedido não servido",
 }
 
 var _turno: Turno
@@ -79,7 +82,7 @@ func _draw() -> void:
 		var cor: Color = MEDIO
 		if _turno.situacao == Audiencia.Situacao.OBJETO_CERTO:
 			cor = BOM
-		elif _turno.situacao == Audiencia.Situacao.ATUACAO:
+		elif _turno.situacao in [Audiencia.Situacao.ATUACAO, Audiencia.Situacao.SEM_PEDIDO]:
 			cor = NEUTRO
 		elif _turno.situacao == Audiencia.Situacao.JOGADOR_NO_QUADRO:
 			cor = RUIM

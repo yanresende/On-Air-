@@ -7,6 +7,9 @@ const MARGEM: float = 0.06
 func teste_a_mesa_nao_encosta_em_outra_area() -> void:
 	for fase: int in Fases.todas:
 		var predio: Estudio = Fases.mapa(fase)
+		if Fases.chefao(fase):
+			# A mesa do diretor do chefão chega na etapa 3.
+			continue
 		verificar(predio.mesa.has_area(), "fase %d: tem mesa" % fase)
 		for outra: Rect2 in predio.palcos.values() + predio.aguas + [predio.deposito, predio.camarim, predio.oficina]:
 			verificar(not predio.mesa.intersects(outra), "%s: a mesa %s fora de %s" % [predio.mapa, predio.mesa, outra])

@@ -27,6 +27,9 @@ func _draw() -> void:
 	if _turno == null or not Figurinos.TODOS.has(_turno.figurino):
 		return
 	var area: Rect2 = Fases.mapa(_turno.escolha).camarim
+	# Sem camarim, como no chefão, não há o que mostrar.
+	if not area.has_area():
+		return
 	var progresso: float = _turno.progresso_do_camarim()
 	if progresso > 0.0 or _tecla != "":
 		_desenhar_roupas(area)
