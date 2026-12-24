@@ -75,11 +75,12 @@ Quatro módulos de uma estação espacial, com o espaço e as estrelas entre ele
 Uma lona de circo vista de cima. O picadeiro redondo no meio separa o bastidor (embaixo) da plataforma dos estúdios (em cima). Em volta, a arquibancada: dá para andar por ela, mas é um caminho longo.
 
 - Estúdios: 1 em (24, 14) e 2 em (648, 14).
-- Picadeiro: círculo com centro (480, 300) e raio 130, onde ninguém pisa.
-- Arquibancada: anel em volta do picadeiro, com corredores à esquerda (x 20 a 90) e à direita (x 870 a 940).
-- Depósito: (392, 440, 176, 90). Camarim (130, 480). Oficina (830, 480). Mesa do diretor (480, 470).
-- Canhões no bastidor em (250, 420) e (710, 420); redes de pouso em (250, 220) e (710, 220).
-- Escorregador da plataforma de cima até o bastidor, ao lado do picadeiro: (400, 200) até (400, 420).
+- Programas: esporte e culinária.
+- Picadeiro: círculo com centro (480, 277) e raio 108, onde ninguém pisa.
+- Grade da arquibancada de (90, 300) a (372, 324) e de (588, 300) a (870, 324); os corredores das pontas (x 8 a 90 e 870 a 944) ficam livres.
+- Depósito: (392, 388, 176, 140). Camarim (130, 480). Oficina (830, 480). Mesa do diretor (320, 470). Caixas do pano (150, 370) e da haste (810, 370).
+- Canhões no bastidor, ocupando (222, 372, 56, 48) e (682, 372, 56, 48); redes de pouso centradas em (250, 262) e (710, 262).
+- Dois escorregadores da plataforma ao bastidor: de (320, 258) a (320, 352) e de (640, 258) a (640, 352).
 - Sprites: `canhao` (56 × 48, apontando para cima) e `canhao_disparo` (com fumaça), `rede` (64 × 32), `rede_ocupada`, `escorregador` (pode vir no fundo), `jogador_voando` (silhueta genérica de 24 × 24 para o voo).
 
 ### 6. `meia_noite` — Sessão da meia-noite

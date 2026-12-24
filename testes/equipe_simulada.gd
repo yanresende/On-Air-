@@ -8,6 +8,7 @@ const Disco: GDScript = preload("res://base/sim/disco.gd")
 const Camera: GDScript = preload("res://tv/camera.gd")
 const Roteiro: GDScript = preload("res://tv/roteiro.gd")
 const Estudio: GDScript = preload("res://dados/estudio.gd")
+const Lancador: GDScript = preload("res://base/sim/lancador.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
 const Objetos: GDScript = preload("res://dados/objetos.gd")
 const Programas: GDScript = preload("res://dados/programas.gd")
@@ -57,6 +58,7 @@ var _fechar_passagens: bool = false
 var _fase: int
 var _equipe: int
 var _predio: Estudio
+var _lancadores: Array[Lancador] = []
 var _passagens: Array[Passagem] = []
 var _grade: AStarGrid2D
 var _caminhos: Dictionary[Vector4i, float] = {}
@@ -95,6 +97,7 @@ func _init(fase: int, equipe: int, fechar_passagens: bool = false) -> void:
 	_fase = fase
 	_equipe = equipe
 	_predio = Fases.mapa(fase)
+	_lancadores = _predio.novos_lancadores()
 	_divide = equipe > 1 and not _predio.vidros.is_empty()
 	_passagens = _predio.novas_passagens()
 	_encaixes = Fases.encaixes(fase)
@@ -135,6 +138,7 @@ func jogar(semente: int) -> void:
 	_roupa = 0
 	_trocando = false
 	_predio = Fases.mapa(_fase)
+	_lancadores = _predio.novos_lancadores()
 	_encaixes = Fases.encaixes(_fase)
 	_montar_moveis()
 	var blocos: Array[Roteiro.Bloco] = Roteiro.criar(Fases.programas(_fase), Estudio.MARCAS_DO_PALCO,
@@ -551,6 +555,25 @@ func _mandar(pessoa: Pessoa, tempo: float, id: int, ida: float, lugares: Diction
 		_onde[id] = bancada)
 
 
+## Para passar de um lado a outro de um canhão ou escorregador, vai até ele, é levado e anda do
+## destino em diante. Sem lançador que sirva, anda direto.
+func _pelos_lancadores(de: Vector2, para: Vector2, fator: float) -> float:
+	var melhor: float = INF
+	var atravessa: bool = false
+	for lancador: Lancador in _lancadores:
+		var meio: float = (lancador.zona.get_center().y + lancador.destino.y) / 2.0
+		var sobe: bool = lancador.destino.y < meio
+		if (de.y < meio) == (para.y < meio):
+			continue
+		atravessa = true
+		if (para.y < meio) == sobe:
+			melhor = minf(melhor, _andar(de, lancador.zona.get_center(), fator) + lancador.segundos
+					+ _andar(lancador.destino, para, fator))
+	if atravessa and melhor < INF:
+		return melhor
+	return _andar(de, para, fator)
+
+
 func _sala_do_portal(lugar: Vector2) -> int:
 	for i: int in _predio.salas_dos_portais.size():
 		if _predio.salas_dos_portais[i].has_point(lugar):
@@ -602,7 +625,7 @@ func _ocupar(pessoa: Pessoa, ate: float, lugar: Vector2, ao_acabar: Callable) ->
 
 ## A hora em que chega quem sai agora. Se só dá para cruzar com a passagem aberta, espera por ela.
 func _chegar(agora: float, de: Vector2, para: Vector2, fator: float) -> float:
-	var leva: float = _andar(de, para, fator)
+	var leva: float = _pelos_lancadores(de, para, fator)
 	if _predio.avenida.has_area() and (de.y < _predio.avenida.get_center().y) != (para.y < _predio.avenida.get_center().y):
 		leva += _predio.espera_para_atravessar
 	if _sala_do_portal(de) != _sala_do_portal(para):

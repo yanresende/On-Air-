@@ -58,6 +58,7 @@ const BotaoDeOpcoes: GDScript = preload("res://visual/botao_de_opcoes.gd")
 const DesenhoDaInclinacao: GDScript = preload("res://visual/inclinacao.gd")
 const DesenhoDoTransito: GDScript = preload("res://visual/transito.gd")
 const DesenhoDosPortais: GDScript = preload("res://visual/portais.gd")
+const DesenhoDosLancadores: GDScript = preload("res://visual/lancadores.gd")
 const Portais: GDScript = preload("res://base/sim/portais.gd")
 const Inclinacao: GDScript = preload("res://base/sim/inclinacao.gd")
 ## Quem ainda aperta para sair do resultado não entra sem querer na mesma fase.
@@ -145,6 +146,7 @@ var _lugares_da_interface: Dictionary[Control, Vector2] = {}
 var _inclinacao: Node2D = DesenhoDaInclinacao.new()
 var _transito: Node2D = DesenhoDoTransito.new()
 var _portais: Node2D = DesenhoDosPortais.new()
+var _lancadores: Node2D = DesenhoDosLancadores.new()
 @onready var _maquinas: Maquinas = $Sala/Maquinas
 @onready var _passageiros: Passageiros = $Sala/Passageiros
 @onready var _apresentador: Apresentador = $Sala/Apresentador
@@ -189,6 +191,8 @@ func _ready() -> void:
 	_sala.move_child(_transito, _inclinacao.get_index() + 1)
 	_sala.add_child(_portais)
 	_sala.move_child(_portais, _transito.get_index() + 1)
+	_sala.add_child(_lancadores)
+	_sala.move_child(_lancadores, _portais.get_index() + 1)
 	var opcoes: Opcoes = Opcoes.ler(OS.get_cmdline_user_args())
 	# Com duas janelas de teste no mesmo PC, a tela cheia de uma esconderia a outra.
 	_ajustar_janela(_opcoes.quer_tela_cheia() and not opcoes.anfitriao and not opcoes.entrar)
@@ -410,6 +414,7 @@ func _process(delta: float) -> void:
 		_transito.mostrar(_turno.transito, tempo, _mundo.tontos())
 		var portais: Array = _turno.passagens.filter(func(passagem: Passagem) -> bool: return passagem is Portais)
 		_portais.mostrar(portais[0] if not portais.is_empty() else null, tempo)
+		_lancadores.mostrar(_mundo.lancadores, _mundo.tontos())
 		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _marcas_prontas(),
 				_marcas_com_movel(), delta)
 		_mostrar_dicas(posicoes, 0.0 if _pausada() else delta)
@@ -592,6 +597,14 @@ func _ao_mudar_passagem(passagem: Passagem) -> void:
 			return outra.estado == passagem.estado and outra.muda_em == passagem.muda_em)
 	if _turno.bloco > 0 and sons.has(estado) and not repetida:
 		_sons.tocar(sons[estado])
+
+
+func _ao_lancar(_jogador: int, lancador: int) -> void:
+	_sons.tocar(&"arremessar" if _mundo.lancadores[lancador].derruba else &"pegar")
+
+
+func _ao_derrubar(_jogador: int, _outro: int) -> void:
+	_sons.tocar(&"batida")
 
 
 ## Só no anfitrião, que decide quem foi pego.
@@ -847,6 +860,8 @@ func _comecar_partida() -> void:
 	_mundo = _montar_mundo()
 	_mundo.conserto_terminou.connect(_mostrar_conserto)
 	_mundo.atropelado.connect(_ao_ser_atropelado)
+	_mundo.lancado.connect(_ao_lancar)
+	_mundo.derrubou.connect(_ao_derrubar)
 	_arremessos = { _rede.meu_id(): _novo_arremesso() }
 	if _rede.no_mesmo_pc:
 		_mesmo_pc = MesmoPc.new(SalaDeRede.MAXIMO_DE_JOGADORES)
@@ -1397,6 +1412,8 @@ func _por_paredes(mundo: Mundo) -> void:
 	mundo.fator_na_lama = _predio.fator_na_lama
 	mundo.areas_de_lavar.assign(_predio.tanques.keys())
 	mundo.segundos_de_lavar = _predio.segundos_de_lavar
+	mundo.lancadores = _predio.novos_lancadores()
+	mundo.segundos_tonto = _predio.segundos_tonto
 	mundo.areas_de_mao_cheia = DadosDoEstudio.USOS_DE_MAO_CHEIA
 	mundo.catapulta = _predio.catapulta
 	mundo.alvo = _predio.alvo

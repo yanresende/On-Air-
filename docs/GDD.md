@@ -463,6 +463,10 @@ O anfitrião sorteia os veículos no começo da partida e conta a todos a sement
 
 Só se passa de um módulo a outro pelos portais: oito, dois em cada módulo, em quatro pares. Os dois portais de um par têm a mesma cor, e quem pisa em um sai na frente do outro, com o que carrega. O que é largado em um portal também atravessa. A cada 18 segundos os pares trocam: durante 3 segundos os portais piscam entre a cor de agora e a do próximo par, e por 1 segundo ficam apagados e não levam a lugar nenhum. As quatro combinações sempre ligam os quatro módulos.
 
+**Fase 16, Circo:** esporte e culinária sob a lona, com 30 estrelas para abrir. O picadeiro, no meio, e a grade da arquibancada separam a plataforma dos estúdios, em cima, do bastidor, embaixo. A pé, só se passa pelos corredores das pontas, que são longos.
+
+Dois canhões no bastidor lançam quem pisa neles, com o que carrega, até uma rede na plataforma, em 1 segundo; no ar, não se anda. Quem cai numa rede onde já há alguém derruba essa pessoa: os dois largam o que levam ali e ficam tontos por 1 segundo. Para descer, dois escorregadores levam da plataforma ao bastidor em 0,6 segundo, sem derrubar ninguém. As caixas do pano e da haste ficam nas pontas do bastidor.
+
 ### Teste de rede em detalhe
 
 O teste usa uma sala vazia, dois quadrados e um item. Não tem câmera, estações, audiência nem arte, então serve para qualquer tema.

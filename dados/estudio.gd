@@ -12,6 +12,7 @@ const Gelo: GDScript = preload("res://base/sim/gelo.gd")
 const Inclinacao: GDScript = preload("res://base/sim/inclinacao.gd")
 const Transito: GDScript = preload("res://base/sim/transito.gd")
 const Portais: GDScript = preload("res://base/sim/portais.gd")
+const Lancador: GDScript = preload("res://base/sim/lancador.gd")
 ## O tamanho de um portal; a posição é o canto de cima à esquerda.
 const TAMANHO_DO_PORTAL: Vector2 = Vector2(40, 48)
 ## Os números pintados no chão de cada palco. Na partida, cada marca tem um id próprio, com o
@@ -198,6 +199,7 @@ func _init(qual: String, virado: bool = false) -> void:
 		segundos_tonto = desafio["transito"]["segundos_tonto"]
 		for faixa: Rect2 in novo_transito().faixas:
 			avenida = faixa if not avenida.has_area() else avenida.merge(faixa)
+	segundos_tonto = desafio.get("segundos_tonto", segundos_tonto)
 	if desafio.has("portais"):
 		salas_dos_portais.assign(desafio["portais"]["salas"].map(_retangulo))
 		espera_no_portal = desafio["portais"]["espera_no_portal"]
@@ -327,6 +329,14 @@ func velocidade_da_corrente() -> float:
 
 
 ## As regras do bicho deste mapa, com os lugares já como Vector2, ou vazio.
+## Os canhões e escorregadores do mapa.
+func novos_lancadores() -> Array[Lancador]:
+	var lista: Array[Lancador] = []
+	for regras: Dictionary in desafio.get("lancadores", []):
+		lista.append(Lancador.new(_retangulo(regras["zona"]), _ponto(regras["destino"]), regras["segundos"], regras["derruba"]))
+	return lista
+
+
 ## Os veículos do mapa, sem horários ainda, ou null.
 func novo_transito() -> Transito:
 	if not desafio.has("transito"):

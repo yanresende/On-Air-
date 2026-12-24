@@ -646,6 +646,26 @@
    "avisos": {"aberta": "", "avisando": "OS PORTAIS VÃO TROCAR!", "fechada": "TROCANDO OS PORTAIS...", "caiu": "", "movel": ""},
    "sons": {"avisando": "disco_aviso", "fechada": "disco"},
    "bastidor": [{"sprite": "bastidor/mesa_diretor_2", "x": 760, "y": 370}, {"sprite": "bastidor/arara", "x": 640, "y": 480}, {"sprite": "bastidor/camarim", "x": 720, "y": 480}, {"sprite": "bastidor/bancada_conserto", "x": 870, "y": 480}, {"sprite": "bastidor/extintor", "x": 926, "y": 478}]
+  },
+  "circo": {
+   "_acrescentado": "Fase 16, provisoria ate a arte do Claude Design. borda: o picadeiro e a grade da arquibancada, com os corredores das pontas livres. lancadores: zona onde se pisa, destino, segundos de voo; derruba diz se quem chega derruba quem esta no destino (os canhoes sim, os escorregadores nao).",
+   "planta_nova": true,
+   "estudios": [{"numero": 1, "x": 24, "y": 14}, {"numero": 2, "x": 648, "y": 14}],
+   "painel": "topo_centro",
+   "chao": [8, 14, 944, 516],
+   "deposito": [392, 388, 176, 140],
+   "fileiras": [40, 84, 122],
+   "entradas": [[340, 350], [620, 350], [370, 450], [600, 450]],
+   "borda": [[372, 170, 216, 214], [90, 300, 282, 24], [588, 300, 282, 24]],
+   "lancadores": [
+    {"zona": [222, 372, 56, 48], "destino": [250, 262], "segundos": 1.0, "derruba": true},
+    {"zona": [682, 372, 56, 48], "destino": [710, 262], "segundos": 1.0, "derruba": true},
+    {"zona": [300, 236, 40, 44], "destino": [320, 352], "segundos": 0.6, "derruba": false},
+    {"zona": [620, 236, 40, 44], "destino": [640, 352], "segundos": 0.6, "derruba": false}],
+   "segundos_tonto": 1.0,
+   "avisos": {"aberta": "", "avisando": "", "fechada": "", "caiu": "", "movel": ""},
+   "sons": {},
+   "bastidor": [{"sprite": "bastidor/mesa_diretor_2", "x": 320, "y": 470}, {"sprite": "bastidor/arara", "x": 50, "y": 480}, {"sprite": "bastidor/camarim", "x": 130, "y": 480}, {"sprite": "bastidor/bancada_conserto", "x": 830, "y": 480}, {"sprite": "bastidor/extintor", "x": 900, "y": 478}]
   }
  },
  "objeto_volta_s": 3,

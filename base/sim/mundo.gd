@@ -11,6 +11,10 @@ signal conserto_terminou(jogador: int, certo: bool, passou: bool)
 signal atropelado(jogador: int, ate: float)
 ## O jogador entrou em um portal e saiu em outro lugar, de uma vez.
 signal atravessou(jogador: int)
+## Um lançador levou o jogador, que não anda até chegar.
+signal lancado(jogador: int, lancador: int)
+## Quem chegou caiu em cima de quem estava no destino: os dois largaram o que levavam.
+signal derrubou(jogador: int, outro: int)
 
 const Esteira: GDScript = preload("res://base/sim/esteira.gd")
 const Passagem: GDScript = preload("res://base/sim/passagem.gd")
@@ -18,6 +22,7 @@ const Gelo: GDScript = preload("res://base/sim/gelo.gd")
 const Inclinacao: GDScript = preload("res://base/sim/inclinacao.gd")
 const Transito: GDScript = preload("res://base/sim/transito.gd")
 const Portais: GDScript = preload("res://base/sim/portais.gd")
+const Lancador: GDScript = preload("res://base/sim/lancador.gd")
 ## O que escorrega para a esta distância da borda do chão que inclina.
 const LONGE_DA_BORDA: float = 6.0
 const Producao: GDScript = preload("res://base/sim/producao.gd")
@@ -200,6 +205,9 @@ var segundos_tonto: float = 1.0
 ## Jogador -> até quando fica tonto.
 var _tonto_ate: Dictionary[int, float] = {}
 var _agora: float = 0.0
+var lancadores: Array[Lancador] = []
+## Jogador -> [lançador, de onde saiu, quando saiu].
+var _lancados: Dictionary[int, Array] = {}
 ## Há quanto tempo cada jogador conserta. PASSOU depois de passar do ponto.
 var _consertos: Dictionary[int, float] = {}
 ## Quem estava com o botão de usar apertado no passo anterior: só cada aperto é uma batida.
@@ -383,6 +391,8 @@ func _fechada_em(lugar: Vector2) -> Passagem:
 ## Leva quem e o que está em uma passagem que gira. Chamar a cada passo, depois de passo().
 func acompanhar_passagens(tempo: float) -> void:
 	_agora = tempo
+	if not lancadores.is_empty():
+		_lancar(tempo)
 	if transito != null and decide_voos:
 		_atropelar(tempo)
 	for passagem: Passagem in passagens:
@@ -404,6 +414,45 @@ func acompanhar_passagens(tempo: float) -> void:
 		for id: int in objetos:
 			if esta_solto(id):
 				objetos[id].posicao = passagem.girado(objetos[id].posicao, quanto)
+
+
+## Quem pisa em um lançador vai até o destino dele, sem andar. Todas as telas fazem o mesmo; o que
+## quem foi derrubado largou, só quem decide os voos decide.
+func _lancar(tempo: float) -> void:
+	var chegaram: Array[int] = []
+	for id: int in posicoes:
+		if _lancados.has(id):
+			var lancador: Lancador = lancadores[_lancados[id][0]]
+			posicoes[id] = lancador.no_caminho(_lancados[id][1], _lancados[id][2], tempo)
+			if lancador.chegou(_lancados[id][2], tempo):
+				chegaram.append(id)
+			continue
+		if tonto(id):
+			continue
+		for i: int in lancadores.size():
+			if lancadores[i].zona.has_point(posicoes[id]):
+				_lancados[id] = [i, posicoes[id], tempo]
+				embalos.erase(id)
+				lancado.emit(id, i)
+				break
+	for id: int in chegaram:
+		var lancador: Lancador = lancadores[_lancados[id][0]]
+		_lancados.erase(id)
+		if not lancador.derruba:
+			continue
+		for outro: int in posicoes:
+			if outro != id and not _lancados.has(outro) and posicoes[outro].distance_to(lancador.destino) <= lancador.raio_do_pouso:
+				for caido: int in [id, outro]:
+					_tonto_ate[caido] = tempo + segundos_tonto
+					if decide_voos:
+						_largar(objeto_na_mao(caido), posicoes[caido])
+				derrubou.emit(id, outro)
+				break
+
+
+## Se o jogador está a caminho, levado por um lançador.
+func lancado_agora(jogador: int) -> bool:
+	return _lancados.has(jogador)
 
 
 ## Quem pisa em um portal ligado sai do outro lado. O que fica largado nele atravessa também, mas
@@ -1120,7 +1169,7 @@ func mover(id: int, direcao: Vector2, delta: float) -> void:
 
 ## A velocidade do jogador agora, conforme o que ele carrega.
 func velocidade_de(id: int) -> float:
-	if uso_de(id) != NENHUM or viajando(id) or tonto(id):
+	if uso_de(id) != NENHUM or viajando(id) or tonto(id) or _lancados.has(id):
 		return 0.0
 	var na_mao: int = objeto_na_mao(id)
 	if na_mao != NENHUM and objetos[na_mao].grande:

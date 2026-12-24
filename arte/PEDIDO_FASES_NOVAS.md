@@ -23,7 +23,7 @@ Os números de estrelas continuam a escada das fases atuais (a 11 pede 20).
 | 13 | Gincana na lama | Esporte e novela | O que sai do ar volta sujo e precisa ser lavado | Lavar os pratos |
 | 14 | Externa na avenida | Jornal e novela | Carros cruzam a avenida entre o bastidor e os estúdios | Fases na rua, com carros |
 | 15 | Estação espacial | Jornal e culinária | Portais ligam salas fechadas e trocam de destino | Portais |
-| 16 | Circo | Show e esporte | Canhão humano lança o jogador por cima do picadeiro | Fases com plataformas e saltos |
+| 16 | Circo | Esporte e culinária | Canhão humano lança o jogador por cima do picadeiro | Fases com plataformas e saltos |
 | 17 | Sessão da meia-noite | Novela e reino | Bastidor no escuro, com uma lanterna que passa de mão em mão | Fases escuras |
 
 ### 12. Cruzeiro: o convés que balança
@@ -62,7 +62,7 @@ Os números de estrelas continuam a escada das fases atuais (a 11 pede 20).
 - O picadeiro, no meio, separa o bastidor dos estúdios. Dá para dar a volta pela arquibancada, que é longa.
 - Dois canhões no bastidor lançam o jogador, com o que ele carrega, até uma rede do outro lado, em 1 segundo.
 - **Rede ocupada:** quem chega derruba quem está lá, e os dois largam o que levam. Errar é engraçado.
-- Para voltar, um escorregador da plataforma dos estúdios até o bastidor (só desce).
+- Para voltar, dois escorregadores da plataforma dos estúdios até o bastidor (só descem).
 
 ### 17. Sessão da meia-noite: a lanterna
 

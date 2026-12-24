@@ -148,6 +148,34 @@
     400
    ],
    "temas": {}
+  },
+  "circo": {
+   "caixas": [
+    {
+     "item": "pano",
+     "programa": "esporte",
+     "x": 150,
+     "y": 370
+    },
+    {
+     "item": "haste",
+     "programa": "esporte",
+     "x": 810,
+     "y": 370
+    }
+   ],
+   "maquinas": [
+    {
+     "id": "oficina",
+     "x": 830,
+     "y": 480
+    }
+   ],
+   "lixeira": [
+    650,
+    500
+   ],
+   "temas": {}
   }
  }
 }

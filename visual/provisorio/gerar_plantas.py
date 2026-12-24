@@ -109,8 +109,28 @@ def estacao():
     imagem.save(SAIDA + "estacao.png")
 
 
+def circo():
+    imagem = Image.new("RGB", TELA, (196, 60, 58))
+    desenho = ImageDraw.Draw(imagem)
+    # Lona em faixas vermelhas e brancas.
+    for x in range(0, 960, 64):
+        desenho.rectangle((x, 0, x + 31, 540), fill=(214, 84, 80))
+    # Arquibancada: a grade entre o bastidor e a plataforma, com os corredores das pontas livres.
+    for x0, x1 in [(90, 372), (588, 870)]:
+        desenho.rectangle((x0, 300, x1 - 1, 323), fill=(43, 30, 52))
+        desenho.rectangle((x0 + 2, 302, x1 - 3, 321), fill=(150, 98, 54))
+        for x in range(x0 + 6, x1 - 6, 16):
+            desenho.line([(x, 304), (x, 319)], fill=(110, 70, 38))
+    # O picadeiro: areia dentro de um anel.
+    desenho.ellipse((372, 170, 588, 384), fill=(43, 30, 52))
+    desenho.ellipse((376, 174, 584, 380), fill=(236, 200, 64))
+    desenho.ellipse((386, 184, 574, 370), fill=(226, 196, 140))
+    imagem.save(SAIDA + "circo.png")
+
+
 navio()
 gincana()
 tanque()
 avenida()
 estacao()
+circo()
