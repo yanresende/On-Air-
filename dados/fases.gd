@@ -261,6 +261,20 @@ static var todas: Dictionary[int, Dictionary] = {
 		"gastam": [[9], [9, 202], [8, 9, 201, 202], [8, 9, 201, 202]],
 		"gastam_no_fim": [[9, 202], [8, 9, 201, 202], [8, 9, 201, 202], [8, 9, 201, 202]],
 	},
+	17: {
+		"nome": "Sessão da meia-noite",
+		"estrelas": 32,
+		"mapa": "meia_noite",
+		"programas": { 4: 1, 6: 2 },
+		"novidades": ["BASTIDOR NO ESCURO: LEVE A LANTERNA"],
+		"extras": { 91: [250, 260] },
+		"moveis_montados": [[21, 22, 23], [22], [], []],
+		"preparo": [30.0, 28.0, 22.0, 20.0],
+		"segundos": [36.0, 30.0, 22.0, 19.0],
+		"pecas": [[], [], [], []],
+		"gastam": [[12], [12, 301], [11, 12, 301, 302], [11, 12, 301, 302]],
+		"gastam_no_fim": [[12, 301], [11, 12, 301, 302], [11, 12, 301, 302], [11, 12, 301, 302]],
+	},
 }
 
 
@@ -581,6 +595,7 @@ static func producao(fase: int, sozinho: bool) -> Producao:
 ## Tudo que pode aparecer na fase, com qualquer número de jogadores: os objetos e as peças.
 static func todos_os_objetos(fase: int) -> Array[int]:
 	var lista: Array[int] = objetos(fase)
+	lista.append_array(extras(fase).keys())
 	for id: int in objetos(fase):
 		for pecas: Array in todas[fase]["pecas"]:
 			if id in pecas and Objetos.TODOS[id]["pecas"][0] not in lista:
@@ -596,6 +611,14 @@ static func lugar_dos_objetos(fase: int) -> Dictionary[int, Vector2]:
 	var sorteio: RandomNumberGenerator = RandomNumberGenerator.new()
 	sorteio.seed = fase
 	return mapa(fase).lugares_no_deposito(no_deposito(fase), {} as Dictionary[int, Vector2], sorteio)
+
+
+## Objeto que não é de programa -> onde ele começa, como a lanterna. Fica fora do depósito e do roteiro.
+static func extras(fase: int) -> Dictionary[int, Vector2]:
+	var lista: Dictionary[int, Vector2] = {}
+	for id: int in todas[fase].get("extras", {}):
+		lista[id] = Vector2(todas[fase]["extras"][id][0], todas[fase]["extras"][id][1])
+	return lista
 
 
 ## O chefão que vem antes desta fase na ordem, ou 0. Para abrir a fase, ele precisa ter estrela.

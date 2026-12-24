@@ -666,6 +666,20 @@
    "avisos": {"aberta": "", "avisando": "", "fechada": "", "caiu": "", "movel": ""},
    "sons": {},
    "bastidor": [{"sprite": "bastidor/mesa_diretor_2", "x": 320, "y": 470}, {"sprite": "bastidor/arara", "x": 50, "y": 480}, {"sprite": "bastidor/camarim", "x": 130, "y": 480}, {"sprite": "bastidor/bancada_conserto", "x": 830, "y": 480}, {"sprite": "bastidor/extintor", "x": 900, "y": 478}]
+  },
+  "meia_noite": {
+   "_acrescentado": "Fase 17, provisoria ate a arte do Claude Design. escuro: lampadas sao x, y e raio da luz; raio_de_gente e a luz em volta de cada um; a lanterna (o objeto) ilumina raio_da_lanterna na mao e raio_da_lanterna_no_chao largada. Os estudios ficam claros.",
+   "planta_nova": true,
+   "estudios": [{"numero": 1, "x": 336, "y": 14}, {"numero": 2, "x": 336, "y": 316}],
+   "painel": "canto_esquerdo",
+   "chao": [8, 14, 944, 516],
+   "deposito": [14, 150, 200, 236],
+   "fileiras": [40, 84, 122],
+   "entradas": [[480, 262], [300, 262], [680, 262], [260, 420]],
+   "escuro": {"lampadas": [[114, 130, 70], [880, 140, 70]], "raio_de_gente": 44, "raio_da_lanterna": 170, "raio_da_lanterna_no_chao": 80, "lanterna": 91},
+   "avisos": {"aberta": "", "avisando": "", "fechada": "", "caiu": "", "movel": ""},
+   "sons": {},
+   "bastidor": [{"sprite": "bastidor/mesa_diretor_2", "x": 880, "y": 340}, {"sprite": "bastidor/arara", "x": 760, "y": 200}, {"sprite": "bastidor/camarim", "x": 880, "y": 200}, {"sprite": "bastidor/bancada_conserto", "x": 870, "y": 470}, {"sprite": "bastidor/extintor", "x": 936, "y": 468}]
   }
  },
  "objeto_volta_s": 3,

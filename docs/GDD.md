@@ -467,6 +467,10 @@ Só se passa de um módulo a outro pelos portais: oito, dois em cada módulo, em
 
 Dois canhões no bastidor lançam quem pisa neles, com o que carrega, até uma rede na plataforma, em 1 segundo; no ar, não se anda. Quem cai numa rede onde já há alguém derruba essa pessoa: os dois largam o que levam ali e ficam tontos por 1 segundo. Para descer, dois escorregadores levam da plataforma ao bastidor em 0,6 segundo, sem derrubar ninguém. As caixas do pano e da haste ficam nas pontas do bastidor.
 
+**Fase 17, Sessão da meia-noite:** novela e reino, com 32 estrelas para abrir. Os dois estúdios ficam empilhados no meio, e o bastidor, em volta: o depósito à esquerda; o camarim, a mesa do diretor e a oficina à direita. O painel fica no canto de cima à esquerda. No reino, os móveis começam montados com 1 jogador, só o trono com 2, e nenhum com 3 ou 4.
+
+O bastidor está no escuro; os estúdios e o painel têm luz. Cada um enxerga só um pouco em volta de si. Duas lâmpadas fracas marcam o depósito e o camarim. A **lanterna** é um objeto pequeno que não é de programa nenhum: quem a leva ilumina longe, mas fica com a mão ocupada; largada, ela ilumina um círculo menor em volta dela. A lanterna começa entre o depósito e os estúdios, e é para lá que ela volta no começo da partida e quando um programa sai do ar com ela no palco. Ela não encaixa em marca nenhuma. O escuro é só da tela: as regras não mudam, e todos veem a mesma luz.
+
 ### Teste de rede em detalhe
 
 O teste usa uma sala vazia, dois quadrados e um item. Não tem câmera, estações, audiência nem arte, então serve para qualquer tema.

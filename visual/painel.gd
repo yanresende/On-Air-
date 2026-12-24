@@ -58,6 +58,11 @@ const SEGUNDOS_DO_DESTAQUE: float = 7.0
 
 var progresso: Progresso
 var _turno: Turno
+## Onde o painel está desenhado agora, para o escuro não o cobrir.
+func area() -> Rect2:
+	return _onde["area"]
+
+
 ## Um dos LUGARES.
 var _onde: Dictionary = LUGARES["topo_centro"]
 var _tempo: float = 0.0

@@ -59,6 +59,9 @@ const DesenhoDaInclinacao: GDScript = preload("res://visual/inclinacao.gd")
 const DesenhoDoTransito: GDScript = preload("res://visual/transito.gd")
 const DesenhoDosPortais: GDScript = preload("res://visual/portais.gd")
 const DesenhoDosLancadores: GDScript = preload("res://visual/lancadores.gd")
+const DesenhoDoEscuro: GDScript = preload("res://visual/escuro.gd")
+## Do canto do estúdio até um pouco abaixo do palco, para a câmera também ficar na luz.
+const ABAIXO_DO_PALCO_NA_LUZ: float = 24.0
 const Portais: GDScript = preload("res://base/sim/portais.gd")
 const Inclinacao: GDScript = preload("res://base/sim/inclinacao.gd")
 ## Quem ainda aperta para sair do resultado não entra sem querer na mesma fase.
@@ -147,6 +150,7 @@ var _inclinacao: Node2D = DesenhoDaInclinacao.new()
 var _transito: Node2D = DesenhoDoTransito.new()
 var _portais: Node2D = DesenhoDosPortais.new()
 var _lancadores: Node2D = DesenhoDosLancadores.new()
+var _escuro: ColorRect = DesenhoDoEscuro.new()
 @onready var _maquinas: Maquinas = $Sala/Maquinas
 @onready var _passageiros: Passageiros = $Sala/Passageiros
 @onready var _apresentador: Apresentador = $Sala/Apresentador
@@ -193,6 +197,8 @@ func _ready() -> void:
 	_sala.move_child(_portais, _transito.get_index() + 1)
 	_sala.add_child(_lancadores)
 	_sala.move_child(_lancadores, _portais.get_index() + 1)
+	# O escuro fica por cima de tudo o que está na sala.
+	_sala.add_child(_escuro)
 	var opcoes: Opcoes = Opcoes.ler(OS.get_cmdline_user_args())
 	# Com duas janelas de teste no mesmo PC, a tela cheia de uma esconderia a outra.
 	_ajustar_janela(_opcoes.quer_tela_cheia() and not opcoes.anfitriao and not opcoes.entrar)
@@ -415,6 +421,7 @@ func _process(delta: float) -> void:
 		var portais: Array = _turno.passagens.filter(func(passagem: Passagem) -> bool: return passagem is Portais)
 		_portais.mostrar(portais[0] if not portais.is_empty() else null, tempo)
 		_lancadores.mostrar(_mundo.lancadores, _mundo.tontos())
+		_mostrar_escuro(posicoes)
 		_painel.mostrar(_turno, tempo, _rede.meu_id(), _rede.sou_anfitriao(), _marcas_prontas(),
 				_marcas_com_movel(), delta)
 		_mostrar_dicas(posicoes, 0.0 if _pausada() else delta)
@@ -597,6 +604,29 @@ func _ao_mudar_passagem(passagem: Passagem) -> void:
 			return outra.estado == passagem.estado and outra.muda_em == passagem.muda_em)
 	if _turno.bloco > 0 and sons.has(estado) and not repetida:
 		_sons.tocar(sons[estado])
+
+
+func _mostrar_escuro(posicoes: Dictionary[int, Vector2]) -> void:
+	if not _predio.escuro:
+		_escuro.mostrar(false, [] as Array[Rect2], [] as Array[Vector3])
+		return
+	var claros: Array[Rect2] = []
+	for numero: int in _predio.estudios:
+		var canto: Vector2 = _predio.estudios[numero]
+		claros.append(Rect2(canto, _predio.palcos[numero].end + Vector2(0, ABAIXO_DO_PALCO_NA_LUZ) - canto))
+	claros.append(_painel.area())
+	var luzes: Array[Vector3] = _predio.lampadas.duplicate()
+	var lanterna: int = _predio.lanterna
+	if _mundo.objetos.has(lanterna) and not _mundo.objetos[lanterna].guardado:
+		var dono: int = _mundo.objetos[lanterna].dono
+		if posicoes.has(dono):
+			luzes.append(Vector3(posicoes[dono].x, posicoes[dono].y - 16.0, _predio.raio_da_lanterna))
+		else:
+			var lugar: Vector2 = _mundo.objetos[lanterna].posicao
+			luzes.append(Vector3(lugar.x, lugar.y, _predio.raio_da_lanterna_no_chao))
+	for id: int in posicoes:
+		luzes.append(Vector3(posicoes[id].x, posicoes[id].y - 16.0, _predio.raio_de_gente))
+	_escuro.mostrar(true, claros, luzes)
 
 
 func _ao_lancar(_jogador: int, lancador: int) -> void:
@@ -1465,6 +1495,7 @@ func _por_objetos(mundo: Mundo, fase: int) -> void:
 	mundo.volta_dos_balcoes = _predio.volta_dos_balcoes
 	mundo.apoios = _predio.apoios
 	var lugares: Dictionary[int, Vector2] = Fases.lugar_dos_objetos(fase)
+	lugares.merge(Fases.extras(fase))
 	var sprites: Array[String] = []
 	for id: int in Fases.todos_os_objetos(fase):
 		mundo.adicionar_objeto(id, lugares.get(id, _predio.deposito.position), DadosDosObjetos.TODOS[id]["grande"])

@@ -804,6 +804,12 @@ func _guardar_objetos(mundo: Mundo, areas: Array[Rect2], novos: Array[int], suja
 			var lugar: Vector2 = mundo.objetos[id].posicao
 			if areas.any(func(area: Rect2) -> bool: return area.grow(1.0).has_point(lugar)):
 				voltam.append(id)
+	# O que não é de programa, como a lanterna, volta ao lugar dele, e não ao depósito.
+	var extras: Dictionary[int, Vector2] = Fases.extras(escolha)
+	for id: int in extras:
+		if id in voltam:
+			voltam.erase(id)
+			mundo.levar_objetos({ id: extras[id] } as Dictionary[int, Vector2])
 	# Alguns móveis já começam montados.
 	var montados: Dictionary[int, int] = Fases.moveis_montados(escolha, _equipe)
 	for id: int in montados:

@@ -128,9 +128,32 @@ def circo():
     imagem.save(SAIDA + "circo.png")
 
 
+def meia_noite():
+    imagem = Image.new("RGB", TELA, (120, 96, 84))
+    desenho = ImageDraw.Draw(imagem)
+    # Tábuas velhas de um bastidor antigo.
+    for y in range(0, 540, 24):
+        desenho.line([(0, y), (960, y)], fill=(100, 78, 68))
+    for y in range(0, 540, 24):
+        for x in range((y // 24) % 2 * 48, 960, 96):
+            desenho.line([(x, y), (x, y + 23)], fill=(100, 78, 68))
+    imagem.save(SAIDA + "meia_noite.png")
+
+
+def lanterna():
+    imagem = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    desenho = ImageDraw.Draw(imagem)
+    contorno(desenho, (1, 5, 10, 11), (70, 74, 92))
+    contorno(desenho, (9, 3, 15, 13), (230, 200, 60))
+    desenho.rectangle((11, 5, 13, 11), fill=(255, 250, 200))
+    imagem.save(SAIDA + "sprites/lanterna.png")
+
+
 navio()
 gincana()
 tanque()
 avenida()
 estacao()
 circo()
+meia_noite()
+lanterna()

@@ -22,8 +22,8 @@ func teste_dados_batem_com_o_gdd() -> void:
 		if Objetos.TODOS[id]["grande"]:
 			grandes.append(Objetos.TODOS[id]["nome"])
 	var da_producao: int = Producao.itens().size() + Producao.copias().size() * (Producao.EXEMPLARES_PRONTOS - 1)
-	verificar_igual(Objetos.TODOS.size() - Objetos.receitas().size() * 2 - da_producao, 35,
-			"13 dos outros programas, 3 móveis e 3 objetos por tema da cozinha, e os da cafeteria")
+	verificar_igual(Objetos.TODOS.size() - Objetos.receitas().size() * 2 - da_producao, 36,
+			"13 dos outros programas, 3 móveis e 3 objetos por tema da cozinha, os da cafeteria e a lanterna")
 	verificar_igual(grandes, ["Fogão", "Bancada da cozinha", "Geladeira", "Mesa do reino", "Trono", "Baú", "Balcão", "Sofá com mesa", "Mesa xadrez",
 			"Bancada", "Gol", "Sofá", "Bateria"] as Array[String], "objetos grandes")
 	verificar_igual(_predio.marcas.size(), 6, "três marcas por estúdio")

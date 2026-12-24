@@ -176,6 +176,34 @@
     500
    ],
    "temas": {}
+  },
+  "meia_noite": {
+   "caixas": [
+    {
+     "item": "cupula",
+     "programa": "novela",
+     "x": 60,
+     "y": 460
+    },
+    {
+     "item": "base",
+     "programa": "novela",
+     "x": 140,
+     "y": 460
+    }
+   ],
+   "maquinas": [
+    {
+     "id": "oficina",
+     "x": 870,
+     "y": 470
+    }
+   ],
+   "lixeira": [
+    250,
+    490
+   ],
+   "temas": {}
   }
  }
 }

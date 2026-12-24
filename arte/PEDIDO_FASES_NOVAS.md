@@ -67,7 +67,7 @@ Os números de estrelas continuam a escada das fases atuais (a 11 pede 20).
 ### 17. Sessão da meia-noite: a lanterna
 
 - Os bastidores estão no escuro. Os estúdios têm luz.
-- Uma **lanterna** é um objeto: quem a leva enxerga longe, mas ocupa a mão e não carrega mais nada. Quem não tem lanterna enxerga só em volta de si.
+- Uma **lanterna** é um objeto: quem a leva enxerga longe, mas ocupa a mão e não carrega mais nada. Largada, ilumina um pouco em volta. Quem não tem lanterna enxerga só em volta de si.
 - Lâmpadas fracas fixas marcam o depósito e o camarim.
 - Conversa que provoca: "traz a luz aqui!", "o sofá está à sua esquerda".
 

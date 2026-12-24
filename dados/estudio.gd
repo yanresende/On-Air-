@@ -131,6 +131,14 @@ var espera_para_atravessar: float = 0.0
 ## equipe simulada usa.
 var salas_dos_portais: Array[Rect2] = []
 var espera_no_portal: float = 0.0
+## O escuro: onde fica claro sem luz nenhuma (os estúdios entram sozinhos), as lâmpadas fixas
+## (x, y e raio) e o raio da luz de cada um. Sem escuro, "escuro" fica falso.
+var escuro: bool = false
+var lampadas: Array[Vector3] = []
+var raio_de_gente: float = 0.0
+var raio_da_lanterna: float = 0.0
+var raio_da_lanterna_no_chao: float = 0.0
+var lanterna: int = 0
 ## Todas as faixas da rua juntas, ou vazio.
 var avenida: Rect2 = Rect2()
 var segundos_tonto: float = 1.0
@@ -200,6 +208,15 @@ func _init(qual: String, virado: bool = false) -> void:
 		for faixa: Rect2 in novo_transito().faixas:
 			avenida = faixa if not avenida.has_area() else avenida.merge(faixa)
 	segundos_tonto = desafio.get("segundos_tonto", segundos_tonto)
+	if desafio.has("escuro"):
+		var regras: Dictionary = desafio["escuro"]
+		escuro = true
+		for lampada: Array in regras["lampadas"]:
+			lampadas.append(Vector3(lampada[0], lampada[1], lampada[2]))
+		raio_de_gente = regras["raio_de_gente"]
+		raio_da_lanterna = regras["raio_da_lanterna"]
+		raio_da_lanterna_no_chao = regras["raio_da_lanterna_no_chao"]
+		lanterna = regras["lanterna"]
 	if desafio.has("portais"):
 		salas_dos_portais.assign(desafio["portais"]["salas"].map(_retangulo))
 		espera_no_portal = desafio["portais"]["espera_no_portal"]

@@ -88,7 +88,8 @@ Uma lona de circo vista de cima. O picadeiro redondo no meio separa o bastidor (
 O bastidor de uma emissora antiga, à noite, durante um filme de terror ao vivo. Desenhe o fundo **iluminado normalmente**: o jogo escurece por cima.
 
 - Estúdios: 1 em (336, 14) e 2 em (336, 316) no meio, com o bastidor em volta.
-- Depósito: (14, 150, 200, 240). Camarim (880, 200). Oficina (880, 470). Mesa do diretor (880, 340).
+- Programas: novela e reino. O painel da partida fica no canto de cima à esquerda (5, 4, 186, 110): não ponha nada importante ali.
+- Depósito: (14, 150, 200, 236). Arara (760, 200), camarim (880, 200). Oficina (870, 470). Mesa do diretor (880, 340). Caixas da cúpula (60, 460) e da base do abajur (140, 460). A lanterna começa em (250, 260).
 - Lâmpadas fixas: (114, 130) e (880, 140).
 - Sprites: `lanterna` (objeto que se carrega, 16 × 16), `lampada_fixa` (luminária pendurada, 24 × 32), `teia` e `vela` (enfeites), `cone_de_luz` não precisa: o jogo desenha.
 
