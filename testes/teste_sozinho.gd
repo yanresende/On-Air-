@@ -51,7 +51,7 @@ func teste_com_a_sala_comum_um_jogador_ainda_espera() -> void:
 
 
 func teste_as_metas_de_estrelas_sao_proprias() -> void:
-	for quantas: int in [2, 3]:
+	for quantas: int in [1, 2, 3]:
 		var meta: float = Audiencia.media_para(quantas, true)
 		verificar(meta < Audiencia.media_para(quantas, false), "mais baixa do que em equipe")
 		verificar_igual(Audiencia.estrelas(meta, true), quantas, "na meta")

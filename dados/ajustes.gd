@@ -46,10 +46,12 @@ const AUDIENCIA_MINIMA_NA_TELA_PRETA: float = 1.0
 const SEGUNDOS_A_SEGUIR: float = 15.0
 ## Os últimos segundos do bloco, com um toque em cada um.
 const SEGUNDOS_DA_CONTAGEM: int = 5
-## Audiência média para ganhar duas e três estrelas. Uma é garantida.
+## Audiência média para ganhar uma, duas e três estrelas. Abaixo da primeira, a partida acaba sem estrela.
+const MEDIA_PARA_UMA_ESTRELA: float = 20.0
 const MEDIA_PARA_DUAS_ESTRELAS: float = 40.0
 const MEDIA_PARA_TRES_ESTRELAS: float = 65.0
 ## As mesmas, para quem joga sozinho.
+const MEDIA_PARA_UMA_SOZINHO: float = 15.0
 const MEDIA_PARA_DUAS_SOZINHO: float = 30.0
 const MEDIA_PARA_TRES_SOZINHO: float = 55.0
 ## Por quanto tempo um sinal fica na tela, e a pausa mínima entre dois do mesmo jogador.

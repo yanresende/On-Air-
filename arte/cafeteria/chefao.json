@@ -23,7 +23,7 @@
   "itens_por_pedido": 2,
   "no_maximo_outras_paradas_entre_visitas": 2
  },
- "estrelas_para_vencer": 2,
+ "estrelas_para_vencer": 1,
  "receitas": [
   { "objeto": "espresso", "etapas": [ { "entradas": ["graos"], "maquina": "maquina_de_cafe", "saida": "espresso" } ] },
   { "objeto": "latte", "etapas": [ { "entradas": ["espresso", "leite"], "maquina": "mesa_de_bebidas", "saida": "latte" } ] },

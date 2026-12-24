@@ -6,7 +6,7 @@ var _sinais: Dictionary[int, Array] = {}
 
 
 func teste_estrelas_conforme_a_media() -> void:
-	for caso: Array in [[0.0, 1], [39.9, 1], [40.0, 2], [64.9, 2], [65.0, 3], [100.0, 3]]:
+	for caso: Array in [[0.0, 0], [19.9, 0], [20.0, 1], [39.9, 1], [40.0, 2], [64.9, 2], [65.0, 3], [100.0, 3]]:
 		verificar_igual(Audiencia.estrelas(caso[0]), caso[1], "média %s" % caso[0])
 
 
@@ -30,7 +30,8 @@ func teste_tres_partidas_seguidas_terminam_iguais() -> void:
 			verificar_igual(_turnos[id].fase, Turno.Fase.RESULTADO, "fim da partida %d na tela de %d" % [partida, id])
 		verificar_igual(_turnos[CONVIDADO].media, _turnos[1].media, "mesma média")
 		verificar_igual(_turnos[CONVIDADO].estrelas, _turnos[1].estrelas, "mesmas estrelas")
-		verificar_igual(_turnos[1].estrelas, 3 if partida == 1 else 1, "partida %d, média %s" % [partida, _turnos[1].media])
+		# Sem montar nada, a audiência fica abaixo da primeira estrela.
+		verificar_igual(_turnos[1].estrelas, 3 if partida == 1 else 0, "partida %d, média %s" % [partida, _turnos[1].media])
 		if partida == 1:
 			for id: int in Fases.objetos(1):
 				_mundos[1].objetos[id].posicao = Vector2(97, 450)

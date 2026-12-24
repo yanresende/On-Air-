@@ -71,15 +71,34 @@ func melhor(fase: int) -> int:
 func total() -> int:
 	var soma: int = 0
 	for fase: int in Fases.todas:
-		var maior: int = 0
-		for do_modo: String in MODOS:
-			maior = maxi(maior, _estrelas(do_modo, fase))
-		soma += maior
+		soma += _maior(fase)
 	return soma
 
 
+## Além das estrelas somadas, as fases depois de um chefão pedem uma estrela nele.
 func aberta(fase: int) -> bool:
-	return tudo_aberto or total() >= Fases.estrelas_para_abrir(fase)
+	return tudo_aberto or (total() >= Fases.estrelas_para_abrir(fase) and chefao_vencido(Fases.chefao_antes(fase)))
+
+
+## Com uma estrela em qualquer modo. Quem já tinha estrela numa fase depois dele, de antes de o chefão
+## existir, também passou.
+func chefao_vencido(chefao: int) -> bool:
+	if chefao == 0 or _maior(chefao) >= 1:
+		return true
+	var depois: bool = false
+	for fase: int in Fases.todas:
+		if depois and _maior(fase) >= 1:
+			return true
+		depois = depois or fase == chefao
+	return false
+
+
+## O melhor de todos os modos.
+func _maior(fase: int) -> int:
+	var maior: int = 0
+	for do_modo: String in MODOS:
+		maior = maxi(maior, _estrelas(do_modo, fase))
+	return maior
 
 
 func abertas() -> Array[int]:

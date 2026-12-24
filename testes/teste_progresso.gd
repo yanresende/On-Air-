@@ -26,6 +26,30 @@ func teste_estrelas_abrem_as_fases_e_ficam_guardadas() -> void:
 	_apagar()
 
 
+## As fases depois do chefão pedem uma estrela nele, além das estrelas somadas. Quem já jogava as
+## fases depois dele antes de ele existir não perde nada.
+func teste_o_chefao_abre_o_caminho() -> void:
+	var chefao: int = Fases.chefao_antes(6)
+	verificar(Fases.chefao(chefao), "há um chefão antes da fase 6")
+	verificar_igual(Fases.chefao_antes(5), 0, "e nenhum antes da 5")
+	var progresso: Progresso = _novo()
+	for fase: int in [1, 2, 3, 4, 5]:
+		progresso.registrar(fase, 3)
+	verificar(progresso.total() >= Fases.estrelas_para_abrir(6), "estrelas para a fase 6")
+	verificar(progresso.aberta(chefao), "a cafeteria abre")
+	verificar(not progresso.aberta(6), "mas a fase 6 espera o chefão")
+	progresso.registrar(chefao, 0)
+	verificar(not progresso.aberta(6), "sem estrela, não vale")
+	progresso.registrar(chefao, 1)
+	verificar(6 in progresso.abriram, "uma estrela abre a fase 6")
+	_apagar()
+	var antigo: Progresso = _novo()
+	for fase: int in [1, 2, 3, 4, 5, 6]:
+		antigo.registrar(fase, 2)
+	verificar(antigo.aberta(6) and antigo.aberta(7), "o progresso antigo continua aberto")
+	_apagar()
+
+
 func teste_resultado_pior_nao_apaga_o_melhor() -> void:
 	var progresso: Progresso = _novo()
 	progresso.registrar(1, 3)

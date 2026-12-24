@@ -454,7 +454,7 @@ O pedido do Yan está em `arte/PEDIDO_CHEFOES.md`, com as regras em `arte/cafete
 - **PARE:** a quebra assusta sem travar, e nunca há duas coisas quebradas juntas
 - [x] Etapa 3: os três atos, intervalo comercial, montagem dos móveis, crítico, resultado e ritmo de 1 a 4. Ritmo: prazo da câmera 34/22/17/15 s e mais pedidos abertos sozinho. A maior espera parada ficou em 15 a 18 s, não em 10. Provisório: mesa do diretor de 2 telas
 - **PARE:** o Yan joga a fase inteira, sozinho e em grupo
-- [ ] Etapa 4: a parada do chefão na cidade e a regra de abertura. Antes: perguntar se vencer é obrigatório e propor o lugar da rua
+- [x] Etapa 4: a parada do chefão na cidade e a regra de abertura. Ramal ao lado da 11, com ramal e placa provisórios por cima do chão. A 1ª estrela passou a pedir média 20 (15 sozinho) em todas as fases. As fases depois da cafeteria pedem 1 estrela nela, e o progresso antigo continua aberto
 - **PARE:** o caminho da fase 5 ao chefão e dele à fase 6, com progresso novo e antigo
 
 **Yan confere:** servir antes de a câmera chegar é divertido, e a equipe fala o tempo todo.

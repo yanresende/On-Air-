@@ -8,6 +8,13 @@ const PASTA: String = "res://arte/mundo/%s.png"
 const SPRITES: String = "res://arte/mundo/sprites/%s.png"
 const FINAIS: String = "res://arte/final/%s.png"
 const CHAO: String = "res://arte/final/chao_cidade.png"
+const PROVISORIOS: String = "res://visual/provisorio/cidade/%s.png"
+## A parada do chefão ainda não está no chão do Yan: o ramal vai por cima, com o canto de cima à esquerda.
+const CHAO_A_MAIS: Dictionary[String, Vector2] = { "rua_cafeteria": Vector2(310, 433) }
+## Placas que cidade.json ainda não tem, e o que sai ou muda de lugar para o ramal novo caber.
+const PLACAS_A_MAIS: Dictionary[int, Vector2] = { 101: Vector2(297, 506) }
+const TIRADOS: Array[Vector2] = [Vector2(340, 496), Vector2(300, 494)]
+const MUDADOS: Dictionary[Vector2, Vector2] = { Vector2(360, 466): Vector2(386, 458) }
 ## Enquanto a fase do show está fechada, o palco fica apagado e a obra dela tem um guindaste.
 const FASE_DO_SHOW: int = 4
 const DA_OBRA_DO_SHOW: Dictionary[String, Vector2] = { "guindaste": Vector2(672, 432), "caixa": Vector2(548, 436) }
@@ -30,7 +37,9 @@ static func lugares() -> Dictionary:
 
 ## O arquivo de um desenho da cidade.
 static func desenho(nome: String) -> String:
-	return FINAIS % nome if ResourceLoader.exists(FINAIS % nome) else SPRITES % nome
+	if ResourceLoader.exists(FINAIS % nome):
+		return FINAIS % nome
+	return PROVISORIOS % nome if ResourceLoader.exists(PROVISORIOS % nome) else SPRITES % nome
 
 
 ## Os objetos do cenário, sem as placas: { "sprite", "base" }. A base é o meio do pé.
@@ -40,7 +49,10 @@ static func objetos(show_aberto: bool) -> Array[Dictionary]:
 		var nome: String = objeto["sprite"]
 		if nome == "palco_show_aceso" and not show_aberto:
 			nome = "palco_show_apagado"
-		lista.append({ "sprite": nome, "base": Vector2(objeto["x"], objeto["y"]) })
+		var base: Vector2 = Vector2(objeto["x"], objeto["y"])
+		if base in TIRADOS:
+			continue
+		lista.append({ "sprite": nome, "base": MUDADOS.get(base, base) })
 	if not show_aberto:
 		for nome: String in DA_OBRA_DO_SHOW:
 			lista.append({ "sprite": nome, "base": DA_OBRA_DO_SHOW[nome] })
@@ -52,6 +64,8 @@ static func placas() -> Dictionary[int, Vector2]:
 	var lista: Dictionary[int, Vector2] = {}
 	for fase: String in lugares()["placas"]:
 		lista[int(fase)] = Vector2(lugares()["placas"][fase]["x"], lugares()["placas"][fase]["y"])
+	for fase: int in PLACAS_A_MAIS:
+		lista.get_or_add(fase, PLACAS_A_MAIS[fase])
 	return lista
 
 

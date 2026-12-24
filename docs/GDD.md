@@ -186,7 +186,7 @@ Entre as partidas, a equipe dirige a van da emissora por uma cidade vista de cim
 
 - A audiência é a pontuação e fica sempre visível.
 - Se ela chega a zero, o programa sai do ar por 5 segundos e volta com a audiência baixa. Se o bloco acabar antes, ele volta no próximo.
-- O turno termina com 1 a 3 estrelas, conforme a audiência média: 1 é garantida, 2 a partir de 40 e 3 a partir de 65. Não há game over no meio do programa.
+- O turno termina com 0 a 3 estrelas, conforme a audiência média: 1 a partir de 20, 2 a partir de 40 e 3 a partir de 65. Nenhuma é garantida. Sozinho, as metas são 15, 30 e 55. Não há game over no meio do programa.
 - A partida só começa, ou recomeça, quando todos confirmam que estão prontos. No começo, os objetos vão para lugares sorteados do depósito; os quebrados continuam quebrados, e o figurino fica como estava.
 - Se alguém sai no meio, a partida acaba para todos, e quem ficou pode começar outra. Quem chega no meio entra jogando.
 - Para acertar o equilíbrio, o PC do anfitrião anota cada partida em um arquivo de texto: fase, modo, número de jogadores, média, estrelas e, por bloco, itens prontos, tela preta, flagrantes e o maior tempo parado. Não há nomes nem dados da Steam, e o jogo não o envia a ninguém.
@@ -369,7 +369,7 @@ Ficam para depois da demo: eventos inesperados, objetos carregados por duas pess
 
 Um chefão é uma fase de um palco só, que nunca troca de programa. Os ids começam em 101, para não mudar o número das fases no progresso salvo, e cada um fica no lugar certo da ordem. O guia completo do primeiro está em `arte/cafeteria/CAFETERIA.md`, e os números, em `arte/cafeteria/chefao.json`.
 
-**Cafeteria (fase 101, depois da Praia):** um reality ao vivo. A equipe faz os pedidos dos clientes e os põe em cena antes de a câmera chegar.
+**Cafeteria (fase 101, depois da Praia):** um reality ao vivo. A equipe faz os pedidos dos clientes e os põe em cena antes de a câmera chegar. Na cidade, fica num ramal da rua da Emissora, ao lado da Central de TV, com 8 estrelas para abrir.
 
 - **Ciclo do pedido:** cada marca (balcão, sofá e mesa) está sem pedido, com pedido aberto, servida ou mostrada. Sem pedido, a câmera ali não muda a audiência. Com o pedido aberto, a audiência cai. Servida, ela sobe. Quando a câmera sai de uma marca mostrada, o cliente come o item, e outro pedido vem depois de `novo_pedido_apos`.
 - **O prazo é a câmera:** não há paciência de cliente. A câmera só volta a uma marca com pedido depois de `camera_so_volta_depois_de`. Se nenhuma marca estiver liberada, ela espera parada onde está. Um pedido nunca abre na marca em que a câmera está nem na próxima.
@@ -382,7 +382,8 @@ Um chefão é uma fase de um palco só, que nunca troca de programa. Os ids come
 - **O cachorro:** rouba o croissant largado no chão dos bastidores há mais de 3 s e passeia com ele perto da caminha. Encostar nele devolve. É a regra do caranguejo da Praia, só com o croissant.
 - **Três atos:** abertura, casa cheia e o crítico, cada um com duração, cardápio e número de pedidos abertos próprios. Na preparação, a equipe leva os 3 móveis do canto dos bastidores às marcas. Entre os atos há um intervalo comercial, que acaba quando alguém aperta a mesa do diretor, como nas outras fases. Móveis, itens servidos e pedidos abertos ficam no palco. O diretor muda a cada ato. A quebra e o cachorro só começam no segundo ato. Dá para consertar a máquina também no intervalo.
 - **O crítico:** no terceiro ato, o cliente do sofá pede uma bebida e um croissant de uma vez. O sofá tem duas vagas, e a marca só vale com os dois itens. A câmera volta a ele depois de, no máximo, 2 paradas em outras marcas, sem furar o prazo.
-- **Vitória:** as estrelas saem da audiência média, como nas outras fases. Com `estrelas_para_vencer` ou mais, o chefão está vencido. Com menos, confirmar no resultado joga de novo desde a abertura; a tecla da cidade continua voltando à cidade.
+- **Vitória:** as estrelas saem da audiência média, como nas outras fases. Com `estrelas_para_vencer` (1) ou mais, o chefão está vencido. Com menos, confirmar no resultado joga de novo desde a abertura; a tecla da cidade continua voltando à cidade.
+- **Abre o caminho:** as fases depois de um chefão, além das estrelas somadas, pedem ao menos 1 estrela nele, em qualquer modo. Quem já tinha estrela em uma fase depois dele, de antes de ele existir, não precisa jogá-lo.
 
 ### Mapas com desafio próprio
 

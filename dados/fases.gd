@@ -538,6 +538,17 @@ static func lugar_dos_objetos(fase: int) -> Dictionary[int, Vector2]:
 	return mapa(fase).lugares_no_deposito(no_deposito(fase), {} as Dictionary[int, Vector2], sorteio)
 
 
+## O chefão que vem antes desta fase na ordem, ou 0. Para abrir a fase, ele precisa ter estrela.
+static func chefao_antes(fase: int) -> int:
+	var ultimo: int = 0
+	for id: int in todas:
+		if id == fase:
+			return ultimo
+		if chefao(id):
+			ultimo = id
+	return 0
+
+
 ## Quantas estrelas a equipe precisa ter.
 static func estrelas_para_abrir(fase: int) -> int:
 	return todas[fase].get("estrelas", 0)

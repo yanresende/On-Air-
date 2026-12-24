@@ -69,14 +69,18 @@ func passo_sem_camera(delta: float, tela_preta: bool) -> void:
 		valor = maxf(valor - Ajustes.AUDIENCIA_CAI_NA_TELA_PRETA * delta, minf(valor, Ajustes.AUDIENCIA_MINIMA_NA_TELA_PRETA))
 
 
+## De 0 a 3. Nenhuma é garantida: a primeira também precisa de audiência.
 static func estrelas(media_do_turno: float, sozinho: bool = false) -> int:
-	if media_do_turno >= media_para(3, sozinho):
-		return 3
-	return 2 if media_do_turno >= media_para(2, sozinho) else 1
+	for quantas: int in range(MAXIMO_DE_ESTRELAS, 0, -1):
+		if media_do_turno >= media_para(quantas, sozinho):
+			return quantas
+	return 0
 
 
-## A audiência média que dá duas ou três estrelas.
+## A audiência média que dá uma, duas ou três estrelas.
 static func media_para(quantas: int, sozinho: bool) -> float:
+	if quantas == 1:
+		return Ajustes.MEDIA_PARA_UMA_SOZINHO if sozinho else Ajustes.MEDIA_PARA_UMA_ESTRELA
 	if quantas == 2:
 		return Ajustes.MEDIA_PARA_DUAS_SOZINHO if sozinho else Ajustes.MEDIA_PARA_DUAS_ESTRELAS
 	return Ajustes.MEDIA_PARA_TRES_SOZINHO if sozinho else Ajustes.MEDIA_PARA_TRES_ESTRELAS

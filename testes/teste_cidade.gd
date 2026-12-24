@@ -5,8 +5,8 @@ const Dados: GDScript = preload("res://dados/cidade.gd")
 const Cenario: GDScript = preload("res://dados/mundo.gd")
 const Van: GDScript = preload("res://visual/van.gd")
 const PASSO: float = 1.0 / 60.0
-## Só um lugar por fase, e só as fases de verdade.
-const TODAS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+## Só um lugar por fase, e só as fases de verdade. A 101 é o chefão da cafeteria.
+const TODAS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 101]
 
 
 func teste_cada_fase_tem_um_lugar_ligado_as_ruas() -> void:
@@ -32,6 +32,9 @@ func teste_as_ruas_sao_as_do_desenho() -> void:
 	verificar_igual(Cidade.obra(4), Vector2(arte["bloqueio_fase_4"]["x"], arte["bloqueio_fase_4"]["y"]), "a barreira")
 	verificar(ResourceLoader.exists(Cenario.CHAO), "há o chão")
 	verificar_igual(Cenario.placas().keys(), TODAS, "uma placa por fase")
+	verificar(ResourceLoader.exists(Cenario.desenho("placa_fase_101")), "a placa do chefão tem desenho")
+	for nome: String in Cenario.CHAO_A_MAIS:
+		verificar(ResourceLoader.exists(Cenario.PROVISORIOS % nome), "o ramal do chefão tem desenho")
 	for fase: int in TODAS:
 		verificar(ResourceLoader.exists(Cenario.desenho("placa_fase_%d" % fase)), "há a placa %d" % fase)
 	for aberto: bool in [false, true]:

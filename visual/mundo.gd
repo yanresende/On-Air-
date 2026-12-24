@@ -44,6 +44,12 @@ var _relogio: float = 0.0
 func _ready() -> void:
 	_chao.centered = false
 	_chao.texture = load(Mundo.CHAO)
+	for nome: String in Mundo.CHAO_A_MAIS:
+		var pedaco: Sprite2D = Sprite2D.new()
+		pedaco.texture = load(Mundo.PROVISORIOS % nome)
+		pedaco.centered = false
+		pedaco.position = Mundo.CHAO_A_MAIS[nome]
+		_chao.add_child(pedaco)
 	_objetos.y_sort_enabled = true
 	_objetos.add_child(van)
 	_sombras.draw.connect(_desenhar_sombras)

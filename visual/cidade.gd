@@ -35,7 +35,7 @@ const FIM_DAS_OPCOES: float = 952.0
 const CORES_DAS_FASES: Dictionary[int, Color] = { 1: Color("#2fa79c"), 2: Color("#4d86c9"), 3: Color("#5fae4e"),
 		4: Color("#a35fd0"), 5: Color("#e08a2e"),
 		6: Color("#4a4f8f"), 7: Color("#b8503f"), 8: Color("#7d6a55"), 9: Color("#c8508c"),
-		10: Color("#3f9fd0"), 11: Color("#3a8f8a") }
+		10: Color("#3f9fd0"), 11: Color("#3a8f8a"), 101: Color("#8a5a3c") }
 const FAIXA_ABERTA: Color = Color("#2f8a45")
 const FAIXA_FECHADA: Color = Color("#c92f3a")
 const VAGA: Color = Color("#e6dccb")
@@ -173,6 +173,9 @@ func _desenhar_placa(fase: int) -> void:
 		return
 	var faltam: int = Fases.estrelas_para_abrir(fase) - _turno.total_de_estrelas
 	var recado: String = "RUA EM OBRAS! " + ("FALTA 1 ESTRELA" if faltam == 1 else "FALTAM %d ESTRELAS" % faltam)
+	if faltam <= 0 and Fases.chefao_antes(fase) != 0:
+		# As estrelas já bastam: falta passar pelo chefão.
+		recado = "RUA EM OBRAS! FALTA VENCER O CHEFÃO"
 	var x: float = _meio(FAIXA, recado) + 7.0
 	_letras(Vector2(x, 513), recado, FUNDO)
 	draw_rect(Rect2(x - 14.0, 514, 8, 7), AMARELO)
