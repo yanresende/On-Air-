@@ -28,6 +28,11 @@ var _novo_apos: float
 var estados: Dictionary[int, int] = {}
 ## Marca -> o item pedido, ou NENHUM.
 var pedidos: Dictionary[int, int] = {}
+## Marca -> o segundo item, que só o crítico pede, ou NENHUM.
+var segundos: Dictionary[int, int] = {}
+## A marca do crítico neste ato, ou NENHUM, e o que ele come junto com a bebida.
+var _critico: int = NENHUM
+var _comida: int = NENHUM
 var _ultimo: Dictionary[int, int] = {}
 ## Marca -> quando o pedido abriu.
 var _aberto_em: Dictionary[int, float] = {}
@@ -46,8 +51,18 @@ func _init(marcas: Array[int], cardapio: Array[int], abertos: int, prazo: float,
 	for marca: int in marcas:
 		estados[marca] = Estado.SEM_PEDIDO
 		pedidos[marca] = NENHUM
+		segundos[marca] = NENHUM
 		_ultimo[marca] = NENHUM
 		_novo_em[marca] = 0.0
+
+
+## Outro ato: o que se pede e quantos esperam a câmera. Os pedidos que já estão abertos continuam.
+## Com "critico", o próximo pedido dessa marca é uma bebida e "comida", juntas.
+func mudar_ato(cardapio: Array[int], abertos: int, critico: int = NENHUM, comida: int = NENHUM) -> void:
+	_cardapio = cardapio.duplicate()
+	_abertos = abertos
+	_critico = critico
+	_comida = comida
 
 
 ## Abre pedidos até o limite e devolve as marcas que abriram. "proibidas" são as marcas em que a
@@ -63,16 +78,20 @@ func abrir(tempo: float, proibidas: Array[int]) -> Array[int]:
 		var item: int = _sortear_item(marca)
 		estados[marca] = Estado.ABERTO
 		pedidos[marca] = item
+		segundos[marca] = _comida if marca == _critico else NENHUM
 		_ultimo[marca] = item
 		_aberto_em[marca] = tempo
 		abertas.append(marca)
 	return abertas
 
 
-## Confere o que está em cada marca: marca -> item, ou NENHUM. Servir e tirar da marca mudam o estado.
-func conferir(no_palco: Dictionary[int, int]) -> void:
+## Confere o que está em cada marca: marca -> os itens em cima do móvel. Servir e tirar da marca mudam
+## o estado. O pedido do crítico só vale com os dois itens.
+func conferir(no_palco: Dictionary[int, Array]) -> void:
 	for marca: int in estados:
-		var certo: bool = pedidos[marca] != NENHUM and no_palco.get(marca, NENHUM) == pedidos[marca]
+		var ali: Array = no_palco.get(marca, [])
+		var certo: bool = (pedidos[marca] != NENHUM and pedidos[marca] in ali
+				and (segundos[marca] == NENHUM or segundos[marca] in ali))
 		if estados[marca] == Estado.ABERTO and certo:
 			estados[marca] = Estado.SERVIDO
 		elif estados[marca] in [Estado.SERVIDO, Estado.MOSTRADO] and not certo:
@@ -92,6 +111,7 @@ func camera_saiu(marca: int, tempo: float) -> int:
 	var comido: int = pedidos[marca]
 	estados[marca] = Estado.SEM_PEDIDO
 	pedidos[marca] = NENHUM
+	segundos[marca] = NENHUM
 	_novo_em[marca] = tempo + _novo_apos
 	return comido
 
@@ -113,12 +133,16 @@ func esperando() -> int:
 
 
 func _sortear_item(marca: int) -> int:
-	var opcoes: Array[int] = _cardapio.filter(func(item: int) -> bool:
+	var cardapio: Array[int] = _cardapio
+	if marca == _critico:
+		# A comida dele já vem junto: o sorteio é só da bebida.
+		cardapio = _cardapio.filter(func(item: int) -> bool: return item != _comida)
+	var opcoes: Array[int] = cardapio.filter(func(item: int) -> bool:
 		return item != _ultimo[marca] and _abertos_de(item) < IGUAIS_NO_MAXIMO)
 	if opcoes.is_empty():
-		opcoes = _cardapio.filter(func(item: int) -> bool: return item != _ultimo[marca])
+		opcoes = cardapio.filter(func(item: int) -> bool: return item != _ultimo[marca])
 	if opcoes.is_empty():
-		opcoes = _cardapio
+		opcoes = cardapio
 	return opcoes[_sorteio.randi_range(0, opcoes.size() - 1)]
 
 

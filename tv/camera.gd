@@ -30,6 +30,11 @@ var _livre_em: Dictionary[int, float] = {}
 ## Se nenhuma marca está livre, fica onde está em vez de ir à que espera há mais. No chefão, o prazo
 ## de um pedido nunca é furado.
 var espera_o_prazo: bool = false
+## Uma marca a que ela volta depois de, no máximo, "_paradas_no_maximo" paradas em outras, se não
+## furar o prazo dela. Zero se nenhuma. É a do crítico, no chefão.
+var _preferida: int = 0
+var _paradas_no_maximo: int = 0
+var _paradas_sem_ela: int = 0
 
 
 func _init(marcas: Dictionary[int, Vector2], quadro: Vector2, marca_inicial: int) -> void:
@@ -55,6 +60,13 @@ func mudar_ritmo(velocidade: float, parada_minima: float, parada_maxima: float) 
 	_velocidade = velocidade
 	_parada_minima = parada_minima
 	_parada_maxima = parada_maxima
+
+
+## Só em quem dirige: volta a "marca" depois de, no máximo, "paradas" paradas em outras. Zero desliga.
+func preferir(marca: int, paradas: int) -> void:
+	_preferida = marca
+	_paradas_no_maximo = paradas
+	_paradas_sem_ela = 0
 
 
 ## As mesmas marcas em outros lugares. O trajeto continua valendo.
@@ -87,6 +99,7 @@ func passo(tempo: float) -> void:
 		return
 	var duracao: float = _marcas[origem].distance_to(_marcas[_proxima_marca]) / _velocidade
 	_trajeto = [origem, _proxima_marca, _proxima_saida, duracao]
+	_paradas_sem_ela = 0 if _proxima_marca == _preferida else _paradas_sem_ela + 1
 	_proxima_saida += duracao + _sortear_parada()
 	trajeto_decidido.emit(_trajeto)
 
@@ -169,6 +182,8 @@ func _sortear_marca() -> int:
 	var livres: Array[int] = opcoes.filter(func(marca: int) -> bool:
 		var chegada: float = _proxima_saida + _marcas[_marca_atual()].distance_to(_marcas[marca]) / _velocidade
 		return chegada >= _livre_em.get(marca, 0.0))
+	if _preferida in livres and _paradas_sem_ela >= _paradas_no_maximo:
+		return _preferida
 	if not livres.is_empty():
 		opcoes = livres
 	elif espera_o_prazo:

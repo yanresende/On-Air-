@@ -103,8 +103,9 @@ var painel: String = "":
 		if camera_x != valor:
 			camera_x = valor
 			_redesenhar()
-## No chefão: marca -> o desenho do balão do cliente dela. Fica em cima do que está na marca.
-var baloes: Dictionary[int, String] = {}:
+## No chefão: marca -> os desenhos dos balões do cliente dela, um por item, lado a lado. Ficam em cima
+## do que está na marca.
+var baloes: Dictionary[int, Array] = {}:
 	set(valor):
 		if baloes != valor:
 			baloes = valor
@@ -299,8 +300,14 @@ func _desenhar_frente() -> void:
 	for marca: int in _placas:
 		_desenhar_placa_da_marca(marca)
 	for marca: int in baloes:
-		var balao: Texture2D = _textura(baloes[marca])
-		_frente.draw_texture(balao, base_da_marca(marca) - Vector2(balao.get_width() / 2, _alturas.get(marca, 0.0) + 2.0 + balao.get_height()))
+		var largura: float = 0.0
+		for caminho: String in baloes[marca]:
+			largura += _textura(caminho).get_width()
+		var x: float = -largura / 2.0
+		for caminho: String in baloes[marca]:
+			var balao: Texture2D = _textura(caminho)
+			_frente.draw_texture(balao, base_da_marca(marca) + Vector2(roundf(x), -(_alturas.get(marca, 0.0) + 2.0 + balao.get_height())))
+			x += balao.get_width()
 	if maquina_do_balcao != 0:
 		_desenhar_maquina_do_balcao()
 	for x: float in LUMINARIAS:

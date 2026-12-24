@@ -146,7 +146,8 @@ func montar(predio: Dados) -> void:
 		_por_no_chao(sprite, movel["base"])
 		_moveis.append(sprite)
 		if (movel["sprite"] as String).begins_with("bastidor/mesa_diretor"):
-			sprite.texture = load(MESA % ("mesa_%d_telas" % estudios.size()))
+			# Não há desenho de mesa com uma tela só: a do chefão usa a de duas, com uma desligada.
+			sprite.texture = load(MESA % ("mesa_%d_telas" % maxi(estudios.size(), 2)))
 			_desenho_da_mesa = Node2D.new()
 			_desenho_da_mesa.position = sprite.offset
 			_desenho_da_mesa.draw.connect(_desenhar_mesa)

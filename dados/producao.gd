@@ -330,7 +330,7 @@ static func _juntar_a_cafeteria() -> void:
 	_provisorios = cafeteria["sprites"]
 	for receita: Dictionary in Chefao.receitas():
 		# Só as do cardápio da versão de teste.
-		if receita["objeto"] not in Chefao.cardapio():
+		if receita["objeto"] not in Chefao.cardapio_todo():
 			continue
 		_dados["receitas"].append(receita.merged({ "programa": PROGRAMAS[7], "tema": "" }))
 	var regras: Dictionary = Chefao.maquinas()

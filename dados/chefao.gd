@@ -1,40 +1,49 @@
 extends RefCounted
 ## Os números do chefão da cafeteria, lidos de arte/cafeteria/chefao.json. As regras estão em
-## arte/cafeteria/CAFETERIA.md. As listas do arquivo vão de 1 a 4 jogadores.
-##
-## Versão de teste (etapas 1 e 2 de arte/PEDIDO_CHEFOES.md): só o segundo ato, com os 3 móveis montados.
-## Com café que esfria, quebra da máquina, bebida que cai e cachorro. Sem crítico nem intervalo.
+## arte/cafeteria/CAFETERIA.md. As listas do arquivo vão de 1 a 4 jogadores, e os atos de 1 a 3.
 
 const ARQUIVO: String = "res://arte/cafeteria/chefao.json"
-## O ato que a versão de teste joga, de 1 a 3.
-const ATO_DO_TESTE: int = 2
-## O cardápio da versão de teste: o do segundo ato e o mocha, que é do terceiro, para já poder testá-lo.
-const CARDAPIO_DO_TESTE: Array[String] = ["espresso", "latte", "cafe_gelado", "mocha", "croissant"]
 ## Itens que não entram em receita: o que o café vira ao esfriar e a caneca que cai.
 const CAFE_FRIO: String = "cafe_frio"
 const CANECA_QUEBRADA: String = "caneca_quebrada"
-## Na versão de teste os móveis já estão montados: a preparação só dá tempo de cada um ir ao seu posto.
-const PREPARO_DO_TESTE: float = 10.0
+## O que o crítico come junto com a bebida.
+const COMIDA: String = "croissant"
 ## A marca do balcão, onde fica a máquina de espresso que quebra.
 const MARCA_DO_BALCAO: int = 1
 ## Até onde, da base do balcão, o botão de usar conserta a máquina em vez de atuar.
 const ALCANCE_DO_BALCAO: float = 52.0
+## A segunda vaga em cima de um móvel fica este tanto ao lado da primeira. O crítico precisa dela.
+const AO_LADO: Vector2 = Vector2(-24, 0)
 
 static var _dados: Dictionary = {}
 
 
-## O ato que se joga agora.
-static func ato() -> Dictionary:
-	return _ler()["atos"][ATO_DO_TESTE - 1]
+static func atos() -> int:
+	return _ler()["atos"].size()
 
 
-static func segundos(jogadores: int) -> float:
-	return float(_por_equipe(ato()["segundos"], jogadores))
+## Um ato, de 1 a atos().
+static func ato(numero: int) -> Dictionary:
+	return _ler()["atos"][clampi(numero, 1, atos()) - 1]
+
+
+static func segundos(jogadores: int, numero: int) -> float:
+	return float(_por_equipe(ato(numero)["segundos"], jogadores))
+
+
+## Antes do primeiro ato, para montar os móveis.
+static func preparo(jogadores: int) -> float:
+	return float(_por_equipe(_ler()["preparo"], jogadores))
+
+
+## O intervalo comercial entre dois atos.
+static func intervalo(jogadores: int) -> float:
+	return float(_por_equipe(_ler()["intervalo_comercial"], jogadores))
 
 
 ## Quantos pedidos esperam a câmera ao mesmo tempo.
-static func pedidos_abertos(jogadores: int) -> int:
-	return int(_por_equipe(ato()["pedidos_abertos"], jogadores))
+static func pedidos_abertos(jogadores: int, numero: int) -> int:
+	return int(_por_equipe(ato(numero)["pedidos_abertos"], jogadores))
 
 
 ## Quanto a câmera espera antes de chegar a um pedido novo.
@@ -47,9 +56,21 @@ static func novo_pedido_apos() -> float:
 	return float(_ler()["pedido"]["novo_pedido_apos"])
 
 
-## Os nomes do que pode ser pedido, como nas receitas.
-static func cardapio() -> Array[String]:
-	return CARDAPIO_DO_TESTE.duplicate()
+## Os nomes do que pode ser pedido neste ato, como nas receitas.
+static func cardapio(numero: int) -> Array[String]:
+	var lista: Array[String] = []
+	lista.assign(ato(numero)["cardapio"])
+	return lista
+
+
+## Tudo o que algum ato pede.
+static func cardapio_todo() -> Array[String]:
+	var lista: Array[String] = []
+	for numero: int in range(1, atos() + 1):
+		for nome: String in cardapio(numero):
+			if nome not in lista:
+				lista.append(nome)
+	return lista
 
 
 ## As receitas e as máquinas, no formato de arte/producao/producao.json.
@@ -77,13 +98,27 @@ static func bebidas() -> Array[String]:
 	return bebidas_quentes() + ["cafe_gelado", CAFE_FRIO] as Array[String]
 
 
-## Se a máquina do balcão quebra e se o cachorro aparece no ato que se joga.
-static func tem_quebra() -> bool:
-	return ato()["quebra"]
+## Se a máquina do balcão quebra, se o cachorro aparece e se o crítico vem neste ato.
+static func tem_quebra(numero: int) -> bool:
+	return ato(numero)["quebra"]
 
 
-static func tem_cachorro() -> bool:
-	return ato()["cachorro"]
+static func tem_cachorro(numero: int) -> bool:
+	return ato(numero)["cachorro"]
+
+
+static func tem_critico(numero: int) -> bool:
+	return ato(numero)["critico"]
+
+
+## O número da marca do crítico.
+static func marca_do_critico() -> int:
+	return int(_ler()["critico"]["marca"])
+
+
+## Quantas vezes a câmera para em outra marca, no máximo, antes de voltar ao crítico.
+static func paradas_antes_do_critico() -> int:
+	return int(_ler()["critico"]["no_maximo_outras_paradas_entre_visitas"])
 
 
 ## A quebra: "a_cada" é [mínimo, máximo] entre uma e outra, por equipe; "nunca_nos_primeiros" e

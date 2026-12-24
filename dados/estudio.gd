@@ -320,6 +320,11 @@ static func em_cima_da_marca(id: int) -> int:
 	return EM_CIMA + id
 
 
+## A segunda vaga em cima do móvel, onde houver: a do móvel da marca 23 é a 223.
+static func ao_lado_na_marca(id: int) -> int:
+	return 2 * EM_CIMA + id
+
+
 static func marcas_do_estudio(estudio: int) -> Array[int]:
 	var ids: Array[int] = []
 	for marca: int in MARCAS_DO_PALCO:

@@ -27,7 +27,8 @@ func teste_dados_da_cozinha() -> void:
 		var encaixes: Dictionary[int, Vector2] = Fases.encaixes(fase)
 		var suportes: Dictionary[int, int] = Fases.suportes(fase)
 		var com_moveis: Array = Fases.programas(fase).values().filter(func(outro: Dictionary) -> bool: return outro.has("moveis"))
-		verificar_igual(suportes.size(), 3 * com_moveis.size(), "fase %d: só na cozinha e no reino" % fase)
+		# O sofá do crítico, no chefão, tem uma vaga a mais.
+		verificar_igual(suportes.size(), 3 * com_moveis.size() + int(Fases.chefao(fase)), "fase %d: só na cozinha e no reino" % fase)
 		for em_cima: int in suportes:
 			verificar(encaixes[em_cima].distance_to(encaixes[suportes[em_cima]]) < Ajustes.RAIO_DO_ENCAIXE, "logo ali")
 			# No chefão, qualquer item do cardápio serve em qualquer marca.

@@ -90,6 +90,14 @@ func zona() -> Vector2:
 	return _zona
 
 
+## Outro ato do chefão: ela só quebra entre "inicio" e "fim". Se já está quebrada, continua.
+func novo_ato(inicio: float, fim: float) -> void:
+	_inicio = inicio
+	_fim = fim
+	if estado == Estado.FUNCIONANDO:
+		_sortear_a_proxima(inicio)
+
+
 ## O estado que o anfitrião mandou.
 func receber(novo_estado: int, novo_desde: float) -> void:
 	estado = novo_estado as Estado

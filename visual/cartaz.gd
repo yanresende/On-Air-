@@ -10,6 +10,7 @@ const Progresso: GDScript = preload("res://tv/progresso.gd")
 const Cores: GDScript = preload("res://dados/jogadores.gd")
 const Layout: GDScript = preload("res://dados/layout.gd")
 const Fases: GDScript = preload("res://dados/fases.gd")
+const Chefao: GDScript = preload("res://dados/chefao.gd")
 const AREA: Rect2 = Rect2(195, 94, 570, 196)
 const VAGA: Rect2 = Rect2(207, 204, 132, 54)
 const ENTRE_VAGAS: float = 138.0
@@ -99,7 +100,10 @@ func _draw() -> void:
 			else:
 				_desenhar_controles()
 		Turno.Fase.RESULTADO:
-			_desenhar_titulo("FIM DO PROGRAMA!")
+			var titulo: String = "FIM DO PROGRAMA!"
+			if Fases.chefao(_turno.escolha):
+				titulo = "QUASE LÁ!" if _turno.tenta_de_novo() else "CHEFÃO VENCIDO!"
+			_desenhar_titulo(titulo)
 			_desenhar_resultado()
 	if _turno.sozinho:
 		_desenhar_dica_de_quem_joga_sozinho()
@@ -194,7 +198,9 @@ func _desenhar_resultado() -> void:
 		_estrela(centro, 24.0, AMARELO if i < _turno.estrelas else BARRA_VAZIA)
 	var texto: String = "AUDIÊNCIA MÉDIA: %d" % roundi(_turno.media)
 	_letras(Vector2(_meio(AREA, texto, 2), 167), texto, CONTORNO, 2)
-	if _turno.estrelas < Audiencia.MAXIMO_DE_ESTRELAS:
+	if _turno.tenta_de_novo():
+		_texto_no_meio(AREA, 197, "O chefão cai com %d estrelas. Mais uma vez?" % Chefao.estrelas_para_vencer(), FRACO)
+	elif _turno.estrelas < Audiencia.MAXIMO_DE_ESTRELAS:
 		var meta: float = Audiencia.media_para(_turno.estrelas + 1, _turno.sozinho)
 		_texto_no_meio(AREA, 197, "Mais uma estrela com média %d." % roundi(meta), FRACO)
 	else:
@@ -259,14 +265,20 @@ func _desenhar_faixa() -> void:
 				Turno.Fase.INICIO: "APERTE {confirmar} PARA COMEÇAR" if _turno.sozinho else "APERTE {confirmar} QUANDO ESTIVER PRONTO",
 				Turno.Fase.RESULTADO: "APERTE {confirmar} PARA VOLTAR À CIDADE",
 			}.get(_turno.fase, "APERTE {confirmar} PARA COMEÇAR OUTRA PARTIDA")
-			texto = texto.format({ "confirmar": Comandos.nome(&"confirmar").to_upper() })
+			if _turno.tenta_de_novo():
+				texto = "APERTE {confirmar} PARA TENTAR DE NOVO. {cidade}: CIDADE"
+				if not _escolhe_a_fase:
+					texto = "APERTE {confirmar} PARA TENTAR DE NOVO"
+			texto = texto.format({ "confirmar": Comandos.nome(&"confirmar").to_upper(), "cidade": Comandos.nome(&"cidade").to_upper() })
 			cor = AMARELO
 	if mesmo_pc != null:
 		if _turno.quantos_jogadores() < _turno.jogadores_para_comecar():
 			texto = "CADA UM APERTA O PRÓPRIO BOTÃO DE PEGAR PARA ENTRAR"
 		else:
 			texto = "TODOS PRONTOS? CADA UM APERTA O BOTÃO DE PEGAR"
-			if _turno.fase == Turno.Fase.RESULTADO:
+			if _turno.tenta_de_novo():
+				texto = "PARA TENTAR DE NOVO, CADA UM APERTA O BOTÃO DE PEGAR"
+			elif _turno.fase == Turno.Fase.RESULTADO:
 				texto = "PARA VOLTAR À CIDADE, CADA UM APERTA O BOTÃO DE PEGAR"
 		cor = AMARELO
 	_caixa(FAIXA, cor)

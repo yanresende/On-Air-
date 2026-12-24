@@ -105,18 +105,18 @@ static var todas: Dictionary[int, Dictionary] = {
 		"gastam_no_fim": [[202, 16], [201, 202, 16, 15], [201, 202, 16, 15], [201, 202, 16, 15]],
 	},
 	# Chefão: ids a partir de 101, para não mudar o número das fases no progresso salvo. Fica na ordem
-	# depois da fase 5. Um programa só, um bloco só e um palco que nunca troca. Os números vêm de chefao.gd.
+	# depois da fase 5. Um programa só, um palco que nunca troca e um bloco por ato. Os tempos, o
+	# cardápio e os pedidos de cada ato vêm de chefao.gd. Os móveis começam fora do palco.
 	101: {
 		"nome": "Cafeteria",
 		"chefao": true,
 		"estrelas": 8,
 		"mapa": "cafeteria",
 		"programas": { 7: 1 },
-		"blocos": 1,
+		"blocos": Chefao.atos(),
 		"forno_queima": true,
-		"moveis_montados": [[41, 42, 43], [41, 42, 43], [41, 42, 43], [41, 42, 43]],
-		"preparo": [Chefao.PREPARO_DO_TESTE, Chefao.PREPARO_DO_TESTE, Chefao.PREPARO_DO_TESTE, Chefao.PREPARO_DO_TESTE],
-		"segundos": [Chefao.segundos(1), Chefao.segundos(2), Chefao.segundos(3), Chefao.segundos(4)],
+		"preparo": [Chefao.preparo(1), Chefao.preparo(2), Chefao.preparo(3), Chefao.preparo(4)],
+		"segundos": [Chefao.segundos(1, 1), Chefao.segundos(2, 1), Chefao.segundos(3, 1), Chefao.segundos(4, 1)],
 		"pecas": [[], [], [], []],
 		"gastam": [[], [], [], []],
 		"gastam_no_fim": [[], [], [], []],
@@ -209,11 +209,20 @@ static func chefao(fase: int) -> bool:
 	return todas[fase].get("chefao", false)
 
 
-## Os tipos do que os clientes do chefão podem pedir. Vazio nas outras fases.
+## Os tipos do que os clientes do chefão podem pedir em algum ato. Vazio nas outras fases.
 static func cardapio(fase: int) -> Array[int]:
 	var lista: Array[int] = []
 	if chefao(fase):
-		for nome: String in Chefao.cardapio():
+		for nome: String in Chefao.cardapio_todo():
+			lista.append(DadosDaProducao.tipo(nome))
+	return lista
+
+
+## Só o que se pede neste ato do chefão.
+static func cardapio_do_ato(fase: int, ato: int) -> Array[int]:
+	var lista: Array[int] = []
+	if chefao(fase):
+		for nome: String in Chefao.cardapio(ato):
 			lista.append(DadosDaProducao.tipo(nome))
 	return lista
 
@@ -346,7 +355,15 @@ static func encaixes(fase: int, virado: bool = false) -> Dictionary[int, Vector2
 	for marca: int in _marcas_com_movel(fase):
 		var objeto: int = _marcas_com_movel(fase)[marca][1]
 		lugares[Estudio.em_cima_da_marca(marca)] = lugares[marca] + Vector2(Objetos.TODOS[objeto]["em_cima"].x, NA_FRENTE_DO_MOVEL)
+	if chefao(fase):
+		var critico: int = marca_do_critico(fase)
+		lugares[Estudio.ao_lado_na_marca(critico)] = lugares[Estudio.em_cima_da_marca(critico)] + Chefao.AO_LADO
 	return lugares
+
+
+## No chefão, a marca em que o crítico se senta: o móvel dela tem uma vaga a mais.
+static func marca_do_critico(fase: int) -> int:
+	return Estudio.id_da_marca(estudio_de(fase, todas[fase]["programas"].keys()[0]), Chefao.marca_do_critico())
 
 
 ## Encaixe -> os únicos objetos que cabem nele: em cima de um móvel, os de qualquer tema da fase.
@@ -359,6 +376,8 @@ static func aceitos(fase: int) -> Dictionary[int, Array]:
 		if chefao(fase):
 			# Qualquer item do cardápio, em qualquer marca. O pedido de agora fica em Mundo.exigidos.
 			lista[Estudio.em_cima_da_marca(marca)] = cardapio(fase)
+			if marca == marca_do_critico(fase):
+				lista[Estudio.ao_lado_na_marca(marca)] = cardapio(fase)
 			continue
 		var em_cima: Array[int] = [com_movel[marca][1]]
 		for id: int in dos_temas(fase):
@@ -373,6 +392,8 @@ static func suportes(fase: int) -> Dictionary[int, int]:
 	var lista: Dictionary[int, int] = {}
 	for marca: int in _marcas_com_movel(fase):
 		lista[Estudio.em_cima_da_marca(marca)] = marca
+	if chefao(fase):
+		lista[Estudio.ao_lado_na_marca(marca_do_critico(fase))] = marca_do_critico(fase)
 	return lista
 
 
@@ -409,15 +430,17 @@ static func preparo(fase: int, jogadores: int, primeiro: int) -> float:
 
 ## Quanto a equipe tem para cortar na mesa do diretor, entre um programa e o seguinte.
 static func intervalo(fase: int, jogadores: int) -> float:
+	if chefao(fase):
+		return Chefao.intervalo(jogadores)
 	return maxf(_do_ritmo(fase, "intervalo", jogadores) if todas[fase].has("intervalo") else 0.0,
 			Ajustes.SEGUNDOS_DO_INTERVALO_SOZINHO if jogadores == 1 else Ajustes.SEGUNDOS_DO_INTERVALO)
 
 
 ## A duração de um bloco. O primeiro vem depois da preparação, e no último não há próximo cenário.
 static func segundos(fase: int, jogadores: int, bloco: int) -> float:
-	var duracao: float = _do_ritmo(fase, "segundos", jogadores)
 	if chefao(fase):
-		return duracao
+		return Chefao.segundos(jogadores, bloco)
+	var duracao: float = _do_ritmo(fase, "segundos", jogadores)
 	if bloco == blocos(fase):
 		return duracao * Ajustes.PARTE_DO_ULTIMO_BLOCO
 	if bloco == 1:

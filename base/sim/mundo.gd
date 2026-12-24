@@ -862,15 +862,21 @@ func encaixe_ao_alcance(jogador: int) -> int:
 	return encaixe_perto(posicoes[jogador], objeto_na_mao(jogador))
 
 
-## O encaixe livre mais próximo em que este objeto cabe, ou NENHUM.
+## O encaixe livre mais próximo em que este objeto cabe, ou NENHUM. Um que o recebe agora vem antes
+## de um mais perto que o recusaria.
 func encaixe_perto(lugar: Vector2, id_objeto: int) -> int:
 	var melhor: int = NENHUM
 	var menor: float = raio_do_encaixe
+	var serve: bool = false
 	for id: int in encaixes:
 		var distancia: float = lugar.distance_to(encaixes[id])
-		if distancia <= menor and _cabe(id_objeto, id):
+		if distancia > raio_do_encaixe or not _cabe(id_objeto, id):
+			continue
+		var este_serve: bool = _serve(id_objeto, id)
+		if (este_serve and not serve) or (este_serve == serve and distancia <= menor):
 			menor = distancia
 			melhor = id
+			serve = este_serve
 	return melhor
 
 
@@ -886,10 +892,13 @@ func _cabe(id_objeto: int, encaixe: int) -> bool:
 
 ## O que completa este encaixe: o objeto em cima do que está nele ou, se nada vai em cima, ele mesmo.
 func objeto_final(encaixe: int) -> int:
+	var tem_vaga_em_cima: bool = false
 	for em_cima: int in suportes:
 		if suportes[em_cima] == encaixe:
-			return objeto_no_encaixe(em_cima)
-	return objeto_no_encaixe(encaixe)
+			tem_vaga_em_cima = true
+			if objeto_no_encaixe(em_cima) != NENHUM:
+				return objeto_no_encaixe(em_cima)
+	return NENHUM if tem_vaga_em_cima else objeto_no_encaixe(encaixe)
 
 
 ## Se este encaixe recebe algo em cima e já tem o que vai embaixo.

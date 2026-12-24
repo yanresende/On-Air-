@@ -1000,18 +1000,27 @@ func _mostrar_estudio(numero: int, no_lugar: Dictionary[int, int], prontas: Arra
 
 ## No chefão, cada cliente com pedido aberto mostra um balão. Só o diretor vê o que é; os outros, "?".
 func _mostrar_pedidos(estudio: EstudioDeTv, numero: int, no_lugar: Dictionary[int, int]) -> void:
-	var baloes: Dictionary[int, String] = {}
+	var baloes: Dictionary[int, Array] = {}
 	var ocupadas: Dictionary[int, Array] = {}
+	var faltam: Dictionary[int, int] = {}
 	for marca: int in DadosDoEstudio.marcas_do_estudio(numero):
 		var qual: int = DadosDoEstudio.numero_da_marca(marca)
-		for ocupado: int in [marca, DadosDoEstudio.em_cima_da_marca(marca)]:
+		for ocupado: int in [marca, DadosDoEstudio.em_cima_da_marca(marca), DadosDoEstudio.ao_lado_na_marca(marca)]:
 			if no_lugar.has(ocupado):
 				ocupadas.get_or_add(qual, []).append(no_lugar[ocupado])
+		# Onde cada móvel vai é igual em toda partida: todos veem o que falta montar.
+		var movel: int = _movel_da_marca(marca)
+		if movel != Mundo.NENHUM and no_lugar.get(marca, Mundo.NENHUM) != movel:
+			faltam[qual] = movel
 		var pedido: Array = _turno.pedidos_das_marcas.get(marca, [])
 		if not pedido.is_empty() and pedido[0] == Pedidos.Estado.ABERTO:
-			var nome: String = DadosDaProducao.nome_do_tipo(pedido[1]) if pedido[1] != Turno.ESCONDIDO else "pergunta"
-			baloes[qual] = DadosDaProducao.balao(nome if nome != "" else "pergunta")
-	estudio.mostrar_o_que_falta({})
+			baloes[qual] = []
+			for item: int in pedido.slice(1):
+				if item == Pedidos.NENHUM:
+					continue
+				var nome: String = DadosDaProducao.nome_do_tipo(item) if item != Turno.ESCONDIDO else "pergunta"
+				baloes[qual].append(DadosDaProducao.balao(nome if nome != "" else "pergunta"))
+	estudio.mostrar_o_que_falta(faltam)
 	estudio.mostrar_placas({}, ocupadas)
 	estudio.partes = []
 	estudio.enfeite = ""

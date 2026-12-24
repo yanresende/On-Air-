@@ -24,14 +24,23 @@ func teste_fica_depois_da_praia_sem_mudar_o_numero_das_fases() -> void:
 	verificar(not Fases.chefao(5), "a praia não")
 
 
-func teste_dados_da_versao_de_teste() -> void:
-	verificar_igual(Fases.blocos(CAFETERIA), 1, "um bloco só: o segundo ato")
+func teste_dados_dos_tres_atos() -> void:
+	verificar_igual(Fases.blocos(CAFETERIA), 3, "um bloco por ato")
 	for jogadores: int in range(1, 5):
-		verificar_igual(Fases.segundos(CAFETERIA, jogadores, 1), Chefao.segundos(jogadores), "%d jogadores: a duração do ato" % jogadores)
-		verificar_igual(Fases.preparo(CAFETERIA, jogadores, 7), Chefao.PREPARO_DO_TESTE, "%d jogadores: preparo curto" % jogadores)
-		verificar_igual(Fases.moveis_montados(CAFETERIA, jogadores).size(), 3, "%d jogadores: os 3 móveis montados" % jogadores)
-	verificar_igual(Chefao.segundos(2), 100.0, "100 s")
-	verificar_igual(Fases.novidade(CAFETERIA, 1), "", "sem o aviso de último bloco: o chefão tem um bloco só")
+		for ato: int in range(1, 4):
+			verificar_igual(Fases.segundos(CAFETERIA, jogadores, ato), Chefao.segundos(jogadores, ato), "%d jogadores: a duração do ato %d" % [jogadores, ato])
+		verificar_igual(Fases.preparo(CAFETERIA, jogadores, 7), Chefao.preparo(jogadores), "%d jogadores: preparo para montar" % jogadores)
+		verificar_igual(Fases.intervalo(CAFETERIA, jogadores), Chefao.intervalo(jogadores), "%d jogadores: intervalo comercial" % jogadores)
+		verificar(Fases.moveis_montados(CAFETERIA, jogadores).is_empty(), "%d jogadores: os móveis começam fora do palco" % jogadores)
+	verificar_igual(Chefao.segundos(2, 2), 100.0, "o segundo ato tem 100 s")
+	verificar(Fases.mapa(CAFETERIA).mesa.has_area(), "tem mesa do diretor")
+	for ato: int in range(1, 4):
+		verificar_igual(Fases.novidade(CAFETERIA, ato), "", "sem o aviso de último bloco no ato %d: nada se gasta" % ato)
+	verificar_igual(Fases.cardapio_do_ato(CAFETERIA, 1).size(), 2, "a abertura pede só espresso e croissant")
+	verificar(DadosDaProducao.tipo("mocha") in Fases.cardapio_do_ato(CAFETERIA, 3), "o mocha é do terceiro ato")
+	verificar(DadosDaProducao.tipo("mocha") not in Fases.cardapio_do_ato(CAFETERIA, 2), "e não do segundo")
+	verificar(not Chefao.tem_quebra(1) and not Chefao.tem_cachorro(1) and not Chefao.tem_critico(1), "a abertura é calma")
+	verificar(Chefao.tem_critico(3) and not Chefao.tem_critico(2), "o crítico vem no terceiro")
 	verificar(not Fases.mapa(CAFETERIA).camarim.has_area(), "sem camarim, e sem o texto do que a barista veste")
 	var cardapio: Array[int] = Fases.cardapio(CAFETERIA)
 	verificar_igual(cardapio.size(), 5, "espresso, latte, café gelado, mocha e croissant")
@@ -183,6 +192,8 @@ func teste_o_cachorro_so_quer_croissant() -> void:
 ## A máquina quebrada para o café dos bastidores, chega a todos, e o conserto no balcão a faz voltar.
 func teste_a_quebra_pela_rede() -> void:
 	_comecar_a_cafeteria()
+	verificar(_turnos[1].quebra == null, "a abertura não tem quebra")
+	_ir_ao_ato(2)
 	var quebra: Quebra = _turnos[1].quebra
 	verificar(quebra != null, "o segundo ato tem quebra")
 	var maquina: Producao.Maquina = _posto(_mundos[CONVIDADO], "maquina_de_cafe") as Producao.Maquina
@@ -208,6 +219,77 @@ func teste_a_quebra_pela_rede() -> void:
 		quebra.passo(_partidas[1].tempo(), DELTA, [1] as Array[int])
 	verificar(quebra.passo(_partidas[1].tempo(), DELTA, [] as Array[int]), "soltou no verde")
 	verificar_igual(quebra.estado, Quebra.Estado.FUNCIONANDO, "consertada")
+
+
+## No terceiro ato, o crítico se senta no sofá e pede dois itens. Só o diretor sabe quais.
+func teste_o_critico_no_terceiro_ato() -> void:
+	verificar(Fases.encaixes(CAFETERIA).has(Estudio.ao_lado_na_marca(Fases.marca_do_critico(CAFETERIA))), "o sofá tem duas vagas")
+	verificar_igual(Fases.suportes(CAFETERIA)[Estudio.ao_lado_na_marca(Fases.marca_do_critico(CAFETERIA))],
+			Fases.marca_do_critico(CAFETERIA), "a segunda também em cima do sofá")
+	_comecar_a_cafeteria()
+	_ir_ao_ato(3)
+	var critico: int = Fases.marca_do_critico(CAFETERIA)
+	var regra: Pedidos = _turnos[1]._pedidos_do_chefao
+	# Ninguém serviu nada nos outros atos: o cliente do sofá come o que pediu antes, e o crítico chega.
+	regra.estados[critico] = Pedidos.Estado.SEM_PEDIDO
+	regra.pedidos[critico] = Pedidos.NENHUM
+	var passos: int = 0
+	while regra.segundos[critico] == Pedidos.NENHUM and passos < 60 * 60:
+		_andar_com_turno(1)
+		passos += 1
+	verificar_igual(regra.segundos[critico], DadosDaProducao.tipo("croissant"), "o crítico pede o croissant junto")
+	_andar_com_turno(10)
+	var diretor: int = _turnos[1].diretor
+	var outro: int = CONVIDADO if diretor == 1 else 1
+	verificar_igual(_turnos[diretor].pedidos_das_marcas[critico].slice(1),
+			[regra.pedidos[critico], regra.segundos[critico]], "o diretor sabe os dois")
+	verificar_igual(_turnos[outro].pedidos_das_marcas[critico].slice(1),
+			[Turno.ESCONDIDO, Turno.ESCONDIDO], "o outro, não")
+	# Servir só a bebida não basta; com o croissant ao lado, sim.
+	var mundo: Mundo = _mundos[1]
+	var bebida: int = _exemplar(mundo, regra.pedidos[critico])
+	var croissant: int = _exemplar(mundo, regra.segundos[critico])
+	mundo.objetos[bebida].guardado = false
+	mundo.objetos[bebida].posicao = mundo.encaixes[Estudio.em_cima_da_marca(critico)]
+	_andar_com_turno(2)
+	verificar_igual(regra.estados[critico], Pedidos.Estado.ABERTO, "só a bebida")
+	# Quem solta o croissant perto da bebida o põe na vaga do lado.
+	mundo.objetos[croissant].guardado = false
+	mundo.objetos[croissant].dono = 1
+	mundo.posicoes[1] = mundo.encaixes[Estudio.em_cima_da_marca(critico)] + Vector2(0, 16)
+	verificar_igual(mundo.encaixe_ao_alcance(1), Estudio.ao_lado_na_marca(critico), "o croissant vai à vaga livre")
+	mundo.soltar(1, croissant)
+	_andar_com_turno(2)
+	verificar(regra.estados[critico] in [Pedidos.Estado.SERVIDO, Pedidos.Estado.MOSTRADO], "os dois: servido")
+
+
+## Com menos estrelas que as do chefão, confirmar no resultado joga de novo, em vez de voltar à cidade.
+func teste_tentar_de_novo() -> void:
+	_comecar_a_cafeteria()
+	var voltou: Array[bool] = [false]
+	_turnos[1].resultado_visto.connect(func() -> void: voltou[0] = true)
+	_turnos[1]._audiencia_somada = 0.0
+	_turnos[1]._segundos_somados = 1.0
+	_turnos[1]._mostrar_resultado()
+	_andar_com_turno(30)
+	verificar(_turnos[CONVIDADO].tenta_de_novo(), "sem estrelas, o chefão não foi vencido")
+	for id: int in _turnos:
+		_turnos[1].receber_pedido(id, [Turno.Pedido.PRONTO, CAFETERIA])
+	_andar_com_turno(2)
+	verificar(not voltou[0], "não volta à cidade")
+	verificar_igual(_turnos[1].fase, Turno.Fase.NO_AR, "joga de novo")
+	verificar_igual(_turnos[1].bloco, 1, "desde o primeiro ato")
+	for movel: int in MOVEIS:
+		verificar(_mundos[1].objetos[movel].posicao not in Fases.encaixes(CAFETERIA).values(), "os móveis saem do palco")
+	# Vencido, volta à cidade.
+	_turnos[1]._audiencia_somada = 1000.0
+	_turnos[1]._mostrar_resultado()
+	_andar_com_turno(30)
+	verificar(not _turnos[1].tenta_de_novo(), "com estrelas, vencido")
+	for id: int in _turnos:
+		_turnos[1].receber_pedido(id, [Turno.Pedido.PRONTO, CAFETERIA])
+	_andar_com_turno(2)
+	verificar(voltou[0], "e volta à cidade")
 
 
 ## O roteiro e o conteúdo dos pedidos nunca chegam a quem não é o diretor.
@@ -266,6 +348,8 @@ func teste_servir_antes_da_camera() -> void:
 				comidos += 1
 				verificar_igual(_mundos[1].objeto_final(marca), Mundo.NENHUM, "o cliente comeu")
 		subiu = subiu or _turnos[1]._regra_da_audiencia.situacao == Audiencia.Situacao.OBJETO_CERTO
+		if comidos >= 2 and subiu:
+			break
 	verificar(comidos >= 1, "a câmera mostrou %d pedidos" % comidos)
 	verificar(subiu, "a audiência subiu com o pedido servido")
 
@@ -310,7 +394,25 @@ func _comecar_a_cafeteria() -> void:
 		_turnos[1].receber_pedido(id, [Turno.Pedido.PRONTO, CAFETERIA])
 	_andar_com_turno(1)
 	_turnos[1]._camarim.figurino = 8
+	for id: int in _turnos:
+		_montar_os_moveis(_mundos[id])
 	_enviados.clear()
+
+
+## Os três móveis nas marcas, como a equipe faz na preparação.
+func _montar_os_moveis(mundo: Mundo) -> void:
+	var lugares: Dictionary[int, Vector2] = {}
+	for marca: int in Estudio.marcas_do_estudio(1):
+		lugares[mundo.aceitos[marca][0]] = mundo.encaixes[marca]
+	mundo.levar_objetos(lugares)
+
+
+## Anda até o ato pedido entrar no ar. O intervalo acaba sozinho, depois da tela preta.
+func _ir_ao_ato(ato: int) -> void:
+	var passos: int = 0
+	while not (_turnos[1].bloco == ato and _turnos[1].falta_para_o_ar(_partidas[1].tempo()) == 0.0) and passos < 60 * 400:
+		_andar_com_turno(1)
+		passos += 1
 
 
 func _por_a_cafeteria(mundo: Mundo) -> void:

@@ -535,6 +535,7 @@
   }
  , "cafeteria": {"_acrescentado": "Mapa so do jogo: a planta aprovada pelo Yan em 23/12/2026 (arte/cafeteria/planta_proposta.png). Um estudio so, no alto e ao centro, e os bastidores embaixo e dos lados. sem_deposito: o deposito existe para as contas, mas nao aparece.", "painel": "topo_centro", "momentos": ["normal"],
    "bastidor": [
+    {"sprite": "bastidor/mesa_diretor_2", "x": 700, "y": 520},
     {"sprite": "bastidor/caixa", "x": 68, "y": 334},
     {"sprite": "bastidor/caixa", "x": 116, "y": 234},
     {"sprite": "bastidor/case_cinza", "x": 74, "y": 236},

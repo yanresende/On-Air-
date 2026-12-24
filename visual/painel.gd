@@ -3,6 +3,7 @@ extends "res://visual/ficha.gd"
 ## só ele vê os ícones do que montar. Embaixo, por pouco tempo, os avisos. No palco, a próxima parada
 ## da câmera. Fora do ar, mostra a ficha da fase. As medidas são de arte/partida/partida.json.
 
+const Chefao: GDScript = preload("res://dados/chefao.gd")
 const Comandos: GDScript = preload("res://base/comandos/comandos.gd")
 const Turno: GDScript = preload("res://tv/turno.gd")
 const Esteira: GDScript = preload("res://base/sim/esteira.gd")
@@ -159,12 +160,18 @@ func _avisar_o_que_mudou() -> void:
 		var novidade: String = Fases.novidade(_turno.escolha, _turno.bloco)
 		if novidade != "":
 			_avisar(novidade)
-		elif _falta_para_o_ar > 0.0 and not Fases.chefao(_turno.escolha):
-			# No chefão, os móveis já começam montados.
+		elif _falta_para_o_ar > 0.0 and Fases.chefao(_turno.escolha):
+			# No chefão, só se monta antes do primeiro ato. Depois, nada sai do palco.
+			if _turno.bloco == 1:
+				_avisar("MONTE OS MÓVEIS NAS MARCAS!")
+		elif _falta_para_o_ar > 0.0:
 			_avisar("MONTE O ESTÚDIO %d!" % Fases.numero_do_estudio(_turno.escolha, _turno.programa))
 		if _turno.corte != Turno.Corte.FEITO:
 			# O mais urgente vem primeiro.
-			_avisos.push_front("CORTE NA MESA! A SEGUIR: %s" % Programas.TODOS[_turno.programa]["grade"])
+			var seguinte: String = Programas.TODOS[_turno.programa]["grade"]
+			if Fases.chefao(_turno.escolha):
+				seguinte = "ATO %d, %s" % [_turno.bloco, Chefao.ato(_turno.bloco)["nome"].to_upper()]
+			_avisos.push_front("CORTE NA MESA! A SEGUIR: %s" % seguinte)
 			_falta_do_aviso = SEGUNDOS_DO_AVISO
 	if _turno.corte != Turno.Corte.FEITO:
 		if _turno.corte == Turno.Corte.TELA_PRETA and _corte_avisado != _turno.corte:
@@ -275,6 +282,13 @@ func _desenhar_cartoes() -> void:
 	var cartoes: Array = _onde["cartoes"]
 	var agora: int = _turno.programa
 	var proximo: int = _turno.proximo_programa
+	if Fases.chefao(_turno.escolha):
+		# O programa é sempre o mesmo: o segundo cartão diz qual ato vem depois.
+		_desenhar_cartao(cartoes[0], agora)
+		var depois: String = "FIM DA PARTIDA" if _turno.bloco >= _turno.total else "A SEGUIR: ATO %d" % (_turno.bloco + 1)
+		draw_style_box(_estilos["cartao_espera"], cartoes[1])
+		_letras(Vector2(_meio(cartoes[1], depois), cartoes[1].position.y + 15), depois, FRACO)
+		return
 	if Fases.programas(_turno.escolha).size() < 3:
 		_desenhar_cartao(cartoes[0], agora)
 		if proximo != Turno.NENHUM:
@@ -323,7 +337,10 @@ func _desenhar_cartao(cartao: Rect2, id: int) -> void:
 	var canto: Vector2 = cartao.position
 	draw_style_box(_moldura(id), cartao)
 	_desenhar_numero(canto + Vector2(5, 5), 15, Fases.numero_do_estudio(_turno.escolha, id))
-	_letras(canto + Vector2(24, 5), Programas.TODOS[id]["grade"], CONTORNO)
+	var titulo: String = Programas.TODOS[id]["grade"]
+	if Fases.chefao(_turno.escolha):
+		titulo = "ATO %d DE %d" % [_turno.bloco, _turno.total]
+	_letras(canto + Vector2(24, 5), titulo, CONTORNO)
 	_letras(canto + Vector2(24, 15), _quando(id), RUIM if _ao_vivo(id) or _entra_agora(id) else FRACO)
 	var marcas: Array[int] = _marcas_de(id)
 	if Fases.chefao(_turno.escolha):

@@ -452,7 +452,7 @@ O pedido do Yan está em `arte/PEDIDO_CHEFOES.md`, com as regras em `arte/cafete
 - **PARE:** o Yan testa sozinho e com dois jogadores. Se não for divertido, ajustar aqui
 - [x] Etapa 2: café que esfria, quebra da máquina, bebida que cai, cachorro, café gelado e mocha. O mocha já entra no cardápio do teste. Provisórios: mocha, café frio, caneca quebrada, balão de mocha, faísca e fumaça
 - **PARE:** a quebra assusta sem travar, e nunca há duas coisas quebradas juntas
-- [ ] Etapa 3: os três atos, intervalo comercial, montagem dos móveis, crítico, resultado e ritmo de 1 a 4
+- [x] Etapa 3: os três atos, intervalo comercial, montagem dos móveis, crítico, resultado e ritmo de 1 a 4. Ritmo: prazo da câmera 34/22/17/15 s e mais pedidos abertos sozinho. A maior espera parada ficou em 15 a 18 s, não em 10. Provisório: mesa do diretor de 2 telas
 - **PARE:** o Yan joga a fase inteira, sozinho e em grupo
 - [ ] Etapa 4: a parada do chefão na cidade e a regra de abertura. Antes: perguntar se vencer é obrigatório e propor o lugar da rua
 - **PARE:** o caminho da fase 5 ao chefão e dele à fase 6, com progresso novo e antigo
