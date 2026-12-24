@@ -576,7 +576,8 @@ func _inclinar(inclinacao: Inclinacao, segundos: float) -> void:
 				or balcoes.any(func(balcao: Rect2) -> bool: return balcao.has_point(de))):
 			continue
 		var ate: Vector2 = de + Vector2(lado * inclinacao.velocidade_dos_objetos * segundos, 0.0)
-		ate.x = clampf(ate.x, inclinacao.chao.position.x + LONGE_DA_BORDA, inclinacao.chao.end.x - LONGE_DA_BORDA)
+		var borda: float = -LONGE_DA_BORDA if inclinacao.cai_pela_borda else LONGE_DA_BORDA
+		ate.x = clampf(ate.x, inclinacao.chao.position.x + borda, inclinacao.chao.end.x - borda)
 		if ate == de or _parede_em(ate) != -1 or _bate_em_algo(ate, de):
 			continue
 		objetos[id].posicao = ate

@@ -287,6 +287,8 @@ func novas_passagens() -> Array[Passagem]:
 				{ Passagem.Estado.ABERTA: ciclo["reto"], Passagem.Estado.AVISANDO: ciclo["aviso"],
 				Passagem.Estado.FECHADA: ciclo["inclinado"] } as Dictionary[int, float])
 		conves.presos.append(deposito)
+		conves.lados.assign(regras.get("lados", []).map(func(lado: float) -> float: return signf(lado)))
+		conves.cai_pela_borda = regras.get("cai_pela_borda", false)
 		lista.append(conves)
 	if desafio.has("portais"):
 		var regras: Dictionary = desafio["portais"]

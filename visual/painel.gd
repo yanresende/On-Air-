@@ -488,7 +488,7 @@ func _desenhar_passagem(qual: int) -> void:
 	var passagem: Passagem = _turno.passagens[qual]
 	var textos: Dictionary = Fases.mapa(_turno.escolha).desafio["avisos"]
 	var falta: float = maxf(passagem.muda_em - _tempo, 0.0)
-	var texto: String = _deste(textos["aberta_virada" if textos.has("aberta_virada") and passagem.voltas % 2 == 1 else "aberta"], qual)
+	var texto: String = _deste(textos["aberta_virada" if textos.has("aberta_virada") and passagem.virada() else "aberta"], qual)
 	var cor: Color = COR_DA_ABERTA
 	if passagem is Disco and passagem.estado == Passagem.Estado.ABERTA:
 		if _turno.proximo_programa == Turno.NENHUM or _turno.falta_para_o_ar(_tempo) > 0.0:
@@ -502,7 +502,7 @@ func _desenhar_passagem(qual: int) -> void:
 		var fechada: bool = passagem.estado == Passagem.Estado.FECHADA
 		var chave: String = "fechada" if fechada else "avisando"
 		# Um texto para cada volta, como o lado para onde o navio inclina.
-		if textos.has(chave + "_virada") and passagem.voltas % 2 == 1:
+		if textos.has(chave + "_virada") and passagem.virada():
 			chave += "_virada"
 		texto = _deste(textos[chave], qual)
 		if texto == "":

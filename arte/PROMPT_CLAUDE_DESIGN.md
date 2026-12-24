@@ -109,7 +109,8 @@ O terraço no alto de um prédio, com o céu e outros prédios em volta. Não h�
 
 - Estúdios: 1 em (24, 14) e 2 em (648, 14).
 - Terraço (o chão): de (20, 14) a (940, 500).
-- Depósito: (392, 360, 176, 140). Camarim (130, 460). Oficina (850, 460). Mesa do diretor (480, 300).
+- Depósito: (392, 348, 176, 140). Camarim (130, 450). Oficina (850, 450). Mesa do diretor (480, 290). Caixas da tela (60, 290), do pano (60, 370), do pé (900, 290) e da haste (900, 370).
+- Programas: telejornal e esporte. O painel fica no alto, ao centro.
 - Sprites: `seta_vento_esquerda` e `seta_vento_direita` (placas de 48 × 32), `folhas` (efeito de 16 × 16), `biruta` (enfeite que mostra o vento, 24 × 40).
 
 ### 7. O bairro novo da cidade

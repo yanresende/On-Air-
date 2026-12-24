@@ -694,6 +694,30 @@
    "avisos": {"aberta": "", "avisando": "", "fechada": "", "caiu": "", "movel": ""},
    "sons": {},
    "bastidor": [{"sprite": "bastidor/mesa_diretor_2", "x": 480, "y": 320}, {"sprite": "bastidor/arara", "x": 50, "y": 470}, {"sprite": "bastidor/camarim", "x": 130, "y": 470}, {"sprite": "bastidor/bancada_conserto", "x": 870, "y": 470}]
+  },
+  "cobertura": {
+   "_acrescentado": "Fase 19, provisoria ate a arte do Claude Design. A ventania reaproveita a inclinacao do navio: lados e o lado para onde cada rajada empurra, em ordem (-1 esquerda, 1 direita), e cai_pela_borda faz o que o vento arrasta passar da borda do terraco e cair na agua, que aqui e o vazio em volta do predio. ciclo_s: calmo (reto), aviso e rajada (inclinado).",
+   "planta_nova": true,
+   "estudios": [{"numero": 1, "x": 24, "y": 14}, {"numero": 2, "x": 648, "y": 14}],
+   "painel": "topo_centro",
+   "chao": [20, 14, 920, 486],
+   "deposito": [392, 348, 176, 140],
+   "fileiras": [44, 88, 130],
+   "entradas": [[300, 300], [660, 300], [200, 330], [760, 330]],
+   "agua": [[-200, 0, 220, 540], [940, 0, 220, 540], [0, 500, 960, 60]],
+   "inclinacao": {"chao": [20, 14, 920, 486], "empurrao": 55, "deslize": 80, "lados": [1, 1, -1, 1, -1, -1, 1, -1], "cai_pela_borda": true},
+   "ciclo_s": {"reto": 10, "aviso": 3, "inclinado": 4},
+   "avisos": {
+    "aberta": "",
+    "avisando": "VENTO DA ESQUERDA! SEGUREM TUDO",
+    "avisando_virada": "VENTO DA DIREITA! SEGUREM TUDO",
+    "fechada": "RAJADA! TUDO VOA PARA A DIREITA",
+    "fechada_virada": "RAJADA! TUDO VOA PARA A ESQUERDA",
+    "caiu": "caiu do prédio!",
+    "movel": ""
+   },
+   "sons": {"avisando": "disco_aviso", "fechada": "vento", "caiu": "quebrar"},
+   "bastidor": [{"sprite": "bastidor/mesa_diretor_2", "x": 480, "y": 290}, {"sprite": "bastidor/camarim", "x": 130, "y": 450}, {"sprite": "bastidor/bancada_conserto", "x": 850, "y": 450}]
   }
  },
  "objeto_volta_s": 3,

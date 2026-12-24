@@ -38,6 +38,24 @@ def navio():
     imagem.save(SAIDA + "navio.png")
 
 
+def cobertura():
+    imagem = Image.new("RGB", TELA, (150, 196, 232))
+    desenho = ImageDraw.Draw(imagem)
+    # O céu, com prédios lá embaixo, e o terraço de concreto, sem parede em volta.
+    for x, altura in [(0, 120), (60, 200), (900, 160), (950, 90)]:
+        desenho.rectangle((x - 30, 540 - altura, x + 30, 540), fill=(110, 130, 160))
+    desenho.rectangle((20, 14, 940, 500), fill=(168, 164, 156))
+    for y in range(14, 500, 32):
+        desenho.line([(20, y), (940, y)], fill=(150, 146, 138))
+    for x in range(20, 940, 32):
+        desenho.line([(x, 14), (x, 500)], fill=(150, 146, 138))
+    # Faixa amarela na beira, onde o chão acaba.
+    for x0, x1 in [(20, 26), (934, 940)]:
+        desenho.rectangle((x0, 14, x1, 500), fill=(232, 196, 40))
+    desenho.rectangle((20, 494, 940, 500), fill=(232, 196, 40))
+    imagem.save(SAIDA + "cobertura.png")
+
+
 def gincana():
     imagem = Image.new("RGB", TELA, (104, 168, 72))
     desenho = ImageDraw.Draw(imagem)
@@ -182,3 +200,4 @@ meia_noite()
 lanterna()
 chamas()
 extintor()
+cobertura()

@@ -79,6 +79,11 @@ func segura(_lugar: Vector2) -> bool:
 
 
 ## Se o que está solto nela cai quando fecha.
+## Se esta volta usa o texto "_virada" do aviso. Por padrão, uma volta sim, outra não.
+func virada() -> bool:
+	return voltas % 2 == 1
+
+
 func derruba() -> bool:
 	return true
 

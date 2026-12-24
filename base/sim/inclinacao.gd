@@ -15,6 +15,10 @@ var empurrao_de_gente: float
 var velocidade_dos_objetos: float
 ## Para que lado inclina na primeira vez: -1 para a esquerda, 1 para a direita.
 var primeiro_lado: float = -1.0
+## Se não vazia, o lado de cada volta, em ordem, e depois de novo: rajadas de vento que não alternam.
+var lados: Array[float] = []
+## O que escorrega passa da borda do chão em vez de parar nela, e cai onde não há chão.
+var cai_pela_borda: bool = false
 var _agora: float = 0.0
 
 
@@ -27,7 +31,13 @@ func _init(novo_chao: Rect2, empurrao: float, deslize: float, duracoes: Dictiona
 
 ## Para que lado inclina, ou vai inclinar, nesta volta: -1 para a esquerda, 1 para a direita.
 func lado() -> float:
+	if not lados.is_empty():
+		return lados[voltas % lados.size()]
 	return primeiro_lado * (1.0 if voltas % 2 == 0 else -1.0)
+
+
+func virada() -> bool:
+	return lado() != (lados[0] if not lados.is_empty() else primeiro_lado)
 
 
 func inclinada() -> bool:

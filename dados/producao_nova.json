@@ -232,6 +232,46 @@
     490
    ],
    "temas": {}
+  },
+  "cobertura": {
+   "caixas": [
+    {
+     "item": "tela",
+     "programa": "jornal",
+     "x": 60,
+     "y": 290
+    },
+    {
+     "item": "pano",
+     "programa": "esporte",
+     "x": 60,
+     "y": 370
+    },
+    {
+     "item": "pe",
+     "programa": "jornal",
+     "x": 900,
+     "y": 290
+    },
+    {
+     "item": "haste",
+     "programa": "esporte",
+     "x": 900,
+     "y": 370
+    }
+   ],
+   "maquinas": [
+    {
+     "id": "oficina",
+     "x": 850,
+     "y": 450
+    }
+   ],
+   "lixeira": [
+    250,
+    470
+   ],
+   "temas": {}
   }
  }
 }
