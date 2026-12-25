@@ -126,7 +126,7 @@ func mostrar(objetos: Dictionary[int, Mundo.Objeto], jogadores: Dictionary[int, 
 			if objeto.posicao in apoios:
 				_alturas[id] += Estudio.ALTURA_DA_BANCADA
 			if _em_cima.has(id):
-				_alturas[id] = lugar.y - na_tela.call(_objetos[_em_cima[id]].posicao).y - Dados.TODOS[id]["em_cima"].y
+				_alturas[id] = lugar.y - na_tela.call(_objetos[_em_cima[id]].posicao).y - _em_cima_de(id, _em_cima[id]).y
 		if objeto.voo != null or objeto.dono != Mundo.NENHUM:
 			_soltos.erase(id)
 			_saltos.erase(id)
@@ -181,6 +181,14 @@ func esquecer() -> void:
 	_soltos.clear()
 	_saltos.clear()
 	_avisos.clear()
+
+
+## Da base do móvel até a do objeto. No chefão, qualquer item vai em qualquer móvel: o que não tem medida
+## própria, como o espresso, usa a do móvel.
+static func _em_cima_de(id: int, movel: int) -> Vector2:
+	if Dados.TODOS[id].has("em_cima"):
+		return Dados.TODOS[id]["em_cima"]
+	return Dados.TODOS[movel].get("encaixe", Vector2.ZERO) if Dados.TODOS.has(movel) else Vector2.ZERO
 
 
 func _desenhar(id: int) -> void:

@@ -519,3 +519,14 @@ func _perto(mundo: Mundo, lugar: Vector2) -> int:
 func _esperar(mundo: Mundo, segundos: float) -> void:
 	for i: int in roundi(segundos * 60.0):
 		mundo.passo(DELTA, {} as Dictionary[int, Array])
+
+
+## Qualquer item do cardápio vai em qualquer móvel; os que não têm medida própria, como o espresso e o
+## mocha, usam a do móvel, para a tela saber a que altura desenhá-los.
+func teste_todo_item_do_cardapio_tem_altura_em_cada_movel() -> void:
+	const DesenhoDosObjetos: GDScript = preload("res://visual/objetos.gd")
+	for movel: int in Fases.objetos(CAFETERIA):
+		verificar(Objetos.TODOS[movel].has("encaixe"), "%s sabe onde fica o que vai em cima" % Objetos.TODOS[movel]["nome"])
+		for item: int in Fases.cardapio(CAFETERIA):
+			verificar(DesenhoDosObjetos._em_cima_de(item, movel) != Vector2.ZERO,
+					"%s em cima de %s" % [Objetos.TODOS[item]["nome"], Objetos.TODOS[movel]["nome"]])

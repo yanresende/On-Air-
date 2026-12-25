@@ -21,6 +21,7 @@ static var _dados: Dictionary[int, Dictionary] = {}
 ## No formato de objetos.gd, com mais alguns campos:
 ## - "com_objeto" e "com_objeto_dx", nos móveis: o sprite quando há um objeto em cima, e quanto ele anda para o lado.
 ## - "apresentador", nos móveis: onde ele fica, a partir da base. Sem isso, ao lado.
+## - "encaixe", nos móveis: da base do móvel até a do que vai em cima, para o que não tem "em_cima" próprio.
 ## - "em_cima", nos objetos: de onde a base do móvel está até a do objeto.
 static func todos() -> Dictionary[int, Dictionary]:
 	var lista: Dictionary[int, Dictionary] = {}
@@ -31,7 +32,8 @@ static func todos() -> Dictionary[int, Dictionary]:
 			var dados: Dictionary = { "nome": movel["nome"], "sprite": pasta % ("moveis/%s" % movel["sprite"]),
 					"icone": pasta % ("icones/%s" % movel.get("icone", movel["id"])), "grande": true,
 					"com_objeto": pasta % ("moveis/%s" % movel["sprite_com_objeto"]),
-					"com_objeto_dx": arte.get("%s_dx" % movel["sprite_com_objeto"], 0.0) }
+					"com_objeto_dx": arte.get("%s_dx" % movel["sprite_com_objeto"], 0.0),
+					"encaixe": _vetor(movel["encaixe"]) }
 			if movel.has("apresentador"):
 				dados["apresentador"] = _vetor(movel["apresentador"])
 			lista[PROGRAMAS[programa]["moveis"] + int(movel["marca"])] = dados
