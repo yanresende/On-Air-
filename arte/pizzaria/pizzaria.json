@@ -1,0 +1,27 @@
+{
+ "_leia": "Mesmo formato de cozinha.json e reino.json. Pixels nativos. Encaixe: dx,dy do centro da base do movel ate o centro da base do objeto.",
+ "programa": "pizzaria",
+ "base_y_no_palco": 80,
+ "moveis": [
+  { "id": "balcao", "marca": 1, "x": 48, "encaixe": [-14, -24], "sprite": "balcao", "sprite_com_objeto": "balcao" },
+  { "id": "sofa", "marca": 2, "x": 144, "encaixe": [-10, -17], "sprite": "sofa_com_mesa", "sprite_com_objeto": "sofa_com_mesa" },
+  { "id": "mesa", "marca": 3, "x": 240, "encaixe": [-4, -24], "sprite": "mesa_xadrez", "sprite_com_objeto": "mesa_xadrez" }
+ ],
+ "apresentador": {
+  "sprite": "../sprites/personagens/chef",
+  "x": 30,
+  "base_y": 50,
+  "_leia": "atras do balcao"
+ },
+ "temas": {
+  "noite_da_pizzaria": {
+   "nome": "Noite na pizzaria",
+   "painel": "painel",
+   "objetos": {
+    "balcao": "../../cozinha/objetos/pizza",
+    "sofa": "caixa_de_pizza",
+    "mesa": "copo_de_refrigerante"
+   }
+  }
+ }
+}
